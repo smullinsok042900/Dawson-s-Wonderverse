@@ -16,11 +16,12 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await chest(500); await sleep(1500);
   check('a chest without a key stays locked ("Find a golden key!")', (await opened()) === 0);
   const K = await ev(() => __DDW3.G.trailKeys.keys.map(k => [k.x, k.y]));
-  for (const [x, y] of K) { await ev(([x, y]) => { const P = __DDW3.player; P.x = x; P.y = Math.max(0, y - .6); P.vy = 0; }, [x, y]); await sleep(600); }
+  // (wait for each pick-up: at 1–2 fps a fixed pause can end before a frame runs; she is held at the key while waiting)
+  for (let i = 0; i < K.length; i++) await until(([i, x, y]) => { const P = __DDW3.player; if (__DDW3.G.trailKeys.keys[i].state !== 'here') return true; P.x = x; P.y = Math.max(0, y - .6); P.vy = 0; return false; }, [i, ...K[i]], 20000);
   check('walking into the three hidden keys picks them up (on the rocks, the bridge, the cave)', await until(() => __DDW3.G.trailKeys.carried === 3, null, 10000), String(await ev(() => __DDW3.G.trailKeys.carried)));
   await ev(() => { const P = __DDW3.player; P.x = 512; P.y = 0; }); await sleep(800); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'trail-keys.jpg'), type: 'jpeg', quality: 85 });
   for (const x of [500, 512, 524]) { await chest(x); await sleep(400); }
-  check('with a key, each chest opens (a surprise pops out)', await until(() => true, null, 100) && (await ev(() => __DDW3.G.trailKeys.carried)) === 0 && await until(() => { let n = 0; __DDW3.scene.traverse(o => { if (o.isGroup && [500, 512, 524].some(x => Math.abs(o.position.x - x) < .01) && Math.abs(o.position.z + 2.2) < .01 && o.children[2] && o.children[2].rotation.x < -.5) n++; }); return n === 3; }, null, 10000));
+  check('with a key, each chest opens (a surprise pops out)', await until(() => true, null, 100) && (await ev(() => __DDW3.G.trailKeys.carried)) === 0 && await until(() => { let n = 0; __DDW3.scene.traverse(o => { if (o.isGroup && [500, 512, 524].some(x => Math.abs(o.position.x - x) < .01) && Math.abs(o.position.z + 2.2) < .01 && o.children[2] && o.children[2].rotation.x < -.5) n++; }); return n === 3; }, null, 30000));
   check('a used key goes back to its hiding place', await until(() => __DDW3.G.trailKeys.keys.every(k => k.state === 'here'), null, 30000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
