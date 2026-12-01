@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 181 vs build 180, open space with the lost baby stars (desktop, software rendering; `tests/perf/deep.cjs`, new; not iPhone numbers)
+- 2 rounds each: the start: 31 → 32 ms, calls 15 → 15; beside Jupiter: 19 → 19, calls 5 → 5; Saturn: 24 → 23, calls 8 → 8; the Moon:
+  49 → 49, calls 20 → 22 (two baby stars in view there): all the same.
+
 ## Build 180 vs build 179, the Sun with the secret sparkles (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
 - 1 round each: 20: 178 → 172 ms; 60: 168 → 172; 140: 190 → 195; 165: 193 → 208 (+8%); 230: 186 → 189; 320: 173 → 179: all the same.
   Draw calls the same, or +1 where a sparkle is in view (165, 320).

@@ -13,7 +13,8 @@ are in `PERFORMANCE_LOG.md`.
   (saved with her discoveries); all six: "You found every lost baby star! They are all home in the sky! Hooray!".
   (`deepspace.js`: one small batched mesh each, the shared glow material.)
 - `tests/perf/deep.cjs` (new): an open-space speed A/B (the start, beside Jupiter, Saturn and the Moon), rounds alternating.
-- **Tested** (desktop, software rendering): `tests/space-babystars.cjs` (new): RESULTS_TEST
+- **Tested** (desktop, software rendering): `tests/space-babystars.cjs` (new): 4/4 drawn and with `?norender`
+  (six hiding, all found by flying up to them, still found after a reload, no page errors); `open-space.cjs` 24/24.
 - RESULTS_SPEED_SMOKE
 
 ## Checkpoint: build 180 — THE SUN'S FIVE SECRET SPARKLES (ATTRACTIONS row 20: "secrets")
