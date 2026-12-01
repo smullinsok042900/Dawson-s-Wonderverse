@@ -15,7 +15,8 @@ are in `PERFORMANCE_LOG.md`.
 - Five small meshes with the shared glow material (no new shader), each in a different spot, so at most one or two in view.
 - **Tested** (desktop, software rendering): `tests/sun-sparkles.cjs` (new): 4/4 drawn and with `?norender`
   (finding them, all five, still found after a reload, no page errors); the Sun's own test `sun.cjs` 17/17.
-- RESULTS_SPEED_SMOKE
+- Speed on the Sun vs build 179: the same at all six spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
 
 ## Checkpoint: build 179 — fewer draw calls on Volcano Island (speed)
 - The volcano coaster's six stars are now drawn only during a ride, as the Sun coaster's are (build 178); before, they were
