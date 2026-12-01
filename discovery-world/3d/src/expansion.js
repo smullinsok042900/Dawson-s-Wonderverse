@@ -379,6 +379,22 @@ export function initExpansion(G, api) {
         if (R.f >= 1 || R.letGo) { const r = R; R = null; P.ride = null; P.z = 0; home();
           if (r.letGo) { P.vy = 0; P.grounded = false; floatDown = true; c.say('🪂 You let go! Float down gently...'); }
           else { P.y = .3; P.x = 530; P.vy = 0; P.grounded = true; c.burst(529.5, 1, 0, RB, 18, 2.4); Sound.boing(); c.say(r.n === 5 ? '🌟 WOW! All five stars on the zip line!' : `🪢 What a zip! You caught ${NUM[r.n] || r.n} star${r.n === 1 ? '' : 's'}! Climb up again!`); if (r.n === 5) c.disc('zipstars', '🌟 Catch all five stars on the zip line!'); } } }; },
+    // (build 185) THE GOLDEN KEYS: the treasure chests are locked now; three golden keys hide on the trail (on top of the lookout
+    //  rocks, on the bridge over the stream, deep in the crystal cave); she walks into one to pick it up (a jingle; it floats
+    //  over her head); a locked chest with a key in hand opens; a used key goes back to its hiding place a little later.
+    () => { const KX = [[485, 4.5, -1.9], [450, 1.3, -.2], [541, 1.1, -1.8]], held = [], kb = makeBatch(), cy = new THREE.CylinderGeometry(1, 1, 1, 10);
+      kb.put(new THREE.TorusGeometry(.22, .07, 8, 18), 0, .42, 0, '#ffd23f'); kb.put(cy, 0, 0, 0, '#ffd23f', [.06, .6, .06]); kb.put(new THREE.BoxGeometry(1, 1, 1), .1, -.2, 0, '#ffd23f', [.18, .07, .06]); kb.put(new THREE.BoxGeometry(1, 1, 1), .1, -.08, 0, '#ffd23f', [.14, .07, .06]);
+      const kg = kb.geometry(), km = mat('#ffd23f', { r: .25, m: .7 });
+      const keys = KX.map(([x, y, z]) => { const m = new THREE.Mesh(kg, km); m.position.set(x, y, z); m.userData.dynamic = true; c.add(m); return { m, x, y, z, state: 'here', back: 0 }; });
+      G.trailKeys = { get carried() { return keys.filter(k => k.state === 'carried').length; }, keys,
+        use() { const k = keys.find(q => q.state === 'carried'); if (!k) return false; k.state = 'used'; k.back = 6; k.m.visible = false; return true; } };
+      let told = false;
+      return (dt, t) => { let n = 0; for (const k of keys) {
+          if (k.state === 'here') { k.m.rotation.y = t * 2; k.m.position.y = k.y + Math.sin(t * 2 + k.x) * .12;
+            if (P.layer === '' && Math.abs(P.x - k.x) < .9 && Math.abs(P.y + .6 - k.y) < 1.3) { k.state = 'carried'; Sound.chime(); c.burst(k.x, k.y, k.z, ['#ffd23f', '#ffffff'], 12, 1.6);
+              c.say(told ? '🔑 Another golden key!' : '🔑 A golden key! Take it to a treasure chest!', true); told = true; c.disc('trailkey', '🔑 A golden key!'); } }
+          else if (k.state === 'carried') { k.m.visible = true; k.m.position.set(P.x - .3 + n * .35, P.y + 2.4 + Math.sin(t * 3 + n) * .08, P.z || 0); k.m.rotation.y = t * 2; n++; }
+          else if (k.state === 'used' && (k.back -= dt) <= 0) { k.state = 'here'; k.m.visible = true; k.m.position.set(k.x, k.y, k.z); } } }; },
     // three treasure chests: tap to open, a surprise pops out
     () => { const toys = ['🧸', '🎈', '🍭', '👑', '🦄', '🌟', '🎁', '🐣', '🪀', '🍓'];
       return [500, 512, 524].map(x => { const g = new THREE.Group(); g.position.set(x, 0, -2.2); c.add(g);
@@ -386,7 +402,7 @@ export function initExpansion(G, api) {
         const band = new THREE.Mesh(W.rbox(1.45, .14, .95, .05), mat('#ffd23f', { r: .3, m: .6 })); band.position.y = .55; g.add(band);
         const lid = new THREE.Group(); lid.position.set(0, .8, -.45); g.add(lid); const lm = new THREE.Mesh(W.rbox(1.4, .3, .9, .12), mat('#c87a2a', { r: .6 })); lm.position.set(0, .15, .45); lm.castShadow = true; lid.add(lm);
         let open = 0, want = 0, prize = null, pt = 0;
-        c.tap(g, () => { if (want) return; want = 1; Sound.chime(); X.chests++; c.disc('chest', '🎁 A treasure chest! What is inside?'); const e = pick(toys); prize = physicalToy(e, .01); prize.position.set(0, .9, 0); g.add(prize); pt = 0; c.say(`${e} A surprise!`); c.burst(x, 1.4, -2.2, ['#ffd23f', '#fff', '#ff9fd8'], 18, 3); api.saveSoon(); }, x);
+        c.tap(g, () => { if (want) return; if (G.trailKeys && !G.trailKeys.use()) { Sound.tone(220, .15, 'triangle', .05, 1.2); c.say('🔒 Locked! Find a golden key: on the lookout rocks, on the bridge, in the crystal cave!', true); return; } want = 1; Sound.chime(); if (G.trailKeys) c.say('🔑 Click! The key opens the chest!'); X.chests++; c.disc('chest', '🎁 A treasure chest! What is inside?'); const e = pick(toys); prize = physicalToy(e, .01); prize.position.set(0, .9, 0); g.add(prize); pt = 0; c.say(`${e} A surprise!`); c.burst(x, 1.4, -2.2, ['#ffd23f', '#fff', '#ff9fd8'], 18, 3); api.saveSoon(); }, x);
         return (dt) => { open += ((want ? 1 : 0) - open) * Math.min(1, dt * 6); lid.rotation.x = -open * 1.9; if (prize) { pt += dt; prize.position.y = .9 + Math.min(1, pt) * 1.2; prize.scale.setScalar(Math.min(1, pt * 2) * 1.1); if (pt > 4) { g.remove(prize); prize = null; want = 0; } } };
       }).reduce((a, f) => (dt => { a && a(dt); f(dt); })); },
     // a crystal cave: walk through, tap the crystals to make them glow
