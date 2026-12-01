@@ -13,7 +13,8 @@ are in `PERFORMANCE_LOG.md`.
   with her discoveries); all five: "You found all the Sun's secret sparkles! You are a Sun explorer!" and a party. The first
   time she lands, the voice tells her five are hiding. (`sun.js`; `main.js` now lets a place read what she has found.)
 - Five small meshes with the shared glow material (no new shader), each in a different spot, so at most one or two in view.
-- **Tested** (desktop, software rendering): `tests/sun-sparkles.cjs` (new): RESULTS_TEST
+- **Tested** (desktop, software rendering): `tests/sun-sparkles.cjs` (new): 4/4 drawn and with `?norender`
+  (finding them, all five, still found after a reload, no page errors); the Sun's own test `sun.cjs` 17/17.
 - RESULTS_SPEED_SMOKE
 
 ## Checkpoint: build 179 — fewer draw calls on Volcano Island (speed)

@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 180 vs build 179, the Sun with the secret sparkles (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
+- 1 round each: 20: 178 → 172 ms; 60: 168 → 172; 140: 190 → 195; 165: 193 → 208 (+8%); 230: 186 → 189; 320: 173 → 179: all the same.
+  Draw calls the same, or +1 where a sparkle is in view (165, 320).
+
 ## Build 179 vs build 178, Volcano Island (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
 - 2 rounds each: 20: 149 → 149 ms, calls 52 → 51; 32: 142 → 140, calls 51 → 50; 135: 155 → 150, calls 57 → 54; 248: 139 → 140,
   calls 57 → 53. The same frame times, fewer draw calls everywhere (the coaster's stars are drawn only during a ride).
