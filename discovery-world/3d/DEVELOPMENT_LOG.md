@@ -6,6 +6,13 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 184 — POP THE BUBBLES at Lab Gardens (ATTRACTIONS row 5: every activity hands-on)
+- The bubble fountain used to send bubbles straight up and away in 4 s. Now each tap blows ten bubbles that drift slowly and
+  wobble over the path, staying low enough to reach with a jump ("Bubbles! Jump and pop them!"); she runs and jumps into them
+  and each one pops with a sparkle; ten pops: "Pop pop pop! You popped ten bubbles!" and a party. They float away after 14 s.
+- **Tested** (desktop, software rendering): `tests/lab-bubbles.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 183 — FOLLOW THE LIGHTS: play a song at Art Plaza (ATTRACTIONS row 5: every activity hands-on)
 - The instrument circle used to make one sound per tap. Now the big drum also starts a little song: "Follow the lights! Tap
   the bar with the star!" A glowing star bounces over the xylophone bar to play next; she taps that bar and it plays its note
