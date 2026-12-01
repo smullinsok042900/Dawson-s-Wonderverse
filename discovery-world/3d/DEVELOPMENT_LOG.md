@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 180 — THE SUN'S FIVE SECRET SPARKLES (ATTRACTIONS row 20: "secrets")
+- Five little glowing suns with rays are hidden all over the Sun: behind the rocket, on the highest golden stepping disc in
+  the bounce park, under the end of the twisty slide, at the very top of the launch tower (reached by riding it) and behind
+  the Solar Light Lab. Touching one finds it (a chime, a sparkle, "A secret sun sparkle! 2 of 5!"); they stay found (saved
+  with her discoveries); all five: "You found all the Sun's secret sparkles! You are a Sun explorer!" and a party. The first
+  time she lands, the voice tells her five are hiding. (`sun.js`; `main.js` now lets a place read what she has found.)
+- Five small meshes with the shared glow material (no new shader), each in a different spot, so at most one or two in view.
+- **Tested** (desktop, software rendering): `tests/sun-sparkles.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 179 — fewer draw calls on Volcano Island (speed)
 - The volcano coaster's six stars are now drawn only during a ride, as the Sun coaster's are (build 178); before, they were
   drawn all the time wherever they were in view.
