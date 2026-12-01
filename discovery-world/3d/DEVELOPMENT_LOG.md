@@ -15,7 +15,8 @@ are in `PERFORMANCE_LOG.md`.
 - `tests/perf/deep.cjs` (new): an open-space speed A/B (the start, beside Jupiter, Saturn and the Moon), rounds alternating.
 - **Tested** (desktop, software rendering): `tests/space-babystars.cjs` (new): 4/4 drawn and with `?norender`
   (six hiding, all found by flying up to them, still found after a reload, no page errors); `open-space.cjs` 24/24.
-- RESULTS_SPEED_SMOKE
+- Speed in open space vs build 180: the same at all four spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
 
 ## Checkpoint: build 180 — THE SUN'S FIVE SECRET SPARKLES (ATTRACTIONS row 20: "secrets")
 - Five little glowing suns with rays are hidden all over the Sun: behind the rocket, on the highest golden stepping disc in
