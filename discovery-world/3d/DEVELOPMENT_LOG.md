@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 185 — THE GOLDEN KEYS on the Adventure Trail (ATTRACTIONS row 5: every activity hands-on)
+- The three treasure chests used to open with a tap. Now they are locked ("Locked! Find a golden key: on the lookout rocks, on
+  the bridge, in the crystal cave!"), and three golden keys hide on the trail: on top of the lookout rocks by the telescope,
+  over the bridge across the stream, and deep in the crystal cave. She walks into a key to pick it up (a jingle; "A golden
+  key! Take it to a treasure chest!"); the keys she carries float over her head; a tap on a chest with a key in hand opens it
+  ("Click! The key opens the chest!") and the surprise pops out as before. A used key goes back to its hiding place 6 s
+  later, so she can play again. (`expansion.js`; three small key meshes.)
+- **Tested** (desktop, software rendering): `tests/trail-keys.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 184 — POP THE BUBBLES at Lab Gardens (ATTRACTIONS row 5: every activity hands-on)
 - The bubble fountain used to send bubbles straight up and away in 4 s. Now each tap blows ten bubbles that drift slowly and
   wobble over the path, staying low enough to reach with a jump ("Bubbles! Jump and pop them!"); she runs and jumps into them
