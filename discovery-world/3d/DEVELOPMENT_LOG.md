@@ -10,8 +10,10 @@ are in `PERFORMANCE_LOG.md`.
 - The bubble fountain used to send bubbles straight up and away in 4 s. Now each tap blows ten bubbles that drift slowly and
   wobble over the path, staying low enough to reach with a jump ("Bubbles! Jump and pop them!"); she runs and jumps into them
   and each one pops with a sparkle; ten pops: "Pop pop pop! You popped ten bubbles!" and a party. They float away after 14 s.
-- **Tested** (desktop, software rendering): `tests/lab-bubbles.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/lab-bubbles.cjs` (new): 4/4 drawn and with `?norender`
+  (ten bubbles, slow and low, ten pops, no page errors); `lab-rocket` still all passed.
+- Speed at Lab Gardens vs build 183: the same (two runs; `PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop, software
+  rendering). Not tested on an iPhone.
 
 ## Checkpoint: build 183 — FOLLOW THE LIGHTS: play a song at Art Plaza (ATTRACTIONS row 5: every activity hands-on)
 - The instrument circle used to make one sound per tap. Now the big drum also starts a little song: "Follow the lights! Tap

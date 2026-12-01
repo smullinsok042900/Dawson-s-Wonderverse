@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 184 vs build 183, Lab Gardens with the bubble game (desktop, software rendering; `tests/perf/compare.cjs labgarden`; not iPhone numbers)
+- Run 1 (4 rounds): 700: 521 → 582 ms (+12%, at the edge); 724: 588 → 624; 745: 516 → 576 (+12%).
+- Run 2 (4 rounds): 700: 577 → 579; 724: 625 → 668 (+7%); 745: 659 → 563 (−15%, faster).
+- The edge readings moved between runs (this machine was slow and noisy that afternoon: ~500–700 ms frames here) with the same
+  draw calls (±2): noise. Verdict: the same. The bubbles exist only after a tap on the fountain.
+
 ## Build 183 vs build 182, Art Plaza with the song game (desktop, software rendering; `tests/perf/compare.cjs artplaza`; not iPhone numbers)
 - 3 rounds each: 813: 279 → 275 ms; 845: 310 → 279; 860: 294 → 278; 880: 296 → 274: all the same (a little faster). Draw calls
   identical (the star is hidden until a song starts).
