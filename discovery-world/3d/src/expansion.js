@@ -620,8 +620,8 @@ export function initExpansion(G, api) {
     () => { const AY = 4.4, Z = -3.2, BX = 760.2, HOME = 765.6; c.cyl(758.6, 0, Z, .2, .25, 4.6, '#ffc21c'); c.block(765.3, AY, Z, 13.4, .35, .35, '#ffc21c', { r: .1 });
       const mg = c.toy('🧲', 1.1, HOME, 3.4, Z), rope = c.cyl(HOME, 0, Z, .035, .035, 1, '#5a4a3a'); mg.userData.dynamic = rope.userData.dynamic = true;
       const hang = () => { const bot = mg.position.y + .45, L = Math.max(.05, AY - bot); rope.scale.y = L; rope.position.set(mg.position.x, bot + L / 2, Z); }; hang();
-      c.toy('🪣', 1.4, BX, .55, Z);
-      const items = [['🥫', 762.4, 1, 'the can'], ['🍎', 764.3, 0, 'The apple'], ['🔑', 766.2, 1, 'the key'], ['🧸', 768.1, 0, 'The teddy'], ['🔔', 770, 1, 'the bell']].map(([e, x, metal, name]) => { const m = c.toy(e, .9, x, .45, Z); m.userData.dynamic = true; return { m, x, x0: x, metal, name, e, state: 'ground' }; });
+      const noShadow = o => o.traverse(q => { q.castShadow = false; }); /* (small things on the ground: their shadows hardly show, and each one costs a draw call) */ noShadow(c.toy('🪣', 1.4, BX, .55, Z));
+      const items = [['🥫', 762.4, 1, 'the can'], ['🍎', 764.3, 0, 'The apple'], ['🔑', 766.2, 1, 'the key'], ['🧸', 768.1, 0, 'The teddy'], ['🔔', 770, 1, 'the bell']].map(([e, x, metal, name]) => { const m = c.toy(e, .9, x, .45, Z); m.userData.dynamic = true; noShadow(m); return { m, x, x0: x, metal, name, e, state: 'ground' }; });
       let mx = HOME, act = null, held = null, binned = 0;
       const go = () => { if (act) return; c.disc('magnet2', '🧲 The magnet crane! Walk under a metal thing and tap to pick it up!'); Sound.tone(200, .4, 'sawtooth', .02, 1.5);
         if (held) { act = { t: 0, low: Math.abs(mx - BX) < 1.3 ? 1.9 : 1.25, drop: true }; return; }
