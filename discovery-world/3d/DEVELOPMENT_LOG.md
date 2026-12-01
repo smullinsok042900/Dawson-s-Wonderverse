@@ -6,6 +6,18 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 182 — THE ASTEROID CAVE in open space (ATTRACTIONS row 19: "asteroid caves")
+- A giant hollow asteroid (80 m across) floats just inside the asteroid belt, with a big round opening facing the Sun; it is
+  on the 🗺️ picture map (🕳️) so the autopilot flies her there. She flies the rocket in through the hole: "Inside the asteroid
+  cave! Look at the glowing crystals! Can you find the treasure?"; the inside walls glow with veins and big crystals of every
+  colour, and in the middle floats a golden space treasure: flying up to it finds it (saved with her discoveries). The rock
+  is solid: anywhere but the opening, the rocket is gently pushed back off the wall (a soft "tok").
+- `deepspace.js`: two shells (the outside with the planets' painted material, the inside with the shared glow material turned
+  to face inwards) and one batched treasure: no new shader. The test hook that places the rocket now also switches off the
+  autopilot (it kept flying her away in the test).
+- **Tested** (desktop, software rendering): `tests/space-cave.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 181 — THE LOST BABY STARS in open space (ATTRACTIONS row 19: "secrets")
 - Six little smiling stars are lost in open space, each near a different place: beside Jupiter, in Saturn's rings, by
   Neptune, by the Moon, out by Pluto and near the Sun. Flying the rocket (or floating on a spacewalk) up to one finds it: it
