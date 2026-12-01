@@ -126,7 +126,7 @@ let adventures = null;
 let started = false;
 buildWorld(G);
 buildUnderground(G);
-buildSky(G); G.player = player; G.skyApi = { Sound, burst, discover: (id, m) => discover(id, m), toast: m => toast(m), stick: () => readStick() }; // (build 43: the bigger Sky Kingdom's sounds, sparkles and words)
+buildSky(G); G.player = player; G.world = world; /* (build 180: places can read what she has found) */ G.skyApi = { Sound, burst, discover: (id, m) => discover(id, m), toast: m => toast(m), stick: () => readStick() }; // (build 43: the bigger Sky Kingdom's sounds, sparkles and words)
 const IN = G.inside;
 G.xylo.forEach(k => { k.key.userData.y0 = k.key.position.y; });
 G.platforms.forEach(z => { if (z.top) z.top.userData.s0 = z.top.scale.y; });
@@ -1808,7 +1808,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '179'; G.build = GAME_BUILD;
+const GAME_BUILD = '180'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
