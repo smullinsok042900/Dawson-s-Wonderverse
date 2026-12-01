@@ -13,8 +13,9 @@ are in `PERFORMANCE_LOG.md`.
   key! Take it to a treasure chest!"); the keys she carries float over her head; a tap on a chest with a key in hand opens it
   ("Click! The key opens the chest!") and the surprise pops out as before. A used key goes back to its hiding place 6 s
   later, so she can play again. (`expansion.js`; three small key meshes.)
-- **Tested** (desktop, software rendering): `tests/trail-keys.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/trail-keys.cjs` (new): 5/5 with drawing off and 5/5 drawn (the drawn run first failed 2 checks because the test used fixed pauses at 1–2 fps; it now waits for each pick-up, the game was unchanged); `trail-zip.cjs`, `adventures-browser.cjs` and `adventure-regressions.cjs` all pass.
+- **Speed** (`tests/perf/compare.cjs trail`, 4 rounds each): run 1 read +17% at 452 m and +35% at 505 m (identical draw calls at 505); run 2: every spot the same (−12% … +7%), draw calls +2 only where a key is in view. Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 184 — POP THE BUBBLES at Lab Gardens (ATTRACTIONS row 5: every activity hands-on)
 - The bubble fountain used to send bubbles straight up and away in 4 s. Now each tap blows ten bubbles that drift slowly and

@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 185 vs build 184, the Adventure Trail with the golden keys (desktop, software rendering; `tests/perf/compare.cjs trail`; not iPhone numbers)
+- Run 1 (4 rounds): 436: 651 → 707 ms; 452: 508 → 597 (+17%); 470: 629 → 646; 489: 635 → 701; 505: 524 → 706 (+35%, draw calls
+  identical); 520: 655 → 698; 538: 661 → 682.
+- Run 2 (4 rounds): 436: 546 → 572; 452: 517 → 553 (+7%); 470: 646 → 574; 489: 616 → 584; 505: 679 → 640; 520: 630 → 633;
+  538: 658 → 581. The run-1 jumps vanished with the same draw calls: noise. Verdict: the same; +2 draw calls only where a key is in view.
+
 ## Build 184 vs build 183, Lab Gardens with the bubble game (desktop, software rendering; `tests/perf/compare.cjs labgarden`; not iPhone numbers)
 - Run 1 (4 rounds): 700: 521 → 582 ms (+12%, at the edge); 724: 588 → 624; 745: 516 → 576 (+12%).
 - Run 2 (4 rounds): 700: 577 → 579; 724: 625 → 668 (+7%); 745: 659 → 563 (−15%, faster).
