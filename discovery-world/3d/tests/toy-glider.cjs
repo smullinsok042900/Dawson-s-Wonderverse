@@ -12,7 +12,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => __DDW3.teleport(650)); await until(() => !!__DDW3.G.interact.find(i => i.disc === 'glider'), null, 120000); await sleep(1500);
   // climb: from each block, one hop left onto the next
   const hop = async (x, y, wantY) => { await ev(([x, y, w]) => { const P = __DDW3.player; P.x = x; P.y = y; P.vy = 0; P.vx = 0; P.grounded = true; window.__on = null; const f = () => { const P = __DDW3.player; if (P.grounded && P.y > w - .15 && P.y < w + .3) { __on = +P.y.toFixed(2); dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowLeft' })); return; } requestAnimationFrame(f); }; requestAnimationFrame(f); }, [x, y, wantY]);
-    await page.keyboard.down('ArrowLeft'); await sleep(120); await page.keyboard.press(' '); const ok = await until(() => window.__on != null, null, 12000); await page.keyboard.up('ArrowLeft'); return ok; };
+    await page.keyboard.down('ArrowLeft'); await sleep(120); await page.keyboard.press(' ');
+    // (at 1–2 fps a single press can jump before she starts moving and land back where she was: like a child, press JUMP again
+    //  whenever she is back on her feet without having reached the next block)
+    let ok = false; const t0 = Date.now(); while (!ok && Date.now() - t0 < 20000) { ok = await until(() => window.__on != null, null, 1500); if (!ok && await ev(() => __DDW3.player.grounded)) await page.keyboard.press(' '); }
+    await page.keyboard.up('ArrowLeft'); return ok; };
   const steps = [await hop(669, 0, 1.2), await hop(665.4, 1.2, 2.4), await hop(662.2, 2.4, 3.6), await hop(659, 3.6, 4.8)];
   check('she can climb the giant toy blocks one hop at a time', steps.every(Boolean), JSON.stringify(steps));
   await ev(() => { const P = __DDW3.player; P.x = 656.6; P.y = 4.8; P.vx = P.vy = 0; P.grounded = true; }); await sleep(600);

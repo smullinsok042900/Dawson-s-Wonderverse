@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 186 vs build 185, Toy Town with the swinging block tower (desktop, software rendering; `tests/perf/compare.cjs toytown`; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): 560: 291 → 309 ms, calls 81 → 82; 585: 307 → 301, 78 → 78; 610: 299 → 284,
+  83 → 83; 635: 304 → 318, 84 → 86; 656: 241 → 230, 86 → 85. Verdict: the same.
+
 ## Build 185 vs build 184, the Adventure Trail with the golden keys (desktop, software rendering; `tests/perf/compare.cjs trail`; not iPhone numbers)
 - Run 1 (4 rounds): 436: 651 → 707 ms; 452: 508 → 597 (+17%); 470: 629 → 646; 489: 635 → 701; 505: 524 → 706 (+35%, draw calls
   identical); 520: 655 → 698; 538: 661 → 682.

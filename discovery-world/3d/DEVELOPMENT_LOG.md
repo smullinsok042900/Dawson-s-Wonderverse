@@ -14,8 +14,9 @@ are in `PERFORMANCE_LOG.md`.
   is right over it!"), the tower stays and a new block comes, so there is no losing. Seven blocks: "SEVEN blocks! What a tall
   tower! Wobble wobble... CRASH!", the tower tumbles, and it starts again. The hook and its cord are hidden when she is more
   than 40 m away. (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/toy-tower.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/toy-tower.cjs` (new): 6/6 with drawing off and 6/6 drawn; `toytown-cannon.cjs` passes. `toy-models.test.mjs` caught the 🔒 in build 185's "Locked!" line (every emoji in expansion.js needs a toy model): it now says 🔑. `toy-glider.cjs` failed its "climb the blocks with real key presses" check on build 185 and 186 alike (185: one pass, one fail): at 1–2 fps a single JUMP press can fire before she moves and land her back on the same block; the test now presses JUMP again whenever she is back on her feet (she must still land on each block by hopping) — GLIDER_RESULT.
+- **Speed** (`tests/perf/compare.cjs toytown`, 1 round, all within 12%): 560: 291 → 309 ms; 585: 307 → 301; 610: 299 → 284; 635: 304 → 318; 656: 241 → 230; draw calls the same (±2: the swinging block and its cord, hidden past 40 m). Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 185 — THE GOLDEN KEYS on the Adventure Trail (ATTRACTIONS row 5: every activity hands-on)
 - The three treasure chests used to open with a tap. Now they are locked ("Locked! Find a golden key: on the lookout rocks, on
