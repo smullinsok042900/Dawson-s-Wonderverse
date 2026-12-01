@@ -142,6 +142,17 @@ export function initDeep(G, api) {
       m.position.copy(M).add(V.set(60 + k * 26, Math.sin(k * .9) * 8, -50 - Math.sin(k * .6) * 30)); m.rotation.y = Math.PI / 2 - .3; m.userData.dynamic = true; root.add(m); S.hoops.push({ m, got: false });
     }
     SPOTS.hoops = S.hoops[0].m.position.clone().add(V.set(-40, 0, 10));
+    // (build 181) THE LOST BABY STARS: six little smiling stars are lost in open space, each hiding near a different place
+    //  (beside Jupiter, in Saturn's rings, by Neptune, by the Moon, out by Pluto, near the Sun). Fly the rocket (or float on
+    //  a spacewalk) up to one and it is found: it does a happy twirl and goes home to the sky; they stay found (saved with her
+    //  discoveries); all six: "You found every lost baby star!" One small batched mesh each (a shared glow material).
+    { const has = id => !!(G.world && G.world.disc && G.world.disc.has(id)), sb = K.makeBatch();
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; sb.put(K.geo.box(), Math.sin(a) * .9, Math.cos(a) * .9, 0, '#ffe066', [.75, 1.3, .5], [0, 0, -a]); }
+      sb.put(K.geo.sph(1), 0, 0, 0, '#fff3a0', [1.05, 1.05, .6]); for (const x of [-.32, .32]) sb.put(K.geo.sph(1), x, .15, .5, '#2a1a3a', .13); sb.put(K.geo.torus(.1), 0, -.18, .5, '#ff6f9f', [1.4, .9, 1], [0, 0, Math.PI]);
+      const bg = sb.geometry(), bm = K.glowMat(), SIDE = [['jupiter', 1, .3], ['saturn', -1, .1], ['neptune', 1, -.2], ['moon', -1, .4], ['pluto', 1, 0], ['sun', -1, .25]];
+      S.babies = SIDE.map(([id, sx, sy], k) => { const b = S.bodies.find(q => q.id === id); if (!b) return null; const m = new THREE.Mesh(bg, bm); m.scale.setScalar(3);
+        m.position.copy(b.pos).add(V.set(sx * (b.r + 22), sy * b.r + 6, 18)); m.userData.dynamic = true; m.visible = !has('babystar_' + id); root.add(m); return { m, id, got: !m.visible, spin: 0 }; }).filter(Boolean);
+    }
     // A COMET with a long glowing tail, slowly going round the Sun
     const comet = new THREE.Group(); comet.userData.dynamic = true; root.add(comet);
     comet.add(new THREE.Mesh(new THREE.SphereGeometry(4, 20, 14), new THREE.MeshStandardMaterial({ color: '#dff6ff', emissive: '#6ab8ff', emissiveIntensity: .5, roughness: .6 })));
@@ -188,6 +199,10 @@ export function initDeep(G, api) {
     for (const m of S.stars) { if (!m.visible) continue; m.rotation.y += dt * 1.5; if (near.distanceTo(m.position) < 2.2) { m.visible = false; S.got.stars++; Sound.tone(660 + S.got.stars * 40, .15, 'sine', .07, 1.5); say(S.got.stars === S.stars.length ? '🌟 You found ALL the stars round Star Station!' : '⭐ ' + S.got.stars, S.got.stars === S.stars.length); } }
     // the hoop trail: fly the rocket through every hoop
     if (S.mode === 'fly') for (const [k, h] of S.hoops.entries()) { if (h.got) continue; const d = ROUND.copy(S.pos).sub(h.m.position); if (d.length() < 6.5) { h.got = true; h.m.material.emissiveIntensity = .9; S.got.hoops++; Sound.tone(520 + k * 80, .18, 'sine', .07, 1.5); if (S.got.hoops === S.hoops.length) { say('🎉 Through every hoop! What a pilot!'); api.discover('hoops'); } } }
+    // (build 181) the lost baby stars: come close (rocket or spacewalk) to find one
+    for (const bs of S.babies || []) { if (bs.spin > 0) { bs.spin -= dt; bs.m.rotation.z += dt * 12; bs.m.position.y += dt * 30; bs.m.scale.setScalar(3 * Math.max(.01, bs.spin)); if (bs.spin <= 0) bs.m.visible = false; continue; }
+      if (bs.got) continue; bs.m.rotation.z = Math.sin(t * 2 + bs.id.length) * .3; if (near.distanceTo(bs.m.position) < 14) { bs.got = true; bs.spin = 1; api.discover('babystar_' + bs.id); Sound.chime(); const n = S.babies.filter(q => q.got).length;
+        if (n === S.babies.length) { say('🌟 You found every lost baby star! They are all home in the sky! Hooray!', true); api.discover('babystars'); } else say(`⭐ A lost baby star! Thank you for finding me! ${n} of ${S.babies.length}`, true); } }
     // the comet: fly close for a fact
     if (!S.told.comet && near.distanceTo(c.g.position) < 60) { S.told.comet = 1; say('☄️ A comet! It is a big ball of ice and dust. Near the Sun its ice glows into a long, long tail!'); api.discover('comet'); }
     // docking at Star Station
@@ -428,5 +443,5 @@ export function initDeep(G, api) {
     sky.mesh.position.copy(cam); sky.U.uTime.value = t;
   }
   return { enter, leave, ride, update, jump, prepare, active: () => !!(S && root && root.visible), state: () => S && { mode: S.mode, x: S.pos.x, y: S.pos.y, z: S.pos.z, speed: S.speed, auto: S.auto, near: S.near && S.near.id, belt: belt.size, got: { ...S.got }, atDock: !!S.atDock, walk: S.walk && S.walk.pos.toArray() }, flyTo: id => S && flyTo(id), dock: () => S && dock(),
-    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), place: (x, y, z) => { if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
+    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), place: (x, y, z) => { if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
 }
