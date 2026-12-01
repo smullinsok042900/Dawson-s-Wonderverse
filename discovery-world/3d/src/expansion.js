@@ -602,11 +602,23 @@ export function initExpansion(G, api) {
       c.tap(disk, () => { spin = 2.5; const col = pick(RB); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, r = Math.random() * 100; g.fillStyle = col; g.beginPath(); g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 10 + Math.random() * 18, 6 + Math.random() * 10, a, 0, 7); g.fill(); } tex.needsUpdate = true; Sound.twinkle(); c.say('🎨 Whirl! Spin art!'); c.disc('spinart', '🎨 Spin art! Tap the wheel to splash paint!'); }, 820);
       return dt => { spin = Math.max(0, spin - dt); disk.rotation.y += dt * (1 + spin * 8); }; },
     // the instrument circle: a big drum, bells and a xylophone
-    () => { const drum = c.cyl(834, 0, -2, .9, .9, 1.1, '#ff4f9a'); c.cyl(834, 1.1, -2, .92, .92, .06, '#fffaf0');
-      c.tap(drum, () => { Sound.withMusic(() => { Sound.tone(110, .3, 'sine', .12, .5); Sound.noise && Sound.noise(.12, 200, 900, .05); }); drum.scale.y = .9; setTimeout(() => { drum.scale.y = 1; }, 120); c.disc('drum', '🥁 Boom! The big drum!'); }, 834);
+    () => {
+    // (build 183) FOLLOW THE LIGHTS: the big drum starts a little song; a glowing star hops over the xylophone bar to play next;
+    //  she taps that bar and the star hops on; eight notes and the song is played: a party and the whole tune again. A wrong bar
+    //  just plays its own note (there is no losing). One star mesh.
+    const song = (() => { const TUNE = [0, 2, 4, 2, 4, 5, 4, 7], star = c.sph(843, 1.8, -2.2, .28, '#ffd23f', { m: { m: .4 } }); star.visible = false; star.userData.dynamic = true; let k = -1;
+      const put = () => { star.position.set(843 + TUNE[k] * .55, 1.75, -2.2); };
+      return { get k() { return k; }, star,
+        start() { if (k >= 0) return; k = 0; star.visible = true; put(); c.say('🎶 Follow the lights! Tap the bar with the star!', true); },
+        tapped(i) { if (k < 0 || i !== TUNE[k]) return; k++; if (k < TUNE.length) { put(); return; }
+          k = -1; star.visible = false; c.disc('xylosong', '🎶 You played a song!'); c.say('🎶 You played a whole song! Bravo!', true); c.burst(845, 2.5, -2.2, RB, 26, 2.4);
+          TUNE.forEach((n, q) => setTimeout(() => Sound.withMusic(() => Sound.tone(NOTE[n] * 2, .35, 'triangle', .07, 1)), 400 + q * 260)); },
+        tick(t) { if (k >= 0) star.position.y = 1.75 + Math.abs(Math.sin(t * 4)) * .3; } }; })();
+      const drum = c.cyl(834, 0, -2, .9, .9, 1.1, '#ff4f9a'); c.cyl(834, 1.1, -2, .92, .92, .06, '#fffaf0');
+      c.tap(drum, () => { Sound.withMusic(() => { Sound.tone(110, .3, 'sine', .12, .5); Sound.noise && Sound.noise(.12, 200, 900, .05); }); drum.scale.y = .9; setTimeout(() => { drum.scale.y = 1; }, 120); c.disc('drum', '🥁 Boom! The big drum!'); song.start(); }, 834);
       [0, 1, 2].forEach(i => { const b = c.sph(838.5 + i * 1.1, 2.4, -2.4, .35, '#ffd23f', { m: { m: .6 } }); c.cyl(838.5 + i * 1.1, 0, -2.4, .05, .05, 2.1, '#9a9a9a'); c.tap(b, () => { Sound.withMusic(() => Sound.bell ? Sound.bell([784, 988, 1175][i], .06) : Sound.tone(880, .8, 'sine', .05, 1)); c.disc('bells', '🔔 Ding! Tap the bells!'); }); });
-      NOTE.forEach((f, i) => { const bar = c.block(843 + i * .55, .8 - i * .03, -2.2, .45, .12, 1.4 - i * .08, RB[i], { r: .04 }); c.tap(bar, () => { Sound.withMusic(() => Sound.tone(f * 2, .5, 'triangle', .07, 1)); c.burst(843 + i * .55, 1.1, -2.2, [RB[i], '#fff'], 4, 1.2); c.disc('xylo2', '🎶 A rainbow xylophone!'); }); });
-      c.block(845, 0, -2.2, 4.8, .7, 1.2, '#9a6a3a', { r: .1 }); },
+      NOTE.forEach((f, i) => { const bar = c.block(843 + i * .55, .8 - i * .03, -2.2, .45, .12, 1.4 - i * .08, RB[i], { r: .04 }); c.tap(bar, () => { song.tapped(i); Sound.withMusic(() => Sound.tone(f * 2, .5, 'triangle', .07, 1)); c.burst(843 + i * .55, 1.1, -2.2, [RB[i], '#fff'], 4, 1.2); c.disc('xylo2', '🎶 A rainbow xylophone!'); }); });
+      c.block(845, 0, -2.2, 4.8, .7, 1.2, '#9a6a3a', { r: .1 }); G.xyloSong = song; return (dt, t) => song.tick(t); },
     // (build 141) THE PAINT-POT BALLOON: tap it (between the sticker wall and the spin art) and it floats her up over the plaza,
     //  drifting along to the far end. ▲ climbs, ▼ sinks, JUMP hops off (she floats down gently). Six paint drops float at
     //  different heights; each one she catches sings a note, and all six paint a big rainbow across the sky.
