@@ -15,7 +15,9 @@ are in `PERFORMANCE_LOG.md`.
 - `deepspace.js`: two shells (the outside with the planets' painted material, the inside with the shared glow material turned
   to face inwards) and one batched treasure: no new shader. The test hook that places the rocket now also switches off the
   autopilot (it kept flying her away in the test).
-- **Tested** (desktop, software rendering): `tests/space-cave.cjs` (new): RESULTS_TEST
+- **Tested** (desktop, software rendering): `tests/space-cave.cjs` (new): 6/6 drawn and with `?norender`
+  (on the map, the autopilot, the solid wall, in through the opening, the treasure, no page errors; the picture inside shows
+  the big glowing crystals); `open-space.cjs` 24/24; `space-babystars` still all passed.
 - RESULTS_SPEED_SMOKE
 
 ## Checkpoint: build 181 — THE LOST BABY STARS in open space (ATTRACTIONS row 19: "secrets")

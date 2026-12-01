@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 182 vs build 181, open space with the asteroid cave (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
+- 2 rounds each: the start: 30 → 33 ms (+10%); Jupiter: 18 → 19; Saturn: 22 → 23; the Moon: 50 → 49: all the same (within the 12%
+  this machine varies by); draw calls identical at all four (the cave is far from them, by the belt).
+
 ## Build 181 vs build 180, open space with the lost baby stars (desktop, software rendering; `tests/perf/deep.cjs`, new; not iPhone numbers)
 - 2 rounds each: the start: 31 → 32 ms, calls 15 → 15; beside Jupiter: 19 → 19, calls 5 → 5; Saturn: 24 → 23, calls 8 → 8; the Moon:
   49 → 49, calls 20 → 22 (two baby stars in view there): all the same.
