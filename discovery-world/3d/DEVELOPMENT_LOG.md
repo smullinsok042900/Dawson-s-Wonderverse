@@ -6,6 +6,53 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 182 — THE ASTEROID CAVE in open space (ATTRACTIONS row 19: "asteroid caves")
+- A giant hollow asteroid (80 m across) floats just inside the asteroid belt, with a big round opening facing the Sun; it is
+  on the 🗺️ picture map (🕳️) so the autopilot flies her there. She flies the rocket in through the hole: "Inside the asteroid
+  cave! Look at the glowing crystals! Can you find the treasure?"; the inside walls glow with veins and big crystals of every
+  colour, and in the middle floats a golden space treasure: flying up to it finds it (saved with her discoveries). The rock
+  is solid: anywhere but the opening, the rocket is gently pushed back off the wall (a soft "tok").
+- `deepspace.js`: two shells (the outside with the planets' painted material, the inside with the shared glow material turned
+  to face inwards) and one batched treasure: no new shader. The test hook that places the rocket now also switches off the
+  autopilot (it kept flying her away in the test).
+- **Tested** (desktop, software rendering): `tests/space-cave.cjs` (new): 6/6 drawn and with `?norender`
+  (on the map, the autopilot, the solid wall, in through the opening, the treasure, no page errors; the picture inside shows
+  the big glowing crystals); `open-space.cjs` 24/24; `space-babystars` still all passed.
+- Speed in open space vs build 181: the same at all four spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
+
+## Checkpoint: build 181 — THE LOST BABY STARS in open space (ATTRACTIONS row 19: "secrets")
+- Six little smiling stars are lost in open space, each near a different place: beside Jupiter, in Saturn's rings, by
+  Neptune, by the Moon, out by Pluto and near the Sun. Flying the rocket (or floating on a spacewalk) up to one finds it: it
+  does a happy twirl and floats home up into the sky, "A lost baby star! Thank you for finding me! 2 of 6"; they stay found
+  (saved with her discoveries); all six: "You found every lost baby star! They are all home in the sky! Hooray!".
+  (`deepspace.js`: one small batched mesh each, the shared glow material.)
+- `tests/perf/deep.cjs` (new): an open-space speed A/B (the start, beside Jupiter, Saturn and the Moon), rounds alternating.
+- **Tested** (desktop, software rendering): `tests/space-babystars.cjs` (new): 4/4 drawn and with `?norender`
+  (six hiding, all found by flying up to them, still found after a reload, no page errors); `open-space.cjs` 24/24.
+- Speed in open space vs build 180: the same at all four spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
+
+## Checkpoint: build 180 — THE SUN'S FIVE SECRET SPARKLES (ATTRACTIONS row 20: "secrets")
+- Five little glowing suns with rays are hidden all over the Sun: behind the rocket, on the highest golden stepping disc in
+  the bounce park, under the end of the twisty slide, at the very top of the launch tower (reached by riding it) and behind
+  the Solar Light Lab. Touching one finds it (a chime, a sparkle, "A secret sun sparkle! 2 of 5!"); they stay found (saved
+  with her discoveries); all five: "You found all the Sun's secret sparkles! You are a Sun explorer!" and a party. The first
+  time she lands, the voice tells her five are hiding. (`sun.js`; `main.js` now lets a place read what she has found.)
+- Five small meshes with the shared glow material (no new shader), each in a different spot, so at most one or two in view.
+- **Tested** (desktop, software rendering): `tests/sun-sparkles.cjs` (new): 4/4 drawn and with `?norender`
+  (finding them, all five, still found after a reload, no page errors); the Sun's own test `sun.cjs` 17/17.
+- Speed on the Sun vs build 179: the same at all six spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
+
+## Checkpoint: build 179 — fewer draw calls on Volcano Island (speed)
+- The volcano coaster's six stars are now drawn only during a ride, as the Sun coaster's are (build 178); before, they were
+  drawn all the time wherever they were in view.
+- **Tested** (desktop, software rendering): the whole volcano ride (`volcano-coaster.cjs`, with `?norender`) still all passed;
+  riding it together (`COASTER=volcano coaster-together`, two browsers) all passed. Speed on Volcano Island vs build 178: the
+  same frame times, 1–4 fewer draw calls at every spot (`PERFORMANCE_LOG.md`). **Full smoke test 345/345.** Not tested on an
+  iPhone.
+
 ## Checkpoint: build 178 — THE GIANT SUN COASTER (ATTRACTIONS row 20: "a Sun coaster at the Moon coaster's scale")
 - **The ride** (`src/sun-coaster.js`, built by the same track builder as the Moon and Volcano Island coasters; one
   continuous 920 m track, about a minute): from a golden station on the Sun's landing area (x 92, beside the path), round

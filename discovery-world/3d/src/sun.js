@@ -175,8 +175,24 @@ function lightLab(k, X0) {
   });
 }
 
+// (build 180) THE SUN'S FIVE SECRET SPARKLES: little glowing suns hidden all over the Sun (behind the rocket, on the highest
+//  golden stepping disc, under the end of the twisty slide, at the very top of the launch tower, behind the Solar Light Lab);
+//  she finds one by touching it (a chime and a sparkle); they stay found (saved); all five: "You found all the Sun's secret
+//  sparkles!" and a party. The voice tells her about them the first time she lands. Five small meshes, one shared material.
+function sunSparkles(k) {
+  const X = k.X, P = k.P, G = k.G, has = id => !!(G.world && G.world.disc && G.world.disc.has(id));
+  const SP = [[X + 4, 1, -1.2], [X + 142.5, 12.6, -1.4], [X + 159.5, .9, -2.2], [X + 228, 26, -1.2], [X + 328, 1, -3.6]];
+  const geo = (() => { const b = makeBatch(); b.put(BALL, 0, 0, 0, '#fff6b0', .32); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b.put(BOX, Math.cos(a) * .48, Math.sin(a) * .48, 0, '#ffd23f', [.22, .07, .07], [0, 0, a]); } return b.geometry(); })();
+  const mat = glowMat(), ms = SP.map(([x, y, z], i) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.visible = !has('sunsparkle' + i); m.userData.dynamic = true; k.add(m); return m; });
+  if (!has('sunsparkles')) setTimeout(() => { if (P.layer === 'space' && k.G.space && k.G.space.here() === 'sun') k.say('✨ Five secret sun sparkles are hiding on the Sun. Can you find them all?', true); }, 6000);
+  k.U.push((dt, t) => { if (P.layer !== 'space') return; ms.forEach((m, i) => { if (!m.visible) return; m.rotation.z = t * 1.5 + i; m.scale.setScalar(1 + Math.sin(t * 3 + i) * .12);
+      const [x, y] = SP[i]; if (Math.abs(P.x - x) < 1.1 && Math.abs(P.y + .6 - y) < 1.4) { m.visible = false; k.disc('sunsparkle' + i); k.Sound.chime(); k.api.burst && k.api.burst(x, y, SP[i][2], ['#ffd23f', '#ffffff', '#ff9a2e'], 16, 2);
+        const n = SP.filter((q, j) => has('sunsparkle' + j)).length; if (n === SP.length) { k.say('✨ You found all the Sun\'s secret sparkles! You are a Sun explorer!', true); k.disc('sunsparkles'); k.api.burst && k.api.burst(P.x, P.y + 2, 0, ['#ffd23f', '#ff9a2e', '#ffffff', '#ff4f9a'], 30, 2.6); k.Sound.giggle && k.Sound.giggle(); }
+        else k.say(`✨ A secret sun sparkle! ${n} of ${SP.length}!`, true); } }); });
+}
+
 export const sun = {
-  all(k) { buildSunCoaster(k); }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
+  all(k) { buildSunCoaster(k); sunSparkles(k); }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
   sections: [
     k => { bouncePark(k, k.s0); flareCoaster(k, k.s0); k.rocketSign(k.s0 + 2); },
     k => { launchTower(k, k.s0); windSurf(k, k.s0); lightLab(k, k.s0); k.rocketSign(k.s0 + 108.6); },

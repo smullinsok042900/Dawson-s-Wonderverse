@@ -142,6 +142,37 @@ export function initDeep(G, api) {
       m.position.copy(M).add(V.set(60 + k * 26, Math.sin(k * .9) * 8, -50 - Math.sin(k * .6) * 30)); m.rotation.y = Math.PI / 2 - .3; m.userData.dynamic = true; root.add(m); S.hoops.push({ m, got: false });
     }
     SPOTS.hoops = S.hoops[0].m.position.clone().add(V.set(-40, 0, 10));
+    // (build 181) THE LOST BABY STARS: six little smiling stars are lost in open space, each hiding near a different place
+    //  (beside Jupiter, in Saturn's rings, by Neptune, by the Moon, out by Pluto, near the Sun). Fly the rocket (or float on
+    //  a spacewalk) up to one and it is found: it does a happy twirl and goes home to the sky; they stay found (saved with her
+    //  discoveries); all six: "You found every lost baby star!" One small batched mesh each (a shared glow material).
+    { const has = id => !!(G.world && G.world.disc && G.world.disc.has(id)), sb = K.makeBatch();
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; sb.put(K.geo.box(), Math.sin(a) * .9, Math.cos(a) * .9, 0, '#ffe066', [.75, 1.3, .5], [0, 0, -a]); }
+      sb.put(K.geo.sph(1), 0, 0, 0, '#fff3a0', [1.05, 1.05, .6]); for (const x of [-.32, .32]) sb.put(K.geo.sph(1), x, .15, .5, '#2a1a3a', .13); sb.put(K.geo.torus(.1), 0, -.18, .5, '#ff6f9f', [1.4, .9, 1], [0, 0, Math.PI]);
+      const bg = sb.geometry(), bm = K.glowMat(), SIDE = [['jupiter', 1, .3], ['saturn', -1, .1], ['neptune', 1, -.2], ['moon', -1, .4], ['pluto', 1, 0], ['sun', -1, .25]];
+      S.babies = SIDE.map(([id, sx, sy], k) => { const b = S.bodies.find(q => q.id === id); if (!b) return null; const m = new THREE.Mesh(bg, bm); m.scale.setScalar(3);
+        m.position.copy(b.pos).add(V.set(sx * (b.r + 22), sy * b.r + 6, 18)); m.userData.dynamic = true; m.visible = !has('babystar_' + id); root.add(m); return { m, id, got: !m.visible, spin: 0 }; }).filter(Boolean);
+    }
+    // (build 182) THE ASTEROID CAVE: a giant hollow asteroid just inside the belt, with a big round opening facing the Sun.
+    //  She flies the rocket in through the hole: inside, the rock walls glow with crystals of every colour, and in the middle
+    //  floats a golden space treasure; flying up to it finds it (saved). The rock is solid: the rocket is gently pushed back
+    //  off the walls (only the opening lets her in). Two shells (outside: the planets' painted material; inside: the shared
+    //  glow material, turned to face inwards) and one crystal mesh: no new shader.
+    { const R = 40, a0 = .6, C = new THREE.Vector3(DEEP.ox + Math.cos(a0) * (BELT.r0 - 90), DEEP.oy + 10, DEEP.oz + Math.sin(a0) * (BELT.r0 - 90));
+      const OPEN = new THREE.Vector3(DEEP.ox - C.x, 0, DEEP.oz - C.z).normalize(), COS = Math.cos(.62);
+      const shell = (inward) => { const g = new THREE.IcosahedronGeometry(1, 4).toNonIndexed(), p = g.attributes.position, keep = [], c = new THREE.Vector3();
+        for (let q = 0; q < p.count; q += 3) { c.set(0, 0, 0); for (let j = 0; j < 3; j++) c.x += p.getX(q + j) / 3, c.y += p.getY(q + j) / 3, c.z += p.getZ(q + j) / 3; if (c.clone().normalize().dot(OPEN) > COS) continue;
+          for (const j of inward ? [0, 2, 1] : [0, 1, 2]) { const x = p.getX(q + j), y = p.getY(q + j), z = p.getZ(q + j), n = 1 + .12 * Math.sin(x * 9 + y * 5) * Math.sin(z * 7 - x * 3); const rr = (inward ? R - 2.5 : R) * n; keep.push(x * rr, y * rr, z * rr); } }
+        const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); out.computeVertexNormals(); g.dispose(); return out; };
+      const ob = K.makeBatch(); ob.add(shell(false), null, (x, y, z, nx, ny, nz, o) => { o.copy(K.col(Math.sin(x * .3) * Math.sin(z * .25) > .2 ? '#8a7a70' : '#6e625c')).multiplyScalar(.7 + .3 * Math.max(0, ny)); });
+      const ib = K.makeBatch(); ib.add(shell(true), null, (x, y, z, nx, ny, nz, o) => { const v = Math.sin(x * .4 + y * .3) * Math.sin(z * .35) > .45 ? 1 : 0; o.copy(K.col('#3a2a4a')).lerp(K.col(['#9ff7ff', '#ff9fe8', '#c9a6ff'][Math.abs(Math.floor(x + z)) % 3]), v * .7); });
+      for (let n = 0; n < 26; n++) { const u = new THREE.Vector3(Math.sin(n * 2.4) * Math.cos(n * 1.3), Math.cos(n * 2.4), Math.sin(n * 2.4) * Math.sin(n * 1.3)).normalize(); if (u.dot(OPEN) > COS - .15) continue;
+        ib.put(new THREE.OctahedronGeometry(1, 0), u.x * (R - 4), u.y * (R - 4), u.z * (R - 4), ['#9ff7ff', '#ff9fe8', '#c9a6ff', '#ffe066'][n % 4], [1.4, 3.2, 1.4], [u.z, 0, -u.x]); }
+      const om = ob.mesh(K.paintMat()), im = ib.mesh(K.glowMat()); for (const m of [om, im]) { m.position.copy(C); m.userData.dynamic = true; root.add(m); }
+      const tb = K.makeBatch(); tb.put(K.geo.box(), 0, 0, 0, '#c8862a', [4, 2.6, 2.6]); tb.put(K.geo.box(), 0, 1.6, 0, '#ffd23f', [4.2, .7, 2.8]); tb.put(K.geo.sph(1), 0, .4, 1.35, '#ffffff', .4); for (let i = 0; i < 6; i++) tb.put(K.geo.sph(1), Math.cos(i) * 1.4, 2.4 + Math.sin(i * 2) * .3, Math.sin(i) * .9, ['#9ff7ff', '#ff9fe8', '#ffe066'][i % 3], .45);
+      const treasure = tb.mesh(K.glowMat()); treasure.position.copy(C); treasure.userData.dynamic = true; const has = id => !!(G.world && G.world.disc && G.world.disc.has(id)); treasure.visible = !has('asteroidcave'); root.add(treasure);
+      SPOTS.cave = C.clone().addScaledVector(OPEN, R + 45); S.cave = { C, R, OPEN, COS, treasure, inside: false };
+    }
     // A COMET with a long glowing tail, slowly going round the Sun
     const comet = new THREE.Group(); comet.userData.dynamic = true; root.add(comet);
     comet.add(new THREE.Mesh(new THREE.SphereGeometry(4, 20, 14), new THREE.MeshStandardMaterial({ color: '#dff6ff', emissive: '#6ab8ff', emissiveIntensity: .5, roughness: .6 })));
@@ -188,6 +219,15 @@ export function initDeep(G, api) {
     for (const m of S.stars) { if (!m.visible) continue; m.rotation.y += dt * 1.5; if (near.distanceTo(m.position) < 2.2) { m.visible = false; S.got.stars++; Sound.tone(660 + S.got.stars * 40, .15, 'sine', .07, 1.5); say(S.got.stars === S.stars.length ? '🌟 You found ALL the stars round Star Station!' : '⭐ ' + S.got.stars, S.got.stars === S.stars.length); } }
     // the hoop trail: fly the rocket through every hoop
     if (S.mode === 'fly') for (const [k, h] of S.hoops.entries()) { if (h.got) continue; const d = ROUND.copy(S.pos).sub(h.m.position); if (d.length() < 6.5) { h.got = true; h.m.material.emissiveIntensity = .9; S.got.hoops++; Sound.tone(520 + k * 80, .18, 'sine', .07, 1.5); if (S.got.hoops === S.hoops.length) { say('🎉 Through every hoop! What a pilot!'); api.discover('hoops'); } } }
+    // (build 181) the lost baby stars: come close (rocket or spacewalk) to find one
+    for (const bs of S.babies || []) { if (bs.spin > 0) { bs.spin -= dt; bs.m.rotation.z += dt * 12; bs.m.position.y += dt * 30; bs.m.scale.setScalar(3 * Math.max(.01, bs.spin)); if (bs.spin <= 0) bs.m.visible = false; continue; }
+      if (bs.got) continue; bs.m.rotation.z = Math.sin(t * 2 + bs.id.length) * .3; if (near.distanceTo(bs.m.position) < 14) { bs.got = true; bs.spin = 1; api.discover('babystar_' + bs.id); Sound.chime(); const n = S.babies.filter(q => q.got).length;
+        if (n === S.babies.length) { say('🌟 You found every lost baby star! They are all home in the sky! Hooray!', true); api.discover('babystars'); } else say(`⭐ A lost baby star! Thank you for finding me! ${n} of ${S.babies.length}`, true); } }
+    // (build 182) the asteroid cave: solid walls, a hello inside, the treasure
+    if (S.cave) { const cv = S.cave, p = S.mode === 'fly' ? S.pos : near, d = p.distanceTo(cv.C);
+      if (S.mode === 'fly' && Math.abs(d - cv.R) < 6) { const u = ROUND.copy(p).sub(cv.C).normalize(); if (u.dot(cv.OPEN) < cv.COS - .05) { S.pos.copy(cv.C).addScaledVector(u, d < cv.R ? cv.R - 6 : cv.R + 6); S.speed *= .3; Sound.tone(160, .08, 'triangle', .04, 1.2); } }
+      const inside = d < cv.R - 5; if (inside && !cv.inside) say('🕳️ Inside the asteroid cave! Look at the glowing crystals! Can you find the treasure?', true); cv.inside = inside;
+      cv.treasure.rotation.y += dt * .8; if (cv.treasure.visible && p.distanceTo(cv.C) < 9) { cv.treasure.visible = false; api.discover('asteroidcave'); Sound.chime(); say('💎 You found the space treasure in the asteroid cave! WOW!', true); } }
     // the comet: fly close for a fact
     if (!S.told.comet && near.distanceTo(c.g.position) < 60) { S.told.comet = 1; say('☄️ A comet! It is a big ball of ice and dust. Near the Sun its ice glows into a long, long tail!'); api.discover('comet'); }
     // docking at Star Station
@@ -262,10 +302,10 @@ export function initDeep(G, api) {
     if (!mapPanel) {
       mapPanel = document.createElement('div'); mapPanel.id = 'deepMapPanel';
       Object.assign(mapPanel.style, { position: 'fixed', inset: '0', background: 'rgba(10,8,40,.72)', zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '10px', padding: '60px 20px' });
-      for (const b of [...BODIES.map(q => q[0]), 'belt', 'station', 'hoops', 'comet', ...DIMENSIONS.map(d => 'wh:' + d.id)]) {
+      for (const b of [...BODIES.map(q => q[0]), 'belt', 'cave', 'station', 'hoops', 'comet', ...DIMENSIONS.map(d => 'wh:' + d.id)]) {
         const t = document.createElement('button'); t.className = 'deepTile'; t.dataset.id = b; t.setAttribute('aria-label', b);
         Object.assign(t.style, { width: '84px', height: '84px', borderRadius: '50%', border: '4px solid #fff', backgroundSize: 'cover', backgroundColor: '#22184a', fontSize: '40px' });
-        if (b.startsWith('wh:')) { const d = DIMENSIONS.find(q => 'wh:' + q.id === b); t.textContent = '🌀'; t.style.background = `radial-gradient(circle, #fff 0 12%, ${d.wormhole.colors[0]} 40%, ${d.wormhole.colors[1]} 75%)`; t.setAttribute('aria-label', 'wormhole to ' + d.name); } else if (b === 'belt' || b === 'station' || b === 'hoops' || b === 'comet') t.textContent = { belt: '🪨', station: '🛰️', hoops: '⭕', comet: '☄️' }[b]; else if (b === 'sun') { t.textContent = '☀️'; t.style.backgroundColor = '#ffb040'; } else t.style.backgroundImage = `url(${api.art(b)})`;
+        if (b.startsWith('wh:')) { const d = DIMENSIONS.find(q => 'wh:' + q.id === b); t.textContent = '🌀'; t.style.background = `radial-gradient(circle, #fff 0 12%, ${d.wormhole.colors[0]} 40%, ${d.wormhole.colors[1]} 75%)`; t.setAttribute('aria-label', 'wormhole to ' + d.name); } else if (b === 'belt' || b === 'station' || b === 'hoops' || b === 'comet' || b === 'cave') t.textContent = { belt: '🪨', cave: '🕳️', station: '🛰️', hoops: '⭕', comet: '☄️' }[b]; else if (b === 'sun') { t.textContent = '☀️'; t.style.backgroundColor = '#ffb040'; } else t.style.backgroundImage = `url(${api.art(b)})`;
         t.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); flyTo(b); closeMap(); }); mapPanel.appendChild(t);
       }
       const x = document.createElement('button'); x.textContent = '✖'; x.className = 'pill'; Object.assign(x.style, { position: 'absolute', top: '14px', right: '14px', fontSize: '28px' });
@@ -276,7 +316,7 @@ export function initDeep(G, api) {
   }
   function flyTo(id) {
     S.auto = id; Sound.chime();
-    const name = id.startsWith('wh:') ? 'the wormhole' : id === 'station' ? 'Star Station' : id === 'hoops' ? 'the hoop trail' : id === 'comet' ? 'the comet' : id === 'belt' ? 'the asteroid belt' : id === 'sun' ? 'the Sun' : id === 'moon' ? 'the Moon' : id[0].toUpperCase() + id.slice(1);
+    const name = id.startsWith('wh:') ? 'the wormhole' : id === 'station' ? 'Star Station' : id === 'hoops' ? 'the hoop trail' : id === 'comet' ? 'the comet' : id === 'belt' ? 'the asteroid belt' : id === 'cave' ? 'the asteroid cave' : id === 'sun' ? 'the Sun' : id === 'moon' ? 'the Moon' : id[0].toUpperCase() + id.slice(1);
     say(`🚀 Off we go to ${name}!`);
   }
   const targetPos = (id, out) => {
@@ -361,7 +401,7 @@ export function initDeep(G, api) {
     if (S.mode === 'fly') {
       if (S.auto) { // autopilot: turn toward the goal, faster the farther it is, and slow down on arrival
         const tp = targetPos(S.auto, V2), want = Math.atan2(-(tp.x - S.pos.x), -(tp.z - S.pos.z)); let d = want - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); S.yaw += Math.sign(d) * Math.min(Math.abs(d), 1.6 * dt);
-        const goal = S.auto.startsWith('wh:') ? -40 /* (build 131: glide right in) */ : ['belt', 'station', 'hoops', 'comet'].includes(S.auto) ? (S.auto === 'comet' ? 12 : 0) : S.bodies.find(b => b.id === S.auto).r, dist = S.pos.distanceTo(tp) - goal;
+        const goal = S.auto.startsWith('wh:') ? -40 /* (build 131: glide right in) */ : ['belt', 'cave', 'station', 'hoops', 'comet'].includes(S.auto) ? (S.auto === 'comet' ? 12 : 0) : S.bodies.find(b => b.id === S.auto).r, dist = S.pos.distanceTo(tp) - goal;
         const v = Math.max(0, Math.min(420, (dist - 22) * .9)) * (Math.abs(d) < .6 ? 1 : .3); S.speed += (v - S.speed) * Math.min(1, dt * 1.5);
         S.pos.y += (tp.y - S.pos.y) * Math.min(1, dt * .6);
         if (dist < 30) { S.auto = null; S.speed *= .3; }
@@ -428,5 +468,5 @@ export function initDeep(G, api) {
     sky.mesh.position.copy(cam); sky.U.uTime.value = t;
   }
   return { enter, leave, ride, update, jump, prepare, active: () => !!(S && root && root.visible), state: () => S && { mode: S.mode, x: S.pos.x, y: S.pos.y, z: S.pos.z, speed: S.speed, auto: S.auto, near: S.near && S.near.id, belt: belt.size, got: { ...S.got }, atDock: !!S.atDock, walk: S.walk && S.walk.pos.toArray() }, flyTo: id => S && flyTo(id), dock: () => S && dock(),
-    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), place: (x, y, z) => { if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
+    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
 }
