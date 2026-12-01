@@ -14,7 +14,8 @@ are in `PERFORMANCE_LOG.md`.
 - **Tested** (desktop, software rendering): `tests/art-song.cjs` (new): 5/5 drawn and with `?norender`
   (the drum starts it, a wrong bar keeps the star, the star moves note by note, the whole song, no page errors); `art-balloon`
   still all passed.
-- RESULTS_SPEED_SMOKE
+- Speed at Art Plaza vs build 182: the same at all four spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
 
 ## Checkpoint: build 182 — THE ASTEROID CAVE in open space (ATTRACTIONS row 19: "asteroid caves")
 - A giant hollow asteroid (80 m across) floats just inside the asteroid belt, with a big round opening facing the Sun; it is
