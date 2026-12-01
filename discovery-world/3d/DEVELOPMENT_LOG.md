@@ -6,6 +6,17 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 186 — THE SWINGING BLOCK TOWER in Toy Town (ATTRACTIONS row 5: the second hands-on pass)
+- The block tower used to be "press the button, a block falls into place". Now the next block swings on a crane hook high over
+  the tower (it swings a little faster as the tower grows). She taps the pink button (or 🐾 beside it) when the block is over
+  the tower: a good drop lands on top ("Plonk! Now drop the next one on top!", then "Three blocks! Wait for it to swing over
+  the tower..."); a drop beside the tower just tumbles off and bounces away ("Whoops! It missed the tower. Tap when the block
+  is right over it!"), the tower stays and a new block comes, so there is no losing. Seven blocks: "SEVEN blocks! What a tall
+  tower! Wobble wobble... CRASH!", the tower tumbles, and it starts again. The hook and its cord are hidden when she is more
+  than 40 m away. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/toy-tower.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 185 — THE GOLDEN KEYS on the Adventure Trail (ATTRACTIONS row 5: every activity hands-on)
 - The three treasure chests used to open with a tap. Now they are locked ("Locked! Find a golden key: on the lookout rocks, on
   the bridge, in the crystal cave!"), and three golden keys hide on the trail: on top of the lookout rocks by the telescope,

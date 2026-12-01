@@ -432,12 +432,31 @@ export function initExpansion(G, api) {
         const i = P.layer === '' && P.y < .4 ? Math.floor((P.x - 556) / 2) : -1;
         if (i >= 0 && i < 8 && i !== last) { Sound.withMusic(() => Sound.tone(NOTE[i], .4, 'triangle', .07, 1)); tiles[i].m.emissiveIntensity = 1.4; c.burst(tiles[i].x, .3, 0, [RB[i], '#fff'], 4, 1.2); c.disc('musicfloor', '🎵 A musical floor! Every step plays a note!'); }
         last = i >= 0 && i < 8 ? i : -1; }; },
-    // the block tower: press the button, a block drops; too tall and it tumbles down!
+    // the block tower (build 186, hands-on): a block swings on the crane hook; she taps the button (or the block) when it is over
+    //  the tower; a good drop stacks, a miss just tumbles off ("try again", no losing); seven blocks: a cheer, then CRASH!
     () => { c.block(582, 0, -2.2, 3, .2, 3, '#ffffff', { r: .1 }); const btn = c.cyl(578.6, 0, -1.55, .45, .5, .5, '#ff4f9a', { m: { em: '#ff4f9a', ei: .3 } });
-      const blocks = []; let tumble = 0;
-      c.tap(btn, () => { if (tumble) return; const b = new THREE.Mesh(W.rbox(1.4, .7, 1.4, .12), mat(RB[blocks.length % 8], { r: .4 })); b.castShadow = true; b.position.set(582 + (Math.random() - .5) * .3, 9, -2.2); b.userData = { vy: 0, top: .2 + blocks.length * .7 }; c.add(b); blocks.push(b); Sound.click(); c.disc('tower', '🧱 Press the button to drop blocks. Build it tall!'); }, 578.6);
-      return (dt, t) => { for (const b of blocks) { const u = b.userData; if (tumble) { b.position.x += u.vx * dt; b.position.y = Math.max(.35, b.position.y + u.vy * dt); u.vy -= 20 * dt; b.rotation.z += u.vx * dt * .5; continue; } if (b.position.y > u.top + .35) { u.vy -= 25 * dt; b.position.y = Math.max(u.top + .35, b.position.y + u.vy * dt); if (b.position.y <= u.top + .35) { Sound.tone(300 + blocks.indexOf(b) * 40, .1, 'sine', .06, .8); if (blocks.length >= 7 && b === blocks[6]) { tumble = 1; for (const q of blocks) { q.userData.vx = (Math.random() - .5) * 6; q.userData.vy = 4 + Math.random() * 4; } Sound.giggle(); c.say('💥 Wobble wobble... CRASH! Build it again!'); c.disc('towercrash'); } } } else b.rotation.z = Math.sin(t * 3 + blocks.indexOf(b)) * .02 * blocks.length; }
-        if (tumble && (tumble += dt) > 3.5) { for (const b of blocks) c.remove(b); blocks.length = 0; tumble = 0; } }; },
+      const blocks = [], hook = new THREE.Group(), HY = 9, SW = 1.9; hook.userData.dynamic = true; c.add(hook);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1, 6), mat('#5a4a3a')); cord.position.y = HY + 3.2; cord.scale.y = 5.6; hook.add(cord);
+      let next = null, ph = 0, tumble = 0, topX = 582, misses = 0, best = 0;
+      const load = () => { next = new THREE.Mesh(W.rbox(1.4, .7, 1.4, .12), mat(RB[blocks.length % 8], { r: .4 })); next.position.set(0, HY, 0); hook.add(next); };
+      const drop = () => { if (tumble || !next) return; const x = hook.position.x, b = next; hook.remove(b); next = null; b.castShadow = true; b.position.set(x, HY, -2.2);
+        const on = !blocks.length || Math.abs(x - topX) < .95; b.userData = { vy: 0, on, top: .2 + blocks.length * .7, vx: on ? 0 : Math.sign(x - topX) * 1.5, t: 0 }; c.add(b);
+        if (on) { blocks.push(b); topX = x; } else { falling.push(b); misses++; } Sound.click(); c.disc('tower', '🧱 Drop the block when it is over the tower!'); setTimeout(() => { if (!tumble && !next) load(); }, 500); };
+      const falling = []; load();
+      c.tap(btn, drop, 578.6, { icon: '🧱', label: 'Block tower', action: 'Drop!', disc: 'tower' });
+      G.toyTower = { get hookX() { return hook.position.x; }, get topX() { return topX; }, get n() { return blocks.length; }, get misses() { return misses; }, get best() { return best; }, get ready() { return !!next && !tumble; }, drop };
+      return (dt, t) => { dt = Math.min(dt, .1); const near = Math.abs(P.x - 582) < 40; hook.visible = near;
+        ph += dt * (1.1 + blocks.length * .06); hook.position.set(582 + Math.sin(ph) * SW, 0, -2.2);
+        for (const b of blocks) { const u = b.userData; if (tumble) { b.position.x += u.vx * dt; b.position.y = Math.max(.35, b.position.y + u.vy * dt); u.vy -= 20 * dt; b.rotation.z += u.vx * dt * .5; continue; }
+          if (b.position.y > u.top + .35) { u.vy -= 25 * dt; b.position.y = Math.max(u.top + .35, b.position.y + u.vy * dt);
+            if (b.position.y <= u.top + .35) { const n = blocks.indexOf(b) + 1; Sound.tone(300 + n * 40, .1, 'sine', .06, .8); best = Math.max(best, n);
+              if (n >= 7) { tumble = 1; c.say('🧱 SEVEN blocks! What a tall tower! Wobble wobble... CRASH!'); c.burst(topX, 5.5, -2.2, RB, 20, 3); for (const q of blocks) { q.userData.vx = (Math.random() - .5) * 6; q.userData.vy = 4 + Math.random() * 4; } Sound.giggle(); c.disc('towercrash'); }
+              else c.say(n === 1 ? '🧱 Plonk! Now drop the next one on top!' : `🧱 ${NUM[n] || n} blocks! Wait for it to swing over the tower...`); } }
+          else b.rotation.z = Math.sin(t * 3 + blocks.indexOf(b)) * .02 * blocks.length; }
+        for (let i = falling.length - 1; i >= 0; i--) { const b = falling[i], u = b.userData; u.t += dt; u.vy -= 25 * dt; b.position.x += u.vx * dt; b.position.y = Math.max(.35, b.position.y + u.vy * dt); b.rotation.z -= u.vx * dt;
+          if (b.position.y <= .35 && !u.said) { u.said = 1; Sound.boing(); c.say('🧱 Whoops! It missed the tower. Tap when the block is right over it!'); }
+          if (u.t > 2.2) { c.remove(b); falling.splice(i, 1); } }
+        if (tumble && (tumble += dt) > 3.5) { for (const b of blocks) c.remove(b); blocks.length = 0; tumble = 0; topX = 582; if (!next) load(); } }; },
     // the bounce park: three trampolines, the last one is super bouncy (a gem floats up high)
     () => { for (const [x, b] of [[592, 11], [597, 12.5], [602, 14]]) { c.cyl(x, 0, 0, .95, 1.05, .35, '#2fa8ff'); c.cyl(x, .35, 0, .85, .85, .06, '#9fe6ff', { m: { em: '#2fa8ff', ei: .3 } }); c.plat(x - .95, x + .95, .41, { pad: true, step: true, bounce: b, onLand: () => c.disc('bouncepark', '🦘 Boing! Bounce from one to the next!') }); } },
     // (build 161, every activity hands-on) THE BALL CANNON: she aims it herself. Standing by it, ▲ ▼ tilt the barrel up and
