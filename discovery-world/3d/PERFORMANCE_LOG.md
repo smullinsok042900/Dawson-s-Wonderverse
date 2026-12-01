@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 183 vs build 182, Art Plaza with the song game (desktop, software rendering; `tests/perf/compare.cjs artplaza`; not iPhone numbers)
+- 3 rounds each: 813: 279 → 275 ms; 845: 310 → 279; 860: 294 → 278; 880: 296 → 274: all the same (a little faster). Draw calls
+  identical (the star is hidden until a song starts).
+
 ## Build 182 vs build 181, open space with the asteroid cave (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
 - 2 rounds each: the start: 30 → 33 ms (+10%); Jupiter: 18 → 19; Saturn: 22 → 23; the Moon: 50 → 49: all the same (within the 12%
   this machine varies by); draw calls identical at all four (the cave is far from them, by the belt).

@@ -11,7 +11,9 @@ are in `PERFORMANCE_LOG.md`.
   the bar with the star!" A glowing star bounces over the xylophone bar to play next; she taps that bar and it plays its note
   and the star hops on to the next one; a wrong bar just plays its own note (no losing). Eight notes and the song is played:
   "You played a whole song! Bravo!", a burst of rainbow sparks, and the whole tune plays back. (`expansion.js`, one star mesh.)
-- **Tested** (desktop, software rendering): `tests/art-song.cjs` (new): RESULTS_TEST
+- **Tested** (desktop, software rendering): `tests/art-song.cjs` (new): 5/5 drawn and with `?norender`
+  (the drum starts it, a wrong bar keeps the star, the star moves note by note, the whole song, no page errors); `art-balloon`
+  still all passed.
 - RESULTS_SPEED_SMOKE
 
 ## Checkpoint: build 182 — THE ASTEROID CAVE in open space (ATTRACTIONS row 19: "asteroid caves")
