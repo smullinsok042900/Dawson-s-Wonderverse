@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 181 — THE LOST BABY STARS in open space (ATTRACTIONS row 19: "secrets")
+- Six little smiling stars are lost in open space, each near a different place: beside Jupiter, in Saturn's rings, by
+  Neptune, by the Moon, out by Pluto and near the Sun. Flying the rocket (or floating on a spacewalk) up to one finds it: it
+  does a happy twirl and floats home up into the sky, "A lost baby star! Thank you for finding me! 2 of 6"; they stay found
+  (saved with her discoveries); all six: "You found every lost baby star! They are all home in the sky! Hooray!".
+  (`deepspace.js`: one small batched mesh each, the shared glow material.)
+- `tests/perf/deep.cjs` (new): an open-space speed A/B (the start, beside Jupiter, Saturn and the Moon), rounds alternating.
+- **Tested** (desktop, software rendering): `tests/space-babystars.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 180 — THE SUN'S FIVE SECRET SPARKLES (ATTRACTIONS row 20: "secrets")
 - Five little glowing suns with rays are hidden all over the Sun: behind the rocket, on the highest golden stepping disc in
   the bounce park, under the end of the twisty slide, at the very top of the launch tower (reached by riding it) and behind
