@@ -4,6 +4,22 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 185 vs build 184, the Adventure Trail with the golden keys (desktop, software rendering; `tests/perf/compare.cjs trail`; not iPhone numbers)
+- Run 1 (4 rounds): 436: 651 → 707 ms; 452: 508 → 597 (+17%); 470: 629 → 646; 489: 635 → 701; 505: 524 → 706 (+35%, draw calls
+  identical); 520: 655 → 698; 538: 661 → 682.
+- Run 2 (4 rounds): 436: 546 → 572; 452: 517 → 553 (+7%); 470: 646 → 574; 489: 616 → 584; 505: 679 → 640; 520: 630 → 633;
+  538: 658 → 581. The run-1 jumps vanished with the same draw calls: noise. Verdict: the same; +2 draw calls only where a key is in view.
+
+## Build 184 vs build 183, Lab Gardens with the bubble game (desktop, software rendering; `tests/perf/compare.cjs labgarden`; not iPhone numbers)
+- Run 1 (4 rounds): 700: 521 → 582 ms (+12%, at the edge); 724: 588 → 624; 745: 516 → 576 (+12%).
+- Run 2 (4 rounds): 700: 577 → 579; 724: 625 → 668 (+7%); 745: 659 → 563 (−15%, faster).
+- The edge readings moved between runs (this machine was slow and noisy that afternoon: ~500–700 ms frames here) with the same
+  draw calls (±2): noise. Verdict: the same. The bubbles exist only after a tap on the fountain.
+
+## Build 183 vs build 182, Art Plaza with the song game (desktop, software rendering; `tests/perf/compare.cjs artplaza`; not iPhone numbers)
+- 3 rounds each: 813: 279 → 275 ms; 845: 310 → 279; 860: 294 → 278; 880: 296 → 274: all the same (a little faster). Draw calls
+  identical (the star is hidden until a song starts).
+
 ## Build 182 vs build 181, open space with the asteroid cave (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
 - 2 rounds each: the start: 30 → 33 ms (+10%); Jupiter: 18 → 19; Saturn: 22 → 23; the Moon: 50 → 49: all the same (within the 12%
   this machine varies by); draw calls identical at all four (the cave is far from them, by the belt).

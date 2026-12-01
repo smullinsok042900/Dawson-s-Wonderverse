@@ -6,6 +6,48 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 186 — THE SWINGING BLOCK TOWER in Toy Town (ATTRACTIONS row 5: the second hands-on pass)
+- The block tower used to be "press the button, a block falls into place". Now the next block swings on a crane hook high over
+  the tower (it swings a little faster as the tower grows). She taps the pink button (or 🐾 beside it) when the block is over
+  the tower: a good drop lands on top ("Plonk! Now drop the next one on top!", then "Three blocks! Wait for it to swing over
+  the tower..."); a drop beside the tower just tumbles off and bounces away ("Whoops! It missed the tower. Tap when the block
+  is right over it!"), the tower stays and a new block comes, so there is no losing. Seven blocks: "SEVEN blocks! What a tall
+  tower! Wobble wobble... CRASH!", the tower tumbles, and it starts again. The hook and its cord are hidden when she is more
+  than 40 m away. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/toy-tower.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
+## Checkpoint: build 185 — THE GOLDEN KEYS on the Adventure Trail (ATTRACTIONS row 5: every activity hands-on)
+- The three treasure chests used to open with a tap. Now they are locked ("Locked! Find a golden key: on the lookout rocks, on
+  the bridge, in the crystal cave!"), and three golden keys hide on the trail: on top of the lookout rocks by the telescope,
+  over the bridge across the stream, and deep in the crystal cave. She walks into a key to pick it up (a jingle; "A golden
+  key! Take it to a treasure chest!"); the keys she carries float over her head; a tap on a chest with a key in hand opens it
+  ("Click! The key opens the chest!") and the surprise pops out as before. A used key goes back to its hiding place 6 s
+  later, so she can play again. (`expansion.js`; three small key meshes.)
+- **Tested** (desktop, software rendering): `tests/trail-keys.cjs` (new): 5/5 with drawing off and 5/5 drawn (the drawn run first failed 2 checks because the test used fixed pauses at 1–2 fps; it now waits for each pick-up, the game was unchanged); `trail-zip.cjs`, `adventures-browser.cjs` and `adventure-regressions.cjs` all pass.
+- **Speed** (`tests/perf/compare.cjs trail`, 4 rounds each): run 1 read +17% at 452 m and +35% at 505 m (identical draw calls at 505); run 2: every spot the same (−12% … +7%), draw calls +2 only where a key is in view. Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 184 — POP THE BUBBLES at Lab Gardens (ATTRACTIONS row 5: every activity hands-on)
+- The bubble fountain used to send bubbles straight up and away in 4 s. Now each tap blows ten bubbles that drift slowly and
+  wobble over the path, staying low enough to reach with a jump ("Bubbles! Jump and pop them!"); she runs and jumps into them
+  and each one pops with a sparkle; ten pops: "Pop pop pop! You popped ten bubbles!" and a party. They float away after 14 s.
+- **Tested** (desktop, software rendering): `tests/lab-bubbles.cjs` (new): 4/4 drawn and with `?norender`
+  (ten bubbles, slow and low, ten pops, no page errors); `lab-rocket` still all passed.
+- Speed at Lab Gardens vs build 183: the same (two runs; `PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop, software
+  rendering). Not tested on an iPhone.
+
+## Checkpoint: build 183 — FOLLOW THE LIGHTS: play a song at Art Plaza (ATTRACTIONS row 5: every activity hands-on)
+- The instrument circle used to make one sound per tap. Now the big drum also starts a little song: "Follow the lights! Tap
+  the bar with the star!" A glowing star bounces over the xylophone bar to play next; she taps that bar and it plays its note
+  and the star hops on to the next one; a wrong bar just plays its own note (no losing). Eight notes and the song is played:
+  "You played a whole song! Bravo!", a burst of rainbow sparks, and the whole tune plays back. (`expansion.js`, one star mesh.)
+- **Tested** (desktop, software rendering): `tests/art-song.cjs` (new): 5/5 drawn and with `?norender`
+  (the drum starts it, a wrong bar keeps the star, the star moves note by note, the whole song, no page errors); `art-balloon`
+  still all passed.
+- Speed at Art Plaza vs build 182: the same at all four spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
+
 ## Checkpoint: build 182 — THE ASTEROID CAVE in open space (ATTRACTIONS row 19: "asteroid caves")
 - A giant hollow asteroid (80 m across) floats just inside the asteroid belt, with a big round opening facing the Sun; it is
   on the 🗺️ picture map (🕳️) so the autopilot flies her there. She flies the rocket in through the hole: "Inside the asteroid

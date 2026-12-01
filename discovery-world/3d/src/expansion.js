@@ -379,6 +379,22 @@ export function initExpansion(G, api) {
         if (R.f >= 1 || R.letGo) { const r = R; R = null; P.ride = null; P.z = 0; home();
           if (r.letGo) { P.vy = 0; P.grounded = false; floatDown = true; c.say('🪂 You let go! Float down gently...'); }
           else { P.y = .3; P.x = 530; P.vy = 0; P.grounded = true; c.burst(529.5, 1, 0, RB, 18, 2.4); Sound.boing(); c.say(r.n === 5 ? '🌟 WOW! All five stars on the zip line!' : `🪢 What a zip! You caught ${NUM[r.n] || r.n} star${r.n === 1 ? '' : 's'}! Climb up again!`); if (r.n === 5) c.disc('zipstars', '🌟 Catch all five stars on the zip line!'); } } }; },
+    // (build 185) THE GOLDEN KEYS: the treasure chests are locked now; three golden keys hide on the trail (on top of the lookout
+    //  rocks, on the bridge over the stream, deep in the crystal cave); she walks into one to pick it up (a jingle; it floats
+    //  over her head); a locked chest with a key in hand opens; a used key goes back to its hiding place a little later.
+    () => { const KX = [[485, 4.5, -1.9], [450, 1.3, -.2], [541, 1.1, -1.8]], held = [], kb = makeBatch(), cy = new THREE.CylinderGeometry(1, 1, 1, 10);
+      kb.put(new THREE.TorusGeometry(.22, .07, 8, 18), 0, .42, 0, '#ffd23f'); kb.put(cy, 0, 0, 0, '#ffd23f', [.06, .6, .06]); kb.put(new THREE.BoxGeometry(1, 1, 1), .1, -.2, 0, '#ffd23f', [.18, .07, .06]); kb.put(new THREE.BoxGeometry(1, 1, 1), .1, -.08, 0, '#ffd23f', [.14, .07, .06]);
+      const kg = kb.geometry(), km = mat('#ffd23f', { r: .25, m: .7 });
+      const keys = KX.map(([x, y, z]) => { const m = new THREE.Mesh(kg, km); m.position.set(x, y, z); m.userData.dynamic = true; c.add(m); return { m, x, y, z, state: 'here', back: 0 }; });
+      G.trailKeys = { get carried() { return keys.filter(k => k.state === 'carried').length; }, keys,
+        use() { const k = keys.find(q => q.state === 'carried'); if (!k) return false; k.state = 'used'; k.back = 6; k.m.visible = false; return true; } };
+      let told = false;
+      return (dt, t) => { let n = 0; for (const k of keys) {
+          if (k.state === 'here') { k.m.rotation.y = t * 2; k.m.position.y = k.y + Math.sin(t * 2 + k.x) * .12;
+            if (P.layer === '' && Math.abs(P.x - k.x) < .9 && Math.abs(P.y + .6 - k.y) < 1.3) { k.state = 'carried'; Sound.chime(); c.burst(k.x, k.y, k.z, ['#ffd23f', '#ffffff'], 12, 1.6);
+              c.say(told ? '🔑 Another golden key!' : '🔑 A golden key! Take it to a treasure chest!', true); told = true; c.disc('trailkey', '🔑 A golden key!'); } }
+          else if (k.state === 'carried') { k.m.visible = true; k.m.position.set(P.x - .3 + n * .35, P.y + 2.4 + Math.sin(t * 3 + n) * .08, P.z || 0); k.m.rotation.y = t * 2; n++; }
+          else if (k.state === 'used' && (k.back -= dt) <= 0) { k.state = 'here'; k.m.visible = true; k.m.position.set(k.x, k.y, k.z); } } }; },
     // three treasure chests: tap to open, a surprise pops out
     () => { const toys = ['🧸', '🎈', '🍭', '👑', '🦄', '🌟', '🎁', '🐣', '🪀', '🍓'];
       return [500, 512, 524].map(x => { const g = new THREE.Group(); g.position.set(x, 0, -2.2); c.add(g);
@@ -386,7 +402,7 @@ export function initExpansion(G, api) {
         const band = new THREE.Mesh(W.rbox(1.45, .14, .95, .05), mat('#ffd23f', { r: .3, m: .6 })); band.position.y = .55; g.add(band);
         const lid = new THREE.Group(); lid.position.set(0, .8, -.45); g.add(lid); const lm = new THREE.Mesh(W.rbox(1.4, .3, .9, .12), mat('#c87a2a', { r: .6 })); lm.position.set(0, .15, .45); lm.castShadow = true; lid.add(lm);
         let open = 0, want = 0, prize = null, pt = 0;
-        c.tap(g, () => { if (want) return; want = 1; Sound.chime(); X.chests++; c.disc('chest', '🎁 A treasure chest! What is inside?'); const e = pick(toys); prize = physicalToy(e, .01); prize.position.set(0, .9, 0); g.add(prize); pt = 0; c.say(`${e} A surprise!`); c.burst(x, 1.4, -2.2, ['#ffd23f', '#fff', '#ff9fd8'], 18, 3); api.saveSoon(); }, x);
+        c.tap(g, () => { if (want) return; if (G.trailKeys && !G.trailKeys.use()) { Sound.tone(220, .15, 'triangle', .05, 1.2); c.say('🔑 Locked! Find a golden key: on the lookout rocks, on the bridge, in the crystal cave!', true); return; } want = 1; Sound.chime(); if (G.trailKeys) c.say('🔑 Click! The key opens the chest!'); X.chests++; c.disc('chest', '🎁 A treasure chest! What is inside?'); const e = pick(toys); prize = physicalToy(e, .01); prize.position.set(0, .9, 0); g.add(prize); pt = 0; c.say(`${e} A surprise!`); c.burst(x, 1.4, -2.2, ['#ffd23f', '#fff', '#ff9fd8'], 18, 3); api.saveSoon(); }, x);
         return (dt) => { open += ((want ? 1 : 0) - open) * Math.min(1, dt * 6); lid.rotation.x = -open * 1.9; if (prize) { pt += dt; prize.position.y = .9 + Math.min(1, pt) * 1.2; prize.scale.setScalar(Math.min(1, pt * 2) * 1.1); if (pt > 4) { g.remove(prize); prize = null; want = 0; } } };
       }).reduce((a, f) => (dt => { a && a(dt); f(dt); })); },
     // a crystal cave: walk through, tap the crystals to make them glow
@@ -416,12 +432,31 @@ export function initExpansion(G, api) {
         const i = P.layer === '' && P.y < .4 ? Math.floor((P.x - 556) / 2) : -1;
         if (i >= 0 && i < 8 && i !== last) { Sound.withMusic(() => Sound.tone(NOTE[i], .4, 'triangle', .07, 1)); tiles[i].m.emissiveIntensity = 1.4; c.burst(tiles[i].x, .3, 0, [RB[i], '#fff'], 4, 1.2); c.disc('musicfloor', '🎵 A musical floor! Every step plays a note!'); }
         last = i >= 0 && i < 8 ? i : -1; }; },
-    // the block tower: press the button, a block drops; too tall and it tumbles down!
+    // the block tower (build 186, hands-on): a block swings on the crane hook; she taps the button (or the block) when it is over
+    //  the tower; a good drop stacks, a miss just tumbles off ("try again", no losing); seven blocks: a cheer, then CRASH!
     () => { c.block(582, 0, -2.2, 3, .2, 3, '#ffffff', { r: .1 }); const btn = c.cyl(578.6, 0, -1.55, .45, .5, .5, '#ff4f9a', { m: { em: '#ff4f9a', ei: .3 } });
-      const blocks = []; let tumble = 0;
-      c.tap(btn, () => { if (tumble) return; const b = new THREE.Mesh(W.rbox(1.4, .7, 1.4, .12), mat(RB[blocks.length % 8], { r: .4 })); b.castShadow = true; b.position.set(582 + (Math.random() - .5) * .3, 9, -2.2); b.userData = { vy: 0, top: .2 + blocks.length * .7 }; c.add(b); blocks.push(b); Sound.click(); c.disc('tower', '🧱 Press the button to drop blocks. Build it tall!'); }, 578.6);
-      return (dt, t) => { for (const b of blocks) { const u = b.userData; if (tumble) { b.position.x += u.vx * dt; b.position.y = Math.max(.35, b.position.y + u.vy * dt); u.vy -= 20 * dt; b.rotation.z += u.vx * dt * .5; continue; } if (b.position.y > u.top + .35) { u.vy -= 25 * dt; b.position.y = Math.max(u.top + .35, b.position.y + u.vy * dt); if (b.position.y <= u.top + .35) { Sound.tone(300 + blocks.indexOf(b) * 40, .1, 'sine', .06, .8); if (blocks.length >= 7 && b === blocks[6]) { tumble = 1; for (const q of blocks) { q.userData.vx = (Math.random() - .5) * 6; q.userData.vy = 4 + Math.random() * 4; } Sound.giggle(); c.say('💥 Wobble wobble... CRASH! Build it again!'); c.disc('towercrash'); } } } else b.rotation.z = Math.sin(t * 3 + blocks.indexOf(b)) * .02 * blocks.length; }
-        if (tumble && (tumble += dt) > 3.5) { for (const b of blocks) c.remove(b); blocks.length = 0; tumble = 0; } }; },
+      const blocks = [], hook = new THREE.Group(), HY = 9, SW = 1.9; hook.userData.dynamic = true; c.add(hook);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1, 6), mat('#5a4a3a')); cord.position.y = HY + 3.2; cord.scale.y = 5.6; hook.add(cord);
+      let next = null, ph = 0, tumble = 0, topX = 582, misses = 0, best = 0;
+      const load = () => { next = new THREE.Mesh(W.rbox(1.4, .7, 1.4, .12), mat(RB[blocks.length % 8], { r: .4 })); next.position.set(0, HY, 0); hook.add(next); };
+      const drop = () => { if (tumble || !next) return; const x = hook.position.x, b = next; hook.remove(b); next = null; b.castShadow = true; b.position.set(x, HY, -2.2);
+        const on = !blocks.length || Math.abs(x - topX) < .95; b.userData = { vy: 0, on, top: .2 + blocks.length * .7, vx: on ? 0 : Math.sign(x - topX) * 1.5, t: 0 }; c.add(b);
+        if (on) { blocks.push(b); topX = x; } else { falling.push(b); misses++; } Sound.click(); c.disc('tower', '🧱 Drop the block when it is over the tower!'); setTimeout(() => { if (!tumble && !next) load(); }, 500); };
+      const falling = []; load();
+      c.tap(btn, drop, 578.6, { icon: '🧱', label: 'Block tower', action: 'Drop!', disc: 'tower' });
+      G.toyTower = { get hookX() { return hook.position.x; }, get topX() { return topX; }, get n() { return blocks.length; }, get misses() { return misses; }, get best() { return best; }, get ready() { return !!next && !tumble; }, drop };
+      return (dt, t) => { dt = Math.min(dt, .1); const near = Math.abs(P.x - 582) < 40; hook.visible = near;
+        ph += dt * (1.1 + blocks.length * .06); hook.position.set(582 + Math.sin(ph) * SW, 0, -2.2);
+        for (const b of blocks) { const u = b.userData; if (tumble) { b.position.x += u.vx * dt; b.position.y = Math.max(.35, b.position.y + u.vy * dt); u.vy -= 20 * dt; b.rotation.z += u.vx * dt * .5; continue; }
+          if (b.position.y > u.top + .35) { u.vy -= 25 * dt; b.position.y = Math.max(u.top + .35, b.position.y + u.vy * dt);
+            if (b.position.y <= u.top + .35) { const n = blocks.indexOf(b) + 1; Sound.tone(300 + n * 40, .1, 'sine', .06, .8); best = Math.max(best, n);
+              if (n >= 7) { tumble = 1; c.say('🧱 SEVEN blocks! What a tall tower! Wobble wobble... CRASH!'); c.burst(topX, 5.5, -2.2, RB, 20, 3); for (const q of blocks) { q.userData.vx = (Math.random() - .5) * 6; q.userData.vy = 4 + Math.random() * 4; } Sound.giggle(); c.disc('towercrash'); }
+              else c.say(n === 1 ? '🧱 Plonk! Now drop the next one on top!' : `🧱 ${NUM[n] || n} blocks! Wait for it to swing over the tower...`); } }
+          else b.rotation.z = Math.sin(t * 3 + blocks.indexOf(b)) * .02 * blocks.length; }
+        for (let i = falling.length - 1; i >= 0; i--) { const b = falling[i], u = b.userData; u.t += dt; u.vy -= 25 * dt; b.position.x += u.vx * dt; b.position.y = Math.max(.35, b.position.y + u.vy * dt); b.rotation.z -= u.vx * dt;
+          if (b.position.y <= .35 && !u.said) { u.said = 1; Sound.boing(); c.say('🧱 Whoops! It missed the tower. Tap when the block is right over it!'); }
+          if (u.t > 2.2) { c.remove(b); falling.splice(i, 1); } }
+        if (tumble && (tumble += dt) > 3.5) { for (const b of blocks) c.remove(b); blocks.length = 0; tumble = 0; topX = 582; if (!next) load(); } }; },
     // the bounce park: three trampolines, the last one is super bouncy (a gem floats up high)
     () => { for (const [x, b] of [[592, 11], [597, 12.5], [602, 14]]) { c.cyl(x, 0, 0, .95, 1.05, .35, '#2fa8ff'); c.cyl(x, .35, 0, .85, .85, .06, '#9fe6ff', { m: { em: '#2fa8ff', ei: .3 } }); c.plat(x - .95, x + .95, .41, { pad: true, step: true, bounce: b, onLand: () => c.disc('bouncepark', '🦘 Boing! Bounce from one to the next!') }); } },
     // (build 161, every activity hands-on) THE BALL CANNON: she aims it herself. Standing by it, ▲ ▼ tilt the barrel up and
@@ -520,10 +555,14 @@ export function initExpansion(G, api) {
       const fish = c.toy('🐟', .9, 676, -1, -3.8); let k = 0, jt = 9;
       c.tap(pond, () => { k = (k + 1) % cols.length; m.color.set(cols[k][1]); c.say(`🎨 The pond is ${cols[k][0]}!`); jt = 0; Sound.tone(500 + k * 60, .3, 'sine', .05, 1.3); c.burst(676, .4, -3.8, [cols[k][1], '#fff'], 12, 2); c.disc('pond', '🎨 A magic pond! Tap it to change its colour!'); }, 676);
       return dt => { jt += dt; const j = Math.min(1, jt / 1.2); fish.position.set(675 + j * 2, j < 1 ? Math.sin(j * Math.PI) * 1.6 : -1, -3.8); }; },
-    // the bubble fountain
-    () => { c.cyl(698, 0, -2.2, .8, 1, .7, '#9fe6ff'); const sp = c.cyl(698, .7, -2.2, .15, .2, 1, '#ffffff'); const bubbles = [];
-      c.tap(sp.parent ? sp : sp, () => { for (let i = 0; i < 10; i++) { const b = c.toy('🫧', .5 + Math.random() * .5, 698, 1.8, -2.2); b.userData = { vx: (Math.random() - .5) * 1.6, vy: 1 + Math.random() * 1.5, t: 0 }; bubbles.push(b); } Sound.whoosh ? Sound.whoosh() : Sound.click(); c.say('🫧 Bubbles!'); c.disc('fountain', '🫧 The bubble fountain! Tap it for bubbles!'); }, 698);
-      return dt => { for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i], u = b.userData; u.t += dt; b.position.x += u.vx * dt; b.position.y += u.vy * dt; if (u.t > 4) { c.remove(b); bubbles.splice(i, 1); } } }; },
+    // the bubble fountain (build 184: POP THE BUBBLES: each tap blows ten bubbles that drift slowly over the path; she runs and
+    //  jumps into them to pop them (a pop and a sparkle each); ten pops: "Pop pop pop! You popped ten bubbles!" and a party)
+    () => { c.cyl(698, 0, -2.2, .8, 1, .7, '#9fe6ff'); const sp = c.cyl(698, .7, -2.2, .15, .2, 1, '#ffffff'); const bubbles = []; let pops = 0; const F = { get pops() { return pops; }, get n() { return bubbles.length; }, bubbles }; G.labBubbles = F;
+      c.tap(sp.parent ? sp : sp, () => { for (let i = 0; i < 10; i++) { const b = c.toy('🫧', .5 + Math.random() * .5, 698, 1.8, -2.2); b.userData = { vx: (Math.random() - .5) * 1.6, vy: .3 + Math.random() * .4, t: 0, ph: Math.random() * 6 }; bubbles.push(b); } Sound.whoosh ? Sound.whoosh() : Sound.click(); c.say('🫧 Bubbles! Jump and pop them!'); c.disc('fountain', '🫧 The bubble fountain! Tap it for bubbles!'); }, 698);
+      return (dt, t) => { for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i], u = b.userData; u.t += dt; b.position.x += (u.vx + Math.sin(t * 1.3 + u.ph) * .3) * dt; b.position.y = Math.min(b.position.y + u.vy * dt, 4.2 + Math.sin(t + u.ph) * .3); b.position.z += (-.2 - b.position.z) * Math.min(1, dt * .6);
+          if (P.layer === '' && Math.abs(P.x - b.position.x) < .9 && Math.abs(P.y + 1 - b.position.y) < 1.3 && Math.abs(b.position.z) < 1) { c.burst(b.position.x, b.position.y, b.position.z, ['#ffffff', '#bfefff', '#ffd6f0'], 8, 1.3); Sound.pop ? Sound.pop() : Sound.tone(900, .06, 'sine', .05, 1.4); c.remove(b); bubbles.splice(i, 1); pops++;
+            if (pops === 10) { c.say('🫧 Pop pop pop! You popped ten bubbles!', true); c.disc('bubblepop', '🫧 Bubble popper!'); c.burst(P.x, P.y + 2, 0, ['#9fe6ff', '#ffd6f0', '#ffffff', '#ffd23f'], 24, 2.2); } continue; }
+          if (u.t > 14) { c.remove(b); bubbles.splice(i, 1); } } }; },
     // light and shadow: tap the lamp and a new shadow animal appears on the wall
     () => { c.block(712, 0, -4.55, 6.5, 4.6, .2, '#a15cff', { r: .12 }); c.block(712, .2, -4.4, 6, 4.2, .3, '#fffaf0', { r: .1 }); /* (build 64: a purple frame) */ const lamp = new THREE.Group(); lamp.position.set(709, 0, -1.4); c.add(lamp); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 2.2, 10), mat('#5b6cff')); pole.position.y = 1.1; lamp.add(pole); const head = new THREE.Mesh(new THREE.SphereGeometry(.4, 16, 12), mat('#fff6b0', { em: '#ffe36e', ei: 1 })); head.position.y = 2.3; lamp.add(head);
       const animals = [['🐰', 'bunny'], ['🐦', 'bird'], ['🐶', 'dog'], ['🦋', 'butterfly'], ['🐢', 'turtle'], ['🦖', 'dinosaur']]; let k = 0; const sh = c.sign('🐰', 2.6, 712.4, 2.4, -4.2, true); /* (build 64: a bunny shadow shows from the start: the wall was blank) */
@@ -602,11 +641,23 @@ export function initExpansion(G, api) {
       c.tap(disk, () => { spin = 2.5; const col = pick(RB); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, r = Math.random() * 100; g.fillStyle = col; g.beginPath(); g.ellipse(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 10 + Math.random() * 18, 6 + Math.random() * 10, a, 0, 7); g.fill(); } tex.needsUpdate = true; Sound.twinkle(); c.say('🎨 Whirl! Spin art!'); c.disc('spinart', '🎨 Spin art! Tap the wheel to splash paint!'); }, 820);
       return dt => { spin = Math.max(0, spin - dt); disk.rotation.y += dt * (1 + spin * 8); }; },
     // the instrument circle: a big drum, bells and a xylophone
-    () => { const drum = c.cyl(834, 0, -2, .9, .9, 1.1, '#ff4f9a'); c.cyl(834, 1.1, -2, .92, .92, .06, '#fffaf0');
-      c.tap(drum, () => { Sound.withMusic(() => { Sound.tone(110, .3, 'sine', .12, .5); Sound.noise && Sound.noise(.12, 200, 900, .05); }); drum.scale.y = .9; setTimeout(() => { drum.scale.y = 1; }, 120); c.disc('drum', '🥁 Boom! The big drum!'); }, 834);
+    () => {
+    // (build 183) FOLLOW THE LIGHTS: the big drum starts a little song; a glowing star hops over the xylophone bar to play next;
+    //  she taps that bar and the star hops on; eight notes and the song is played: a party and the whole tune again. A wrong bar
+    //  just plays its own note (there is no losing). One star mesh.
+    const song = (() => { const TUNE = [0, 2, 4, 2, 4, 5, 4, 7], star = c.sph(843, 1.8, -2.2, .28, '#ffd23f', { m: { m: .4 } }); star.visible = false; star.userData.dynamic = true; let k = -1;
+      const put = () => { star.position.set(843 + TUNE[k] * .55, 1.75, -2.2); };
+      return { get k() { return k; }, star,
+        start() { if (k >= 0) return; k = 0; star.visible = true; put(); c.say('🎶 Follow the lights! Tap the bar with the star!', true); },
+        tapped(i) { if (k < 0 || i !== TUNE[k]) return; k++; if (k < TUNE.length) { put(); return; }
+          k = -1; star.visible = false; c.disc('xylosong', '🎶 You played a song!'); c.say('🎶 You played a whole song! Bravo!', true); c.burst(845, 2.5, -2.2, RB, 26, 2.4);
+          TUNE.forEach((n, q) => setTimeout(() => Sound.withMusic(() => Sound.tone(NOTE[n] * 2, .35, 'triangle', .07, 1)), 400 + q * 260)); },
+        tick(t) { if (k >= 0) star.position.y = 1.75 + Math.abs(Math.sin(t * 4)) * .3; } }; })();
+      const drum = c.cyl(834, 0, -2, .9, .9, 1.1, '#ff4f9a'); c.cyl(834, 1.1, -2, .92, .92, .06, '#fffaf0');
+      c.tap(drum, () => { Sound.withMusic(() => { Sound.tone(110, .3, 'sine', .12, .5); Sound.noise && Sound.noise(.12, 200, 900, .05); }); drum.scale.y = .9; setTimeout(() => { drum.scale.y = 1; }, 120); c.disc('drum', '🥁 Boom! The big drum!'); song.start(); }, 834);
       [0, 1, 2].forEach(i => { const b = c.sph(838.5 + i * 1.1, 2.4, -2.4, .35, '#ffd23f', { m: { m: .6 } }); c.cyl(838.5 + i * 1.1, 0, -2.4, .05, .05, 2.1, '#9a9a9a'); c.tap(b, () => { Sound.withMusic(() => Sound.bell ? Sound.bell([784, 988, 1175][i], .06) : Sound.tone(880, .8, 'sine', .05, 1)); c.disc('bells', '🔔 Ding! Tap the bells!'); }); });
-      NOTE.forEach((f, i) => { const bar = c.block(843 + i * .55, .8 - i * .03, -2.2, .45, .12, 1.4 - i * .08, RB[i], { r: .04 }); c.tap(bar, () => { Sound.withMusic(() => Sound.tone(f * 2, .5, 'triangle', .07, 1)); c.burst(843 + i * .55, 1.1, -2.2, [RB[i], '#fff'], 4, 1.2); c.disc('xylo2', '🎶 A rainbow xylophone!'); }); });
-      c.block(845, 0, -2.2, 4.8, .7, 1.2, '#9a6a3a', { r: .1 }); },
+      NOTE.forEach((f, i) => { const bar = c.block(843 + i * .55, .8 - i * .03, -2.2, .45, .12, 1.4 - i * .08, RB[i], { r: .04 }); c.tap(bar, () => { song.tapped(i); Sound.withMusic(() => Sound.tone(f * 2, .5, 'triangle', .07, 1)); c.burst(843 + i * .55, 1.1, -2.2, [RB[i], '#fff'], 4, 1.2); c.disc('xylo2', '🎶 A rainbow xylophone!'); }); });
+      c.block(845, 0, -2.2, 4.8, .7, 1.2, '#9a6a3a', { r: .1 }); G.xyloSong = song; return (dt, t) => song.tick(t); },
     // (build 141) THE PAINT-POT BALLOON: tap it (between the sticker wall and the spin art) and it floats her up over the plaza,
     //  drifting along to the far end. ▲ climbs, ▼ sinks, JUMP hops off (she floats down gently). Six paint drops float at
     //  different heights; each one she catches sings a note, and all six paint a big rainbow across the sky.
