@@ -6,6 +6,14 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 183 — FOLLOW THE LIGHTS: play a song at Art Plaza (ATTRACTIONS row 5: every activity hands-on)
+- The instrument circle used to make one sound per tap. Now the big drum also starts a little song: "Follow the lights! Tap
+  the bar with the star!" A glowing star bounces over the xylophone bar to play next; she taps that bar and it plays its note
+  and the star hops on to the next one; a wrong bar just plays its own note (no losing). Eight notes and the song is played:
+  "You played a whole song! Bravo!", a burst of rainbow sparks, and the whole tune plays back. (`expansion.js`, one star mesh.)
+- **Tested** (desktop, software rendering): `tests/art-song.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 182 — THE ASTEROID CAVE in open space (ATTRACTIONS row 19: "asteroid caves")
 - A giant hollow asteroid (80 m across) floats just inside the asteroid belt, with a big round opening facing the Sun; it is
   on the 🗺️ picture map (🕳️) so the autopilot flies her there. She flies the rocket in through the hole: "Inside the asteroid
