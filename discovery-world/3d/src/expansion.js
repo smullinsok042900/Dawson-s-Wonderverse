@@ -614,11 +614,36 @@ export function initExpansion(G, api) {
       const btn = c.cyl(740, 0, -1.55, .45, .5, .5, '#2fa8ff', { m: { em: '#2fa8ff', ei: .3 } }); let on = 0;
       c.tap(btn, () => { on = 4; c.say('💦 Splash! Water fountains!'); Sound.whoosh ? Sound.whoosh() : Sound.click(); c.disc('jets', '💦 Press the blue button for water fountains!'); }, 740);
       return (dt, t) => { on = Math.max(0, on - dt); jets.forEach((j, i) => { const h = on ? 2 + Math.sin(t * 6 + i) * 1.2 : .01; j.scale.y += (h - j.scale.y) * Math.min(1, dt * 8); j.position.y = j.scale.y / 2; if (on && Math.random() < .2) c.burst(742 + i * 2, j.scale.y, -2.6, ['#9fe6ff', '#ffffff'], 1, 1); }); }; },
-    // the magnet crane: metal things jump up to the magnet, others stay
-    () => { c.cyl(762, 0, -3.2, .2, .25, 4.6, '#ffc21c'); c.block(764, 4.4, -3.2, 4.4, .35, .35, '#ffc21c', { r: .1 }); const mg = c.toy('🧲', 1.1, 765.6, 3.4, -3.2); const rope = c.cyl(765.6, 0, -3.2, .035, .035, 1, '#5a4a3a'); /* (build 120: the magnet hangs on a rope; it floated under the arm) */ const hang = () => { const top = 4.4, bot = mg.position.y + .45; const L = Math.max(.05, top - bot); rope.scale.y = L; rope.position.y = bot + L / 2; }; hang(); const can = c.toy('🥫', .9, 765.6, .45, -3.2), apple = c.toy('🍎', .9, 767.4, .45, -3.2); let t0 = -1;
-      const go = () => { if (t0 >= 0) return; t0 = 0; Sound.tone(200, .4, 'sawtooth', .02, 1.5); c.disc('magnet2', '🧲 The magnet crane! Metal things jump up to it!'); };
-      c.tap(mg, go, 765.6); c.tap(can, go); c.tap(apple, () => { c.say('🍎 The apple does not stick. It is not metal.'); Sound.click(); });
-      return dt => { if (t0 < 0) return; t0 += dt; const down = t0 < 1 ? t0 : t0 < 3 ? 1 : Math.max(0, 4 - t0); mg.position.y = 3.4 - down * 1.6; hang(); can.position.y = t0 > 1 && t0 < 4 ? mg.position.y - .8 : .45; if (t0 > 1 && t0 - dt <= 1) { Sound.tone(900, .15, 'square', .03, 1); c.say('🧲 Click! The can is metal, so it sticks!'); } if (t0 > 4.2) t0 = -1; }; },
+    // the magnet crane (build 187, hands-on): she drives it. The magnet rides along the arm above her as she walks; a tap (or 🐾)
+    //  lowers it onto the thing below: metal (the can, the key, the bell) sticks and is carried, the apple and the teddy do not;
+    //  carry a metal thing to the bucket and tap again: CLANG! All three in the bucket: a cheer, and they go back out to play again.
+    () => { const AY = 4.4, Z = -3.2, BX = 760.2, HOME = 765.6; c.cyl(758.6, 0, Z, .2, .25, 4.6, '#ffc21c'); c.block(765.3, AY, Z, 13.4, .35, .35, '#ffc21c', { r: .1 });
+      const mg = c.toy('🧲', 1.1, HOME, 3.4, Z), rope = c.cyl(HOME, 0, Z, .035, .035, 1, '#5a4a3a'); mg.userData.dynamic = rope.userData.dynamic = true;
+      const hang = () => { const bot = mg.position.y + .45, L = Math.max(.05, AY - bot); rope.scale.y = L; rope.position.set(mg.position.x, bot + L / 2, Z); }; hang();
+      c.toy('🪣', 1.4, BX, .55, Z);
+      const items = [['🥫', 762.4, 1, 'the can'], ['🍎', 764.3, 0, 'The apple'], ['🔑', 766.2, 1, 'the key'], ['🧸', 768.1, 0, 'The teddy'], ['🔔', 770, 1, 'the bell']].map(([e, x, metal, name]) => { const m = c.toy(e, .9, x, .45, Z); m.userData.dynamic = true; return { m, x, x0: x, metal, name, e, state: 'ground' }; });
+      let mx = HOME, act = null, held = null, binned = 0;
+      const go = () => { if (act) return; c.disc('magnet2', '🧲 The magnet crane! Walk under a metal thing and tap to pick it up!'); Sound.tone(200, .4, 'sawtooth', .02, 1.5);
+        if (held) { act = { t: 0, low: Math.abs(mx - BX) < 1.3 ? 1.9 : 1.25, drop: true }; return; }
+        const it = items.find(q => q.state === 'ground' && Math.abs(q.x - mx) < .9); act = { t: 0, low: 1.25, it }; };
+      c.tap(mg, go, HOME, { icon: '🧲', label: 'Magnet crane', action: 'Down!', disc: 'magnet2' }); for (const q of items) c.tap(q.m, go);
+      G.labMagnet = { get x() { return mx; }, get held() { return held && held.e; }, get binned() { return binned; }, get busy() { return !!act; }, items, go };
+      return dt => { dt = Math.min(dt, .1);
+        if (!act) { const near = P.layer === '' && !P.ride && Math.abs(P.x - 765) < 8; const want = near ? Math.max(BX, Math.min(770.5, P.x)) : held ? mx : HOME; mx += Math.sign(want - mx) * Math.min(Math.abs(want - mx), dt * 4); }
+        let y = 3.4;
+        if (act) { act.t += dt; const k = act.t < .6 ? act.t / .6 : act.t < .9 ? 1 : Math.max(0, 1 - (act.t - .9) / .6); y = 3.4 - k * (3.4 - act.low);
+          if (act.t >= .6 && !act.hit) { act.hit = 1;
+            if (act.drop) { const q = held; held = null;
+              if (Math.abs(mx - BX) < 1.3) { q.state = 'bin'; binned++; q.m.position.set(BX + (binned - 2) * .3, .9, Z); Sound.tone(700, .25, 'square', .04, 1.2); c.burst(BX, 1.4, Z, ['#c0c8d8', '#ffffff'], 12, 2);
+                if (binned === 3) { Sound.giggle(); c.burst(BX, 2, Z, ['#ffd23f', '#ff4f9a', '#5aa8ff', '#fff'], 24, 3); c.say('🧲 CLANG! All the metal things are in the bucket! Super crane driver!'); c.disc('magnetall', '🧲 Put all the metal things in the bucket!');
+                  setTimeout(() => { for (const r of items) { r.state = 'ground'; r.x = r.x0; r.m.position.set(r.x, .45, Z); } binned = 0; }, 3000); }
+                else c.say(`🧲 CLANG! ${q.name[0].toUpperCase() + q.name.slice(1)} is in the bucket. Find more metal things!`); }
+              else { q.state = 'ground'; q.x = mx; q.m.position.set(mx, .45, Z); Sound.click(); c.say('🧲 Plop! Carry the metal things to the bucket 🪣!'); } }
+            else if (!act.it) { Sound.click(); c.say('🧲 Nothing there! Walk under a thing, then tap.'); }
+            else if (act.it.metal) { held = act.it; held.state = 'held'; Sound.tone(900, .15, 'square', .03, 1); c.say(`🧲 Click! ${act.it.name[0].toUpperCase() + act.it.name.slice(1)} is metal, so it sticks! Take it to the bucket 🪣!`); }
+            else { Sound.boing(); c.say(`🧲 ${act.it.name} does not stick. It is not metal.`); } }
+          if (act.t > 1.5) act = null; }
+        mg.position.set(mx, y, Z); hang(); if (held) held.m.position.set(mx, y - .8, Z); }; },
   ];
 
   // =================== 🖍️ ART PLAZA ===================

@@ -6,6 +6,17 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 187 — DRIVE THE MAGNET CRANE at Lab Gardens (ATTRACTIONS row 5: the second hands-on pass)
+- The magnet crane used to be "tap, the magnet comes down, the can jumps up". Now she drives it: the arm is longer (13 m), and
+  the magnet rides along it above her as she walks underneath. Five things wait on the ground: the can, the apple, the key, the
+  teddy and the bell. A tap on the magnet (or a thing, or 🐾) lowers it onto the thing below: metal sticks ("Click! The key is
+  metal, so it sticks! Take it to the bucket!"), the apple and the teddy don't ("The teddy does not stick. It is not metal.").
+  She carries it to the bucket 🪣 at the end of the arm and taps again: "CLANG! The key is in the bucket. Find more metal
+  things!" A drop anywhere else just puts it down there (try again). All three metal things in the bucket: a cheer, and 3 s later
+  they all go back to their places. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/lab-magnet.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 186 — THE SWINGING BLOCK TOWER in Toy Town (ATTRACTIONS row 5: the second hands-on pass)
 - The block tower used to be "press the button, a block falls into place". Now the next block swings on a crane hook high over
   the tower (it swings a little faster as the tower grows). She taps the pink button (or 🐾 beside it) when the block is over
