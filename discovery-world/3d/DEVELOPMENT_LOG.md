@@ -18,7 +18,8 @@ are in `PERFORMANCE_LOG.md`.
 - **Tested** (desktop, software rendering): `tests/space-cave.cjs` (new): 6/6 drawn and with `?norender`
   (on the map, the autopilot, the solid wall, in through the opening, the treasure, no page errors; the picture inside shows
   the big glowing crystals); `open-space.cjs` 24/24; `space-babystars` still all passed.
-- RESULTS_SPEED_SMOKE
+- Speed in open space vs build 181: the same at all four spots (`PERFORMANCE_LOG.md`). **Full smoke test 345/345** (desktop,
+  software rendering). Not tested on an iPhone.
 
 ## Checkpoint: build 181 — THE LOST BABY STARS in open space (ATTRACTIONS row 19: "secrets")
 - Six little smiling stars are lost in open space, each near a different place: beside Jupiter, in Saturn's rings, by
