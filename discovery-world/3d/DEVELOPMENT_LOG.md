@@ -6,6 +6,14 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 179 — fewer draw calls on Volcano Island (speed)
+- The volcano coaster's six stars are now drawn only during a ride, as the Sun coaster's are (build 178); before, they were
+  drawn all the time wherever they were in view.
+- **Tested** (desktop, software rendering): the whole volcano ride (`volcano-coaster.cjs`, with `?norender`) still all passed;
+  riding it together (`COASTER=volcano coaster-together`, two browsers) all passed. Speed on Volcano Island vs build 178: the
+  same frame times, 1–4 fewer draw calls at every spot (`PERFORMANCE_LOG.md`). **Full smoke test 345/345.** Not tested on an
+  iPhone.
+
 ## Checkpoint: build 178 — THE GIANT SUN COASTER (ATTRACTIONS row 20: "a Sun coaster at the Moon coaster's scale")
 - **The ride** (`src/sun-coaster.js`, built by the same track builder as the Moon and Volcano Island coasters; one
   continuous 920 m track, about a minute): from a golden station on the Sun's landing area (x 92, beside the path), round
