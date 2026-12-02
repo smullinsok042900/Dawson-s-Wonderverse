@@ -10,8 +10,8 @@ const PLACE = ['volcano', 'sun'].includes(process.env.COASTER) ? process.env.COA
 (async () => {
   const PORT = 18791, relay = start(PORT), file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const open = async () => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
-    await p.goto(`file://${file}?test&mp=ws://127.0.0.1:${PORT}`, { timeout: 300000 }); await p.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await p.locator('#playBtn').tap({ timeout: 120000 }); /* (build 164: the start screen draws every character's picture since build 143: slow on this machine) */ await sleep(1500); return p; };
+  const open = async () => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); p.setDefaultTimeout(120000); /* (build 197: two games at once at 1–2 fps, as in multiplayer.cjs) */ p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(`file://${file}?test&mp=ws://127.0.0.1:${PORT}`, { timeout: 600000 }); await p.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await p.locator('#playBtn').tap({ timeout: 120000 }); /* (build 164: the start screen draws every character's picture since build 143: slow on this machine) */ await sleep(1500); return p; };
   const until = (p, fn, arg, ms = 30000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 100 }).then(() => true, () => false);
   const A = await open(), B = await open();
   await A.locator('#mpBtn').tap(); await sleep(300); await A.locator('#mpPanel .mpBig[data-a=create]').tap();

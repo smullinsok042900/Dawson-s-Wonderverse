@@ -452,7 +452,7 @@ function coasterRide(dt, R) {
   R.maxY = Math.max(R.maxY, pos.y); R.maxV = Math.max(R.maxV, v);
   // the chase camera: inside the tunnel and the cave it sits on the track just behind the train; outside it rides behind
   // and above, along the way the train is going (smoothed), and never rolls
-  const ahead = C.flag[Math.min(N - 1, j + 30)], inTube = Mo => !!Mo && j >= Mo[0] - 30 && j <= Mo[3] + 14, inside = inTube(C.tunnelMouths) || inTube(C.caveMouths) || f === 'T' || f === 'C' || ahead === 'T' || ahead === 'C' || (j > 16 && (C.flag[j - 16] === 'T' || C.flag[j - 16] === 'C')); /* (build 105: until the train is right out of the stone mouth, not just out of the rock: the high camera used to look at the outside of the mouth with the train inside it) */ /* (build 100: follow the track down into the tunnel and the cave BEFORE the entrance, so the camera never swoops through the mountain's rock) */
+  const ahead = C.flag[Math.min(N - 1, j + 30)], inTube = Mo => !!Mo && j >= Mo[0] - 30 && j <= Mo[3] + 14, inside = (C.closeCam && C.closeCam[j]) /* (build 197: a coaster's own close-camera stretches, e.g. inside the volcano) */ || inTube(C.tunnelMouths) || inTube(C.caveMouths) || f === 'T' || f === 'C' || ahead === 'T' || ahead === 'C' || (j > 16 && (C.flag[j - 16] === 'T' || C.flag[j - 16] === 'C')); /* (build 105: until the train is right out of the stone mouth, not just out of the rock: the high camera used to look at the outside of the mouth with the train inside it) */ /* (build 100: follow the track down into the tunnel and the cave BEFORE the entrance, so the camera never swoops through the mountain's rock) */
   let want;
   if (inside) { let bk = 22; if (C.solid && C.solid[j]) while (bk > .3 && !C.solidCam[Math.max(0, Math.floor(R.i - bk))]) bk -= 1; if (bk < .3) bk = .3; while (bk > 4 && C.pos[Math.max(0, Math.floor(R.i - bk)) * 3 + 1] < pos.y - 2.4) bk -= 1; /* (build 105: on the steep climb out of the cave, follow closer instead of being lifted out through the wall) */ /* (build 105: going into the rock or under the ground, the camera waits just inside the opening (past its darkness) until it can follow: it never looks at the outside of the rock, or at the dark entrance, with the train hidden behind it) */
     want = coasterSample(C, Math.max(0, R.i - bk), C.pos, CV.e); /* (build 105: its OWN vector: it used to share CV.b with the look-ahead point below, so in the tunnel and the cave the camera flew to just in front of the train and looked at the walls) */ coasterSample(C, Math.max(0, R.i - bk), C.up, CV.w); want.addScaledVector(CV.w.normalize(), 3.4); want.y = Math.max(want.y, pos.y + 1.4); } /* (build 100: on a steep climb the point behind is far below the cart; never look up at its underside) */
@@ -1808,7 +1808,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '196'; G.build = GAME_BUILD;
+const GAME_BUILD = '197'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

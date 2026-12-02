@@ -6,6 +6,22 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 197 — THE COASTERS ARE THIRD PERSON AGAIN (the family: Dawson likes seeing her friend ride)
+- The volcano coaster (build 164) and the giant Sun coaster (build 178) rode in first person: her creature hidden, the camera
+  at her eyes. Dawson likes it in third person, so both now use the chase camera every other coaster uses (`fp: false`; the
+  first-person camera code stays in main.js, unused): she sees her friend in the front seat, from behind and above. The other
+  rides were already third person (the Moon coaster, boats, slides, skydive, star blaster, rockets).
+- Inside the volcano and under the lagoon the chase camera follows close behind the train on the track: a new general hook,
+  `C.closeCam` (stretches where a coaster wants the close camera, like a tunnel); the volcano coaster marks from about 45 m
+  before each way in to about 45 m after the way out, so the volcano's rim never hides the train (pictures checked along the
+  lift, the hole, inside the lava chamber, in and under the lagoon, the loop; and the Sun coaster's lift, top and loop).
+- `volcano-coaster.cjs` and `sun-coaster.cjs`: the first-person check is now a third-person one (her creature shown, the camera
+  following, not her eyes); "the view turns over in the loop" is now "the train goes upside down in the loop" (the chase camera
+  never rolls). The checks that the camera is really inside the volcano and under the water stay.
+- **Tested** (desktop, software rendering): `volcano-coaster.cjs` 16/16 and `sun-coaster.cjs` all passed, with drawing off and drawn; `coaster-together.cjs` (two browsers riding one train) passes on both coasters (it first timed out loading the second game, at 5 minutes on this machine, as `multiplayer.cjs` did: it now allows 10 minutes to load and 2 minutes per action; the game was unchanged).
+- **Speed:** no place changes (only the ride camera); riding, her creature is drawn again as on every other coaster.
+- **Full smoke test:** 345/345.
+
 ## Checkpoint: build 196 — INSIDE STAR STATION, and 🏠 from open space really goes home (ATTRACTIONS row 19)
 - **A station with rooms.** In open space, at Star Station a 🚪 button appears (next to 🛰️, which still floats her outside).
   It takes her INSIDE: one long station she walks through (a room in `rooms.js`, `buildStation`; the rocket waits docked):

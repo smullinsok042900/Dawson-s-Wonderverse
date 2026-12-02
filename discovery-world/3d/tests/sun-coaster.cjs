@@ -15,11 +15,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const X = await ev(() => __DDW3.G.spaceBounds[0] - 1);
   await ev(X => { const P = __DDW3.player; P.x = X + 92; P.y = 0; P.vx = 0; P.grounded = true; __DDW3.G.interact.find(i => i.disc === 'sunbigcoasterride').run(); }, X);
   check('she boards at the station on the landing area', await until(() => __DDW3.player.ride && __DDW3.player.ride.type === 'coaster' && __DDW3.player.ride.C === __DDW3.G.sunCoaster, null, 10000));
-  check('the FIRST-PERSON camera', await until(() => { const o = __DDW3.G.camOverride; return !!(o && o.fp && __DDW3.G.playerHidden); }, null, 10000));
+  check('(build 197) the THIRD-PERSON camera: she is seen riding (her creature shown, the camera following, not her eyes)', await until(() => { const o = __DDW3.G.camOverride; return !!(o && o.coaster && !o.fp && !__DDW3.G.playerHidden); }, null, 10000));
   const seen = { lift: 0, maxY: 0, loopUp: 0, boost: 0 }; let shots = 0, last = -1, stuck = 0, shot = 0;
   for (let n = 0; n < 20000; n++) {
     const s = await ev(() => { const R = __DDW3.player.ride; if (!R || R.type !== 'coaster') return null; const C = R.C, j = Math.floor(R.i); const near = C.stars.find(q => !q.got && R.i > q.i - 30 && R.i < q.i + 10);
-      return { i: R.i, N: C.N, f: C.flag[j], y: C.pos[j * 3 + 1], up: __DDW3.camera.up.y, star: !!near, arch: C.archesPassed() }; });
+      return { i: R.i, N: C.N, f: C.flag[j], y: C.pos[j * 3 + 1], up: C.up[j * 3 + 1] /* (build 197: the track's up where the train is: upside down in the loop) */, star: !!near, arch: C.archesPassed() }; });
     if (!s) break;
     if (s.f === 'L') seen.lift = 1; if (s.f === 'B') seen.boost = 1; seen.maxY = Math.max(seen.maxY, s.y); if (s.up < -.3) seen.loopUp = 1;
     if (!shot && s.arch >= 1) { shot = 1; await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-coaster-flare.jpg'), type: 'jpeg', quality: 85 }); }
@@ -30,7 +30,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   }
   check('the spiral lift takes her high above the Sun', seen.lift && seen.maxY > 50, `top ${seen.maxY.toFixed(0)} m`);
   check('she flies through all four flare arches (a whoosh and sparks each)', (await ev(() => __DDW3.G.sunCoaster.archesPassed())) === 4);
-  check('the view turns over in the loop', seen.loopUp);
+  check('the train goes upside down in the loop', seen.loopUp);
   check('a booster on the way', seen.boost);
   const stars = await ev(() => __DDW3.G.sunCoaster.stars.filter(q => q.got).length);
   check('🐾 grabs the stars on the way', stars >= 4, `${stars} of 6 (${shots} taps)`);

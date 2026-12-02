@@ -16,7 +16,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const X = await ev(() => __DDW3.G.spaceBounds[0] - 1);
   await ev(X => { const P = __DDW3.player; P.x = X + 80; P.y = 0; P.vx = 0; P.grounded = true; __DDW3.G.interact.find(i => i.disc === 'volcanocoasterride').run(); }, X);
   check('she boards at the station', await until(() => __DDW3.player.ride && __DDW3.player.ride.type === 'coaster' && __DDW3.player.ride.C === __DDW3.G.volcanoCoaster, null, 10000));
-  check('the FIRST-PERSON camera: her eyes in the front seat (her creature hidden, the camera on the train)', await until(() => { const o = __DDW3.G.camOverride; return !!(o && o.fp && __DDW3.G.playerHidden); }, null, 10000));
+  check('(build 197) the THIRD-PERSON camera: she is seen riding in the train (her creature shown, the camera following, not her eyes)', await until(() => { const o = __DDW3.G.camOverride; return !!(o && o.coaster && !o.fp && !__DDW3.G.playerHidden); }, null, 10000));
   const seen = { lift: 0, inVolc: 0, insideDrawn: 0, camInside: 0, under: 0, seaDrawn: 0, camUnder: 0, maxY: 0, loopUp: 0, critters: new Set() }; let shots = 0, last = -1, stuck = 0;
   for (let n = 0; n < 20000; n++) {
     const s = await ev(() => { const P = __DDW3.player, R = P.ride; if (!R || R.type !== 'coaster') return null; const C = R.C, j = Math.floor(R.i), cam = __DDW3.camera.position, VX = __DDW3.G.volcanoX;
@@ -24,7 +24,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
       let insideVis = false, seaVis = false; for (const g of C.cars[0].parent.children) { if (g.isGroup && g.children.length > 2 && g.visible) { if (g.children.some(m => m.geometry && m.geometry.type === 'CircleGeometry' && m.position.y > 2)) insideVis = true; if (g.children.some(m => m.isInstancedMesh)) seaVis = true; } }
       const near = C.stars.find(q => !q.got && R.i > q.i - 30 && R.i < q.i + 10);
       const crit = (C.seaCritters || []).filter(c => c.m.position.distanceTo(cam) < 24).map(c => c.kind);
-      return { i: R.i, N: C.N, f: C.flag[j], inV: C.inVolc[j], uw: C.underW[j], y: C.pos[j * 3 + 1], up: __DDW3.camera.up.y, camIn: inC, camUnder: cam.y < -.5, insideVis, seaVis, star: !!near, crit }; });
+      return { i: R.i, N: C.N, f: C.flag[j], inV: C.inVolc[j], uw: C.underW[j], y: C.pos[j * 3 + 1], up: C.up[j * 3 + 1] /* (build 197: the track's up where the train is: upside down in the loop) */, camIn: inC, camUnder: cam.y < -.5, insideVis, seaVis, star: !!near, crit }; });
     if (!s) break;
     if (s.f === 'L') seen.lift = 1; if (s.inV) seen.inVolc = 1; if (s.inV && s.insideVis) seen.insideDrawn = 1; if (s.inV && s.camIn) seen.camInside = 1;
     if (s.uw && s.seaVis) for (const c of s.crit) seen.critters.add(c); if (s.uw) seen.under = 1; if (s.uw && s.seaVis) seen.seaDrawn = 1; if (s.uw && s.camUnder) seen.camUnder = 1; seen.maxY = Math.max(seen.maxY, s.y); if (s.up < -.3) seen.loopUp = 1;
@@ -34,12 +34,12 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   }
   check('it climbs high round the OUTSIDE of the volcano (a chain lift)', seen.lift && seen.maxY > 70, `top ${seen.maxY.toFixed(0)} m`);
   check('it goes INTO the volcano through the hole in its side, and the inside (the lava chamber) is drawn', seen.inVolc && seen.insideDrawn);
-  check('...with the camera really inside the volcano (first person)', seen.camInside);
+  check('...with the camera following her really inside the volcano (close behind the train)', seen.camInside);
   check('it dives UNDER THE WATER, and the underwater world is drawn', seen.under && seen.seaDrawn);
   check('...with the camera really under the surface', seen.camUnder);
   check('(build 177) a big SPLASH where it plunges into the lagoon and where it bursts back out', (await ev(() => __DDW3.G.coasters.volcano.splashes())) >= 2, String(await ev(() => __DDW3.G.coasters.volcano.splashes())));
   check('(build 176) sea creatures swim past the glass tunnel: turtles, manta rays, the octopus, jellyfish (at least three kinds seen up close)', seen.critters.size >= 3, [...seen.critters].join(','));
-  check('the view turns over in the loop (the ride camera rolls with the track)', seen.loopUp);
+  check('the train goes upside down in the loop', seen.loopUp);
   const stars = await ev(() => __DDW3.G.volcanoCoaster.stars.filter(q => q.got).length);
   check('🐾 grabs the stars on the way', stars >= 4, `${stars} of 6 (${shots} taps)`);
   check('the train comes home and she gets off at the station', await until(() => !__DDW3.player.ride, null, 60000) && await ev(X => Math.abs(__DDW3.player.x - (X + 83)) < 3, X));

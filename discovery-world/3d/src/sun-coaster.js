@@ -109,7 +109,7 @@ export function buildSunCoaster(k) {
   const placeTrain = i => { for (let n = 0; n < 3; n++) { const j = Math.max(0, Math.min(N - 1, i - n * CAR_GAP)), j0 = Math.floor(j), f = j - j0, j1 = Math.min(N - 1, j0 + 1);
     cars[n].position.set(pos[j0 * 3] + (pos[j1 * 3] - pos[j0 * 3]) * f, pos[j0 * 3 + 1] + (pos[j1 * 3 + 1] - pos[j0 * 3 + 1]) * f, pos[j0 * 3 + 2] + (pos[j1 * 3 + 2] - pos[j0 * 3 + 2]) * f); frame(j0); cars[n].quaternion.copy(q); } };
   placeTrain(2 * CAR_GAP);
-  Object.assign(C, { placeTrain, cars, exitX: X + SUNSTATION.dx + 3, homeI: 2 * CAR_GAP, CAR_GAP, stationX: X + SUNSTATION.dx, fp: true, name: 'sun',
+  Object.assign(C, { placeTrain, cars, exitX: X + SUNSTATION.dx + 3, homeI: 2 * CAR_GAP, CAR_GAP, stationX: X + SUNSTATION.dx, fp: false /* (build 197, the family: Dawson likes the rides in THIRD person: she sees her friend riding) */, name: 'sun',
     says: { L: '☀️ Up, up, high above the boiling Sun! (It\'s a magic track: nothing can really go this close!)', B: '🚀 BOOST! Zoom over the Sun!' },
     endSay: '☀️ WOW! Up above the Sun and through the solar flares!', disc: 'sunbigcoaster' });
   const board = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - (X + SUNSTATION.dx)) > 12) return; if (!C.ready) { k.say('🎢 The Sun coaster is getting ready... one moment!', true); return; }
