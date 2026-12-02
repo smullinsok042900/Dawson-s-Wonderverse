@@ -941,11 +941,11 @@ export function initExpansion(G, api) {
       const berries = []; for (let i = 0; i < 6; i++) { const q = c.sph(-195.8 + (i % 3) * .8, 1.2 + Math.floor(i / 3) * .5, -2.2, .13, '#c2185b', { m: { r: .4 } }); q.userData.dynamic = true; q.userData.home = q.position.clone(); q.userData.st = 'bush'; berries.push(q); }
       const basket = c.cyl(KX, 0, -2, .5, .4, .5, '#c8925a', { r: .8 }); basket.userData.dynamic = true;
       const hand = new THREE.Mesh(new THREE.CylinderGeometry(.32, .26, .32, 14), basket.material); hand.position.set(0, .05, .1);
-      let n = 0, shake = 0, told = false; const holding = () => G.holding === hand;
+      let n = 0, air = 0, shake = 0, told = false; const holding = () => G.holding === hand;
       const putBack = () => { if (holding()) G.hold(null); basket.visible = true; };
       const take = () => { if (holding()) { putBack(); c.say('🧺 The basket goes back.'); return; } if (P.layer !== '' || P.ride) return; G.hold(hand); basket.visible = false; Sound.click(); c.say('🧺 You have the basket! Tap the bush to shake down a berry, then catch it!'); c.disc('berries', '🧺 Take the basket and catch the berries!'); };
       const grow = () => { for (const q of berries) { q.userData.st = 'bush'; q.visible = true; q.position.copy(q.userData.home); } n = 0; };
-      const catchIt = (q, how) => { q.userData.st = 'got'; q.visible = false; n++; Sound.tone(500 + n * 60, .12, 'triangle', .05, 1.2); c.burst(q.position.x, q.position.y, q.position.z, ['#c2185b', '#ffffff'], 6, 1.2);
+      const catchIt = (q, how) => { if (how === 'Caught it!') air++; q.userData.st = 'got'; q.visible = false; n++; Sound.tone(500 + n * 60, .12, 'triangle', .05, 1.2); c.burst(q.position.x, q.position.y, q.position.z, ['#c2185b', '#ffffff'], 6, 1.2);
         if (n === 6) { Sound.giggle(); c.burst(P.x, 2, 0, ['#c2185b', '#7b1fa2', '#ffd23f', '#fff'], 20, 3); c.say('🧺 Six berries in the basket! A berry party! Yummy!'); c.disc('berries6', '🧺 Catch all six berries!'); setTimeout(grow, 2500); }
         else c.say(`🫐 ${['', 'One', 'Two', 'Three', 'Four', 'Five'][n]}! ${how}`); };
       c.tap(basket, take, KX, { icon: '🧺', label: 'Berry basket', action: 'Take the basket', disc: 'berries' });
@@ -953,7 +953,7 @@ export function initExpansion(G, api) {
         if (!q) { if (berries.every(r => r.userData.st === 'got')) return; c.say('🫐 The berries are on the path. Pick them up!'); return; }
         const u = q.userData; u.st = 'fall'; u.vy = 3; u.tx = BX + (Math.random() < .5 ? -1 : 1) * (1 + Math.random() * 2.2); u.vx = (u.tx - q.position.x) / 1.1; u.vz = (0 - q.position.z) / 1.1;
         if (!holding()) c.say('🫐 A berry fell! Take the basket 🧺 to catch them!'); }, BX);
-      G.woodBerries = { get holding() { return holding(); }, get n() { return n; }, berries, take };
+      G.woodBerries = { get holding() { return holding(); }, get n() { return n; }, get air() { return air; }, berries, take };
       return dt => { dt = Math.min(dt, .1); if (shake > 0) { shake -= dt; bush.rotation.z = Math.sin(shake * 40) * .06 * shake * 2; } else bush.rotation.z = 0;
         if (holding() && (Math.abs(P.x - BX) > 25 || P.layer !== '')) putBack(); else if (!holding() && !basket.visible && G.holding !== hand) basket.visible = true;
         for (const q of berries) { const u = q.userData;

@@ -13,7 +13,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => __DDW3.teleport(-188)); await until(() => !!__DDW3.G.woodBerries, null, 120000);
   const tapAt = (x, z) => ev(([x, z]) => { let hit = null; __DDW3.scene.traverse(o => { if (!hit && o.userData && o.userData.tap && Math.abs(o.position.x - x) < .01 && Math.abs(o.position.z - z) < .01) hit = o; }); if (hit) hit.userData.tap({}); return !!hit; }, [x, z]);
   const bush = () => tapAt(-195, -3), basket = () => tapAt(-192.4, -2);
-  const S = () => ev(() => { const w = __DDW3.G.woodBerries; return { holding: w.holding, n: w.n, st: w.berries.map(q => q.userData.st).join(',') }; });
+  const S = () => ev(() => { const w = __DDW3.G.woodBerries; return { holding: w.holding, n: w.n, air: w.air, st: w.berries.map(q => q.userData.st).join(',') }; });
   const place = x => ev(x => { const P = __DDW3.player; P.x = x; P.y = 0; P.vx = P.vy = 0; }, x);
   // without the basket: a berry falls and lands on the path; walking over it does not pick it up
   await place(-188); await bush(); let ok = await until(() => __DDW3.G.woodBerries.berries.some(q => q.userData.st === 'ground'), null, 30000);
@@ -26,7 +26,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('with the basket, she picks up the berry from the path', ok && s.n === 1, JSON.stringify(s));
   // catch the next ones in the air: stand where each one is heading
   for (let k = 2; k <= 6; k++) { await place(-188); await bush(); ok = await until(k => { const w = __DDW3.G.woodBerries, q = w.berries.find(r => r.userData.st === 'fall'); if (q) { const P = __DDW3.player; P.x = q.userData.tx; P.y = 0; P.vx = 0; } return w.n >= k; }, k, 30000); if (!ok) break; }
-  s = await S(); check('she catches the falling berries in the basket (all six: a berry party)', s.n === 6, JSON.stringify(s));
+  s = await S(); check('she catches the falling berries in the basket, in the air (all six: a berry party)', s.n === 6 && s.air >= 3, JSON.stringify(s));
   check('then the bush grows new berries', await until(() => __DDW3.G.woodBerries.berries.every(q => q.userData.st === 'bush') && __DDW3.G.woodBerries.n === 0, null, 30000));
   await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'woods-berries.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => __DDW3.teleport(-150)); check('walking far away puts the basket back', await until(() => !__DDW3.G.woodBerries.holding, null, 30000));
