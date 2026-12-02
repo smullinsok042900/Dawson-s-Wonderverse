@@ -819,8 +819,27 @@ export function initExpansion(G, api) {
     // the ice cream stand: tap the tubs to stack scoops, tap the cone to eat it
     () => { c.block(-35, 0, -3.4, 3.4, 1.1, 1.2, '#ffffff', { r: .2 }); const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.2, 4).rotateY(Math.PI / 4), mat('#ff7ac8')); roof.position.set(-35, 3.2, -3.4); roof.scale.z = .6; /* (build 48: turned in its shape, then squashed: straight, not crooked) */ c.add(roof); for (const x of [-36.6, -33.4]) c.cyl(x, 0, -3.4, .07, .07, 2.6, '#ffffff');
       const flav = [['strawberry', '#ff8fb8'], ['vanilla', '#fff3d6'], ['mint', '#9ff0c8'], ['chocolate', '#8a5a3a']]; const cone = new THREE.Mesh(new THREE.ConeGeometry(.28, .8, 16), mat('#e8b06a', { r: .7 })); cone.rotation.x = Math.PI; cone.position.set(-35, 1.6, -2.5); c.add(cone); const scoops = [];
-      flav.forEach(([n, col], i) => { const tub = c.cyl(-36.3 + i * .85, 1.1, -3.1, .3, .3, .3, col, { r: .6 }); c.tap(tub, () => { if (scoops.length >= 4) { c.say('🍦 That is a very tall ice cream! Tap the cone to eat it!'); return; } const sc = new THREE.Mesh(new THREE.SphereGeometry(.3, 16, 12), mat(col, { r: .7 })); sc.position.set(-35, 2.1 + scoops.length * .42, -2.5); c.add(sc); scoops.push(sc); c.say(`🍦 ${n}!`); Sound.pop ? Sound.pop() : Sound.click(); c.disc('icecream', '🍦 The ice cream stand! Tap the tubs to stack scoops.'); }); });
-      c.tap(cone, () => { if (!scoops.length) { c.say('🍦 Tap a tub to add a scoop!'); return; } for (const sc of scoops) c.remove(sc); c.say(`😋 Yum! ${scoops.length} scoops! Delicious!`); Sound.giggle(); c.burst(-35, 2.4, -2.5, ['#ff8fb8', '#fff', '#9ff0c8'], 16, 2.5); scoops.length = 0; }, -35); },
+      // (build 189, hands-on) ORDERS: a picture bubble beside the stand shows the ice cream a friend wants (one scoop, then two,
+      //  then three); she taps the tubs to build it, bottom scoop first. A wrong flavour is just named ("That is mint! The order
+      //  wants strawberry.") and not added (there is no losing). Just right: "Here you go!", a party, and a new order.
+      const ob = new THREE.Group(); ob.position.set(-31.6, 2.4, -3.2); ob.userData.dynamic = true; c.add(ob);
+      const bub = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat('#ffffff', { r: .6 })); bub.scale.set(.75, 1.05, .2); bub.position.y = .35; ob.add(bub);
+      const oc = new THREE.Mesh(new THREE.ConeGeometry(.16, .45, 12), mat('#e8b06a', { r: .7 })); oc.rotation.x = Math.PI; oc.position.set(0, -.25, .2); ob.add(oc);
+      const os = [0, 1, 2].map(k => { const m = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 10), mat('#ffffff', { r: .7 }).clone()); m.position.set(0, .07 + k * .24, .22); ob.add(m); return m; });
+      let order = [], served = 0;
+      const newOrder = () => { const n = Math.min(3, 1 + served); order = Array.from({ length: n }, () => Math.floor(Math.random() * flav.length)); os.forEach((m, k) => { m.visible = k < n; if (k < n) m.material.color.set(flav[order[k]][1]); }); };
+      const sayOrder = () => c.say(`🍦 A friend wants ${order.map(i => flav[i][0]).join(', then ')}! Look at the picture.`);
+      newOrder();
+      flav.forEach(([n, col], i) => { const tub = c.cyl(-36.3 + i * .85, 1.1, -3.1, .3, .3, .3, col, { r: .6 }); c.tap(tub, () => { c.disc('icecream', '🍦 The ice cream stand! Make the ice cream in the picture.');
+        if (scoops.length >= order.length) { c.say('🍦 That one is ready! Tap the cone to give it to your friend!'); return; }
+        const want = order[scoops.length]; if (i !== want) { Sound.tone(260, .12, 'triangle', .04, 1); c.say(`🍦 That is ${n}! The picture wants ${flav[want][0]}.`); return; }
+        const sc = new THREE.Mesh(new THREE.SphereGeometry(.3, 16, 12), mat(col, { r: .7 })); sc.position.set(-35, 2.1 + scoops.length * .42, -2.5); c.add(sc); scoops.push(sc); Sound.pop ? Sound.pop() : Sound.click();
+        if (scoops.length === order.length) { served++; Sound.chime(); c.burst(-35, 2.6, -2.5, ['#ff8fb8', '#fff', '#9ff0c8'], 16, 2.5); c.say(served === 3 ? '🍦 Just right! Three ice creams! You are a super ice cream maker!' : '🍦 Just right! Here you go! Tap the cone to give it to your friend!'); if (served === 3) c.disc('icecream3', '🍦 Make three ice creams just like the pictures!'); }
+        else c.say(`🍦 ${n}! Now ${flav[order[scoops.length]][0]}!`); }); });
+      c.tap(bub, () => { Sound.twinkle(); sayOrder(); });
+      c.tap(cone, () => { if (!scoops.length) { sayOrder(); return; } const done = scoops.length === order.length; for (const sc of scoops) c.remove(sc); c.say(done ? '😋 Yum! Your friend loves it! Here is a new order.' : `😋 Yum! ${scoops.length} scoop${scoops.length > 1 ? 's' : ''}!`); Sound.giggle(); c.burst(-35, 2.4, -2.5, ['#ff8fb8', '#fff', '#9ff0c8'], 16, 2.5); scoops.length = 0; if (done) newOrder(); }, -35);
+      G.iceCream = { get order() { return order.slice(); }, get scoops() { return scoops.length; }, get served() { return served; }, flav };
+      return (dt, t) => { ob.visible = Math.abs(P.x + 35) < 30; if (ob.visible) ob.position.y = 2.4 + Math.sin(t * 2) * .08; }; },
     // the sandcastle: tap the sand pile and the castle grows; when it's finished a wave washes it away to build again
     () => { const pile = c.sph(-50, 0, -2.6, 1.1, '#e9cf98', { m: { r: .95, cc: 0 } }); pile.scale.y = .45; const parts = []; let stage = 0, wash = 0;
       const PART = [[0, .5, 0, 1.8, 1, 1.4], [-.9, .9, .6, .5, 1.8, .5], [.9, .9, .6, .5, 1.8, .5], [-.9, .9, -.6, .5, 1.8, .5], [.9, .9, -.6, .5, 1.8, .5], [0, 1.6, 0, .9, 1.2, .9]];
