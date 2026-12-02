@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 189 vs build 188, Sunny Seaside with the ice cream orders (desktop, software rendering; `tests/perf/compare.cjs seaside`, new spot −34 at the stand; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): −34: 256 → 262 ms, calls 100 → 103; −50: 256 → 257, 104 → 99; −70: 257 → 258,
+  134 → 135; −88: 256 → 251, 103 → 98. Verdict: the same.
+
 ## Build 188 vs build 187, Art Plaza with the colour game (desktop, software rendering; `tests/perf/compare.cjs artplaza`; not iPhone numbers)
 - 1 round each (no spot differed by more than 12%): 813: 287 → 271 ms, calls 79 → 78; 845: 292 → 276, 93 → 96; 860: 279 → 271,
   90 → 91; 880: 276 → 258, 83 → 83. Verdict: the same (a little faster).

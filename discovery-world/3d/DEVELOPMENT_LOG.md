@@ -23,8 +23,9 @@ are in `PERFORMANCE_LOG.md`.
   is no losing. Just right: a chime and sparkles; a tap on the cone gives it to the friend ("Yum! Your friend loves it!") and a
   new order comes. Three orders: "You are a super ice cream maker!" A tap on the bubble says the order again. The bubble is
   hidden past 30 m. (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/seaside-icecream.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/seaside-icecream.cjs` (new): 7/7 with drawing off and 7/7 drawn; `hands-on.cjs` passes; `toy-models.test.mjs` passes.
+- **Speed** (`tests/perf/compare.cjs seaside`, with a new spot at the stand, −34 m; 1 round, all within 12%): −34: 256 → 262 ms; −50: 256 → 257; −70: 257 → 258; −88: 256 → 251; draw calls the same (±5). Verdict: the same.
+- **Full smoke test:** 345/345 (run again from the start after a container restart stopped the first run).
 
 ## Checkpoint: build 188 — THE COLOUR GAME at Art Plaza's light mixer (ATTRACTIONS row 5: the second hands-on pass)
 - The light mixer used to be "tap a lamp, the statue changes colour". Now a paint blob floats over the statue showing a colour
