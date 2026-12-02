@@ -174,7 +174,7 @@ export function initRooms(k) {
     for (const [a, c2] of [[0, RIV[0]], [RIV[1], DIG0]]) { b.put(BOX, (a + c2) / 2, -.6, zc, '#5a4a6a', [c2 - a, 1.2, D]); plats.push({ a, b: c2, y: 0, z: 0, layer: 'room' }); }
     b.put(BOX, (RIV[0] + RIV[1]) / 2, -1.7, zc, '#3a3050', [RIV[1] - RIV[0], 1, D]); // the river bed
     const z = FRONT + .25; b.put(BOX, -20.3, H / 2, z, '#1a1528', [40, 80, .3]); b.put(BOX, W + 20.3, H / 2, z, '#1a1528', [40, 80, .3]); b.put(BOX, W / 2, H + 20.3, z, '#1a1528', [W + 1, 40, .3]); b.put(BOX, W / 2, YB - 20.3, z, '#1a1528', [W + 1, 40, .3]);
-    b.put(BOX, (RIV[0] + DIG0) / 2 - 20, -5, z - .1, '#1a1528', [DIG0 + 40, 9, .3]); // (under the cave floor: rock, not the void)
+    b.put(BOX, (DIG0 - 20.3) / 2, -5, z - .1, '#1a1528', [DIG0 + 20.3, 9, .3]); // (under the cave floor: rock, not the void) (build 195, the family's picture: it ran on to x 109, in FRONT of the digging wall, so digging down past the floor there hid her in darkness; it now stops where the digging wall starts)
     b.put(BOX, 1.3, 1.2, zb + .05, '#ffd27a', [1.6, 2.4, .1]); // the way back to the underground (warm light)
     // 1) THE GLOW-WORM CAVE (x 4-30): stalactites, glowing mushrooms, a bounce mushroom up to a ledge
     for (let i = 0; i < 16; i++) { const x = 4 + i * 1.7, l = .6 + (i % 4) * .4; b.put(CONE, x, H - l / 2, -2.5 - (i % 3), '#4a4060', [.35, l, .35], [Math.PI, 0, 0]); }

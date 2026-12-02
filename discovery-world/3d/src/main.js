@@ -22,7 +22,7 @@ import { initSea, SEA } from './sea.js';
 import { initSpace } from './space.js';
 import { makeBatch, paintMat, shinyMat, softMat, glowMat } from './spacekit.js';
 import { buildWorld, RAINBOW, mergeStaticChildren } from './world.js';
-import { UG, inShaftX, buildUnderground } from './underground.js';
+import { UG, inShaftX, ugDrop, buildUnderground } from './underground.js';
 import { initFriends, PET_COLS, EARS, TAILS, PATS } from './friends.js';
 import { SKY, buildSky } from './sky.js';
 import { buildMeadow, BLOCKS, BUILD, ERASE } from './meadow.js';
@@ -1091,7 +1091,7 @@ const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFri
   opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = false; player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
   cheer: slot => { const m = creature.parts && creature.parts.worn && creature.parts.worn[slot]; if (!m) return; m.updateWorldMatrix(true, false); const p = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld); burst(p.x, p.y, p.z, ['#fff', '#ffe36e', '#ff9fd8', '#9fd8ff'], 14, 2.2); } });
 G.bubbles = initBubbles({ scene, P: player, keys, creature: () => creature, burst, Sound, say: m => toast(m), speak: t => voice.speak(t), headTop: () => G.headTop || 1.8, camPull: v => { G.camPull = v; }, place: el => G.besidePaw(el) }); /* (build 106: only does anything inside a Play Together room) */
-G.dress = dress; G.me = () => creature; G.wearMesh = accessoryMesh; G.lifeMesh = lifeMesh; G.lifePets = LIFE_PETS; G.wearCats = WEAR_CATS; G.wearItems = WEAR_ITEMS; G.wearPics = WEAR_PICS; /* (tests: her character) */
+G.toast = toast; /* (build 195: the cave stairs hint) */ G.dress = dress; G.me = () => creature; G.wearMesh = accessoryMesh; G.lifeMesh = lifeMesh; G.lifePets = LIFE_PETS; G.wearCats = WEAR_CATS; G.wearItems = WEAR_ITEMS; G.wearPics = WEAR_PICS; /* (tests: her character) */
 { const b = document.createElement('button'); b.className = 'pill'; b.id = 'dressBtn'; b.setAttribute('aria-label', 'dress up'); b.textContent = '👗'; $('styleBtn').after(b);
   b.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; if (dress.isOpen) dress.close(); else dress.open(); discover('dressup', '👗 Dress up your friend!'); }); }
 let wearHere = null; // planet surprises: landing on some planets finds a new thing to wear
@@ -1110,7 +1110,7 @@ G.spatial = { solids: solidIndex, platforms: platformIndex };
 let frameNow = 0; // one clock reading per frame, shared by the collision queries
 function bounds() { const P = player; return (P.layer === 'tunnel' || P.layer === 'room') && G.tunnelBounds ? /* (build 149: and inside a room) */ G.tunnelBounds /* (build 146) inside a secret tunnel */ : P.layer === 'space' && G.spaceBounds ? G.spaceBounds : P.layer === 'sea' ? [SEA.ox + .6, SEA.ox + SEA.w - .6] : P.layer === 'in' ? [IN.ox + .8, IN.ox + IN.w - .8] : P.layer === 'castle' ? [G.castleIn.ox + .8, G.castleIn.ox + G.castleIn.w - .8] : P.y < UG.ceil - .1 ? [UG.x0 + .6, UG.x1 - .6] : [EXP.xMin, EXP.x1]; }
 function updatePlayer(dt) {
-  const P = player;
+  const P = player; if (G.ugStairs) G.ugStairs.check(P); /* (build 195: at the foot of the cave stairs she walks into the deep caves) */
   if (P.stair) { updateStairs(dt); P.z += (IN.stair.z - P.z) * Math.min(1, dt * 8); return; }
   if (P.ride) { updateRide(dt); return; }
   let h = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -1172,7 +1172,7 @@ function updatePlayer(dt) {
     }
   }
   // the floor: normally y 0; under the floor (or down the deep shaft) it is the underground floor
-  const gy = P.layer === 'sea' ? SEA.floor : P.layer === 'room' && G.roomGround ? G.roomGround(P.x) /* (build 158: the deep caves' river and digging wall go below the floor) */ : P.layer !== '' ? 0 : (P.y > UG.ceil + .05 && !inShaftX(P.x)) ? 0 : UG.floor;
+  const gy = P.layer === 'sea' ? SEA.floor : P.layer === 'room' && G.roomGround ? G.roomGround(P.x) /* (build 158: the deep caves' river and digging wall go below the floor) */ : P.layer !== '' ? 0 : (P.y > UG.ceil + .05 && !inShaftX(P.x)) ? 0 : UG.floor - ugDrop(P.x); /* (build 195: the cave stairs step down) */
   if (P.y <= gy) { if (!P.grounded && P.vy < -6) Sound.land(); P.y = gy; P.vy = 0; P.grounded = true; P.groundZ = (P.layer === 'space' && G.iceZ != null && G.space && G.space.here() === 'uranus') ? G.iceZ : 0; /* (build 85: the Uranus rink steers your depth) */ if (gy < 0) discover('underground', 'A secret underground world! Explore the caves.'); }
   if (P.layer === '' && P.y < UG.ceil - .05) { // underground ceilings (low in the crawl tunnel, open under the shaft)
     const tun = P.x > UG.tunnel[0] && P.x < UG.tunnel[1], c = tun ? UG.tunnelCeil : inShaftX(P.x) ? null : UG.ceil, Hh = tun ? .9 : 1.5;
@@ -1808,7 +1808,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '194'; G.build = GAME_BUILD;
+const GAME_BUILD = '195'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

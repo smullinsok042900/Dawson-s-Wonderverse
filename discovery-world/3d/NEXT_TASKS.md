@@ -12,6 +12,8 @@ friends, and one picture fails to decode in its check ("The source image cannot 
 start screen (keep what it checks: real portrait colours, four readbacks at start-up, shadows kept, the frame after a resize).
 
 ## SPEED: her own character (found in build 138)
+(Build 195: the rainbow tail is one instanced mesh and the still eye parts are merged: Pip 27 -> 18 meshes. Next: the ears,
+hands and feet that sit on separate bones, and the friends' characters in `characters.js` FRIENDS.)
 Every view draws her character as about 33 separate meshes (head, ears, hands, tail... each its own draw call): more than any
 attraction (the Jupiter Sky Playground adds 9–14). Batching the parts that move together (a static part per bone, merged per
 bone group, or one skinned mesh) would make every place faster. Measure with the mesh listing before and after; the dress-up

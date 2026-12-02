@@ -6,6 +6,32 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 195 — STAIRS DOWN INTO THE DEEP CAVES, no more darkness in her tunnels, and a lighter character
+- **The family's picture: "when you dig down in the underground cave you get stuck in darkness".** The dark rock panel that
+  hides the empty space under the Deep Caves floor (it stands in front of everything) ran on to x 109, past the start of the
+  digging wall at x 92; in a tunnel dug below the floor there she was behind it, and the screen went dark. It now stops where
+  the digging wall starts. `tests/caves.cjs` got a check that would have caught it: down in her tunnel, a ray from the camera to
+  her hits nothing in front of her (it fails on build 194: "blocked … at 10.7 of 12.6"; it passes now).
+- **The family's request: "walk down some stairs to enter the deeper cave", not a button at the wall.** At the far end of the
+  underground the floor now steps down five steps of half a metre (each with a glowing edge) to the glowing cave archway; at
+  the foot of the stairs she walks straight into the Deep Caves. The 🕳️ "Into the deep caves!" button is gone (a tap on the
+  archway says "Walk down the stairs into the deep caves!"). Coming back out, she arrives at the top of the stairs, so she
+  never slips straight back in. The underground's ground follows the steps (`ugDrop` in `underground.js`, used by main.js);
+  all five steps are one mesh and all five edges another. `caves.cjs` now walks the stairs (no button; down step by step; in
+  at the foot; out at the top).
+- **Speed: her own character (NEXT_TASKS "SPEED: her own character").** Pip's rainbow tail's six puffs are now ONE instanced
+  mesh (each puff keeps its colour and its own little sway; one shadow instead of six), and the parts of both eyes that never
+  move inside the eye (the whites, the glossy covers, the sparkles) are merged per material on the head (8 meshes -> 4; the
+  lids and the iris still blink and glance). Meshes: Pip 27 -> 18 (shadow casters 7 -> 2), Zuzu 21 -> 17, Jelly 18 -> 14,
+  Sprout 23 -> 19. Close-up pictures of all four, before and after, look the same (one first try lost the tail's curl: a
+  call placed after a line comment; fixed and checked again).
+- **Tested** (desktop, software rendering): `caves.cjs` 20/20 with drawing off and drawn (the new checks: no button; down the stairs step by step; in at the foot; out at the top; seen in her dug tunnel); `dressup.cjs` and `dress-together.cjs` pass (dress-together timed out once and passed on a second run); `toy-models.test.mjs` passes. `multiplayer.cjs` timed out the same way on build 194: with two games running at under 1 fps on this machine, a tap took longer than its 30 s default, the second page's load longer than 5 minutes, and a shared paint line longer than its 20 s wait. Given the same waits as `dress-together.cjs` (2 minutes per action, 10 minutes to load, a minute for a paint line), it passes 20/20 (the game was unchanged).
+- **Speed** (`tests/perf/compare.cjs`, desktop, software rendering): every spot 7–12 draw calls fewer (her character).
+  Mercury: 60: 487 → 331 ms (faster); 100: 204 → 214; 150: 253 → 230; 180: 311 → 314. Jupiter (7 spots): −10% … +6%, the same.
+  Toy Town (5 spots): −6% … +7%, the same. The underground (new place in compare.cjs, with a spot on the stairs): 5: 621 → 617;
+  9.4: 628 → 448 (faster); 20: 594 → 603; 40: 561 → 559. Verdict: the same or faster everywhere.
+- **Full smoke test:** 345/345.
+
 ## Checkpoint: build 194 — CLIMB WITH THE GOAT on Balloon Hills (ATTRACTIONS row 5: the second hands-on pass)
 - The mountain goat used to be "tap the goat, it hops up the rocks". Now the four mossy boulders are steps she can jump up onto
   (0.6, 1.4, 2.3 and 3.3 m high, just behind her path, like the toy-block stairs), and the goat always waits one rock above her:

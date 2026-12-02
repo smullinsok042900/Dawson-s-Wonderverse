@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 195 vs build 194, her character in fewer pieces; the cave stairs (desktop, software rendering; not iPhone numbers)
+- Draw calls 7–12 fewer at every measured spot (Pip: 27 meshes -> 18, shadow casters 7 -> 2).
+- Mercury (1 round): 60: 487 → 331 ms (−32%, faster); 100: 204 → 214; 150: 253 → 230; 180: 311 → 314.
+- Jupiter (1 round): 30: 265 → 252; 52: 270 → 268; 60: 289 → 278; 90: 303 → 273; 150: 259 → 243; 205: 260 → 259; 320: 222 → 234.
+- Toy Town (1 round): 560: 361 → 342; 585: 371 → 350; 610: 359 → 355; 635: 357 → 384 (+7%); 656: 277 → 296 (+7%).
+- The underground (new `underground` place, 2 rounds where needed): 5 (on the stairs): 621 → 617, calls 198 → 179; 9.4: 628 → 448
+  (faster), 192 → 182; 20: 594 → 603, 158 → 151; 40: 561 → 559, 177 → 168. Verdict: the same or faster everywhere.
+
 ## Build 194 vs build 193, Balloon Hills with the goat climb (desktop, software rendering; `tests/perf/compare.cjs hills`; not iPhone numbers)
 - 1 round each: −720: 354 → 200 ms, calls 80 → 81 (noise: 16 m from the rocks); −740: 361 → 353, 75 → 75; −756: 338 → 317, 87 → 87.
   Verdict: the same.
