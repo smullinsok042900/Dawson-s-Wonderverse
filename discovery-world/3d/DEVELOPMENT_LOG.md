@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 190 — THE BERRY CATCH in the Whispering Woods (ATTRACTIONS row 5: the second hands-on pass)
+- The berry bush used to be "tap the bush, a berry vanishes into the basket". Now she takes the basket (a tap, or 🐾: it goes
+  in her hand) and taps the bush: it shakes and a berry falls out, bouncing out to somewhere along the path, 1 to 3 m either
+  side. She runs under it to catch it in the basket ("One! Caught it!"). A berry that lands just waits on the path; walking into
+  it with the basket picks it up ("Picked it up!"), so there is no losing. Without the basket, the voice reminds her to take it.
+  Six berries: "A berry party!", and 2.5 s later the bush grows six more. Walking far away (25 m) puts the basket back.
+  (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/woods-berries.cjs` (new): RESULTS190_TEST
+- RESULTS190_SPEED_SMOKE
+
 ## Checkpoint: build 189 — ICE CREAM ORDERS at Sunny Seaside (ATTRACTIONS row 5: the second hands-on pass)
 - The ice cream stand used to be "tap any tub, a scoop stacks". Now a picture bubble floats beside the stand showing the ice
   cream a friend wants: a cone with one coloured scoop, then two, then three. She taps the tubs to build it, bottom scoop first
