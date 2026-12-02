@@ -6,6 +6,15 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 194 — CLIMB WITH THE GOAT on Balloon Hills (ATTRACTIONS row 5: the second hands-on pass)
+- The mountain goat used to be "tap the goat, it hops up the rocks". Now the four mossy boulders are steps she can jump up onto
+  (0.6, 1.4, 2.3 and 3.3 m high, just behind her path, like the toy-block stairs), and the goat always waits one rock above her:
+  "Maa! Your turn! Jump up to me!", "Up, up! Jump to my rock!", "One more! Jump up to the top!" On the top rock they stand
+  together: a bell rings, sparkles, "Ding! You climbed to the top with the goat!" When she climbs back down, the goat hops down
+  to the bottom rock 2 s later for the next climb. A tap on the goat still makes it hop and says the game. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/hills-goat.cjs` (new): RESULTS194_TEST
+- RESULTS194_SPEED_SMOKE
+
 ## Checkpoint: build 193 — THE COPYCAT DOLPHIN at Ocean Pier (ATTRACTIONS row 5: the second hands-on pass)
 - The dolphin show used to be "tap the whistle, the dolphin leaps through the hoop". Now the dolphin is her copycat: while she
   walks along this stretch of the pier, it swims beside her in the sea; every time she JUMPS, it leaps too (its leap is centred

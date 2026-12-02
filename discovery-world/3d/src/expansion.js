@@ -1397,12 +1397,25 @@ export function initExpansion(G, api) {
       const path = new THREE.CatmullRomCurve3([new THREE.Vector3(-716, 5.4, -1.9), new THREE.Vector3(-719, 4.6, -1.4), new THREE.Vector3(-723, 2.6, -.6), new THREE.Vector3(-727, 1, -.2), new THREE.Vector3(-731, .6, 0)]);
       chute(c, mat, path, '#ff8fc8', '#ffffff'); /* (build 125) the slide down the hill */
       c.tap(matG, () => { if (P.y < 4.3) { c.say('🌈 Climb up the grassy steps to the rainbow mat!'); return; } api.startSlide(path); c.disc('hillslide', '🌈 Wheee! Sliding down the grassy hill!'); c.say('🌈 Wheee!'); api.event?.({ type: 'activity', id: 'hill_slide' }); }, -715, { y: 4.8, hintY: 1.4 }); },
-    // mountain goats: tap the goat and it hops up the rocks, counting each hop
-    () => { const X = -738, ROCKS = [[-736, .6], [-738.4, 1.4], [-740.8, 2.3], [-743, 3.3]]; c.add(boulders(ROCKS.map(([x, h]) => [x, 0, -3.4, 2, h, 1.6]))); /* (build 54: lumpy mossy boulders, one mesh) */
-      const goat = c.toy('🐐', 1.1, ROCKS[0][0], ROCKS[0][1] + .55, -3.4); let at = 0, hop = 0, from = 0;
-      const go = () => { if (hop) return; from = at; at = at >= ROCKS.length - 1 ? 0 : at + 1; hop = .001; Sound.boing(); c.say(at === 0 ? '🐐 Down we go! Again?' : `🐐 Hop! ${NUM[at][0].toUpperCase() + NUM[at].slice(1)}!`); if (at === ROCKS.length - 1) setTimeout(() => c.say('🐐 Three hops to the top! Clever goat!'), 700); c.disc('goats', '🐐 Tap the goat and count its hops up the rocks!'); api.event?.({ type: 'activity', id: 'goat_hop' }); };
-      c.tap(goat, go, X, { icon: '🐐', label: 'Mountain goat', action: 'Make it hop', disc: 'goats' });
-      return (dt, t) => { if (!hop) { goat.position.y = ROCKS[at][1] + .55 + Math.abs(Math.sin(t * 2)) * .05; return; } hop += dt; const k = Math.min(1, hop / .55), [x0, y0] = ROCKS[from], [x1, y1] = ROCKS[at]; goat.position.x = x0 + (x1 - x0) * k; goat.position.y = y0 + (y1 - y0) * k + .55 + Math.sin(k * Math.PI) * 1.2; goat.rotation.y = x1 < x0 ? -.6 : .6; if (k >= 1) hop = 0; }; },
+    // the mountain goat (build 194, hands-on): CLIMB WITH THE GOAT. The four boulders are steps she can jump up onto (just behind
+    //  her path, like the toy-block stairs); the goat always waits one rock above her ("Your turn! Jump up!"). On the top rock
+    //  they stand together: a bell rings, "You climbed to the top with the goat!" When she climbs down, the goat goes back to the
+    //  bottom rock. A tap on the goat still makes it hop (and says the game).
+    () => { const X = -738, RZ = -3.4, ROCKS = [[-736, .6], [-738.4, 1.4], [-740.8, 2.3], [-743, 3.3]]; c.add(boulders(ROCKS.map(([x, h]) => [x, 0, RZ, 2, h, 1.6]))); /* (build 54: lumpy mossy boulders, one mesh) */
+      ROCKS.forEach(([x, h]) => c.plat(x - .95, x + .95, h, { z: RZ + .6 }));
+      const goat = c.toy('🐐', 1.1, ROCKS[0][0], ROCKS[0][1] + .55, RZ); goat.userData.dynamic = true; let at = 0, hop = 0, from = 0, top = false, climbs = 0, said = -1, down = 0;
+      const herRock = () => { if (P.layer !== '' || P.ride || !P.grounded) return -2; for (let i = ROCKS.length - 1; i >= 0; i--) { const [x, h] = ROCKS[i]; if (Math.abs(P.x - x) < .96 && Math.abs(P.y - h) < .08) return i; } return P.y < .1 ? -1 : -2; };
+      const hopTo = i => { if (hop || i === at) return; from = at; at = i; hop = .001; Sound.boing(); };
+      const go = () => { c.disc('goats', '🐐 Climb the rocks with the goat!'); api.event?.({ type: 'activity', id: 'goat_hop' }); if (hop) return; const r = herRock(); hopTo(r >= 0 ? Math.min(3, r + 1) : at >= ROCKS.length - 1 ? 0 : at + 1); c.say(r >= 0 || Math.abs(P.x - X) < 6 ? '🐐 Maa! Climb up the rocks with me! Jump up!' : `🐐 Hop! ${NUM[at][0].toUpperCase() + NUM[at].slice(1)}!`); };
+      c.tap(goat, go, X, { icon: '🐐', label: 'Mountain goat', action: 'Climb with the goat', disc: 'goats' });
+      G.hillGoat = { get at() { return at; }, get her() { return herRock(); }, get top() { return top; }, get climbs() { return climbs; }, ROCKS, RZ };
+      return (dt, t) => { const r = herRock();
+        if (r >= 0 && !hop) { const want = Math.min(3, r + 1); if (want !== at) hopTo(want);
+          if (r !== said) { said = r; if (r === 3) { if (!top) { top = true; climbs++; Sound.chime(); Sound.tone(1320, .6, 'sine', .05, 1.5, .2); c.burst(ROCKS[3][0], ROCKS[3][1] + 1.5, RZ, ['#ffd23f', '#ffffff', '#8fd88a'], 18, 2.6); c.say('🔔 Ding! You climbed to the top with the goat! Maa!'); c.disc('goattop', '🐐 Climb to the top of the rocks with the goat!'); } }
+            else c.say(['🐐 Maa! Your turn! Jump up to me!', '🐐 Up, up! Jump to my rock!', '🐐 One more! Jump up to the top!'][r]); } }
+        if (r === -1) { said = -1; if (top || at !== 0) { down += dt; if (down > 2 && !hop) { top = false; down = 0; hopTo(0); } } } else down = 0;
+        if (!hop) { const off = top && at === 3 ? .55 : 0; goat.position.set(ROCKS[at][0] - off, ROCKS[at][1] + .55 + Math.abs(Math.sin(t * 2)) * .05, RZ); return; }
+        hop += Math.min(dt, .1); const k = Math.min(1, hop / .55), [x0, y0] = ROCKS[from], [x1, y1] = ROCKS[at]; goat.position.x = x0 + (x1 - x0) * k; goat.position.y = y0 + (y1 - y0) * k + .55 + Math.sin(k * Math.PI) * 1.2; goat.rotation.y = x1 < x0 ? -.6 : .6; if (k >= 1) hop = 0; }; },
     // the echo rocks: tap the big rock and hear your hello come back, softer and softer
     () => { const X = -752, rock = c.sph(X, 0, -4, 2.6, '#9a9087', { m: { r: .9 } }); rock.scale.set(1.3, 1, .8); const cave = c.sph(X, .2, -2.05, 1, '#3b3340', { m: { r: 1 } }); cave.scale.set(1, 1, .25);
       let t0 = 0;
