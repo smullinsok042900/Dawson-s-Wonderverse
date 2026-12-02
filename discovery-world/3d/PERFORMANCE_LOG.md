@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 187 vs build 186, Lab Gardens with the hands-on magnet crane (desktop, software rendering; `tests/perf/compare.cjs labgarden`, new spot 765 at the crane; not iPhone numbers)
+- First version (4 rounds): 700: 527 → 695 ms (+32%, draw calls identical: noise); 724: 660 → 645; 745: 557 → 624 (+12%, calls 91 → 95);
+  765: 603 → 595 (calls 84 → 91).
+- The crane's five small things and the bucket now cast no shadow. Final version (1 round, all within 12%): 700: 536 → 578 ms;
+  724: 537 → 543; 745: 531 → 492 (calls 90 → 95); 765: 602 → 597 (calls 85 → 88). Verdict: the same.
+
 ## Build 186 vs build 185, Toy Town with the swinging block tower (desktop, software rendering; `tests/perf/compare.cjs toytown`; not iPhone numbers)
 - 1 round each (no spot differed by more than 12%): 560: 291 → 309 ms, calls 81 → 82; 585: 307 → 301, 78 → 78; 610: 299 → 284,
   83 → 83; 635: 304 → 318, 84 → 86; 656: 241 → 230, 86 → 85. Verdict: the same.

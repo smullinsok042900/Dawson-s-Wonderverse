@@ -14,8 +14,9 @@ are in `PERFORMANCE_LOG.md`.
   She carries it to the bucket 🪣 at the end of the arm and taps again: "CLANG! The key is in the bucket. Find more metal
   things!" A drop anywhere else just puts it down there (try again). All three metal things in the bucket: a cheer, and 3 s later
   they all go back to their places. (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/lab-magnet.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/lab-magnet.cjs` (new): 8/8 with drawing off and 8/8 drawn; `lab-bubbles.cjs`, `lab-rocket.cjs` and `toy-models.test.mjs` pass.
+- **Speed** (`tests/perf/compare.cjs labgarden`, with a new spot at the crane, 765 m): the first version read +32% at 700 m (identical draw calls, 60 m from the crane: noise) and +12% at 745 m (+4 draw calls: the new toys and their shadows). The five small things and the bucket now cast no shadow (they sit on the ground, so their shadows hardly showed); then 700: 536 → 578 ms; 724: 537 → 543; 745: 531 → 492; 765: 602 → 597: all the same.
+- **Full smoke test:** 345/345 (on the final version).
 
 ## Checkpoint: build 186 — THE SWINGING BLOCK TOWER in Toy Town (ATTRACTIONS row 5: the second hands-on pass)
 - The block tower used to be "press the button, a block falls into place". Now the next block swings on a crane hook high over
