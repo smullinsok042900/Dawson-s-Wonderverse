@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 190 vs build 189, the Whispering Woods with the berry catch (desktop, software rendering; `tests/perf/compare.cjs woods`; not iPhone numbers)
+- 4 rounds each: −160: 733 → 729 ms, calls 100 → 102; −185: 687 → 623, 94 → 93; −211: 715 → 636, 90 → 89; −240: 818 → 905 (+11%,
+  45 m from the bush, calls 89 → 87); −255: 816 → 812, 108 → 108. Verdict: the same (this machine ran slowly after a restart:
+  ~600–900 ms frames here).
+
 ## Build 189 vs build 188, Sunny Seaside with the ice cream orders (desktop, software rendering; `tests/perf/compare.cjs seaside`, new spot −34 at the stand; not iPhone numbers)
 - 1 round each (no spot differed by more than 12%): −34: 256 → 262 ms, calls 100 → 103; −50: 256 → 257, 104 → 99; −70: 257 → 258,
   134 → 135; −88: 256 → 251, 103 → 98. Verdict: the same.

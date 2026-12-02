@@ -13,8 +13,9 @@ are in `PERFORMANCE_LOG.md`.
   it with the basket picks it up ("Picked it up!"), so there is no losing. Without the basket, the voice reminds her to take it.
   Six berries: "A berry party!", and 2.5 s later the bush grows six more. Walking far away (25 m) puts the basket back.
   (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/woods-berries.cjs` (new): RESULTS190_TEST
-- RESULTS190_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/woods-berries.cjs` (new): 7/7 with drawing off and 7/7 drawn (five of the six berries caught in the air, one picked up from the path). The first drawn run timed out: at 1–2 fps a berry's 1.4 s fall can take 15–30 frames, longer than the test's 30 s wait; the waits are now longer (the game was unchanged). `woods-fireflies.cjs` and `toy-models.test.mjs` pass.
+- **Speed** (`tests/perf/compare.cjs woods`, 4 rounds each): −160: 733 → 729 ms; −185: 687 → 623; −211: 715 → 636; −240: 818 → 905 (+11%, within the 12% this machine varies by, 45 m from the bush, draw calls 89 → 87); −255: 816 → 812; draw calls the same. Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 189 — ICE CREAM ORDERS at Sunny Seaside (ATTRACTIONS row 5: the second hands-on pass)
 - The ice cream stand used to be "tap any tub, a scoop stacks". Now a picture bubble floats beside the stand showing the ice
