@@ -6,6 +6,15 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 191 — THE NORTHERN LIGHTS ICE DRUMS at Frosty Peaks (ATTRACTIONS row 5: the second hands-on pass)
+- The northern lights used to be "tap the star pole, all the ribbons dance". Now three glowing ice drums stand on the path
+  (green, blue, pink, 0.7 m high, just behind her path like the toy-block stairs). She jumps up onto a drum: it rings its note,
+  lights up, and its own colour of light starts dancing in the sky ("Green lights! Jump on the other drums too!"). Each colour
+  dances for 15 s, and jumping on its drum again keeps it going. All three at once: "All three colours! The whole sky is
+  dancing!", sparkles from the star, and the star spins. A tap on the star says what to do. (`expansion.js`; three drums.)
+- **Tested** (desktop, software rendering): `tests/frosty-aurora.cjs` (new): RESULTS191_TEST
+- RESULTS191_SPEED_SMOKE
+
 ## Checkpoint: build 190 — THE BERRY CATCH in the Whispering Woods (ATTRACTIONS row 5: the second hands-on pass)
 - The berry bush used to be "tap the bush, a berry vanishes into the basket". Now she takes the basket (a tap, or 🐾: it goes
   in her hand) and taps the bush: it shakes and a berry falls out, bouncing out to somewhere along the path, 1 to 3 m either

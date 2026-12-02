@@ -1061,10 +1061,24 @@ export function initExpansion(G, api) {
       const goIn = () => { if (P.ride || P.layer !== '') return; rooms.enter('igloo', -380); c.disc('igloo', '🏠 Go inside the igloo!'); };
       c.tap(door, goIn, -380, { icon: '🚪', label: 'Igloo', action: 'Go inside!', hintY: 2.4 }); c.tap(ig, goIn);
       return (dt, t) => { glow.material.emissiveIntensity = .9 + Math.sin(t * 5) * .2; }; },
-    // northern lights: tap the star pole and coloured ribbons dance in the sky
-    () => { c.cyl(-345, 0, -3.4, .07, .07, 2.6, '#c9a6ff'); const star = c.toy('🌟', 1, -345, 3, -3.4); const rib = [['#3cf0b5', 0], ['#7a7cff', 1.4], ['#ff7ad9', 2.8]].map(([col, k]) => { const r = new THREE.Mesh(new THREE.BoxGeometry(60, 4, .2), mat(col, { em: col, ei: .9 })); r.position.set(-340, 26 + k * 2, -70); r.visible = false; c.add(r); return r; }); let on = 0;
-      c.tap(star, () => { on = 10; rib.forEach(r => { r.visible = true; }); Sound.twinkle(); Sound.chime(); c.say('🌌 The northern lights are dancing in the sky!'); c.disc('aurora', '🌌 Tap the star to make the northern lights!'); }, -345);
-      return (dt, t) => { if (on <= 0) return; on -= dt; rib.forEach((r, i) => { r.rotation.z = Math.sin(t * .6 + i) * .15; r.position.y = 26 + i * 2.2 + Math.sin(t * .9 + i * 2) * 1.5; r.visible = on > 0; }); }; },
+    // the northern lights (build 191, hands-on): three glowing ice drums on the path, green, blue and pink. She jumps up onto a
+    //  drum: it rings a note and its own colour of light starts dancing in the sky (for 15 s; jump again to keep it going). All
+    //  three dancing together: "The whole sky is dancing!" and the star on the pole sparkles. The star still says what to do.
+    () => { c.cyl(-345, 0, -3.4, .07, .07, 2.6, '#c9a6ff'); const star = c.toy('🌟', 1, -345, 3, -3.4); star.userData.dynamic = true;
+      const COL = [['#3cf0b5', 'green', 523], ['#7a7cff', 'blue', 659], ['#ff7ad9', 'pink', 784]], DX = [-341.2, -345, -348.8], DH = .7;
+      const rib = COL.map(([col], k) => { const r = new THREE.Mesh(new THREE.BoxGeometry(60, 4, .2), mat(col, { em: col, ei: .9 })); r.position.set(-340, 26 + k * 2, -70); r.visible = false; r.userData.dynamic = true; c.add(r); return r; });
+      const on = [0, 0, 0]; let whole = false, shows = 0;
+      const drums = COL.map(([col, name, f], k) => { const d = c.cyl(DX[k], 0, -.9, .62, .66, DH, col, { m: { r: .2, em: col, ei: .15 } }); d.material = d.material.clone(); d.userData.dynamic = true;
+        c.plat(DX[k] - .62, DX[k] + .62, DH, { z: -.9, onLand: () => { const was = on[k] > 0; on[k] = 15; rib[k].visible = true; d.material.emissiveIntensity = .9; d.scale.y = .85; Sound.tone(f, .5, 'sine', .06, 1.2); c.burst(DX[k], DH + .3, -.9, [col, '#ffffff'], 10, 2);
+          c.disc('aurora', '🌌 Jump on the ice drums to make the northern lights!');
+          if (on.every(v => v > 0)) { if (!whole) { whole = true; shows++; Sound.twinkle(); Sound.chime(); c.say('🌌 All three colours! The whole sky is dancing!'); c.burst(-345, 3.4, -3.4, ['#3cf0b5', '#7a7cff', '#ff7ad9', '#fff'], 20, 3); c.disc('aurora3', '🌌 Light all three northern lights at once!'); } }
+          else if (!was) c.say(`🌌 ${name[0].toUpperCase() + name.slice(1)} lights! ${on.filter(v => v > 0).length === 1 ? 'Jump on the other drums too!' : 'One more drum!'}`); } });
+        return d; });
+      c.tap(star, () => { Sound.twinkle(); c.say('🌌 Jump up on the three ice drums to light up the sky!'); }, -345);
+      G.aurora = { get on() { return on.map(v => v > 0); }, get shows() { return shows; }, DX, DH };
+      return (dt, t) => { dt = Math.min(dt, .1); for (let k = 0; k < 3; k++) { const d = drums[k]; d.scale.y += (1 - d.scale.y) * Math.min(1, dt * 8);
+          if (on[k] > 0) { on[k] -= dt; const r = rib[k]; r.rotation.z = Math.sin(t * .6 + k) * .15; r.position.y = 26 + k * 2.2 + Math.sin(t * .9 + k * 2) * 1.5; if (on[k] <= 0) { r.visible = false; d.material.emissiveIntensity = .15; whole = false; } } }
+        if (whole) star.rotation.y = t * 3; }; },
     // Pebble the penguin waits by the igloo; little penguins waddle about
     () => { const pens = [-366, -386].map(x => { const m = makePalMesh('penguin'); m.scale.setScalar(.8); m.position.set(x, 0, -3.4); c.add(m); c.tap(m, () => { m.userData.flap = 1.2; Sound.tone(1000, .08, 'sine', .04, 1.3); c.say('🐧 Squeak squeak! A happy penguin!'); c.disc('penguins'); }); return { m, x }; });
       const pal = palAtHome(c, 'penguin');
