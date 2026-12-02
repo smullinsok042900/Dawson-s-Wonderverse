@@ -97,6 +97,14 @@ const UG_F = -6;
     await tapWorld(c.x, c.y + .75, c.z); await sleep(200); check('tap your creature to tickle it', (await S()).disc.includes('tickle'), `tap at ${Math.round(p.x)},${Math.round(p.y)} lands on: ${el} ${pk} P=${c.x.toFixed(2)},${c.y.toFixed(2)},${c.z.toFixed(2)}`); }
   if (process.env.QUICK) { console.log(results.filter(r => !r.ok)); await browser.close(); return; }
   // The daughter's drawings are residents in the world, with the existing touch and PAW controls.
+  // (build 196) touch a resident friend where it stands NOW and wait for its words (up to 3 touches): at 1–2 fps a single touch
+  //  followed by a fixed short pause sometimes missed (the friends move about; CLAUDE.md: wait for a condition, not a sleep)
+  const touchFriend = async (kind, text) => { for (let k = 0; k < 3; k++) {
+      const pt = await page.evaluate(kind => { let scene = __DDW3.G.me().root; while (scene.parent) scene = scene.parent; let g = null; scene.traverse(o => { if (!g && o.userData.kind === kind && o.userData.body) g = o; }); if (!g) return null;
+        return __DDW3.toScreen(...new __DDW3.THREE.Box3().setFromObject(g).getCenter(new __DDW3.THREE.Vector3()).toArray()); }, kind);
+      if (!pt) return false; await touch('touchStart', [pt]); await sleep(60); await touch('touchEnd', []);
+      if (await page.waitForFunction(t => (document.getElementById('toast').textContent || '').includes(t), text, { timeout: 4000, polling: 100 }).then(() => true, () => false)) return true; }
+    return false; };
   for (const [kind, home, words] of [
     ['chalkgreen', 587, 'copycat'], ['chalkpink', 827, 'twirl'], ['drawingblue', -123, 'sing'],
     ['drawingwave', -486, 'twirl'], ['drawinglonglegs', -789, 'hug'], ['drawingteal', -288, 'jump'], ['drawingscribble', 754, 'sparkles'],
@@ -111,8 +119,7 @@ const UG_F = -6;
       return { count: found.length, point: __DDW3.toScreen(...center.toArray()), visible: g.visible };
     }, kind);
     check(`${kind}: the drawing is one visible world resident, not a selectable character`, resident && resident.count === 1 && resident.visible && await page.locator(`.creatureChoice[data-c="${kind}"]`).count() === 0);
-    if (resident) { await touch('touchStart', [resident.point]); await sleep(60); await touch('touchEnd', []); await sleep(150); }
-    const tapped = (await page.locator('#toast').textContent()).includes(words);
+    const tapped = resident ? await touchFriend(kind, words) : false;
     await press('#pawBtn');
     check(`${kind}: tap and PAW invite her to play with spoken words and movement`, tapped && (await page.locator('#toast').textContent()).includes(words));
   }
@@ -135,8 +142,7 @@ const UG_F = -6;
         return { count: found.length, point: __DDW3.toScreen(...center.toArray()), visible: g.visible };
       }, kind);
       check(`${kind}: the family keepsake is one visible resident, not a player choice`, resident && resident.count === 1 && resident.visible && await page.locator(`.creatureChoice[data-c="${kind}"]`).count() === 0);
-      if (resident) { await touch('touchStart', [resident.point]); await sleep(60); await touch('touchEnd', []); await sleep(150); }
-      const tapped = (await page.locator('#toast').textContent()).includes(line);
+      const tapped = resident ? await touchFriend(kind, line) : false;
       const movement = await page.evaluate(kind => new Promise(resolve => {
         let scene = __DDW3.G.me().root; while (scene.parent) scene = scene.parent;
         let g; scene.traverse(o => { if (o.userData.kind === kind && o.userData.body) g = o; });
