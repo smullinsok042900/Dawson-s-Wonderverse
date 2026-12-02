@@ -6,6 +6,17 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 192 — LEAD THE DUCKLINGS HOME at the Happy Farm (ATTRACTIONS row 5: the second hands-on pass)
+- The duck pond used to be "tap the mother duck, the ducklings swim after her". Now the three ducklings have wandered off along
+  the farm (by the windmill, under the apple tree and by the tractor field), peeping and wobbling. She walks up to one and it
+  waddles after her in a line ("Peep peep! A duckling follows you! Lead it home to the pond!"); she can lead several at once.
+  At the pond each one hops in beside its mother ("One duckling home! Two more to find!"). All three: "All three ducklings are
+  home! Quack quack! Thank you!", sparkles, and they swim round fast in a line. A tap on the mother duck asks for help, and
+  once they are all home it sends them off to play again. Walking far away (40 m) sends any followers back to their spots.
+  (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/farm-ducklings.cjs` (new): RESULTS192_TEST
+- RESULTS192_SPEED_SMOKE
+
 ## Checkpoint: build 191 — THE NORTHERN LIGHTS ICE DRUMS at Frosty Peaks (ATTRACTIONS row 5: the second hands-on pass)
 - The northern lights used to be "tap the star pole, all the ribbons dance". Now three glowing ice drums stand on the path
   (green, blue, pink, 0.7 m high, just behind her path like the toy-block stairs). She jumps up onto a drum: it rings its note,

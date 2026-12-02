@@ -1147,10 +1147,33 @@ export function initExpansion(G, api) {
       const hub = new THREE.Group(); hub.position.set(-503, 5.8, -4.1); c.add(hub); for (let i = 0; i < 4; i++) { const sail = new THREE.Mesh(W.rbox(.7, 3.4, .08, .05), mat('#ffffff', { r: .7 })); sail.position.y = 1.8; const arm = new THREE.Group(); arm.rotation.z = i * Math.PI / 2; arm.add(sail); hub.add(arm); }
       let fast = 0; c.tap(hub, () => { fast = 5; Sound.whoosh ? Sound.whoosh() : Sound.click(); c.say('🌬️ Whoosh! The windmill spins in the wind!'); c.disc('windmill', '🌬️ Tap the windmill to make it spin!'); }, -503);
       return dt => { fast = Math.max(0, fast - dt); hub.rotation.z += dt * (.4 + fast * 1.6); }; },
-    // the duck pond: tap the mother duck and her ducklings swim after her in a line (one, two, three!)
-    () => { const pond = c.cyl(-514, 0, -3.8, 2.6, 2.6, .05, '#4fb3ff', { r: .15, cc: .6 }); pond.scale.z = .6; const mom = c.toy('🦆', 1, -514, .45, -3.8); const kids = [0, 1, 2].map(() => c.toy('🐤', .5, -514, .3, -3.8)); let swim = 0;
-      c.tap(mom, () => { swim = 8; Sound.tone(700, .1, 'square', .02, .7); Sound.tone(650, .1, 'square', .02, .7, .12); c.say('🦆 Quack quack! Follow me! One, two, three ducklings!'); c.disc('ducks', '🦆 Tap the mother duck and the ducklings follow her!'); }, -514); c.tap(pond, () => { c.say('💧 Splash!'); Sound.pop ? Sound.pop() : Sound.click(); c.burst(-514, .3, -3.6, ['#9fdcff', '#fff'], 10, 2); });
-      return (dt, t) => { swim = Math.max(0, swim - dt); const sp = swim > 0 ? 1.3 : .3, a = t * sp; mom.position.set(-514 + Math.cos(a) * 1.7, .45, -3.8 + Math.sin(a) * .9); kids.forEach((k2, i) => { const b = a - (i + 1) * .45; k2.position.set(-514 + Math.cos(b) * 1.7, .3 + Math.abs(Math.sin(t * 6 + i)) * .05, -3.8 + Math.sin(b) * .9); }); }; },
+    // the duck pond (build 192, hands-on): the three ducklings have wandered off along the farm (by the windmill, under the apple
+    //  tree, by the tractor field), peeping. She walks up to one and it waddles after her in a line; she leads them back to the
+    //  pond and each one hops in by its mother ("One duckling home!"). All three: they swim round in a line behind her, and a
+    //  party. A tap on the mother duck asks for help (and, once they are all home, sends them off to play again).
+    () => { const PX = -514, PZ = -3.8; const pond = c.cyl(PX, 0, PZ, 2.6, 2.6, .05, '#4fb3ff', { r: .15, cc: .6 }); pond.scale.z = .6; const mom = c.toy('🦆', 1, PX, .45, PZ); mom.userData.dynamic = true;
+      const LOST = [[-504.6, -1.7], [-497.6, -1.5], [-520.8, -1.5]];
+      const kids = LOST.map(([x, z], i) => { const m = c.toy('🐤', .5, x, .3, z); m.userData.dynamic = true; return { m, i, st: 'lost', x, z, hx: x, hz: z }; });
+      let swim = 0, party = 0, last = P.x, dir = 1;
+      const homeCount = () => kids.filter(k => k.st === 'home').length;
+      c.tap(mom, () => { Sound.tone(700, .1, 'square', .02, .7); Sound.tone(650, .1, 'square', .02, .7, .12); c.disc('ducks', '🦆 Find the lost ducklings and lead them home to their mother!');
+        if (homeCount() === 3) { swim = 0; for (const k of kids) { k.st = 'lost'; k.x = k.hx; k.z = k.hz; } c.say('🦆 Quack! Off they go to play! Can you find them again?'); }
+        else c.say(`🦆 Quack quack! My ducklings ran off! ${homeCount() ? 'Find the others' : 'Find them'} and bring them home!`); }, PX);
+      c.tap(pond, () => { c.say('💧 Splash!'); Sound.pop ? Sound.pop() : Sound.click(); c.burst(PX, .3, -3.6, ['#9fdcff', '#fff'], 10, 2); });
+      for (const k of kids) c.tap(k.m, () => { Sound.tone(1400, .06, 'sine', .03, 1.2); c.say(k.st === 'lost' ? '🐤 Peep peep! Walk up to me and I will follow you!' : '🐤 Peep!'); });
+      G.farmDucks = { get states() { return kids.map(k => k.st); }, get home() { return homeCount(); }, kids, PX };
+      return (dt, t) => { dt = Math.min(dt, .1); if (Math.abs(P.x - last) > .02) dir = Math.sign(P.x - last); last = P.x;
+        swim = Math.max(0, swim - dt); const sp = swim > 0 ? 1.3 : .3, a = t * sp; mom.position.set(PX + Math.cos(a) * 1.7, .45, PZ + Math.sin(a) * .9);
+        const free = P.layer === '' && !P.ride, far = Math.abs(P.x - PX) > 40; let n = 0;
+        for (const k of kids) {
+          if (k.st === 'lost') { k.m.position.set(k.x + Math.sin(t * 1.3 + k.i) * .3, .3 + Math.abs(Math.sin(t * 6 + k.i)) * .06, k.z); k.m.rotation.y = Math.sin(t + k.i);
+            if (free && Math.abs(P.x - k.x) < 1.2 && P.y < 1) { k.st = 'follow'; Sound.tone(1500, .08, 'sine', .04, 1.2); c.say(kids.filter(q => q.st === 'follow').length > 1 ? '🐤 Peep! Another duckling follows you!' : '🐤 Peep peep! A duckling follows you! Lead it home to the pond!'); c.disc('ducklings', '🐤 Find the lost ducklings!'); } }
+          else if (k.st === 'follow') { n++; const tx = P.x - dir * (.7 + n * .65), tz = .55; k.m.position.x += (tx - k.m.position.x) * Math.min(1, dt * 4); k.m.position.z += (tz - k.m.position.z) * Math.min(1, dt * 4); k.m.position.y = .3 + Math.abs(Math.sin(t * 9 + k.i)) * .08; k.m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+            if (far || !free && P.layer !== '') { k.st = 'lost'; k.x = k.hx; k.z = k.hz; }
+            else if (Math.abs(P.x - PX) < 3) { k.st = 'home'; Sound.tone(900, .1, 'square', .02, .8); c.burst(PX, .4, PZ, ['#9fdcff', '#fff'], 8, 1.5); const h = homeCount();
+              if (h === 3) { swim = 10; Sound.giggle(); c.burst(PX, 1.5, PZ, ['#ffd23f', '#9fdcff', '#fff'], 20, 3); c.say('🦆 All three ducklings are home! Quack quack! Thank you!'); c.disc('ducklings3', '🦆 Bring all three ducklings home!'); }
+              else c.say(`🦆 ${['', 'One', 'Two'][h]} duckling${h > 1 ? 's' : ''} home! ${3 - h === 1 ? 'One more to find!' : 'Two more to find!'}`); } }
+          else { const b = a - (k.i + 1) * .45; k.m.position.set(PX + Math.cos(b) * 1.7, .3 + Math.abs(Math.sin(t * 6 + k.i)) * .05, PZ + Math.sin(b) * .9); } } }; },
     // (build 152, the family's request: every activity hands-on) THE TRACTOR: tap it and she climbs into the driver's seat.
     //  ◀ ▶ drive it along the field (the wheels turn, puffs from the pipe); drive up to each of the four pumpkins and it
     //  scoops it into the trailer (pop! one, two, three, four). All four: "You harvested all the pumpkins!". JUMP hops off,
