@@ -934,10 +934,33 @@ export function initExpansion(G, api) {
       const reveal = () => { if (!listening) { c.say('🏠 Tap the little birdhouse, then follow the owl pictures!'); return; } owl.visible = true; api.event?.({ type: 'activity', id: 'woods_found' }); Sound.giggle(); c.say('🦉 You found the owl! Hoo hoo!'); };
       const hiding = c.sph(-201, .8, -3, .8, '#3f8f4a', { m: { r: .9 } }); c.tap(hiding, reveal, -201, { icon: '🦉', label: 'Hidden owl', action: 'Find owl', disc: 'woods_found' }); c.tap(owl, reveal);
       return (dt, t) => { const on = listening && !owl.visible; owlSigns.forEach((sg, i) => { const k = on ? Math.max(0, Math.sin(t * 3 - i * 1.1)) : 0; sg.scale.setScalar(1 + k * .25); sg.position.y = 1.75 + k * .15; }); }; },
-    // berry bushes: tap a bush, berries drop into the basket, and we count them
-    () => { const bush = c.sph(-195, .9, -3, 1.1, '#3f8f4a', { m: { r: .9 } }); bush.scale.set(1.3, .9, .9); const berries = []; for (let i = 0; i < 6; i++) berries.push(c.sph(-195.8 + (i % 3) * .8, 1.2 + Math.floor(i / 3) * .5, -2.2, .13, '#c2185b', { m: { r: .4 } }));
-      c.cyl(-192.4, 0, -2, .5, .4, .5, '#c8925a', { r: .8 }); let n = 0;
-      c.tap(bush, () => { const b = berries.find(q => q.visible); if (!b) { berries.forEach(q => { q.visible = true; q.position.set(q.userData.x0 ?? q.position.x, q.userData.y0 ?? q.position.y, -2.2); }); n = 0; c.say('🫐 The berries grew back!'); return; } b.userData.x0 = b.userData.x0 ?? b.position.x; b.userData.y0 = b.userData.y0 ?? b.position.y; b.visible = false; n++; c.say(['', 'one', 'two', 'three', 'four', 'five', 'six'][n] + '!'); Sound.tone(500 + n * 60, .1, 'triangle', .05, 1.2); c.burst(-192.4, .6, -2, ['#c2185b'], 4, 1); if (n === 6) c.say('🧺 Six berries in the basket! Yummy!'); c.disc('berries', '🧺 Pick berries! Tap the bush and count them.'); }, -195); },
+    // the berry bush (build 190, hands-on): she takes the basket (tap it, or 🐾), taps the bush (a shake) and a berry falls out
+    //  somewhere along the path; she runs under it to catch it in the basket. A berry that lands just waits on the path to be
+    //  picked up (walk into it with the basket), so there is no losing. Six berries: a berry party, and the bush grows more.
+    () => { const BX = -195, KX = -192.4; const bush = c.sph(BX, .9, -3, 1.1, '#3f8f4a', { m: { r: .9 } }); bush.scale.set(1.3, .9, .9); bush.userData.dynamic = true;
+      const berries = []; for (let i = 0; i < 6; i++) { const q = c.sph(-195.8 + (i % 3) * .8, 1.2 + Math.floor(i / 3) * .5, -2.2, .13, '#c2185b', { m: { r: .4 } }); q.userData.dynamic = true; q.userData.home = q.position.clone(); q.userData.st = 'bush'; berries.push(q); }
+      const basket = c.cyl(KX, 0, -2, .5, .4, .5, '#c8925a', { r: .8 }); basket.userData.dynamic = true;
+      const hand = new THREE.Mesh(new THREE.CylinderGeometry(.32, .26, .32, 14), basket.material); hand.position.set(0, .05, .1);
+      let n = 0, shake = 0, told = false; const holding = () => G.holding === hand;
+      const putBack = () => { if (holding()) G.hold(null); basket.visible = true; };
+      const take = () => { if (holding()) { putBack(); c.say('🧺 The basket goes back.'); return; } if (P.layer !== '' || P.ride) return; G.hold(hand); basket.visible = false; Sound.click(); c.say('🧺 You have the basket! Tap the bush to shake down a berry, then catch it!'); c.disc('berries', '🧺 Take the basket and catch the berries!'); };
+      const grow = () => { for (const q of berries) { q.userData.st = 'bush'; q.visible = true; q.position.copy(q.userData.home); } n = 0; };
+      const catchIt = (q, how) => { q.userData.st = 'got'; q.visible = false; n++; Sound.tone(500 + n * 60, .12, 'triangle', .05, 1.2); c.burst(q.position.x, q.position.y, q.position.z, ['#c2185b', '#ffffff'], 6, 1.2);
+        if (n === 6) { Sound.giggle(); c.burst(P.x, 2, 0, ['#c2185b', '#7b1fa2', '#ffd23f', '#fff'], 20, 3); c.say('🧺 Six berries in the basket! A berry party! Yummy!'); c.disc('berries6', '🧺 Catch all six berries!'); setTimeout(grow, 2500); }
+        else c.say(`🫐 ${['', 'One', 'Two', 'Three', 'Four', 'Five'][n]}! ${how}`); };
+      c.tap(basket, take, KX, { icon: '🧺', label: 'Berry basket', action: 'Take the basket', disc: 'berries' });
+      c.tap(bush, () => { shake = .5; Sound.tone(300, .1, 'triangle', .04, .8); const q = berries.find(r => r.userData.st === 'bush');
+        if (!q) { if (berries.every(r => r.userData.st === 'got')) return; c.say('🫐 The berries are on the path. Pick them up!'); return; }
+        const u = q.userData; u.st = 'fall'; u.vy = 3; u.tx = BX + (Math.random() < .5 ? -1 : 1) * (1 + Math.random() * 2.2); u.vx = (u.tx - q.position.x) / 1.1; u.vz = (0 - q.position.z) / 1.1;
+        if (!holding()) c.say('🫐 A berry fell! Take the basket 🧺 to catch them!'); }, BX);
+      G.woodBerries = { get holding() { return holding(); }, get n() { return n; }, berries, take };
+      return dt => { dt = Math.min(dt, .1); if (shake > 0) { shake -= dt; bush.rotation.z = Math.sin(shake * 40) * .06 * shake * 2; } else bush.rotation.z = 0;
+        if (holding() && (Math.abs(P.x - BX) > 25 || P.layer !== '')) putBack(); else if (!holding() && !basket.visible && G.holding !== hand) basket.visible = true;
+        for (const q of berries) { const u = q.userData;
+          if (u.st === 'fall') { u.vy -= 6 * dt; q.position.x += u.vx * dt; q.position.z += u.vz * dt; q.position.y += u.vy * dt; if (Math.abs(q.position.x - u.tx) < .05) u.vx = 0; if (Math.abs(q.position.z) < .05) u.vz = 0;
+            if (holding() && Math.abs(q.position.x - P.x) < .8 && q.position.y > P.y + .4 && q.position.y < P.y + 1.9 && u.vy < 0) { catchIt(q, 'Caught it!'); continue; }
+            if (q.position.y <= .13) { q.position.y = .13; u.st = 'ground'; Sound.tone(220, .06, 'sine', .03, 1); } }
+          else if (u.st === 'ground' && P.layer === '' && P.y < .6 && Math.abs(q.position.x - P.x) < .6) { if (holding()) catchIt(q, 'Picked it up!'); else if (!told) { told = true; c.say('🫐 Take the basket 🧺 to pick up berries!'); } } } }; },
     // leaf piles on the path: run through them and the leaves fly everywhere
     () => { const piles = [-207, -212, -217].map(x => { const p2 = c.sph(x, 0, 0, .9, pick(['#e8902a', '#d9682a', '#f2b23a']), { m: { r: .9 } }); p2.scale.y = .35; return { p2, x, t: 0 }; });
       return (dt) => { for (const q of piles) { q.t = Math.max(0, q.t - dt); if (q.t <= 0 && P.layer === '' && Math.abs(P.x - q.x) < 1 && P.y < .8 && Math.abs(P.vx) > 1) { q.t = 2; c.burst(q.x, .5, 0, ['#e8902a', '#d9682a', '#f2b23a', '#8a5a2a'], 22, 3.5); Sound.whoosh ? Sound.whoosh() : Sound.click(); c.disc('leaves', '🍂 Crunch! Run through the leaf piles!'); } q.p2.scale.y = .35 * (q.t > 0 ? .4 + (2 - q.t) * .3 : 1); } }; },
