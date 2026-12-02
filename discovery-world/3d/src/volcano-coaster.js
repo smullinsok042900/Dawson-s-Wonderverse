@@ -45,6 +45,9 @@ export function buildVolcanoCoaster(k) {
   // the holes: where the track goes into the volcano and comes out of it
   const holes = []; { let was = inVolc(0); for (let i = 1; i < N; i++) { const now = inVolc(i); if (now !== was) holes.push(i); was = now; } }
   C.holes = holes; C.inVolc = new Uint8Array(N); C.underW = new Uint8Array(N); for (let i = 0; i < N; i++) { C.inVolc[i] = inVolc(i) ? 1 : 0; C.underW[i] = underW(i) ? 1 : 0; }
+  // (build 197, third person again) the chase camera stays close behind the train inside the volcano and under the lagoon
+  //  (from a little before each way in until just after the way out), so it never looks at the rock or the water from outside
+  C.closeCam = new Uint8Array(N); for (let i = 0; i < N; i++) if (C.inVolc[i] || C.underW[i]) for (let d = -40; d <= 90; d++) { const q = i + d; /* (from about 45 m before each way in: the camera follows on the track, so the volcano rim never hides the train) */ if (q >= 0 && q < N) C.closeCam[q] = 1; }
 
   // ---------- THE TRACK'S SPINE, beads and support towers (the always-on skeleton) ----------
   { const pts = []; for (let i = 0; i < N; i += 8) pts.push(V(i)); pts.push(V(N - 1));
@@ -217,7 +220,7 @@ export function buildVolcanoCoaster(k) {
   const placeTrain = i => { for (let n = 0; n < 3; n++) { const j = Math.max(0, Math.min(N - 1, i - n * CAR_GAP)), j0 = Math.floor(j), f = j - j0, j1 = Math.min(N - 1, j0 + 1);
     cars[n].position.set(pos[j0 * 3] + (pos[j1 * 3] - pos[j0 * 3]) * f, pos[j0 * 3 + 1] + (pos[j1 * 3 + 1] - pos[j0 * 3 + 1]) * f, pos[j0 * 3 + 2] + (pos[j1 * 3 + 2] - pos[j0 * 3 + 2]) * f); frame(j0); cars[n].quaternion.copy(q); } };
   placeTrain(2 * CAR_GAP);
-  Object.assign(C, { placeTrain, cars, exitX: X + VSTATION.dx + 3, homeI: 2 * CAR_GAP, CAR_GAP, stationX: X + VSTATION.dx, fp: true, name: 'volcano',
+  Object.assign(C, { placeTrain, cars, exitX: X + VSTATION.dx + 3, homeI: 2 * CAR_GAP, CAR_GAP, stationX: X + VSTATION.dx, fp: false /* (build 197, the family: Dawson likes the rides in THIRD person: she sees her friend riding) */, name: 'volcano',
     says: { L: '🌋 Up, up, round the OUTSIDE of the volcano!', V: '🔥 INSIDE THE VOLCANO! Look at the glowing lava!', W: '🐠 UNDER THE SEA! Look at the turtles, the fish and the coral!', B: '🚀 BOOST! Zoom!' },
     endSay: '🌋 WOW! Round the volcano, through the lava and under the sea!', disc: 'volcanocoaster' });
   const board = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - (X + VSTATION.dx)) > 12) return; if (!C.ready) { k.say('🎢 The volcano coaster is getting ready... one moment!', true); return; }
