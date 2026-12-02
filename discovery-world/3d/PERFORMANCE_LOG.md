@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 194 vs build 193, Balloon Hills with the goat climb (desktop, software rendering; `tests/perf/compare.cjs hills`; not iPhone numbers)
+- 1 round each: −720: 354 → 200 ms, calls 80 → 81 (noise: 16 m from the rocks); −740: 361 → 353, 75 → 75; −756: 338 → 317, 87 → 87.
+  Verdict: the same.
+
 ## Build 193 vs build 192, Ocean Pier with the copycat dolphin (desktop, software rendering; `tests/perf/compare.cjs pier`, new spot −606; not iPhone numbers)
 - 1 round each (no spot differed by more than 12%): −552: 350 → 328 ms, calls 89 → 89; −584: 367 → 344, 92 → 95; −606: 313 → 311,
   84 → 87; −620: 306 → 289, 75 → 77. Verdict: the same (a little faster).

@@ -12,8 +12,9 @@ are in `PERFORMANCE_LOG.md`.
   "Maa! Your turn! Jump up to me!", "Up, up! Jump to my rock!", "One more! Jump up to the top!" On the top rock they stand
   together: a bell rings, sparkles, "Ding! You climbed to the top with the goat!" When she climbs back down, the goat hops down
   to the bottom rock 2 s later for the next climb. A tap on the goat still makes it hop and says the game. (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/hills-goat.cjs` (new): RESULTS194_TEST
-- RESULTS194_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/hills-goat.cjs` (new): 8/8 with drawing off and 8/8 drawn (a first run failed one check because the test read the top-of-the-rocks state a frame early; it now waits for it; the game was unchanged). The smoke test's tap on the goat still finds it; `toy-models.test.mjs` passes.
+- **Speed** (`tests/perf/compare.cjs hills`, 1 round): −720: 354 → 200 ms (this machine's noise; the spot is 16 m from the rocks); −740 (at the rocks): 361 → 353; −756: 338 → 317; draw calls identical. Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 193 — THE COPYCAT DOLPHIN at Ocean Pier (ATTRACTIONS row 5: the second hands-on pass)
 - The dolphin show used to be "tap the whistle, the dolphin leaps through the hoop". Now the dolphin is her copycat: while she
