@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 196 — INSIDE STAR STATION, and 🏠 from open space really goes home (ATTRACTIONS row 19)
+- **A station with rooms.** In open space, at Star Station a 🚪 button appears (next to 🛰️, which still floats her outside).
+  It takes her INSIDE: one long station she walks through (a room in `rooms.js`, `buildStation`; the rocket waits docked):
+  the HATCH (out: back in the rocket at the station, everything as it was), the WINDOW ROOM (a big round window with Earth and
+  stars outside; tap: "That is EARTH, our home planet!"), the FLOATING ROOM (soft gravity, a fifth of normal: `G.roomGrav`, a
+  new hook in the game's gravity for rooms; she jumps and floats down slowly; five stars hang in the air to catch, all five:
+  "You are a real astronaut!"), the CONTROL ROOM (three big floor buttons, red, blue, green; standing on each lights its screen;
+  all three turn on the station beacon) and BEEP the robot (tap: a wave and a beep). The room is built only when she first
+  goes in; inside, open space waits (its buttons hidden, her figure shown).
+- **Bug found and fixed: 🏠 (or the map) from open space did not close it.** She was home on Earth, but the open-space sky,
+  the rocket and its buttons stayed around her (picture taken on build 195). Open space now closes itself whenever she is no
+  longer in it (except inside Star Station, and while a wormhole jump closes it itself).
+- **Tested** (desktop, software rendering): `tests/space-station.cjs` (new): 12/12 with drawing off and drawn (the 🚪 appears at the station; inside she walks and is seen; the floating room's fall takes 1066 ms against 497 ms in the window room; five stars; three buttons light the beacon; Beep and the window answer; out of the hatch she is back in the docked rocket with its buttons; 🏠 from inside closes open space). `open-space`, `space-cave`, `space-babystars`, `multiverse` (wormholes) and `space-lifecycle.test.mjs` pass.
+- **Speed** (`tests/perf/deep.cjs`): the start: 31 → 29 ms; Jupiter: 19 → 18; Saturn: 21 → 21; the Moon: 56 → 54; draw calls the same
+  (the station's rooms are built only when she goes in). Verdict: the same.
+- **Full smoke test:** 345/345 on the third run. The first two each missed one check that taps a moving character in a part of
+  the game this build does not touch: "tap the sky whale" (it passed on the second run), then the Orange Leaf Friend's touch
+  check on the farm (it had missed once on build 193 too). That check touched the friend once and read its words after a fixed
+  150 ms pause; it now touches the friend where it stands and waits for its words (up to 3 touches; still a real touch and the
+  real line), as CLAUDE.md asks of timing-based checks.
+
 ## Checkpoint: build 195 — STAIRS DOWN INTO THE DEEP CAVES, no more darkness in her tunnels, and a lighter character
 - **The family's picture: "when you dig down in the underground cave you get stuck in darkness".** The dark rock panel that
   hides the empty space under the Deep Caves floor (it stands in front of everything) ran on to x 109, past the start of the
