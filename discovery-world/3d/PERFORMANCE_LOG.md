@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 192 vs build 191, the Happy Farm with the lost ducklings (desktop, software rendering; `tests/perf/compare.cjs farm`, new spot −500; not iPhone numbers)
+- 4 rounds each: −420: 567 → 534 ms, calls 102 → 102; −440: 543 → 544, 136 → 137; −466: 582 → 569, 103 → 103; −500: 555 → 567,
+  112 → 114; −520: 565 → 613 (+9%), 121 → 119. Verdict: the same.
+
 ## Build 191 vs build 190, Frosty Peaks with the northern lights ice drums (desktop, software rendering; `tests/perf/compare.cjs frosty`; not iPhone numbers)
 - 3 rounds each: −326: 290 → 322 ms (+11%), calls 98 → 97; −336: 298 → 296, 100 → 103; −346: 298 → 306, 93 → 99 (the drums and their
   shadows). Verdict: the same.

@@ -14,8 +14,9 @@ are in `PERFORMANCE_LOG.md`.
   home! Quack quack! Thank you!", sparkles, and they swim round fast in a line. A tap on the mother duck asks for help, and
   once they are all home it sends them off to play again. Walking far away (40 m) sends any followers back to their spots.
   (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/farm-ducklings.cjs` (new): RESULTS192_TEST
-- RESULTS192_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/farm-ducklings.cjs` (new): 9/9 with drawing off and 9/9 drawn (two earlier runs failed through the test's route: the pond lies between the ducklings, so walking past it sent one home early; the game was unchanged). `toy-models.test.mjs` passes; the smoke test's farm check (it taps the mother duck) still finds the ducks.
+- **Speed** (`tests/perf/compare.cjs farm`, with a new spot at −500 by the lost ducklings; 4 rounds each): −420: 567 → 534 ms; −440: 543 → 544; −466: 582 → 569; −500: 555 → 567; −520: 565 → 613 (+9%, calls 121 → 119); draw calls the same (±2). Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 191 — THE NORTHERN LIGHTS ICE DRUMS at Frosty Peaks (ATTRACTIONS row 5: the second hands-on pass)
 - The northern lights used to be "tap the star pole, all the ribbons dance". Now three glowing ice drums stand on the path
