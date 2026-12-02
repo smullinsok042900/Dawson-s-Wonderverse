@@ -18,8 +18,9 @@ are in `PERFORMANCE_LOG.md`.
 - `volcano-coaster.cjs` and `sun-coaster.cjs`: the first-person check is now a third-person one (her creature shown, the camera
   following, not her eyes); "the view turns over in the loop" is now "the train goes upside down in the loop" (the chase camera
   never rolls). The checks that the camera is really inside the volcano and under the water stay.
-- **Tested** (desktop, software rendering): RESULTS197_TEST
-- RESULTS197_SMOKE
+- **Tested** (desktop, software rendering): `volcano-coaster.cjs` 16/16 and `sun-coaster.cjs` all passed, with drawing off and drawn; `coaster-together.cjs` (two browsers riding one train) passes on both coasters (it first timed out loading the second game, at 5 minutes on this machine, as `multiplayer.cjs` did: it now allows 10 minutes to load and 2 minutes per action; the game was unchanged).
+- **Speed:** no place changes (only the ride camera); riding, her creature is drawn again as on every other coaster.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 196 — INSIDE STAR STATION, and 🏠 from open space really goes home (ATTRACTIONS row 19)
 - **A station with rooms.** In open space, at Star Station a 🚪 button appears (next to 🛰️, which still floats her outside).
