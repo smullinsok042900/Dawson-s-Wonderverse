@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 188 — THE COLOUR GAME at Art Plaza's light mixer (ATTRACTIONS row 5: the second hands-on pass)
+- The light mixer used to be "tap a lamp, the statue changes colour". Now a paint blob floats over the statue showing a colour
+  to make, and the voice asks for it ("Can you make yellow? Mix two lights!"). She switches the red, green and blue lamps until
+  the statue matches: a chime, sparkles and "Yes! You made yellow!"; two seconds later the blob turns into the next colour
+  (yellow, pink, light blue, white, then red, green, blue, round and round). All four mixed colours: "You made all the mixed
+  colours! You are a colour scientist!" Any other mix just names its colour (there is no losing); a tap on the blob asks
+  again. One extra sphere. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/art-lightmix.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 187 — DRIVE THE MAGNET CRANE at Lab Gardens (ATTRACTIONS row 5: the second hands-on pass)
 - The magnet crane used to be "tap, the magnet comes down, the can jumps up". Now she drives it: the arm is longer (13 m), and
   the magnet rides along it above her as she walks underneath. Five things wait on the ground: the can, the apple, the key, the

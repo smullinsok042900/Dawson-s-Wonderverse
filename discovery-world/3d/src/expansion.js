@@ -720,11 +720,29 @@ export function initExpansion(G, api) {
           else { P.y = 0; P.vy = 0; P.grounded = true; Sound.boing(); c.burst(P.x, .8, 0, RB, 16, 2.2); }
           if (r.n === 6) { rb.visible = true; Sound.chime(); c.say('🌈 All six paint drops! You painted a RAINBOW across the sky!'); c.disc('paintrainbow', '🌈 Catch all six paint drops on the paint-pot balloon!'); }
           else if (!r.hop) c.say(`🎈 What a ride! You caught ${NUM[r.n] || r.n} paint drop${r.n === 1 ? '' : 's'}! Ride again from the paint balloon!`); } }; },
-    // the light mixer: three coloured lamps shine on a white statue
+    // the light mixer (build 188, hands-on): three coloured lamps shine on a white statue. A floating paint blob over it shows a
+    //  colour to make ("Can you make yellow? Mix two lights!"); she switches the lamps on and off until the statue matches: a
+    //  cheer, and the blob asks for the next colour. All four mixed colours: "You are a colour scientist!" Any lamp still plays
+    //  and names its colour (there is no losing).
     () => { const statue = c.sph(860, 1.6, -2.8, 1.1, '#ffffff', { m: { r: .5, em: '#000000', ei: 1 } }); const sm = statue.material = statue.material.clone(); c.cyl(860, 0, -2.8, .7, .8, .6, '#e6e0f0');
       const L = [['red', '#ff2a2a', 856.5], ['green', '#2aff4a', 860], ['blue', '#2a5aff', 863.5]], on = [0, 0, 0];
-      const name = () => { const k = on.join(''); return { '000': 'no light', '100': 'red', '010': 'green', '001': 'blue', '110': 'yellow', '101': 'pink', '011': 'light blue', '111': 'white' }[k]; };
-      L.forEach(([n, col, x], i) => { const b = c.cyl(x, 0, -1.55, .45, .5, .5, col, { m: { em: col, ei: .2 } }); c.tap(b, () => { on[i] = 1 - on[i]; sm.emissive.setRGB(on[0] * .9, on[1] * .9, on[2] * .9); Sound.tone(400 + i * 120, .2, 'sine', .05, on[i] ? 1.4 : .7); const nm = name(); c.say(on.reduce((a, b) => a + b, 0) >= 2 ? `💡 Mixed light makes ${nm}!` : `💡 ${nm}!`); c.disc('lightmix', '💡 Mix coloured lights on the statue!'); }, x); }); },
+      const NAMES = { '000': 'no light', '100': 'red', '010': 'green', '001': 'blue', '110': 'yellow', '101': 'pink', '011': 'light blue', '111': 'white' }, name = () => NAMES[on.join('')];
+      const blob = c.sph(860, 3.7, -2.8, .42, '#ffffff', { m: { r: .4, em: '#000000', ei: 1 } }); const bm = blob.material = blob.material.clone(); blob.userData.dynamic = true;
+      const ORDER = ['110', '101', '011', '111', '100', '010', '001'], MIXES = ['110', '101', '011', '111']; let ti = 0, made = new Set(), wait = 0;
+      const show = () => { const k = ORDER[ti]; bm.color.setRGB(+k[0] * .5 + .15, +k[1] * .5 + .15, +k[2] * .5 + .15); bm.emissive.setRGB(+k[0] * .7, +k[1] * .7, +k[2] * .7); };
+      const ask = () => { const k = ORDER[ti], n = k.split('').filter(x => x === '1').length; c.say(`💡 Can you make ${NAMES[k]}? ${n === 3 ? 'Turn on all the lights!' : n === 2 ? 'Mix two lights!' : 'Just one light!'}`); };
+      show(); let asked = false;
+      const tapLamp = i => { on[i] = 1 - on[i]; sm.emissive.setRGB(on[0] * .9, on[1] * .9, on[2] * .9); Sound.tone(400 + i * 120, .2, 'sine', .05, on[i] ? 1.4 : .7); c.disc('lightmix', '💡 Mix coloured lights on the statue!');
+        if (wait) return; const k = on.join('');
+        if (k === ORDER[ti]) { made.add(k); Sound.chime(); c.burst(860, 2.8, -2.8, ['#ff2a2a', '#2aff4a', '#2a5aff', '#ffffff'], 18, 2.5);
+          const all = MIXES.every(m => made.has(m)); c.say(all && !G.lightMix.scientist ? '🌈 You made all the mixed colours! You are a colour scientist!' : `🌈 Yes! You made ${NAMES[k]}!`); if (all && !G.lightMix.scientist) { G.lightMix.scientist = true; Sound.giggle(); c.disc('colourscientist', '🌈 Mix every colour with the lamps!'); }
+          wait = 2.2; do ti = (ti + 1) % ORDER.length; while (ORDER[ti] === k); }
+        else if (!asked) { asked = true; ask(); }
+        else c.say(on.reduce((a, b) => a + b, 0) >= 2 ? `💡 Mixed light makes ${name()}!` : `💡 ${name()}!`); };
+      L.forEach(([n, col, x], i) => { const b = c.cyl(x, 0, -1.55, .45, .5, .5, col, { m: { em: col, ei: .2 } }); c.tap(b, () => tapLamp(i), x); });
+      c.tap(blob, () => { Sound.twinkle(); ask(); asked = true; });
+      G.lightMix = { on, get target() { return ORDER[ti]; }, get made() { return made.size; }, get waiting() { return wait > 0; }, scientist: false, tap: tapLamp };
+      return (dt, t) => { blob.position.y = 3.7 + Math.sin(t * 2) * .15; blob.rotation.y = t; if (wait > 0 && (wait -= Math.min(dt, .1)) <= 0) { wait = 0; show(); asked = true; ask(); } }; },
     // a hungry friend: tap the bowl to feed it, tap the friend to pet it
     () => { const f = new THREE.Group(); f.position.set(876, 0, -2.2); c.add(f); const body = new THREE.Mesh(new THREE.SphereGeometry(.8, 24, 16), mat('#ffb3dc', { r: .7 })); body.position.y = .8; body.castShadow = true; f.add(body);
       for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), mat('#ffffff')); e.position.set(s * .28, 1.05, .66); f.add(e); const p = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), mat('#2b1d3d')); p.position.set(s * .28, 1.05, .8); f.add(p); const ear = new THREE.Mesh(new THREE.ConeGeometry(.2, .45, 12), mat('#ff8fc8')); ear.position.set(s * .45, 1.55, 0); ear.rotation.z = -s * .4; f.add(ear); }
