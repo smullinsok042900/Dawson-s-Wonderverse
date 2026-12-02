@@ -12,12 +12,16 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const ev = (f, a) => page.evaluate(f, a), until = (fn, a, ms = 30000) => page.waitForFunction(fn, a, { timeout: ms, polling: 100 }).then(() => true, () => false);
   const room = a => ev(a => { const it = __DDW3.G.interact.find(i => i.layer === 'room' && i.action === a); if (!it) return false; it.run(); return true; }, a);
   await page.goto('file://' + file + '?test' + (process.env.DDW_FLAGS || ''), { timeout: 600000 }); await page.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await page.locator('#playBtn').click(); await sleep(2500);
-  // down in the underground, at its far end: the cave mouth
-  await ev(() => { const P = __DDW3.player; P.layer = ''; P.x = 7; P.y = -6; P.vx = P.vy = 0; P.grounded = true; }); await sleep(1500);
-  const mouth = await ev(() => !!__DDW3.G.interact.find(i => i.action === 'Into the deep caves!'));
-  await ev(() => __DDW3.G.interact.find(i => i.action === 'Into the deep caves!').run()); await sleep(2000);
+  // (build 195, the family's request: no button at the wall) down in the underground she WALKS down the cave stairs at its far
+  //  end, and at the foot of the stairs she goes straight into the deep caves
+  await ev(() => { const P = __DDW3.player; P.layer = ''; P.x = 12; P.y = -6; P.vx = P.vy = 0; P.grounded = true; }); await sleep(1500);
+  check('there is no button to press at the wall any more', await ev(() => !__DDW3.G.interact.some(i => i.action === 'Into the deep caves!')));
+  const steps = []; await page.keyboard.down('ArrowLeft');
+  const inside = await until(() => { const P = __DDW3.player; (window.__ys = window.__ys || []).push(+P.y.toFixed(2)); return P.layer === 'room'; }, null, 120000);
+  await page.keyboard.up('ArrowLeft'); const ys = await ev(() => [...new Set(window.__ys)].filter(y => y < -6.1 && y > -9));
+  check('she walks down the stairs, step by step', ys.some(y => y < -6.9) && ys.some(y => y < -7.9), JSON.stringify(ys.slice(0, 12)));
   const R = await ev(() => ({ layer: __DDW3.player.layer, cam: !!__DDW3.G.roomCam, x: __DDW3.player.x }));
-  check('a glowing cave mouth in the underground leads into the DEEP CAVES', mouth && R.layer === 'room' && R.cam, JSON.stringify(R));
+  check('at the foot of the stairs she walks straight into the DEEP CAVES', inside && R.layer === 'room' && R.cam, JSON.stringify(R));
   await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-glow.jpg'), type: 'jpeg', quality: 85 });
   const X0 = await ev(() => __DDW3.G.tunnelBounds[0] + .3);
   const go = (x, y = 0) => ev(([x, y]) => { const P = __DDW3.player; P.x = x; P.y = y; P.vx = P.vy = 0; P.grounded = true; }, [x, y]);
@@ -57,6 +61,10 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the 🐾 "Dig!" button digs too', await ev(n => __DDW3.world.exp.digs.length > n, after));
   await ev(() => __DDW3.G.interact.find(i => i.layer === 'room' && i.action === 'Go outside').run()); await sleep(1500);
   check('the way back out takes her to the underground (and the shovel stays in the caves)', await ev(() => __DDW3.player.layer === '' && __DDW3.player.y < -4 && !__DDW3.G.holding));
+  // (build 195) back out: she comes out at the top of the cave stairs, in the underground, and stays there (no loop back in)
+  await ev(() => __DDW3.G.rooms.leave()); await sleep(2500);
+  const O = await ev(() => ({ layer: __DDW3.player.layer, x: +__DDW3.player.x.toFixed(2), y: +__DDW3.player.y.toFixed(2) }));
+  check('leaving the caves brings her back to the top of the stairs (and she stays out)', O.layer === '' && O.x > 8.6 && O.y > -6.1 && O.y < -5.9, JSON.stringify(O));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();
