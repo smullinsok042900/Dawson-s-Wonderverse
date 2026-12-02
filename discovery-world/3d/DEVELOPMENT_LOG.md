@@ -6,6 +6,28 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 188 — THE COLOUR GAME at Art Plaza's light mixer (ATTRACTIONS row 5: the second hands-on pass)
+- The light mixer used to be "tap a lamp, the statue changes colour". Now a paint blob floats over the statue showing a colour
+  to make, and the voice asks for it ("Can you make yellow? Mix two lights!"). She switches the red, green and blue lamps until
+  the statue matches: a chime, sparkles and "Yes! You made yellow!"; two seconds later the blob turns into the next colour
+  (yellow, pink, light blue, white, then red, green, blue, round and round). All four mixed colours: "You made all the mixed
+  colours! You are a colour scientist!" Any other mix just names its colour (there is no losing); a tap on the blob asks
+  again. One extra sphere. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/art-lightmix.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
+## Checkpoint: build 187 — DRIVE THE MAGNET CRANE at Lab Gardens (ATTRACTIONS row 5: the second hands-on pass)
+- The magnet crane used to be "tap, the magnet comes down, the can jumps up". Now she drives it: the arm is longer (13 m), and
+  the magnet rides along it above her as she walks underneath. Five things wait on the ground: the can, the apple, the key, the
+  teddy and the bell. A tap on the magnet (or a thing, or 🐾) lowers it onto the thing below: metal sticks ("Click! The key is
+  metal, so it sticks! Take it to the bucket!"), the apple and the teddy don't ("The teddy does not stick. It is not metal.").
+  She carries it to the bucket 🪣 at the end of the arm and taps again: "CLANG! The key is in the bucket. Find more metal
+  things!" A drop anywhere else just puts it down there (try again). All three metal things in the bucket: a cheer, and 3 s later
+  they all go back to their places. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/lab-magnet.cjs` (new): 8/8 with drawing off and 8/8 drawn; `lab-bubbles.cjs`, `lab-rocket.cjs` and `toy-models.test.mjs` pass.
+- **Speed** (`tests/perf/compare.cjs labgarden`, with a new spot at the crane, 765 m): the first version read +32% at 700 m (identical draw calls, 60 m from the crane: noise) and +12% at 745 m (+4 draw calls: the new toys and their shadows). The five small things and the bucket now cast no shadow (they sit on the ground, so their shadows hardly showed); then 700: 536 → 578 ms; 724: 537 → 543; 745: 531 → 492; 765: 602 → 597: all the same.
+- **Full smoke test:** 345/345 (on the final version).
+
 ## Checkpoint: build 186 — THE SWINGING BLOCK TOWER in Toy Town (ATTRACTIONS row 5: the second hands-on pass)
 - The block tower used to be "press the button, a block falls into place". Now the next block swings on a crane hook high over
   the tower (it swings a little faster as the tower grows). She taps the pink button (or 🐾 beside it) when the block is over
@@ -14,8 +36,9 @@ are in `PERFORMANCE_LOG.md`.
   is right over it!"), the tower stays and a new block comes, so there is no losing. Seven blocks: "SEVEN blocks! What a tall
   tower! Wobble wobble... CRASH!", the tower tumbles, and it starts again. The hook and its cord are hidden when she is more
   than 40 m away. (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/toy-tower.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/toy-tower.cjs` (new): 6/6 with drawing off and 6/6 drawn; `toytown-cannon.cjs` passes. `toy-models.test.mjs` caught the 🔒 in build 185's "Locked!" line (every emoji in expansion.js needs a toy model): it now says 🔑. `toy-glider.cjs` failed its "climb the blocks with real key presses" check on build 185 and 186 alike (185: one pass, one fail): at 1–2 fps a single JUMP press can fire before she moves and land her back on the same block; a frame-by-frame trace showed the game is fine: she lands on the block, but with ◀ still held she walks off its far edge within the same frame (about 1.45 m per frame), so the test never saw her standing there. The test now lets go of ◀ once she is up over the block, as a child would, with up to three tries per hop; she must still land on every block by hopping. Now all passed on build 185 once and on build 186 twice.
+- **Speed** (`tests/perf/compare.cjs toytown`, 1 round, all within 12%): 560: 291 → 309 ms; 585: 307 → 301; 610: 299 → 284; 635: 304 → 318; 656: 241 → 230; draw calls the same (±2: the swinging block and its cord, hidden past 40 m). Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 185 — THE GOLDEN KEYS on the Adventure Trail (ATTRACTIONS row 5: every activity hands-on)
 - The three treasure chests used to open with a tap. Now they are locked ("Locked! Find a golden key: on the lookout rocks, on

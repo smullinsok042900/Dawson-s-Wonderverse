@@ -12,7 +12,7 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
-## 3D builds 162–186: the balloon, the volcano coaster, Turtle Beach, the Mars rover, the Venus volcano, the dust devil, the icy geyser, Uranus bowling, storm surfing, the hexagon climb, diamond rain, the heart sled, Moon flags
+## 3D builds 162–188: the balloon, the volcano coaster, Turtle Beach, the Mars rover, the Venus volcano, the dust devil, the icy geyser, Uranus bowling, storm surfing, the hexagon climb, diamond rain, the heart sled, Moon flags
 - Fly the hot-air balloon in Balloon Hills; slide down the pole from the top of the lighthouse; ride the giant Volcano Island
   roller coaster in first person (round the outside, through the lava chamber inside, under the lagoon); real turtles and a
   sea on Turtle Beach; drive the Mars rover yourself (◀ ▶) and scoop up four shiny Mars rocks with its arm (🐾); pump a Venus volcano
@@ -29,7 +29,7 @@ Play: open `index.html`. It is one self-contained file and works offline. Once m
   open space's six lost baby stars; fly into the hollow asteroid cave to its treasure;
   play a song on the Art Plaza xylophone by following the star;
   jump to pop the Lab Gardens fountain's bubbles; find the golden keys that open the Adventure
-  Trail's treasure chests; drop the swinging Toy Town blocks on the tower at just the right moment.
+  Trail's treasure chests; drop the swinging Toy Town blocks on the tower at just the right moment; drive the Lab Gardens magnet crane and put the metal things in the bucket; mix the colour the Art Plaza paint blob asks for with the three lamps.
 
 ## 3D builds 144–146: really fish, throw snowballs, sail to Jungle Island, go inside
 - Fish with a real rod (cast where you tap, wait for a bite, reel it in), make and throw snowballs where you tap, animals
