@@ -819,8 +819,27 @@ export function initExpansion(G, api) {
     // the ice cream stand: tap the tubs to stack scoops, tap the cone to eat it
     () => { c.block(-35, 0, -3.4, 3.4, 1.1, 1.2, '#ffffff', { r: .2 }); const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.2, 4).rotateY(Math.PI / 4), mat('#ff7ac8')); roof.position.set(-35, 3.2, -3.4); roof.scale.z = .6; /* (build 48: turned in its shape, then squashed: straight, not crooked) */ c.add(roof); for (const x of [-36.6, -33.4]) c.cyl(x, 0, -3.4, .07, .07, 2.6, '#ffffff');
       const flav = [['strawberry', '#ff8fb8'], ['vanilla', '#fff3d6'], ['mint', '#9ff0c8'], ['chocolate', '#8a5a3a']]; const cone = new THREE.Mesh(new THREE.ConeGeometry(.28, .8, 16), mat('#e8b06a', { r: .7 })); cone.rotation.x = Math.PI; cone.position.set(-35, 1.6, -2.5); c.add(cone); const scoops = [];
-      flav.forEach(([n, col], i) => { const tub = c.cyl(-36.3 + i * .85, 1.1, -3.1, .3, .3, .3, col, { r: .6 }); c.tap(tub, () => { if (scoops.length >= 4) { c.say('🍦 That is a very tall ice cream! Tap the cone to eat it!'); return; } const sc = new THREE.Mesh(new THREE.SphereGeometry(.3, 16, 12), mat(col, { r: .7 })); sc.position.set(-35, 2.1 + scoops.length * .42, -2.5); c.add(sc); scoops.push(sc); c.say(`🍦 ${n}!`); Sound.pop ? Sound.pop() : Sound.click(); c.disc('icecream', '🍦 The ice cream stand! Tap the tubs to stack scoops.'); }); });
-      c.tap(cone, () => { if (!scoops.length) { c.say('🍦 Tap a tub to add a scoop!'); return; } for (const sc of scoops) c.remove(sc); c.say(`😋 Yum! ${scoops.length} scoops! Delicious!`); Sound.giggle(); c.burst(-35, 2.4, -2.5, ['#ff8fb8', '#fff', '#9ff0c8'], 16, 2.5); scoops.length = 0; }, -35); },
+      // (build 189, hands-on) ORDERS: a picture bubble beside the stand shows the ice cream a friend wants (one scoop, then two,
+      //  then three); she taps the tubs to build it, bottom scoop first. A wrong flavour is just named ("That is mint! The order
+      //  wants strawberry.") and not added (there is no losing). Just right: "Here you go!", a party, and a new order.
+      const ob = new THREE.Group(); ob.position.set(-31.6, 2.4, -3.2); ob.userData.dynamic = true; c.add(ob);
+      const bub = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat('#ffffff', { r: .6 })); bub.scale.set(.75, 1.05, .2); bub.position.y = .35; ob.add(bub);
+      const oc = new THREE.Mesh(new THREE.ConeGeometry(.16, .45, 12), mat('#e8b06a', { r: .7 })); oc.rotation.x = Math.PI; oc.position.set(0, -.25, .2); ob.add(oc);
+      const os = [0, 1, 2].map(k => { const m = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 10), mat('#ffffff', { r: .7 }).clone()); m.position.set(0, .07 + k * .24, .22); ob.add(m); return m; });
+      let order = [], served = 0;
+      const newOrder = () => { const n = Math.min(3, 1 + served); order = Array.from({ length: n }, () => Math.floor(Math.random() * flav.length)); os.forEach((m, k) => { m.visible = k < n; if (k < n) m.material.color.set(flav[order[k]][1]); }); };
+      const sayOrder = () => c.say(`🍦 A friend wants ${order.map(i => flav[i][0]).join(', then ')}! Look at the picture.`);
+      newOrder();
+      flav.forEach(([n, col], i) => { const tub = c.cyl(-36.3 + i * .85, 1.1, -3.1, .3, .3, .3, col, { r: .6 }); c.tap(tub, () => { c.disc('icecream', '🍦 The ice cream stand! Make the ice cream in the picture.');
+        if (scoops.length >= order.length) { c.say('🍦 That one is ready! Tap the cone to give it to your friend!'); return; }
+        const want = order[scoops.length]; if (i !== want) { Sound.tone(260, .12, 'triangle', .04, 1); c.say(`🍦 That is ${n}! The picture wants ${flav[want][0]}.`); return; }
+        const sc = new THREE.Mesh(new THREE.SphereGeometry(.3, 16, 12), mat(col, { r: .7 })); sc.position.set(-35, 2.1 + scoops.length * .42, -2.5); c.add(sc); scoops.push(sc); Sound.pop ? Sound.pop() : Sound.click();
+        if (scoops.length === order.length) { served++; Sound.chime(); c.burst(-35, 2.6, -2.5, ['#ff8fb8', '#fff', '#9ff0c8'], 16, 2.5); c.say(served === 3 ? '🍦 Just right! Three ice creams! You are a super ice cream maker!' : '🍦 Just right! Here you go! Tap the cone to give it to your friend!'); if (served === 3) c.disc('icecream3', '🍦 Make three ice creams just like the pictures!'); }
+        else c.say(`🍦 ${n}! Now ${flav[order[scoops.length]][0]}!`); }); });
+      c.tap(bub, () => { Sound.twinkle(); sayOrder(); });
+      c.tap(cone, () => { if (!scoops.length) { sayOrder(); return; } const done = scoops.length === order.length; for (const sc of scoops) c.remove(sc); c.say(done ? '😋 Yum! Your friend loves it! Here is a new order.' : `😋 Yum! ${scoops.length} scoop${scoops.length > 1 ? 's' : ''}!`); Sound.giggle(); c.burst(-35, 2.4, -2.5, ['#ff8fb8', '#fff', '#9ff0c8'], 16, 2.5); scoops.length = 0; if (done) newOrder(); }, -35);
+      G.iceCream = { get order() { return order.slice(); }, get scoops() { return scoops.length; }, get served() { return served; }, flav };
+      return (dt, t) => { ob.visible = Math.abs(P.x + 35) < 30; if (ob.visible) ob.position.y = 2.4 + Math.sin(t * 2) * .08; }; },
     // the sandcastle: tap the sand pile and the castle grows; when it's finished a wave washes it away to build again
     () => { const pile = c.sph(-50, 0, -2.6, 1.1, '#e9cf98', { m: { r: .95, cc: 0 } }); pile.scale.y = .45; const parts = []; let stage = 0, wash = 0;
       const PART = [[0, .5, 0, 1.8, 1, 1.4], [-.9, .9, .6, .5, 1.8, .5], [.9, .9, .6, .5, 1.8, .5], [-.9, .9, -.6, .5, 1.8, .5], [.9, .9, -.6, .5, 1.8, .5], [0, 1.6, 0, .9, 1.2, .9]];
@@ -915,10 +934,33 @@ export function initExpansion(G, api) {
       const reveal = () => { if (!listening) { c.say('🏠 Tap the little birdhouse, then follow the owl pictures!'); return; } owl.visible = true; api.event?.({ type: 'activity', id: 'woods_found' }); Sound.giggle(); c.say('🦉 You found the owl! Hoo hoo!'); };
       const hiding = c.sph(-201, .8, -3, .8, '#3f8f4a', { m: { r: .9 } }); c.tap(hiding, reveal, -201, { icon: '🦉', label: 'Hidden owl', action: 'Find owl', disc: 'woods_found' }); c.tap(owl, reveal);
       return (dt, t) => { const on = listening && !owl.visible; owlSigns.forEach((sg, i) => { const k = on ? Math.max(0, Math.sin(t * 3 - i * 1.1)) : 0; sg.scale.setScalar(1 + k * .25); sg.position.y = 1.75 + k * .15; }); }; },
-    // berry bushes: tap a bush, berries drop into the basket, and we count them
-    () => { const bush = c.sph(-195, .9, -3, 1.1, '#3f8f4a', { m: { r: .9 } }); bush.scale.set(1.3, .9, .9); const berries = []; for (let i = 0; i < 6; i++) berries.push(c.sph(-195.8 + (i % 3) * .8, 1.2 + Math.floor(i / 3) * .5, -2.2, .13, '#c2185b', { m: { r: .4 } }));
-      c.cyl(-192.4, 0, -2, .5, .4, .5, '#c8925a', { r: .8 }); let n = 0;
-      c.tap(bush, () => { const b = berries.find(q => q.visible); if (!b) { berries.forEach(q => { q.visible = true; q.position.set(q.userData.x0 ?? q.position.x, q.userData.y0 ?? q.position.y, -2.2); }); n = 0; c.say('🫐 The berries grew back!'); return; } b.userData.x0 = b.userData.x0 ?? b.position.x; b.userData.y0 = b.userData.y0 ?? b.position.y; b.visible = false; n++; c.say(['', 'one', 'two', 'three', 'four', 'five', 'six'][n] + '!'); Sound.tone(500 + n * 60, .1, 'triangle', .05, 1.2); c.burst(-192.4, .6, -2, ['#c2185b'], 4, 1); if (n === 6) c.say('🧺 Six berries in the basket! Yummy!'); c.disc('berries', '🧺 Pick berries! Tap the bush and count them.'); }, -195); },
+    // the berry bush (build 190, hands-on): she takes the basket (tap it, or 🐾), taps the bush (a shake) and a berry falls out
+    //  somewhere along the path; she runs under it to catch it in the basket. A berry that lands just waits on the path to be
+    //  picked up (walk into it with the basket), so there is no losing. Six berries: a berry party, and the bush grows more.
+    () => { const BX = -195, KX = -192.4; const bush = c.sph(BX, .9, -3, 1.1, '#3f8f4a', { m: { r: .9 } }); bush.scale.set(1.3, .9, .9); bush.userData.dynamic = true;
+      const berries = []; for (let i = 0; i < 6; i++) { const q = c.sph(-195.8 + (i % 3) * .8, 1.2 + Math.floor(i / 3) * .5, -2.2, .13, '#c2185b', { m: { r: .4 } }); q.userData.dynamic = true; q.userData.home = q.position.clone(); q.userData.st = 'bush'; berries.push(q); }
+      const basket = c.cyl(KX, 0, -2, .5, .4, .5, '#c8925a', { r: .8 }); basket.userData.dynamic = true;
+      const hand = new THREE.Mesh(new THREE.CylinderGeometry(.32, .26, .32, 14), basket.material); hand.position.set(0, .05, .1);
+      let n = 0, air = 0, shake = 0, told = false; const holding = () => G.holding === hand;
+      const putBack = () => { if (holding()) G.hold(null); basket.visible = true; };
+      const take = () => { if (holding()) { putBack(); c.say('🧺 The basket goes back.'); return; } if (P.layer !== '' || P.ride) return; G.hold(hand); basket.visible = false; Sound.click(); c.say('🧺 You have the basket! Tap the bush to shake down a berry, then catch it!'); c.disc('berries', '🧺 Take the basket and catch the berries!'); };
+      const grow = () => { for (const q of berries) { q.userData.st = 'bush'; q.visible = true; q.position.copy(q.userData.home); } n = 0; };
+      const catchIt = (q, how) => { if (how === 'Caught it!') air++; q.userData.st = 'got'; q.visible = false; n++; Sound.tone(500 + n * 60, .12, 'triangle', .05, 1.2); c.burst(q.position.x, q.position.y, q.position.z, ['#c2185b', '#ffffff'], 6, 1.2);
+        if (n === 6) { Sound.giggle(); c.burst(P.x, 2, 0, ['#c2185b', '#7b1fa2', '#ffd23f', '#fff'], 20, 3); c.say('🧺 Six berries in the basket! A berry party! Yummy!'); c.disc('berries6', '🧺 Catch all six berries!'); setTimeout(grow, 2500); }
+        else c.say(`🫐 ${['', 'One', 'Two', 'Three', 'Four', 'Five'][n]}! ${how}`); };
+      c.tap(basket, take, KX, { icon: '🧺', label: 'Berry basket', action: 'Take the basket', disc: 'berries' });
+      c.tap(bush, () => { shake = .5; Sound.tone(300, .1, 'triangle', .04, .8); const q = berries.find(r => r.userData.st === 'bush');
+        if (!q) { if (berries.every(r => r.userData.st === 'got')) return; c.say('🫐 The berries are on the path. Pick them up!'); return; }
+        const u = q.userData; u.st = 'fall'; u.vy = 3; u.tx = BX + (Math.random() < .5 ? -1 : 1) * (1 + Math.random() * 2.2); u.vx = (u.tx - q.position.x) / 1.1; u.vz = (0 - q.position.z) / 1.1;
+        if (!holding()) c.say('🫐 A berry fell! Take the basket 🧺 to catch them!'); }, BX);
+      G.woodBerries = { get holding() { return holding(); }, get n() { return n; }, get air() { return air; }, berries, take };
+      return dt => { dt = Math.min(dt, .1); if (shake > 0) { shake -= dt; bush.rotation.z = Math.sin(shake * 40) * .06 * shake * 2; } else bush.rotation.z = 0;
+        if (holding() && (Math.abs(P.x - BX) > 25 || P.layer !== '')) putBack(); else if (!holding() && !basket.visible && G.holding !== hand) basket.visible = true;
+        for (const q of berries) { const u = q.userData;
+          if (u.st === 'fall') { u.vy -= 6 * dt; q.position.x += u.vx * dt; q.position.z += u.vz * dt; q.position.y += u.vy * dt; if (Math.abs(q.position.x - u.tx) < .05) u.vx = 0; if (Math.abs(q.position.z) < .05) u.vz = 0;
+            if (holding() && Math.abs(q.position.x - P.x) < .8 && q.position.y > P.y + .4 && q.position.y < P.y + 1.9 && u.vy < 0) { catchIt(q, 'Caught it!'); continue; }
+            if (q.position.y <= .13) { q.position.y = .13; u.st = 'ground'; Sound.tone(220, .06, 'sine', .03, 1); } }
+          else if (u.st === 'ground' && P.layer === '' && P.y < .6 && Math.abs(q.position.x - P.x) < .6) { if (holding()) catchIt(q, 'Picked it up!'); else if (!told) { told = true; c.say('🫐 Take the basket 🧺 to pick up berries!'); } } } }; },
     // leaf piles on the path: run through them and the leaves fly everywhere
     () => { const piles = [-207, -212, -217].map(x => { const p2 = c.sph(x, 0, 0, .9, pick(['#e8902a', '#d9682a', '#f2b23a']), { m: { r: .9 } }); p2.scale.y = .35; return { p2, x, t: 0 }; });
       return (dt) => { for (const q of piles) { q.t = Math.max(0, q.t - dt); if (q.t <= 0 && P.layer === '' && Math.abs(P.x - q.x) < 1 && P.y < .8 && Math.abs(P.vx) > 1) { q.t = 2; c.burst(q.x, .5, 0, ['#e8902a', '#d9682a', '#f2b23a', '#8a5a2a'], 22, 3.5); Sound.whoosh ? Sound.whoosh() : Sound.click(); c.disc('leaves', '🍂 Crunch! Run through the leaf piles!'); } q.p2.scale.y = .35 * (q.t > 0 ? .4 + (2 - q.t) * .3 : 1); } }; },
@@ -1019,10 +1061,24 @@ export function initExpansion(G, api) {
       const goIn = () => { if (P.ride || P.layer !== '') return; rooms.enter('igloo', -380); c.disc('igloo', '🏠 Go inside the igloo!'); };
       c.tap(door, goIn, -380, { icon: '🚪', label: 'Igloo', action: 'Go inside!', hintY: 2.4 }); c.tap(ig, goIn);
       return (dt, t) => { glow.material.emissiveIntensity = .9 + Math.sin(t * 5) * .2; }; },
-    // northern lights: tap the star pole and coloured ribbons dance in the sky
-    () => { c.cyl(-345, 0, -3.4, .07, .07, 2.6, '#c9a6ff'); const star = c.toy('🌟', 1, -345, 3, -3.4); const rib = [['#3cf0b5', 0], ['#7a7cff', 1.4], ['#ff7ad9', 2.8]].map(([col, k]) => { const r = new THREE.Mesh(new THREE.BoxGeometry(60, 4, .2), mat(col, { em: col, ei: .9 })); r.position.set(-340, 26 + k * 2, -70); r.visible = false; c.add(r); return r; }); let on = 0;
-      c.tap(star, () => { on = 10; rib.forEach(r => { r.visible = true; }); Sound.twinkle(); Sound.chime(); c.say('🌌 The northern lights are dancing in the sky!'); c.disc('aurora', '🌌 Tap the star to make the northern lights!'); }, -345);
-      return (dt, t) => { if (on <= 0) return; on -= dt; rib.forEach((r, i) => { r.rotation.z = Math.sin(t * .6 + i) * .15; r.position.y = 26 + i * 2.2 + Math.sin(t * .9 + i * 2) * 1.5; r.visible = on > 0; }); }; },
+    // the northern lights (build 191, hands-on): three glowing ice drums on the path, green, blue and pink. She jumps up onto a
+    //  drum: it rings a note and its own colour of light starts dancing in the sky (for 15 s; jump again to keep it going). All
+    //  three dancing together: "The whole sky is dancing!" and the star on the pole sparkles. The star still says what to do.
+    () => { c.cyl(-345, 0, -3.4, .07, .07, 2.6, '#c9a6ff'); const star = c.toy('🌟', 1, -345, 3, -3.4); star.userData.dynamic = true;
+      const COL = [['#3cf0b5', 'green', 523], ['#7a7cff', 'blue', 659], ['#ff7ad9', 'pink', 784]], DX = [-341.2, -345, -348.8], DH = .7;
+      const rib = COL.map(([col], k) => { const r = new THREE.Mesh(new THREE.BoxGeometry(60, 4, .2), mat(col, { em: col, ei: .9 })); r.position.set(-340, 26 + k * 2, -70); r.visible = false; r.userData.dynamic = true; c.add(r); return r; });
+      const on = [0, 0, 0]; let whole = false, shows = 0;
+      const drums = COL.map(([col, name, f], k) => { const d = c.cyl(DX[k], 0, -.9, .62, .66, DH, col, { m: { r: .2, em: col, ei: .15 } }); d.material = d.material.clone(); d.userData.dynamic = true;
+        c.plat(DX[k] - .62, DX[k] + .62, DH, { z: -.9, onLand: () => { const was = on[k] > 0; on[k] = 15; rib[k].visible = true; d.material.emissiveIntensity = .9; d.scale.y = .85; Sound.tone(f, .5, 'sine', .06, 1.2); c.burst(DX[k], DH + .3, -.9, [col, '#ffffff'], 10, 2);
+          c.disc('aurora', '🌌 Jump on the ice drums to make the northern lights!');
+          if (on.every(v => v > 0)) { if (!whole) { whole = true; shows++; Sound.twinkle(); Sound.chime(); c.say('🌌 All three colours! The whole sky is dancing!'); c.burst(-345, 3.4, -3.4, ['#3cf0b5', '#7a7cff', '#ff7ad9', '#fff'], 20, 3); c.disc('aurora3', '🌌 Light all three northern lights at once!'); } }
+          else if (!was) c.say(`🌌 ${name[0].toUpperCase() + name.slice(1)} lights! ${on.filter(v => v > 0).length === 1 ? 'Jump on the other drums too!' : 'One more drum!'}`); } });
+        return d; });
+      c.tap(star, () => { Sound.twinkle(); c.say('🌌 Jump up on the three ice drums to light up the sky!'); }, -345);
+      G.aurora = { get on() { return on.map(v => v > 0); }, get shows() { return shows; }, DX, DH };
+      return (dt, t) => { dt = Math.min(dt, .1); for (let k = 0; k < 3; k++) { const d = drums[k]; d.scale.y += (1 - d.scale.y) * Math.min(1, dt * 8);
+          if (on[k] > 0) { on[k] -= dt; const r = rib[k]; r.rotation.z = Math.sin(t * .6 + k) * .15; r.position.y = 26 + k * 2.2 + Math.sin(t * .9 + k * 2) * 1.5; if (on[k] <= 0) { r.visible = false; d.material.emissiveIntensity = .15; whole = false; } } }
+        if (whole) star.rotation.y = t * 3; }; },
     // Pebble the penguin waits by the igloo; little penguins waddle about
     () => { const pens = [-366, -386].map(x => { const m = makePalMesh('penguin'); m.scale.setScalar(.8); m.position.set(x, 0, -3.4); c.add(m); c.tap(m, () => { m.userData.flap = 1.2; Sound.tone(1000, .08, 'sine', .04, 1.3); c.say('🐧 Squeak squeak! A happy penguin!'); c.disc('penguins'); }); return { m, x }; });
       const pal = palAtHome(c, 'penguin');
@@ -1091,10 +1147,33 @@ export function initExpansion(G, api) {
       const hub = new THREE.Group(); hub.position.set(-503, 5.8, -4.1); c.add(hub); for (let i = 0; i < 4; i++) { const sail = new THREE.Mesh(W.rbox(.7, 3.4, .08, .05), mat('#ffffff', { r: .7 })); sail.position.y = 1.8; const arm = new THREE.Group(); arm.rotation.z = i * Math.PI / 2; arm.add(sail); hub.add(arm); }
       let fast = 0; c.tap(hub, () => { fast = 5; Sound.whoosh ? Sound.whoosh() : Sound.click(); c.say('🌬️ Whoosh! The windmill spins in the wind!'); c.disc('windmill', '🌬️ Tap the windmill to make it spin!'); }, -503);
       return dt => { fast = Math.max(0, fast - dt); hub.rotation.z += dt * (.4 + fast * 1.6); }; },
-    // the duck pond: tap the mother duck and her ducklings swim after her in a line (one, two, three!)
-    () => { const pond = c.cyl(-514, 0, -3.8, 2.6, 2.6, .05, '#4fb3ff', { r: .15, cc: .6 }); pond.scale.z = .6; const mom = c.toy('🦆', 1, -514, .45, -3.8); const kids = [0, 1, 2].map(() => c.toy('🐤', .5, -514, .3, -3.8)); let swim = 0;
-      c.tap(mom, () => { swim = 8; Sound.tone(700, .1, 'square', .02, .7); Sound.tone(650, .1, 'square', .02, .7, .12); c.say('🦆 Quack quack! Follow me! One, two, three ducklings!'); c.disc('ducks', '🦆 Tap the mother duck and the ducklings follow her!'); }, -514); c.tap(pond, () => { c.say('💧 Splash!'); Sound.pop ? Sound.pop() : Sound.click(); c.burst(-514, .3, -3.6, ['#9fdcff', '#fff'], 10, 2); });
-      return (dt, t) => { swim = Math.max(0, swim - dt); const sp = swim > 0 ? 1.3 : .3, a = t * sp; mom.position.set(-514 + Math.cos(a) * 1.7, .45, -3.8 + Math.sin(a) * .9); kids.forEach((k2, i) => { const b = a - (i + 1) * .45; k2.position.set(-514 + Math.cos(b) * 1.7, .3 + Math.abs(Math.sin(t * 6 + i)) * .05, -3.8 + Math.sin(b) * .9); }); }; },
+    // the duck pond (build 192, hands-on): the three ducklings have wandered off along the farm (by the windmill, under the apple
+    //  tree, by the tractor field), peeping. She walks up to one and it waddles after her in a line; she leads them back to the
+    //  pond and each one hops in by its mother ("One duckling home!"). All three: they swim round in a line behind her, and a
+    //  party. A tap on the mother duck asks for help (and, once they are all home, sends them off to play again).
+    () => { const PX = -514, PZ = -3.8; const pond = c.cyl(PX, 0, PZ, 2.6, 2.6, .05, '#4fb3ff', { r: .15, cc: .6 }); pond.scale.z = .6; const mom = c.toy('🦆', 1, PX, .45, PZ); mom.userData.dynamic = true;
+      const LOST = [[-504.6, -1.7], [-497.6, -1.5], [-520.8, -1.5]];
+      const kids = LOST.map(([x, z], i) => { const m = c.toy('🐤', .5, x, .3, z); m.userData.dynamic = true; return { m, i, st: 'lost', x, z, hx: x, hz: z }; });
+      let swim = 0, party = 0, last = P.x, dir = 1;
+      const homeCount = () => kids.filter(k => k.st === 'home').length;
+      c.tap(mom, () => { Sound.tone(700, .1, 'square', .02, .7); Sound.tone(650, .1, 'square', .02, .7, .12); c.disc('ducks', '🦆 Find the lost ducklings and lead them home to their mother!');
+        if (homeCount() === 3) { swim = 0; for (const k of kids) { k.st = 'lost'; k.x = k.hx; k.z = k.hz; } c.say('🦆 Quack! Off they go to play! Can you find them again?'); }
+        else c.say(`🦆 Quack quack! My ducklings ran off! ${homeCount() ? 'Find the others' : 'Find them'} and bring them home!`); }, PX);
+      c.tap(pond, () => { c.say('💧 Splash!'); Sound.pop ? Sound.pop() : Sound.click(); c.burst(PX, .3, -3.6, ['#9fdcff', '#fff'], 10, 2); });
+      for (const k of kids) c.tap(k.m, () => { Sound.tone(1400, .06, 'sine', .03, 1.2); c.say(k.st === 'lost' ? '🐤 Peep peep! Walk up to me and I will follow you!' : '🐤 Peep!'); });
+      G.farmDucks = { get states() { return kids.map(k => k.st); }, get home() { return homeCount(); }, kids, PX };
+      return (dt, t) => { dt = Math.min(dt, .1); if (Math.abs(P.x - last) > .02) dir = Math.sign(P.x - last); last = P.x;
+        swim = Math.max(0, swim - dt); const sp = swim > 0 ? 1.3 : .3, a = t * sp; mom.position.set(PX + Math.cos(a) * 1.7, .45, PZ + Math.sin(a) * .9);
+        const free = P.layer === '' && !P.ride, far = Math.abs(P.x - PX) > 40; let n = 0;
+        for (const k of kids) {
+          if (k.st === 'lost') { k.m.position.set(k.x + Math.sin(t * 1.3 + k.i) * .3, .3 + Math.abs(Math.sin(t * 6 + k.i)) * .06, k.z); k.m.rotation.y = Math.sin(t + k.i);
+            if (free && Math.abs(P.x - k.x) < 1.2 && P.y < 1) { k.st = 'follow'; Sound.tone(1500, .08, 'sine', .04, 1.2); c.say(kids.filter(q => q.st === 'follow').length > 1 ? '🐤 Peep! Another duckling follows you!' : '🐤 Peep peep! A duckling follows you! Lead it home to the pond!'); c.disc('ducklings', '🐤 Find the lost ducklings!'); } }
+          else if (k.st === 'follow') { n++; const tx = P.x - dir * (.7 + n * .65), tz = .55; k.m.position.x += (tx - k.m.position.x) * Math.min(1, dt * 4); k.m.position.z += (tz - k.m.position.z) * Math.min(1, dt * 4); k.m.position.y = .3 + Math.abs(Math.sin(t * 9 + k.i)) * .08; k.m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+            if (far || !free && P.layer !== '') { k.st = 'lost'; k.x = k.hx; k.z = k.hz; }
+            else if (Math.abs(P.x - PX) < 3) { k.st = 'home'; Sound.tone(900, .1, 'square', .02, .8); c.burst(PX, .4, PZ, ['#9fdcff', '#fff'], 8, 1.5); const h = homeCount();
+              if (h === 3) { swim = 10; Sound.giggle(); c.burst(PX, 1.5, PZ, ['#ffd23f', '#9fdcff', '#fff'], 20, 3); c.say('🦆 All three ducklings are home! Quack quack! Thank you!'); c.disc('ducklings3', '🦆 Bring all three ducklings home!'); }
+              else c.say(`🦆 ${['', 'One', 'Two'][h]} duckling${h > 1 ? 's' : ''} home! ${3 - h === 1 ? 'One more to find!' : 'Two more to find!'}`); } }
+          else { const b = a - (k.i + 1) * .45; k.m.position.set(PX + Math.cos(b) * 1.7, .3 + Math.abs(Math.sin(t * 6 + k.i)) * .05, PZ + Math.sin(b) * .9); } } }; },
     // (build 152, the family's request: every activity hands-on) THE TRACTOR: tap it and she climbs into the driver's seat.
     //  ◀ ▶ drive it along the field (the wheels turn, puffs from the pipe); drive up to each of the four pumpkins and it
     //  scoops it into the trailer (pop! one, two, three, four). All four: "You harvested all the pumpkins!". JUMP hops off,
@@ -1206,12 +1285,29 @@ export function initExpansion(G, api) {
       const goIn = () => { if (P.ride || P.layer !== '') return; rooms.enter('lighthouse', LX); };
       c.tap(door, goIn, LX, { icon: '🚪', label: 'Lighthouse', action: 'Go inside!', hintY: 2.4, need: () => P.y < 1 }); for (const m of tower) c.tap(m, goIn); /* (build 155) tap the tower to go in */
       return dt => { if (spin > 0) { spin -= dt; beam.rotation.y += dt * 2; if (spin <= 0) beam.visible = false; } }; },
-    // the dolphin show: tap the whistle and a dolphin leaps through the hoop
-    () => { c.cyl(-606, 0, -3, .06, .06, 1.4, '#ffffff'); const wh = c.toy('📯', .8, -606, 1.7, -3); const hoop = new THREE.Mesh(new THREE.TorusGeometry(1.2, .1, 10, 32), mat('#ff4f9a', { r: .4 })); hoop.position.set(-606, 2.6, -10); c.add(hoop);
-      const dol = c.toy('🐬', 1.6, -611, -1, -10); dol.visible = false; let jump = 0, jumps = 0;
-      const go = () => { api.event?.({ type: 'sea', id: 'dolphin' }); if (jump) return; jump = .001; jumps++; Sound.tone(1400, .15, 'sine', .04, 1.3); Sound.tone(1700, .12, 'sine', .04, 1.2, .15); c.say(jumps % 3 === 0 ? `🐬 ${NUM[Math.min(6, jumps)]} jumps! What a clever dolphin!` : '🐬 Wheee! The dolphin jumps through the hoop!'); c.disc('dolphin', '🐬 Tap the whistle and the dolphin jumps!'); };
-      c.tap(wh, go, -606); c.tap(hoop, go);
-      return dt => { if (!jump) return; jump += dt; const k = Math.min(1, jump / 1.8); dol.visible = true; dol.position.set(-611 + 10 * k, -1 + Math.sin(k * Math.PI) * 4.6, -10); dol.rotation.z = .9 - k * 1.8; if (k >= 1) { c.burst(-601, .2, -10, ['#9fdcff', '#fff'], 14, 2.6); jump = 0; dol.visible = false; } }; },
+    // the dolphin show (build 193, hands-on): the dolphin is her copycat. While she walks along this stretch of the pier it swims
+    //  beside her in the sea; every time she JUMPS, it leaps too. Three hoops hang over the water: jump right by a hoop and the
+    //  dolphin leaps through it ("Through the hoop!"). All three hoops: a splash party. The whistle still makes it leap, and
+    //  tells her the game.
+    () => { const DZ = -9, HY = 2.6, HX = [-598, -606, -614]; c.cyl(-606, 0, -3, .06, .06, 1.4, '#ffffff'); const wh = c.toy('📯', .8, -606, 1.7, -3);
+      const hoopG = new THREE.TorusGeometry(1.2, .1, 10, 32), hoopM = mat('#ff4f9a', { r: .4 });
+      const hoops = HX.map(x => { const h = new THREE.Mesh(hoopG, hoopM); h.position.set(x, HY, DZ); c.add(h); return h; });
+      const dol = c.toy('🐬', 1.6, -606, -.15, DZ); dol.userData.dynamic = true;
+      let dx = -606, face = 1, leap = 0, lx = 0, jumps = 0, wasUp = false; const got = new Set(); let party = false;
+      const startLeap = () => { if (leap) return; leap = .001; lx = dx - face * 1.6; jumps++; /* (the leap is centred on where she jumped: jump by a hoop and the dolphin crosses it at the top of its arc) */ Sound.tone(1400, .15, 'sine', .04, 1.3); Sound.tone(1700, .12, 'sine', .04, 1.2, .15); api.event?.({ type: 'sea', id: 'dolphin' }); };
+      c.tap(wh, () => { c.disc('dolphin', '🐬 Jump and the dolphin jumps with you!'); startLeap(); c.say('🐬 Wheee! Now YOU jump, and the dolphin jumps too! Jump by a hoop!'); }, -606);
+      for (const h of hoops) c.tap(h, () => { c.say('🐬 Stand by the hoop and JUMP! The dolphin jumps through it!'); });
+      G.pierDolphin = { get x() { return dx; }, get leaping() { return leap > 0; }, get hoops() { return [...got]; }, get jumps() { return jumps; }, HX };
+      return (dt, t) => { dt = Math.min(dt, .1); const near = P.layer === '' && !P.ride && P.x < -592 && P.x > -620;
+        if (!leap) { const want = near ? P.x : -606; const d = want - dx; if (Math.abs(d) > .05) face = Math.sign(d); dx += Math.sign(d) * Math.min(Math.abs(d), dt * 7);
+          dol.position.set(dx, -.15 + Math.sin(t * 3) * .08, DZ); dol.rotation.set(0, face > 0 ? 0 : Math.PI, Math.sin(t * 3) * .1);
+          const up = P.vy > 3 && !P.grounded; if (near && up && !wasUp) { startLeap(); c.disc('dolphin', '🐬 Jump and the dolphin jumps with you!'); } wasUp = up; }
+        else { leap += dt; const k = Math.min(1, leap / 1.4), px = dx; dx = lx + face * 3.2 * k; const y = -.15 + Math.sin(k * Math.PI) * 3.2;
+          dol.position.set(dx, y, DZ); dol.rotation.set(0, face > 0 ? 0 : Math.PI, (.9 - k * 1.8));
+          HX.forEach((hx, i) => { if (!got.has(i) && (px - hx) * (dx - hx) <= 0 && Math.abs(y - HY) < 1.1) { got.add(i); Sound.chime(); c.burst(hx, HY, DZ, ['#ff4f9a', '#9fdcff', '#fff'], 14, 2.4);
+            if (got.size === 3 && !party) { party = true; Sound.giggle(); c.say('🐬 All three hoops! What a clever dolphin! Splash party!'); c.disc('dolphin3', '🐬 Make the dolphin jump through all three hoops!'); setTimeout(() => { got.clear(); party = false; }, 8000); }
+            else if (got.size < 3) c.say(`🐬 Through the hoop! ${3 - got.size === 1 ? 'One more hoop!' : 'Two more hoops!'}`); } });
+          if (k >= 1) { c.burst(dx, .2, DZ, ['#9fdcff', '#fff'], 14, 2.6); Sound.tone(300, .2, 'sine', .03, .6); leap = 0; wasUp = true; } } }; },
     // treasure dig: tap the ✖ in the sand three times; a chest pops up full of coins (count them)
     () => { const x0 = -620; const mark = c.sign('❌', .7, x0, .05, -2.4); const mound = c.sph(x0, 0, -2.4, .6, '#e9cf98', { m: { r: .95, cc: 0 } }); mound.scale.y = .25; const chest = new THREE.Group(); chest.position.set(x0, -1, -2.4); c.add(chest);
       const box = new THREE.Mesh(W.rbox(1, .6, .7, .08), mat('#8a5a2a', { r: .6 })); box.position.y = .3; chest.add(box); const lid = new THREE.Mesh(W.rbox(1.04, .2, .74, .08), mat('#ffd23f', { r: .3, m: .5 })); lid.position.y = .7; chest.add(lid); let digs = 0, up = 0;
@@ -1301,12 +1397,25 @@ export function initExpansion(G, api) {
       const path = new THREE.CatmullRomCurve3([new THREE.Vector3(-716, 5.4, -1.9), new THREE.Vector3(-719, 4.6, -1.4), new THREE.Vector3(-723, 2.6, -.6), new THREE.Vector3(-727, 1, -.2), new THREE.Vector3(-731, .6, 0)]);
       chute(c, mat, path, '#ff8fc8', '#ffffff'); /* (build 125) the slide down the hill */
       c.tap(matG, () => { if (P.y < 4.3) { c.say('🌈 Climb up the grassy steps to the rainbow mat!'); return; } api.startSlide(path); c.disc('hillslide', '🌈 Wheee! Sliding down the grassy hill!'); c.say('🌈 Wheee!'); api.event?.({ type: 'activity', id: 'hill_slide' }); }, -715, { y: 4.8, hintY: 1.4 }); },
-    // mountain goats: tap the goat and it hops up the rocks, counting each hop
-    () => { const X = -738, ROCKS = [[-736, .6], [-738.4, 1.4], [-740.8, 2.3], [-743, 3.3]]; c.add(boulders(ROCKS.map(([x, h]) => [x, 0, -3.4, 2, h, 1.6]))); /* (build 54: lumpy mossy boulders, one mesh) */
-      const goat = c.toy('🐐', 1.1, ROCKS[0][0], ROCKS[0][1] + .55, -3.4); let at = 0, hop = 0, from = 0;
-      const go = () => { if (hop) return; from = at; at = at >= ROCKS.length - 1 ? 0 : at + 1; hop = .001; Sound.boing(); c.say(at === 0 ? '🐐 Down we go! Again?' : `🐐 Hop! ${NUM[at][0].toUpperCase() + NUM[at].slice(1)}!`); if (at === ROCKS.length - 1) setTimeout(() => c.say('🐐 Three hops to the top! Clever goat!'), 700); c.disc('goats', '🐐 Tap the goat and count its hops up the rocks!'); api.event?.({ type: 'activity', id: 'goat_hop' }); };
-      c.tap(goat, go, X, { icon: '🐐', label: 'Mountain goat', action: 'Make it hop', disc: 'goats' });
-      return (dt, t) => { if (!hop) { goat.position.y = ROCKS[at][1] + .55 + Math.abs(Math.sin(t * 2)) * .05; return; } hop += dt; const k = Math.min(1, hop / .55), [x0, y0] = ROCKS[from], [x1, y1] = ROCKS[at]; goat.position.x = x0 + (x1 - x0) * k; goat.position.y = y0 + (y1 - y0) * k + .55 + Math.sin(k * Math.PI) * 1.2; goat.rotation.y = x1 < x0 ? -.6 : .6; if (k >= 1) hop = 0; }; },
+    // the mountain goat (build 194, hands-on): CLIMB WITH THE GOAT. The four boulders are steps she can jump up onto (just behind
+    //  her path, like the toy-block stairs); the goat always waits one rock above her ("Your turn! Jump up!"). On the top rock
+    //  they stand together: a bell rings, "You climbed to the top with the goat!" When she climbs down, the goat goes back to the
+    //  bottom rock. A tap on the goat still makes it hop (and says the game).
+    () => { const X = -738, RZ = -3.4, ROCKS = [[-736, .6], [-738.4, 1.4], [-740.8, 2.3], [-743, 3.3]]; c.add(boulders(ROCKS.map(([x, h]) => [x, 0, RZ, 2, h, 1.6]))); /* (build 54: lumpy mossy boulders, one mesh) */
+      ROCKS.forEach(([x, h]) => c.plat(x - .95, x + .95, h, { z: RZ + .6 }));
+      const goat = c.toy('🐐', 1.1, ROCKS[0][0], ROCKS[0][1] + .55, RZ); goat.userData.dynamic = true; let at = 0, hop = 0, from = 0, top = false, climbs = 0, said = -1, down = 0;
+      const herRock = () => { if (P.layer !== '' || P.ride || !P.grounded) return -2; for (let i = ROCKS.length - 1; i >= 0; i--) { const [x, h] = ROCKS[i]; if (Math.abs(P.x - x) < .96 && Math.abs(P.y - h) < .08) return i; } return P.y < .1 ? -1 : -2; };
+      const hopTo = i => { if (hop || i === at) return; from = at; at = i; hop = .001; Sound.boing(); };
+      const go = () => { c.disc('goats', '🐐 Climb the rocks with the goat!'); api.event?.({ type: 'activity', id: 'goat_hop' }); if (hop) return; const r = herRock(); hopTo(r >= 0 ? Math.min(3, r + 1) : at >= ROCKS.length - 1 ? 0 : at + 1); c.say(r >= 0 || Math.abs(P.x - X) < 6 ? '🐐 Maa! Climb up the rocks with me! Jump up!' : `🐐 Hop! ${NUM[at][0].toUpperCase() + NUM[at].slice(1)}!`); };
+      c.tap(goat, go, X, { icon: '🐐', label: 'Mountain goat', action: 'Climb with the goat', disc: 'goats' });
+      G.hillGoat = { get at() { return at; }, get her() { return herRock(); }, get top() { return top; }, get climbs() { return climbs; }, ROCKS, RZ };
+      return (dt, t) => { const r = herRock();
+        if (r >= 0 && !hop) { const want = Math.min(3, r + 1); if (want !== at) hopTo(want);
+          if (r !== said) { said = r; if (r === 3) { if (!top) { top = true; climbs++; Sound.chime(); Sound.tone(1320, .6, 'sine', .05, 1.5, .2); c.burst(ROCKS[3][0], ROCKS[3][1] + 1.5, RZ, ['#ffd23f', '#ffffff', '#8fd88a'], 18, 2.6); c.say('🔔 Ding! You climbed to the top with the goat! Maa!'); c.disc('goattop', '🐐 Climb to the top of the rocks with the goat!'); } }
+            else c.say(['🐐 Maa! Your turn! Jump up to me!', '🐐 Up, up! Jump to my rock!', '🐐 One more! Jump up to the top!'][r]); } }
+        if (r === -1) { said = -1; if (top || at !== 0) { down += dt; if (down > 2 && !hop) { top = false; down = 0; hopTo(0); } } } else down = 0;
+        if (!hop) { const off = top && at === 3 ? .55 : 0; goat.position.set(ROCKS[at][0] - off, ROCKS[at][1] + .55 + Math.abs(Math.sin(t * 2)) * .05, RZ); return; }
+        hop += Math.min(dt, .1); const k = Math.min(1, hop / .55), [x0, y0] = ROCKS[from], [x1, y1] = ROCKS[at]; goat.position.x = x0 + (x1 - x0) * k; goat.position.y = y0 + (y1 - y0) * k + .55 + Math.sin(k * Math.PI) * 1.2; goat.rotation.y = x1 < x0 ? -.6 : .6; if (k >= 1) hop = 0; }; },
     // the echo rocks: tap the big rock and hear your hello come back, softer and softer
     () => { const X = -752, rock = c.sph(X, 0, -4, 2.6, '#9a9087', { m: { r: .9 } }); rock.scale.set(1.3, 1, .8); const cave = c.sph(X, .2, -2.05, 1, '#3b3340', { m: { r: 1 } }); cave.scale.set(1, 1, .25);
       let t0 = 0;

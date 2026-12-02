@@ -6,6 +6,70 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 194 — CLIMB WITH THE GOAT on Balloon Hills (ATTRACTIONS row 5: the second hands-on pass)
+- The mountain goat used to be "tap the goat, it hops up the rocks". Now the four mossy boulders are steps she can jump up onto
+  (0.6, 1.4, 2.3 and 3.3 m high, just behind her path, like the toy-block stairs), and the goat always waits one rock above her:
+  "Maa! Your turn! Jump up to me!", "Up, up! Jump to my rock!", "One more! Jump up to the top!" On the top rock they stand
+  together: a bell rings, sparkles, "Ding! You climbed to the top with the goat!" When she climbs back down, the goat hops down
+  to the bottom rock 2 s later for the next climb. A tap on the goat still makes it hop and says the game. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/hills-goat.cjs` (new): 8/8 with drawing off and 8/8 drawn (a first run failed one check because the test read the top-of-the-rocks state a frame early; it now waits for it; the game was unchanged). The smoke test's tap on the goat still finds it; `toy-models.test.mjs` passes.
+- **Speed** (`tests/perf/compare.cjs hills`, 1 round): −720: 354 → 200 ms (this machine's noise; the spot is 16 m from the rocks); −740 (at the rocks): 361 → 353; −756: 338 → 317; draw calls identical. Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 193 — THE COPYCAT DOLPHIN at Ocean Pier (ATTRACTIONS row 5: the second hands-on pass)
+- The dolphin show used to be "tap the whistle, the dolphin leaps through the hoop". Now the dolphin is her copycat: while she
+  walks along this stretch of the pier, it swims beside her in the sea; every time she JUMPS, it leaps too (its leap is centred
+  where she jumped). Three pink hoops hang over the water: jump right by a hoop and the dolphin leaps through it ("Through the
+  hoop! Two more hoops!"). All three: "All three hoops! What a clever dolphin! Splash party!" The whistle still makes it leap
+  and says the game; a tap on a hoop says it too. (`expansion.js`; two more hoops, sharing one shape and one paint.)
+- **Tested** (desktop, software rendering): `tests/pier-dolphin.cjs` (new): 7/7 with drawing off and 7/7 drawn (real jump-key presses; the smoke test's whistle tap still finds the dolphin); `hands-on.cjs` (fishing) and `toy-models.test.mjs` pass.
+- **Speed** (`tests/perf/compare.cjs pier`, with a new spot at the hoops, −606; 1 round, all within 12%): −552: 350 → 328 ms; −584: 367 → 344; −606: 313 → 311 (calls 84 → 87: two hoops and the swimming dolphin); −620: 306 → 289. Verdict: the same (a little faster).
+- **Full smoke test:** the first run was 344/345: the Orange Leaf Friend's touch check on the Happy Farm (untouched by this build; build 192 passed it with the same farm) missed its single tap at 1–2 fps; a second full run: 345/345. Logged as a one-off timing miss in that check; the check was not changed.
+
+## Checkpoint: build 192 — LEAD THE DUCKLINGS HOME at the Happy Farm (ATTRACTIONS row 5: the second hands-on pass)
+- The duck pond used to be "tap the mother duck, the ducklings swim after her". Now the three ducklings have wandered off along
+  the farm (by the windmill, under the apple tree and by the tractor field), peeping and wobbling. She walks up to one and it
+  waddles after her in a line ("Peep peep! A duckling follows you! Lead it home to the pond!"); she can lead several at once.
+  At the pond each one hops in beside its mother ("One duckling home! Two more to find!"). All three: "All three ducklings are
+  home! Quack quack! Thank you!", sparkles, and they swim round fast in a line. A tap on the mother duck asks for help, and
+  once they are all home it sends them off to play again. Walking far away (40 m) sends any followers back to their spots.
+  (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/farm-ducklings.cjs` (new): 9/9 with drawing off and 9/9 drawn (two earlier runs failed through the test's route: the pond lies between the ducklings, so walking past it sent one home early; the game was unchanged). `toy-models.test.mjs` passes; the smoke test's farm check (it taps the mother duck) still finds the ducks.
+- **Speed** (`tests/perf/compare.cjs farm`, with a new spot at −500 by the lost ducklings; 4 rounds each): −420: 567 → 534 ms; −440: 543 → 544; −466: 582 → 569; −500: 555 → 567; −520: 565 → 613 (+9%, calls 121 → 119); draw calls the same (±2). Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 191 — THE NORTHERN LIGHTS ICE DRUMS at Frosty Peaks (ATTRACTIONS row 5: the second hands-on pass)
+- The northern lights used to be "tap the star pole, all the ribbons dance". Now three glowing ice drums stand on the path
+  (green, blue, pink, 0.7 m high, just behind her path like the toy-block stairs). She jumps up onto a drum: it rings its note,
+  lights up, and its own colour of light starts dancing in the sky ("Green lights! Jump on the other drums too!"). Each colour
+  dances for 15 s, and jumping on its drum again keeps it going. All three at once: "All three colours! The whole sky is
+  dancing!", sparkles from the star, and the star spins. A tap on the star says what to do. (`expansion.js`; three drums.)
+- **Tested** (desktop, software rendering): `tests/frosty-aurora.cjs` (new): 6/6 with drawing off and 6/6 drawn (the first run failed one check through a test mistake: the helper never moved her on from the first drum, so the lights faded; the game was unchanged); `hands-on.cjs` (snowballs) and `toy-models.test.mjs` pass.
+- **Speed** (`tests/perf/compare.cjs frosty`, 3 rounds each): −326: 290 → 322 ms (+11%, draw calls identical); −336: 298 → 296; −346: 298 → 306 (calls 93 → 99: the three drums and their shadows); all within the 12% this machine varies by. Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 190 — THE BERRY CATCH in the Whispering Woods (ATTRACTIONS row 5: the second hands-on pass)
+- The berry bush used to be "tap the bush, a berry vanishes into the basket". Now she takes the basket (a tap, or 🐾: it goes
+  in her hand) and taps the bush: it shakes and a berry falls out, bouncing out to somewhere along the path, 1 to 3 m either
+  side. She runs under it to catch it in the basket ("One! Caught it!"). A berry that lands just waits on the path; walking into
+  it with the basket picks it up ("Picked it up!"), so there is no losing. Without the basket, the voice reminds her to take it.
+  Six berries: "A berry party!", and 2.5 s later the bush grows six more. Walking far away (25 m) puts the basket back.
+  (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/woods-berries.cjs` (new): 7/7 with drawing off and 7/7 drawn (five of the six berries caught in the air, one picked up from the path). The first drawn run timed out: at 1–2 fps a berry's 1.4 s fall can take 15–30 frames, longer than the test's 30 s wait; the waits are now longer (the game was unchanged). `woods-fireflies.cjs` and `toy-models.test.mjs` pass.
+- **Speed** (`tests/perf/compare.cjs woods`, 4 rounds each): −160: 733 → 729 ms; −185: 687 → 623; −211: 715 → 636; −240: 818 → 905 (+11%, within the 12% this machine varies by, 45 m from the bush, draw calls 89 → 87); −255: 816 → 812; draw calls the same. Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 189 — ICE CREAM ORDERS at Sunny Seaside (ATTRACTIONS row 5: the second hands-on pass)
+- The ice cream stand used to be "tap any tub, a scoop stacks". Now a picture bubble floats beside the stand showing the ice
+  cream a friend wants: a cone with one coloured scoop, then two, then three. She taps the tubs to build it, bottom scoop first
+  ("Strawberry! Now mint!"). A wrong flavour is named and not added ("That is mint! The picture wants strawberry."), so there
+  is no losing. Just right: a chime and sparkles; a tap on the cone gives it to the friend ("Yum! Your friend loves it!") and a
+  new order comes. Three orders: "You are a super ice cream maker!" A tap on the bubble says the order again. The bubble is
+  hidden past 30 m. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/seaside-icecream.cjs` (new): 7/7 with drawing off and 7/7 drawn; `hands-on.cjs` passes; `toy-models.test.mjs` passes.
+- **Speed** (`tests/perf/compare.cjs seaside`, with a new spot at the stand, −34 m; 1 round, all within 12%): −34: 256 → 262 ms; −50: 256 → 257; −70: 257 → 258; −88: 256 → 251; draw calls the same (±5). Verdict: the same.
+- **Full smoke test:** 345/345 (run again from the start after a container restart stopped the first run).
+
 ## Checkpoint: build 188 — THE COLOUR GAME at Art Plaza's light mixer (ATTRACTIONS row 5: the second hands-on pass)
 - The light mixer used to be "tap a lamp, the statue changes colour". Now a paint blob floats over the statue showing a colour
   to make, and the voice asks for it ("Can you make yellow? Mix two lights!"). She switches the red, green and blue lamps until
@@ -13,8 +77,9 @@ are in `PERFORMANCE_LOG.md`.
   (yellow, pink, light blue, white, then red, green, blue, round and round). All four mixed colours: "You made all the mixed
   colours! You are a colour scientist!" Any other mix just names its colour (there is no losing); a tap on the blob asks
   again. One extra sphere. (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/art-lightmix.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/art-lightmix.cjs` (new): 7/7 with drawing off and 7/7 drawn; `art-song.cjs` and `art-balloon.cjs` pass.
+- **Speed** (`tests/perf/compare.cjs artplaza`, 1 round, all within 12%): 813: 287 → 271 ms; 845: 292 → 276; 860: 279 → 271; 880: 276 → 258 (a little faster); draw calls the same (+1 at 860: the paint blob). Verdict: the same.
+- **Full smoke test:** 345/345. (This build reached `main` with pull request #138 before its smoke test had finished; the smoke test then passed.)
 
 ## Checkpoint: build 187 — DRIVE THE MAGNET CRANE at Lab Gardens (ATTRACTIONS row 5: the second hands-on pass)
 - The magnet crane used to be "tap, the magnet comes down, the can jumps up". Now she drives it: the arm is longer (13 m), and

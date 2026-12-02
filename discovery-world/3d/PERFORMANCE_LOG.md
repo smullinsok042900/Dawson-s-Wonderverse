@@ -4,6 +4,35 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 194 vs build 193, Balloon Hills with the goat climb (desktop, software rendering; `tests/perf/compare.cjs hills`; not iPhone numbers)
+- 1 round each: −720: 354 → 200 ms, calls 80 → 81 (noise: 16 m from the rocks); −740: 361 → 353, 75 → 75; −756: 338 → 317, 87 → 87.
+  Verdict: the same.
+
+## Build 193 vs build 192, Ocean Pier with the copycat dolphin (desktop, software rendering; `tests/perf/compare.cjs pier`, new spot −606; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): −552: 350 → 328 ms, calls 89 → 89; −584: 367 → 344, 92 → 95; −606: 313 → 311,
+  84 → 87; −620: 306 → 289, 75 → 77. Verdict: the same (a little faster).
+
+## Build 192 vs build 191, the Happy Farm with the lost ducklings (desktop, software rendering; `tests/perf/compare.cjs farm`, new spot −500; not iPhone numbers)
+- 4 rounds each: −420: 567 → 534 ms, calls 102 → 102; −440: 543 → 544, 136 → 137; −466: 582 → 569, 103 → 103; −500: 555 → 567,
+  112 → 114; −520: 565 → 613 (+9%), 121 → 119. Verdict: the same.
+
+## Build 191 vs build 190, Frosty Peaks with the northern lights ice drums (desktop, software rendering; `tests/perf/compare.cjs frosty`; not iPhone numbers)
+- 3 rounds each: −326: 290 → 322 ms (+11%), calls 98 → 97; −336: 298 → 296, 100 → 103; −346: 298 → 306, 93 → 99 (the drums and their
+  shadows). Verdict: the same.
+
+## Build 190 vs build 189, the Whispering Woods with the berry catch (desktop, software rendering; `tests/perf/compare.cjs woods`; not iPhone numbers)
+- 4 rounds each: −160: 733 → 729 ms, calls 100 → 102; −185: 687 → 623, 94 → 93; −211: 715 → 636, 90 → 89; −240: 818 → 905 (+11%,
+  45 m from the bush, calls 89 → 87); −255: 816 → 812, 108 → 108. Verdict: the same (this machine ran slowly after a restart:
+  ~600–900 ms frames here).
+
+## Build 189 vs build 188, Sunny Seaside with the ice cream orders (desktop, software rendering; `tests/perf/compare.cjs seaside`, new spot −34 at the stand; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): −34: 256 → 262 ms, calls 100 → 103; −50: 256 → 257, 104 → 99; −70: 257 → 258,
+  134 → 135; −88: 256 → 251, 103 → 98. Verdict: the same.
+
+## Build 188 vs build 187, Art Plaza with the colour game (desktop, software rendering; `tests/perf/compare.cjs artplaza`; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): 813: 287 → 271 ms, calls 79 → 78; 845: 292 → 276, 93 → 96; 860: 279 → 271,
+  90 → 91; 880: 276 → 258, 83 → 83. Verdict: the same (a little faster).
+
 ## Build 187 vs build 186, Lab Gardens with the hands-on magnet crane (desktop, software rendering; `tests/perf/compare.cjs labgarden`, new spot 765 at the crane; not iPhone numbers)
 - First version (4 rounds): 700: 527 → 695 ms (+32%, draw calls identical: noise); 724: 660 → 645; 745: 557 → 624 (+12%, calls 91 → 95);
   765: 603 → 595 (calls 84 → 91).
