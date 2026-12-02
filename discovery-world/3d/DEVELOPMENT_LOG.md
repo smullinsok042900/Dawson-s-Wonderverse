@@ -6,6 +6,15 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 193 — THE COPYCAT DOLPHIN at Ocean Pier (ATTRACTIONS row 5: the second hands-on pass)
+- The dolphin show used to be "tap the whistle, the dolphin leaps through the hoop". Now the dolphin is her copycat: while she
+  walks along this stretch of the pier, it swims beside her in the sea; every time she JUMPS, it leaps too (its leap is centred
+  where she jumped). Three pink hoops hang over the water: jump right by a hoop and the dolphin leaps through it ("Through the
+  hoop! Two more hoops!"). All three: "All three hoops! What a clever dolphin! Splash party!" The whistle still makes it leap
+  and says the game; a tap on a hoop says it too. (`expansion.js`; two more hoops, sharing one shape and one paint.)
+- **Tested** (desktop, software rendering): `tests/pier-dolphin.cjs` (new): RESULTS193_TEST
+- RESULTS193_SPEED_SMOKE
+
 ## Checkpoint: build 192 — LEAD THE DUCKLINGS HOME at the Happy Farm (ATTRACTIONS row 5: the second hands-on pass)
 - The duck pond used to be "tap the mother duck, the ducklings swim after her". Now the three ducklings have wandered off along
   the farm (by the windmill, under the apple tree and by the tractor field), peeping and wobbling. She walks up to one and it

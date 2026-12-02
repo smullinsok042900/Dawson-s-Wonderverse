@@ -1285,12 +1285,29 @@ export function initExpansion(G, api) {
       const goIn = () => { if (P.ride || P.layer !== '') return; rooms.enter('lighthouse', LX); };
       c.tap(door, goIn, LX, { icon: '🚪', label: 'Lighthouse', action: 'Go inside!', hintY: 2.4, need: () => P.y < 1 }); for (const m of tower) c.tap(m, goIn); /* (build 155) tap the tower to go in */
       return dt => { if (spin > 0) { spin -= dt; beam.rotation.y += dt * 2; if (spin <= 0) beam.visible = false; } }; },
-    // the dolphin show: tap the whistle and a dolphin leaps through the hoop
-    () => { c.cyl(-606, 0, -3, .06, .06, 1.4, '#ffffff'); const wh = c.toy('📯', .8, -606, 1.7, -3); const hoop = new THREE.Mesh(new THREE.TorusGeometry(1.2, .1, 10, 32), mat('#ff4f9a', { r: .4 })); hoop.position.set(-606, 2.6, -10); c.add(hoop);
-      const dol = c.toy('🐬', 1.6, -611, -1, -10); dol.visible = false; let jump = 0, jumps = 0;
-      const go = () => { api.event?.({ type: 'sea', id: 'dolphin' }); if (jump) return; jump = .001; jumps++; Sound.tone(1400, .15, 'sine', .04, 1.3); Sound.tone(1700, .12, 'sine', .04, 1.2, .15); c.say(jumps % 3 === 0 ? `🐬 ${NUM[Math.min(6, jumps)]} jumps! What a clever dolphin!` : '🐬 Wheee! The dolphin jumps through the hoop!'); c.disc('dolphin', '🐬 Tap the whistle and the dolphin jumps!'); };
-      c.tap(wh, go, -606); c.tap(hoop, go);
-      return dt => { if (!jump) return; jump += dt; const k = Math.min(1, jump / 1.8); dol.visible = true; dol.position.set(-611 + 10 * k, -1 + Math.sin(k * Math.PI) * 4.6, -10); dol.rotation.z = .9 - k * 1.8; if (k >= 1) { c.burst(-601, .2, -10, ['#9fdcff', '#fff'], 14, 2.6); jump = 0; dol.visible = false; } }; },
+    // the dolphin show (build 193, hands-on): the dolphin is her copycat. While she walks along this stretch of the pier it swims
+    //  beside her in the sea; every time she JUMPS, it leaps too. Three hoops hang over the water: jump right by a hoop and the
+    //  dolphin leaps through it ("Through the hoop!"). All three hoops: a splash party. The whistle still makes it leap, and
+    //  tells her the game.
+    () => { const DZ = -9, HY = 2.6, HX = [-598, -606, -614]; c.cyl(-606, 0, -3, .06, .06, 1.4, '#ffffff'); const wh = c.toy('📯', .8, -606, 1.7, -3);
+      const hoopG = new THREE.TorusGeometry(1.2, .1, 10, 32), hoopM = mat('#ff4f9a', { r: .4 });
+      const hoops = HX.map(x => { const h = new THREE.Mesh(hoopG, hoopM); h.position.set(x, HY, DZ); c.add(h); return h; });
+      const dol = c.toy('🐬', 1.6, -606, -.15, DZ); dol.userData.dynamic = true;
+      let dx = -606, face = 1, leap = 0, lx = 0, jumps = 0, wasUp = false; const got = new Set(); let party = false;
+      const startLeap = () => { if (leap) return; leap = .001; lx = dx - face * 1.6; jumps++; /* (the leap is centred on where she jumped: jump by a hoop and the dolphin crosses it at the top of its arc) */ Sound.tone(1400, .15, 'sine', .04, 1.3); Sound.tone(1700, .12, 'sine', .04, 1.2, .15); api.event?.({ type: 'sea', id: 'dolphin' }); };
+      c.tap(wh, () => { c.disc('dolphin', '🐬 Jump and the dolphin jumps with you!'); startLeap(); c.say('🐬 Wheee! Now YOU jump, and the dolphin jumps too! Jump by a hoop!'); }, -606);
+      for (const h of hoops) c.tap(h, () => { c.say('🐬 Stand by the hoop and JUMP! The dolphin jumps through it!'); });
+      G.pierDolphin = { get x() { return dx; }, get leaping() { return leap > 0; }, get hoops() { return [...got]; }, get jumps() { return jumps; }, HX };
+      return (dt, t) => { dt = Math.min(dt, .1); const near = P.layer === '' && !P.ride && P.x < -592 && P.x > -620;
+        if (!leap) { const want = near ? P.x : -606; const d = want - dx; if (Math.abs(d) > .05) face = Math.sign(d); dx += Math.sign(d) * Math.min(Math.abs(d), dt * 7);
+          dol.position.set(dx, -.15 + Math.sin(t * 3) * .08, DZ); dol.rotation.set(0, face > 0 ? 0 : Math.PI, Math.sin(t * 3) * .1);
+          const up = P.vy > 3 && !P.grounded; if (near && up && !wasUp) { startLeap(); c.disc('dolphin', '🐬 Jump and the dolphin jumps with you!'); } wasUp = up; }
+        else { leap += dt; const k = Math.min(1, leap / 1.4), px = dx; dx = lx + face * 3.2 * k; const y = -.15 + Math.sin(k * Math.PI) * 3.2;
+          dol.position.set(dx, y, DZ); dol.rotation.set(0, face > 0 ? 0 : Math.PI, (.9 - k * 1.8));
+          HX.forEach((hx, i) => { if (!got.has(i) && (px - hx) * (dx - hx) <= 0 && Math.abs(y - HY) < 1.1) { got.add(i); Sound.chime(); c.burst(hx, HY, DZ, ['#ff4f9a', '#9fdcff', '#fff'], 14, 2.4);
+            if (got.size === 3 && !party) { party = true; Sound.giggle(); c.say('🐬 All three hoops! What a clever dolphin! Splash party!'); c.disc('dolphin3', '🐬 Make the dolphin jump through all three hoops!'); setTimeout(() => { got.clear(); party = false; }, 8000); }
+            else if (got.size < 3) c.say(`🐬 Through the hoop! ${3 - got.size === 1 ? 'One more hoop!' : 'Two more hoops!'}`); } });
+          if (k >= 1) { c.burst(dx, .2, DZ, ['#9fdcff', '#fff'], 14, 2.6); Sound.tone(300, .2, 'sine', .03, .6); leap = 0; wasUp = true; } } }; },
     // treasure dig: tap the ✖ in the sand three times; a chest pops up full of coins (count them)
     () => { const x0 = -620; const mark = c.sign('❌', .7, x0, .05, -2.4); const mound = c.sph(x0, 0, -2.4, .6, '#e9cf98', { m: { r: .95, cc: 0 } }); mound.scale.y = .25; const chest = new THREE.Group(); chest.position.set(x0, -1, -2.4); c.add(chest);
       const box = new THREE.Mesh(W.rbox(1, .6, .7, .08), mat('#8a5a2a', { r: .6 })); box.position.y = .3; chest.add(box); const lid = new THREE.Mesh(W.rbox(1.04, .2, .74, .08), mat('#ffd23f', { r: .3, m: .5 })); lid.position.y = .7; chest.add(lid); let digs = 0, up = 0;
