@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 188 vs build 187, Art Plaza with the colour game (desktop, software rendering; `tests/perf/compare.cjs artplaza`; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): 813: 287 → 271 ms, calls 79 → 78; 845: 292 → 276, 93 → 96; 860: 279 → 271,
+  90 → 91; 880: 276 → 258, 83 → 83. Verdict: the same (a little faster).
+
 ## Build 187 vs build 186, Lab Gardens with the hands-on magnet crane (desktop, software rendering; `tests/perf/compare.cjs labgarden`, new spot 765 at the crane; not iPhone numbers)
 - First version (4 rounds): 700: 527 → 695 ms (+32%, draw calls identical: noise); 724: 660 → 645; 745: 557 → 624 (+12%, calls 91 → 95);
   765: 603 → 595 (calls 84 → 91).

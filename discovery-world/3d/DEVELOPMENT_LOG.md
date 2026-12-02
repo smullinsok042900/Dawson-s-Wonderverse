@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 189 — ICE CREAM ORDERS at Sunny Seaside (ATTRACTIONS row 5: the second hands-on pass)
+- The ice cream stand used to be "tap any tub, a scoop stacks". Now a picture bubble floats beside the stand showing the ice
+  cream a friend wants: a cone with one coloured scoop, then two, then three. She taps the tubs to build it, bottom scoop first
+  ("Strawberry! Now mint!"). A wrong flavour is named and not added ("That is mint! The picture wants strawberry."), so there
+  is no losing. Just right: a chime and sparkles; a tap on the cone gives it to the friend ("Yum! Your friend loves it!") and a
+  new order comes. Three orders: "You are a super ice cream maker!" A tap on the bubble says the order again. The bubble is
+  hidden past 30 m. (`expansion.js`.)
+- **Tested** (desktop, software rendering): `tests/seaside-icecream.cjs` (new): RESULTS_TEST
+- RESULTS_SPEED_SMOKE
+
 ## Checkpoint: build 188 — THE COLOUR GAME at Art Plaza's light mixer (ATTRACTIONS row 5: the second hands-on pass)
 - The light mixer used to be "tap a lamp, the statue changes colour". Now a paint blob floats over the statue showing a colour
   to make, and the voice asks for it ("Can you make yellow? Mix two lights!"). She switches the red, green and blue lamps until
@@ -13,8 +23,9 @@ are in `PERFORMANCE_LOG.md`.
   (yellow, pink, light blue, white, then red, green, blue, round and round). All four mixed colours: "You made all the mixed
   colours! You are a colour scientist!" Any other mix just names its colour (there is no losing); a tap on the blob asks
   again. One extra sphere. (`expansion.js`.)
-- **Tested** (desktop, software rendering): `tests/art-lightmix.cjs` (new): RESULTS_TEST
-- RESULTS_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/art-lightmix.cjs` (new): 7/7 with drawing off and 7/7 drawn; `art-song.cjs` and `art-balloon.cjs` pass.
+- **Speed** (`tests/perf/compare.cjs artplaza`, 1 round, all within 12%): 813: 287 → 271 ms; 845: 292 → 276; 860: 279 → 271; 880: 276 → 258 (a little faster); draw calls the same (+1 at 860: the paint blob). Verdict: the same.
+- **Full smoke test:** 345/345. (This build reached `main` with pull request #138 before its smoke test had finished; the smoke test then passed.)
 
 ## Checkpoint: build 187 — DRIVE THE MAGNET CRANE at Lab Gardens (ATTRACTIONS row 5: the second hands-on pass)
 - The magnet crane used to be "tap, the magnet comes down, the can jumps up". Now she drives it: the arm is longer (13 m), and
