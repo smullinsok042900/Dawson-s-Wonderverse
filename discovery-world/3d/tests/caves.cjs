@@ -40,6 +40,15 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('▼ digs down: she falls down the hole she digs', down, `${y0} -> ${await ev(() => __DDW3.player.y)}`);
   await page.keyboard.down('ArrowRight'); await sleep(4000); await page.keyboard.up('ArrowRight');
   check('...and digs a deeper tunnel from there', await ev(([X0, y0]) => __DDW3.player.y < y0 - 2 && __DDW3.player.x > X0 + 97, [X0, y0]));
+  // (build 195, the family's picture: digging down under the floor, she was lost in darkness) nothing may stand between the
+  //  camera and her down in her tunnel: a ray from the camera to her middle hits nothing but her own figure before reaching her
+  const seen = await ev(() => { const T = __DDW3.THREE, cam = __DDW3.camera, P = __DDW3.player, me = __DDW3.G.me().root; const target = new T.Vector3(P.x, P.y + .6, P.z || 0); __DDW3.scene.updateMatrixWorld(true); cam.updateMatrixWorld(); /* (with ?norender nothing is drawn, so world matrices are not updated by a draw) */
+    const from = new T.Vector3().setFromMatrixPosition(cam.matrixWorld), dir = target.clone().sub(from), dist = dir.length(); dir.normalize(); const rc = new T.Raycaster(from, dir, 0, dist - .4); rc.camera = cam;
+    const mine = new Set(); me.traverse(o => mine.add(o)); const all = []; __DDW3.scene.traverseVisible(o => { if (!o.isMesh || mine.has(o)) return; try { rc.intersectObject(o, false, all); } catch (e) {} }); all.sort((a, b) => a.distance - b.distance); const hits = all.filter(h => Number.isFinite(h.distance) && !mine.has(h.object) && h.object.visible && h.object.material && h.object.material.visible !== false && !(h.object.material.transparent && h.object.material.opacity < .9));
+    return hits.length ? 'blocked by ' + (hits[0].object.name || hits[0].object.type) + (hits[0].object.material.color ? ' #' + hits[0].object.material.color.getHexString() : '') + (hits[0].instanceId != null ? ' instance ' + hits[0].instanceId : '') + ' at ' + hits[0].distance.toFixed(1) + ' of ' + dist.toFixed(1) : 'clear'; });
+  check('down in her tunnel she can be seen (nothing dark in front of her)', seen === 'clear', seen);
+  if (process.env.CAVEDBG) console.log('DBG', JSON.stringify(await ev(() => { const c = __DDW3.camera, P = __DDW3.player; return { cam: c.position.toArray().map(v => +v.toFixed(2)), p: [P.x, P.y, P.z, P.layer], rc: __DDW3.G.roomCam || null }; })));
+  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-deep.jpg'), type: 'jpeg', quality: 85 });
   check('she cannot jump up through the earth (the tunnel has a ceiling)', await ev(async () => { const P = __DDW3.player, y = P.y; P.vy = 14; P.grounded = false; await new Promise(r => setTimeout(r, 1500)); return P.y < y + 1.6; }));
   check('her tunnels are kept (saved in the game)', await ev(() => Array.isArray(__DDW3.world.exp.digs) && __DDW3.world.exp.digs.length >= 10));
   // a gem hidden in the earth: dig to it (column 6, row 5 = 98, -3) by tapping the earth around it
