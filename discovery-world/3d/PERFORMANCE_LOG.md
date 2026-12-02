@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 191 vs build 190, Frosty Peaks with the northern lights ice drums (desktop, software rendering; `tests/perf/compare.cjs frosty`; not iPhone numbers)
+- 3 rounds each: −326: 290 → 322 ms (+11%), calls 98 → 97; −336: 298 → 296, 100 → 103; −346: 298 → 306, 93 → 99 (the drums and their
+  shadows). Verdict: the same.
+
 ## Build 190 vs build 189, the Whispering Woods with the berry catch (desktop, software rendering; `tests/perf/compare.cjs woods`; not iPhone numbers)
 - 4 rounds each: −160: 733 → 729 ms, calls 100 → 102; −185: 687 → 623, 94 → 93; −211: 715 → 636, 90 → 89; −240: 818 → 905 (+11%,
   45 m from the bush, calls 89 → 87); −255: 816 → 812, 108 → 108. Verdict: the same (this machine ran slowly after a restart:
