@@ -253,8 +253,64 @@ export function initRooms(k) {
           if (want) { digT += dt; if (digT > .3) { digT = 0; want(); } } else digT = 0; }
         else if (P.layer === 'room' && P.vy > 0 && P.x > X0 + DIG0) { const [c2, r] = cellOf(P.x, P.y + 1.45); if (filled(c2, r)) { P.y = YB + r - 1.45; P.vy = 0; } } } };
   }
+
+  // ---------- 🛰️ INSIDE STAR STATION (build 196, ATTRACTIONS row 19: "a second station with rooms") ----------
+  //  From the rocket at Star Station, 🚪 takes her inside: one long station she walks through, room after room:
+  //   the HATCH (back to the rocket), the WINDOW ROOM (a big round window with Earth outside: tap it), the FLOATING ROOM
+  //   (soft gravity: she floats up when she jumps; five stars hang in the air to collect), the CONTROL ROOM (three big
+  //   glowing floor buttons; stand on all three and the station's beacon turns on) and Beep the robot (tap: a wave).
+  function buildStation(g) {
+    const W = 40, H = 6, D = 6.4, zb = FRONT - D, b = makeBatch();
+    shell(b, W, H, D, '#d9e2f0', '#9aa8bd', '#e6edf6', '#2a3140');
+    for (let i = 0; i < 10; i++) b.put(BOX, 2 + i * 4, H / 2, zb + .06, '#b7c4d8', [.15, H, .12]); // wall ribs
+    for (let i = 0; i < 20; i++) b.put(BOX, 1 + i * 2, H - .05, FRONT - D / 2, '#c9d4e4', [.12, .12, D]); // ceiling ribs
+    for (let i = 0; i < 20; i++) b.put(BOX, 1 + i * 2, .01, -1.6, i % 2 ? '#8796ad' : '#a4b1c4', [1.9, .02, 3.6]); // floor panels
+    b.put(CYL, 1.3, 1.25, zb + .08, '#5a6478', [1.05, .1, 1.05], [Math.PI / 2, 0, 0]); b.put(CYL, 1.3, 1.25, zb + .14, '#ffb23f', [.85, .06, .85], [Math.PI / 2, 0, 0]); // the round hatch to the rocket
+    b.put(CYL, 8, 3, zb + .08, '#5a6478', [2.3, .1, 2.3], [Math.PI / 2, 0, 0]); // the big window's rim
+    for (const x of [16, 20, 24]) b.put(BOX, x, H - .3, -1.6, '#7fe0ff', [3, .1, .3]); // floating room lights
+    b.put(BOX, 31, 2.6, zb + .3, '#2a3140', [7, 2.2, .3]); // the control room's big screen
+    g.add(b.mesh(shinyMat()));
+    const win = new THREE.Mesh(new THREE.CircleGeometry(2.1, 40), glowM('#050820')); win.position.set(8, 3, zb + .16); g.add(win);
+    const earth = new THREE.Mesh(new THREE.SphereGeometry(.95, 28, 18), new THREE.MeshBasicMaterial({ color: '#3a8ef0', toneMapped: false })); earth.position.set(7.4, 2.6, zb + .3); g.add(earth);
+    const land = new THREE.Mesh(new THREE.SphereGeometry(.97, 14, 10, 0, 2.2, .6, 1.4), glowM('#4fcf6a')); earth.add(land);
+    const winStars = new THREE.InstancedMesh(new THREE.SphereGeometry(.03, 5, 4), glowM('#ffffff'), 30); { const m4 = new THREE.Matrix4(); for (let i = 0; i < 30; i++) { const a = i * 2.39, r = .3 + (i * .37) % 1.7; m4.makeTranslation(8 + Math.cos(a) * r, 3 + Math.sin(a) * r, zb + .2); winStars.setMatrixAt(i, m4); } } g.add(winStars);
+    const look = () => { Sound.twinkle ? Sound.twinkle() : Sound.chime(); say('🌍 Look! That is EARTH, our home planet, way down there! Can you see the blue sea and the green land?'); disc('stationearth'); };
+    tapObj(win, look); tapObj(earth, look);
+    // the floating room: five stars in the air
+    const starG = new THREE.OctahedronGeometry(.3, 0), starM = glowM('#ffd23f');
+    const stars = [[15, 2.6], [17.4, 4], [19.8, 3.2], [22, 4.6], [24.4, 2.8]].map(([x, y]) => { const m = new THREE.Mesh(starG, starM); m.position.set(x, y, 0); g.add(m); return { m, x, y, got: false }; });
+    let got = 0;
+    // the control room: three big floor buttons and the beacon
+    const BCOL = ['#ff4f6a', '#4fb0ff', '#7dffb0'], BX = [28.5, 31, 33.5];
+    const btns = BX.map((x, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.7, .75, .14, 24), new THREE.MeshBasicMaterial({ color: BCOL[i], toneMapped: false })); m.material.color.multiplyScalar(.35); m.position.set(x, .07, 0); g.add(m); return { m, x, on: false, col: new THREE.Color(BCOL[i]) }; });
+    const screens = BX.map((x, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.4), new THREE.MeshBasicMaterial({ color: '#10141c', toneMapped: false })); m.position.set(x, 2.6, zb + .47); g.add(m); return m; });
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(.35, 16, 12), new THREE.MeshBasicMaterial({ color: '#ffd23f', toneMapped: false })); beacon.position.set(31, H - .6, -1.6); beacon.visible = false; g.add(beacon);
+    let lit = false;
+    // Beep the robot
+    const beep = new THREE.Group(); beep.position.set(37.5, 0, -1.6); g.add(beep); { const rb = makeBatch(); rb.put(BOX, 0, .55, 0, '#9fb8d8', [.7, .6, .5]); rb.put(BOX, 0, 1.1, 0, '#b7cbe6', [.55, .45, .45]); rb.put(SPH, -.12, 1.15, .23, '#2a3140', .06); rb.put(SPH, .12, 1.15, .23, '#2a3140', .06); rb.put(CYL, 0, 1.45, 0, '#9fb8d8', [.02, .2, .02]); rb.put(BOX, 0, .12, 0, '#5a6478', [.6, .24, .45]); beep.add(rb.mesh(shinyMat())); }
+    const antTip = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), glowM('#ff4f6a')); antTip.position.y = 1.58; beep.add(antTip); let wave = 0;
+    const hello = () => { wave = 1.5; Sound.tone ? (Sound.tone(880, .08, 'square', .03, 1), Sound.tone(1175, .08, 'square', .03, 1, .1)) : Sound.click(); say('🤖 Beep boop! Hello! I am Beep, the station robot! Have you tried the floating room?'); disc('stationrobot'); };
+    tapObj(beep, hello);
+    return { W, H, D, door: 1.3, icon: '🛰️', name: 'Star Station', out: 'the rocket', hello: '🛰️ Inside Star Station! Walk through the rooms: a window to Earth, a floating room and the control room!',
+      grav: x => x > 13.5 && x < 26 ? .22 : 1, /* (the floating room: soft gravity) */
+      inter: [{ x: 8, icon: '🌍', action: 'Look at Earth', run: look }, { x: 37.5, icon: '🤖', action: 'Say hello to Beep', run: hello }],
+      exit: () => { G.deepFromStation && G.deepFromStation(); },
+      state: () => ({ got, lit, btns: btns.map(q => q.on) }),
+      update: (dt, t) => { dt = Math.min(dt, .1);
+        for (const q of stars) { if (q.got) continue; q.m.rotation.y = t * 2; q.m.position.y = q.y + Math.sin(t * 2 + q.x) * .1;
+          if (Math.abs(P.x - (g.position.x + q.x)) < .7 && Math.abs(P.y + .6 - q.y) < .9) { q.got = true; q.m.visible = false; got++; Sound.tone ? Sound.tone(600 + got * 90, .15, 'sine', .06, 1.4) : Sound.chime(); k.burst && k.burst(g.position.x + q.x, q.y, 0, ['#ffd23f', '#ffffff'], 10, 1.6);
+            if (got === 5) { Sound.giggle && Sound.giggle(); say('⭐ You caught all five floating stars! You are a real astronaut!'); disc('stationstars'); setTimeout(() => { for (const r of stars) { r.got = false; r.m.visible = true; } got = 0; }, 6000); }
+            else say(`⭐ ${['', 'One', 'Two', 'Three', 'Four'][got]}! Float up and catch the others!`); } }
+        const onX = P.grounded && P.y < .3 ? P.x - g.position.x : -99;
+        btns.forEach((q, i) => { if (!q.on && Math.abs(onX - q.x) < .7) { q.on = true; q.m.material.color.copy(q.col); screens[i].material.color.copy(q.col).multiplyScalar(.8); Sound.tone ? Sound.tone(440 + i * 110, .2, 'triangle', .05, 1) : Sound.click();
+          if (btns.every(r => r.on)) { lit = true; beacon.visible = true; Sound.chime(); say('🚨 All three buttons! The station beacon is ON! Every rocket can see Star Station now!'); disc('stationbeacon'); setTimeout(() => { for (const r of btns) { r.on = false; r.m.material.color.copy(r.col).multiplyScalar(.35); } for (const sc of screens) sc.material.color.set('#10141c'); lit = false; beacon.visible = false; }, 12000); }
+          else say(['🔴 Red button! Two more!', '🔵 Blue button!', '🟢 Green button!'][i]); } });
+        if (beacon.visible) { beacon.scale.setScalar(1 + Math.sin(t * 8) * .25); }
+        if (wave > 0) { wave -= dt; beep.rotation.z = Math.sin(t * 12) * .12; } else beep.rotation.z = 0; antTip.visible = Math.sin(t * 4) > -.3;
+        earth.rotation.y = t * .2; } };
+  }
   let cur0 = 0; // (the x of the room being built)
-  const DEF = { igloo: { x: -5400, build: buildIgloo }, lighthouse: { x: -5600, build: buildLighthouse }, greenhouse: { x: -5800, build: buildGreenhouse }, caves: { x: -6400, build: buildCaves } };
+  const DEF = { igloo: { x: -5400, build: buildIgloo }, lighthouse: { x: -5600, build: buildLighthouse }, greenhouse: { x: -5800, build: buildGreenhouse }, caves: { x: -6400, build: buildCaves }, station: { x: -6900, build: buildStation } };
 
   function get(id) {
     if (R[id]) return R[id];
@@ -270,13 +326,13 @@ export function initRooms(k) {
     const r = get(id); if (cur) cur.g.visible = false; cur = r; r.back = back; r.g.visible = true; G.outsideX = back;
     P.ride = null; P.stair = null; P.layer = 'room'; P.x = r.x0 + r.door + .9; P.y = 0; P.z = 0; P.groundZ = 0; P.vx = P.vy = 0; P.grounded = true; P.facing = 1;
     G.tunnelBounds = [r.x0 - .3, r.x0 + r.W - .5];
-    G.roomCam = { x0: r.x0 - .1, x1: r.x0 + r.W + .1, y0: r.yMin ?? -.15, y1: r.H + .1, z: FRONT + .1, viewH: r.viewH }; G.roomGround = r.ground ? x => r.ground(x) : null;
+    G.roomCam = { x0: r.x0 - .1, x1: r.x0 + r.W + .1, y0: r.yMin ?? -.15, y1: r.H + .1, z: FRONT + .1, viewH: r.viewH }; G.roomGround = r.ground ? x => r.ground(x) : null; G.roomGrav = r.grav ? x => r.grav(x - r.x0) : null; /* (build 196: the station's floating room) */
     k.world && (k.world.flash = 1); Sound.click && Sound.click(); Sound.chime && Sound.chime(); say(r.hello); disc(id + 'in'); k.snap && k.snap();
   }
-  function leave() { if (!cur) return; const r = cur; cur = null; r.onLeave && r.onLeave(); r.g.visible = false; G.roomCam = null; G.roomGround = null; if (r.exit) r.exit(r); else k.travelTo(r.back, '🚪', r.out); }
+  function leave() { if (!cur) return; const r = cur; cur = null; r.onLeave && r.onLeave(); r.g.visible = false; G.roomCam = null; G.roomGround = null; G.roomGrav = null; if (r.exit) r.exit(r); else k.travelTo(r.back, '🚪', r.out); }
   function update(dt, t) {
     if (!cur) return;
-    if (P.layer !== 'room') { cur.onLeave && cur.onLeave(); cur.g.visible = false; cur = null; G.roomCam = null; G.roomGround = null; return; } // (she left another way: the map, 🏠...)
+    if (P.layer !== 'room') { cur.onLeave && cur.onLeave(); cur.g.visible = false; cur = null; G.roomCam = null; G.roomGround = null; G.roomGrav = null; return; } // (she left another way: the map, 🏠...)
     if (P.x < cur.x0 + .05) { leave(); return; } // walked out of the door
     cur.onTop && cur.onTop(); cur.update(dt, t);
   }

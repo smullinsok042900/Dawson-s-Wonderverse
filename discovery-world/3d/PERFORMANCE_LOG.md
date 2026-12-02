@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 196 vs build 195, open space with Star Station's rooms (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
+- 2 rounds each: the start: 31 → 29 ms, calls 15 → 15; Jupiter: 19 → 18, 5 → 5; Saturn: 21 → 21, 8 → 8; the Moon: 56 → 54, 22 → 21.
+  Verdict: the same (the station's rooms are built only when she goes inside).
+
 ## Build 195 vs build 194, her character in fewer pieces; the cave stairs (desktop, software rendering; not iPhone numbers)
 - Draw calls 7–12 fewer at every measured spot (Pip: 27 meshes -> 18, shadow casters 7 -> 2).
 - Mercury (1 round): 60: 487 → 331 ms (−32%, faster); 100: 204 → 214; 150: 253 → 230; 180: 311 → 314.
