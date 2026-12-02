@@ -21,6 +21,30 @@ export function baked(parts) { // parts: [geometry, [x, y, z], [rx, ry, rz], [sx
     return c; }));
 }
 
+// (build 195, speed: her own character is drawn in every view) the parts of both eyes that never move inside the eye (the
+// whites, the glossy covers and the sparkles; the iris and lids move and stay separate) are merged per material into one mesh
+// on the head: 8 draw calls become 4. The eye groups keep their lids and gaze, so blinking and glancing work as before.
+function mergeEyeStatics(P, bone) {
+  const byMat = new Map(); const m4 = new THREE.Matrix4();
+  for (const e of P.eyes) { e.updateMatrix(); for (const m of [...e.children]) { if (!m.isMesh) continue; m.updateMatrix(); m4.multiplyMatrices(e.matrix, m.matrix); const g = m.geometry.clone(); g.applyMatrix4(m4); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      if (!byMat.has(m.material)) byMat.set(m.material, []); byMat.get(m.material).push([g, m, e]); } }
+  for (const [mat, list] of byMat) { if (list.length < 2) { for (const [g] of list) g.dispose(); continue; }
+    const geo = mergeGeometries(list.map(([g]) => g.index ? g.toNonIndexed() : g)); for (const [g] of list) g.dispose(); if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = false; mesh.renderOrder = list[0][1].renderOrder; bone.add(mesh); for (const [, m, e] of list) e.remove(m); }
+}
+// (build 195, speed) the rainbow tail's six puffs as ONE instanced mesh (one draw call and one shadow instead of six each); each
+// puff keeps its own colour and its own little sway: P.puffs are now plain positions that the animation moves, copied into it
+function instancedPuffs(P, B, puffG, tcols) {
+  const mat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .8, sheen: 1, sheenColor: new THREE.Color('#ffffff'), normalMap: plushNormal(), normalScale: new THREE.Vector2(.5, .5) });
+  const im = new THREE.InstancedMesh(puffG, mat, tcols.length); im.castShadow = true; im.frustumCulled = false; B.tail.add(im); /* (straight on the bone: the instances are placed in the bone's own space, through the holder below) */
+  const c = new THREE.Color(); tcols.forEach((col, i) => im.setColorAt(i, c.set(col))); im.instanceColor.needsUpdate = true;
+  const holder = new THREE.Group(); attach(B.tail, holder, 0, .5, -.3);
+  P.puffs = tcols.map((col, i) => { const d = new THREE.Object3D(); d.scale.setScalar(.13 - i * .012); holder.add(d); return d; });
+  P.puffIM = im; P.puffHolder = holder; syncPuffs(P);
+}
+function syncPuffs(P) { if (!P.puffIM) return; const h = P.puffHolder; h.updateMatrix(); const m = new THREE.Matrix4();
+  P.puffs.forEach((d, i) => { d.updateMatrix(); m.multiplyMatrices(h.matrix, d.matrix); P.puffIM.setMatrixAt(i, m); }); P.puffIM.instanceMatrix.needsUpdate = true; }
+
 const geoCache = new Map();
 const cached = (key, make) => { if (!geoCache.has(key)) { const g = make(); g.userData.shared = true; geoCache.set(key, g); } return geoCache.get(key); }; /* (build 107: shared: never freed with one creature) */
 const shade = (hex, k) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
@@ -336,10 +360,11 @@ export function buildCharacter(kind, style = {}) {
     // the rainbow tail: soft fluffy puffs on the tail bone
     const tcols = ['#ff7ab8', '#ffb35c', '#ffe066', '#7be08a', '#7fc8ff', '#b58cff'];
     const puffG = new THREE.IcosahedronGeometry(1, 3); { const p = puffG.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + Math.sin(v.x * 9) * Math.sin(v.y * 8) * Math.sin(v.z * 10) * .08); p.setXYZ(i, v.x, v.y, v.z); } puffG.computeVertexNormals(); }
-    P.puffs = tcols.map((c, i) => { const m = new THREE.Mesh(puffG, new THREE.MeshPhysicalMaterial({ color: c, roughness: .8, sheen: 1, sheenColor: new THREE.Color('#ffffff'), normalMap: plushNormal(), normalScale: new THREE.Vector2(.5, .5) })); m.scale.setScalar(.13 - i * .012); m.castShadow = true; attach(B.tail, m, 0, .5, -.3); return m; });
+    instancedPuffs(P, B, puffG, tcols);
+    mergeEyeStatics(P, B.head);
   } else if (kind === 'zuzu') {
     P.eyes = [1, -1].map(s => attach(B.core, makeEye(.1, '#2f6fff', lidMat), s * .12, 1.0, .25));
-    P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .22; });
+    P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .22; }); mergeEyeStatics(P, B.core);
     P.mouth = attach(B.core, makeMouth(.06), 0, .84, .3);
     const glow = new THREE.Mesh(new THREE.SphereGeometry(.075, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#fff6b0', emissive: '#ffe36e', emissiveIntensity: 1.6, roughness: .2, clearcoat: 1 })); attach(B.ant, glow, 0, .95 + .92, -.02);
     // baby stars that orbit Zuzu
@@ -347,7 +372,7 @@ export function buildCharacter(kind, style = {}) {
     P.babies = ['#ff9fd2', '#9fe6ff', '#c9a6ff'].map(c => { const b = new THREE.Mesh(sg, new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: .3, roughness: .25, clearcoat: 1 })); bodyG.add(b); return b; });
   } else if (kind === 'sprout') {
     P.eyes = [1, -1].map(s => attach(B.head, makeEye(.145, '#6a4ad8', lidMat), s * .17, 1.23, .29));
-    P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .27; e.rotation.x = -.04; });
+    P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .27; e.rotation.x = -.04; }); mergeEyeStatics(P, B.head);
     P.mouth = attach(B.head, makeMouth(.065), 0, 1.0, .38);
     // the flower on top: five soft petals around a sunny middle, on the end of the stem
     const fl = new THREE.Group(); attach(B.sprout, fl, .02, 1.8, -.03); P.flower = fl;
@@ -358,7 +383,7 @@ export function buildCharacter(kind, style = {}) {
     fl.rotation.x = .35; // (the flower faces up and a little forward, so you can see it from the side)
   } else {
     P.eyes = [1, -1].map(s => attach(B.body, makeEye(.12, '#1f8f6f', lidMat), s * .18, .72, .47));
-    P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .25; });
+    P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .25; }); mergeEyeStatics(P, B.body);
     P.mouth = attach(B.body, makeMouth(.07), 0, .58, .55);
     // a glowing heart-shaped core you can see through the jelly
     const core = new THREE.Mesh(new THREE.SphereGeometry(.2, 24, 16), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#c9fff0', emissiveIntensity: .7, transparent: true, opacity: .55 })); attach(B.body, core, 0, .6, -.08); P.core = core;
@@ -397,7 +422,7 @@ export function animateCharacter(kind, P, A, s, dt, extra) {
     for (const [e1, e2, sgn] of [[B.earL, B.earL2, 1], [B.earR, B.earR2, -1]]) { e1.rotation.x = ear * .5 + sin(t * 2.5 + sgn) * .04; e1.rotation.z = sgn * ear * .25 - sgn * .05; e2.rotation.x = ear2 * .6 + .1; e2.rotation.z = sgn * (.15 + ear2 * .2); }
     const tw = stepSpring(A.tailS, -(s.vx || 0) * .06 * (s.facing || 1) + (r > 0 ? sin(t * 20) : 0), 90, 5, dt);
     B.tail.rotation.y = tw * .4 + sin(t * 3) * .15; B.tail.rotation.x = -.2;
-    P.puffs.forEach((p, i) => { const sway = tw * .02 * i + sin(t * 3 + i * .6) * .008 * i; p.position.set(sway, .02 + i * .035 + Math.sin(i * .9) * .02, -.05 - i * .03 + Math.max(0, i - 3) * .02); }); // a short curl up the back
+    P.puffs.forEach((p, i) => { const sway = tw * .02 * i + sin(t * 3 + i * .6) * .008 * i; p.position.set(sway, .02 + i * .035 + Math.sin(i * .9) * .02, -.05 - i * .03 + Math.max(0, i - 3) * .02); }); syncPuffs(P); // a short curl up the back
     P.wings.forEach((w, i) => { const fast = air || r > 0; w.rotation.y = (i ? 1 : -1) * -(.5 + sin(t * (fast ? 26 : 3.5)) * (fast ? .6 : .12)); });
   } else if (kind === 'zuzu') {
     B.hips.position.y = B.hips.userData.rest.y + Math.abs(sin(phase)) * .04 * run;
