@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 193 vs build 192, Ocean Pier with the copycat dolphin (desktop, software rendering; `tests/perf/compare.cjs pier`, new spot −606; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): −552: 350 → 328 ms, calls 89 → 89; −584: 367 → 344, 92 → 95; −606: 313 → 311,
+  84 → 87; −620: 306 → 289, 75 → 77. Verdict: the same (a little faster).
+
 ## Build 192 vs build 191, the Happy Farm with the lost ducklings (desktop, software rendering; `tests/perf/compare.cjs farm`, new spot −500; not iPhone numbers)
 - 4 rounds each: −420: 567 → 534 ms, calls 102 → 102; −440: 543 → 544, 136 → 137; −466: 582 → 569, 103 → 103; −500: 555 → 567,
   112 → 114; −520: 565 → 613 (+9%), 121 → 119. Verdict: the same.

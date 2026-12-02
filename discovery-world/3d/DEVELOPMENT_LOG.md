@@ -12,8 +12,9 @@ are in `PERFORMANCE_LOG.md`.
   where she jumped). Three pink hoops hang over the water: jump right by a hoop and the dolphin leaps through it ("Through the
   hoop! Two more hoops!"). All three: "All three hoops! What a clever dolphin! Splash party!" The whistle still makes it leap
   and says the game; a tap on a hoop says it too. (`expansion.js`; two more hoops, sharing one shape and one paint.)
-- **Tested** (desktop, software rendering): `tests/pier-dolphin.cjs` (new): RESULTS193_TEST
-- RESULTS193_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/pier-dolphin.cjs` (new): 7/7 with drawing off and 7/7 drawn (real jump-key presses; the smoke test's whistle tap still finds the dolphin); `hands-on.cjs` (fishing) and `toy-models.test.mjs` pass.
+- **Speed** (`tests/perf/compare.cjs pier`, with a new spot at the hoops, −606; 1 round, all within 12%): −552: 350 → 328 ms; −584: 367 → 344; −606: 313 → 311 (calls 84 → 87: two hoops and the swimming dolphin); −620: 306 → 289. Verdict: the same (a little faster).
+- **Full smoke test:** the first run was 344/345: the Orange Leaf Friend's touch check on the Happy Farm (untouched by this build; build 192 passed it with the same farm) missed its single tap at 1–2 fps; a second full run: 345/345. Logged as a one-off timing miss in that check; the check was not changed.
 
 ## Checkpoint: build 192 — LEAD THE DUCKLINGS HOME at the Happy Farm (ATTRACTIONS row 5: the second hands-on pass)
 - The duck pond used to be "tap the mother duck, the ducklings swim after her". Now the three ducklings have wandered off along
