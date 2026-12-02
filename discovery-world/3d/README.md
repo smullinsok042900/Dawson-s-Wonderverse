@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 198: the sunbeam mirrors
+- On the Sun, tip three mirrors to bend a sunbeam up into three crystals; all three light a golden sun fountain.
+
 ## 3D build 197: the coasters are third person again
 - The volcano coaster and the giant Sun coaster show her friend riding in the front seat again (third person), as Dawson likes.
 

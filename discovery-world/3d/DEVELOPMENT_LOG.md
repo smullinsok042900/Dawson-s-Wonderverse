@@ -6,6 +6,19 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 198 — THE SUNBEAM MIRRORS on the Sun (ATTRACTIONS row 20: more on the Sun)
+- On the Sun's landing area (30–74 m) a golden sun lamp shines a strong orange sunbeam along the walkway. Three mirrors stand in
+  its way, each under a crystal on a little shelf. A tap on a mirror (or 🐾 beside it) tips it: lying flat, the beam passes over
+  it; tipped up like a /, it throws the beam up into that mirror's crystal, which lights up and stays lit ("The sunbeam lights the
+  crystal!"). The beam stops at the first mirror that is tipped up, so to reach the far crystals she sets the near mirrors flat
+  again (the voice says so). All three: "All three crystals are shining! A golden sun fountain! You bent the sunlight with
+  mirrors!" and golden sparks rise along the walkway. Two beam meshes, three mirrors, three crystals; the shared paint and glow
+  (no new shaders). (`sun.js`, `sunMirrors`.) Pictures checked: the first beam was pale and vanished against the Sun's bright sky
+  (now orange and thicker); the round mirrors faced the camera, so tipping hardly showed (now flat panels seen from the side);
+  the crystals were above the picture (now 5 m up).
+- **Tested** (desktop, software rendering): `tests/sun-mirrors.cjs` (new): RESULTS198_TEST
+- RESULTS198_SPEED_SMOKE
+
 ## Checkpoint: build 197 — THE COASTERS ARE THIRD PERSON AGAIN (the family: Dawson likes seeing her friend ride)
 - The volcano coaster (build 164) and the giant Sun coaster (build 178) rode in first person: her creature hidden, the camera
   at her eyes. Dawson likes it in third person, so both now use the chase camera every other coaster uses (`fp: false`; the
