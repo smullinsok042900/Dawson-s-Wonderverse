@@ -231,12 +231,22 @@ export function initDeep(G, api) {
     // the comet: fly close for a fact
     if (!S.told.comet && near.distanceTo(c.g.position) < 60) { S.told.comet = 1; say('☄️ A comet! It is a big ball of ice and dust. Near the Sun its ice glows into a long, long tail!'); api.discover('comet'); }
     // docking at Star Station
-    const atDock = S.mode === 'fly' && S.pos.distanceTo(SPOTS.dock) < 26; if (atDock !== !!S.atDock) { S.atDock = atDock; refreshHud(); if (atDock) say('🛰️ Star Station! Tap 🛰️ to dock and float around it!'); }
+    const atDock = S.mode === 'fly' && S.pos.distanceTo(SPOTS.dock) < 26; if (atDock !== !!S.atDock) { S.atDock = atDock; refreshHud(); if (atDock) say('🛰️ Star Station! Tap 🚪 to go inside, or 🛰️ to float around it!'); }
   }
   function dock() {
     if (!S.atDock) return; S.auto = null; S.speed = 0; S.pos.copy(SPOTS.dock); S.yaw = 0; Sound.chime(); say('🛰️ Docked at Star Station! Float out and collect the stars!'); api.discover('station'); S.atDock = false; startWalk();
   }
 
+  // (build 196) INSIDE STAR STATION: 🚪 at the station takes her inside (a room she walks through); the rocket waits, docked.
+  //  Coming out of the hatch she is back in the rocket at the station, everything as it was.
+  function goInside() {
+    if (!S || S.mode !== 'fly' || !S.atDock || !G.rooms) return; S.auto = null; S.speed = 0; S.climb = 0; S.pos.copy(SPOTS.dock); S.yaw = 0; S.inside = true;
+    showHud(false); if (mapPanel) mapPanel.style.display = 'none'; G.camOverride = null; G.playerHidden = false; G.deepRocket = null;
+    G.rooms.enter('station', 0);
+  }
+  G.deepFromStation = () => { if (!S || !S.inside) return; S.inside = false; S.mode = 'fly'; S.speed = 0; S.pos.copy(SPOTS.dock); S.atDock = true;
+    P.layer = 'deep'; P.ride = { type: 'deep', stick: true, noExit: true, onJump: () => jump() }; P.vx = P.vy = 0; G.playerHidden = true; G.deepActive = true;
+    showHud(true); refreshHud(); Sound.chime && Sound.chime(); say('🚀 Back in the rocket at Star Station! Tap the map to fly somewhere new!'); };
   // the asteroid belt: sector k is built only while the rocket is near it
   let CRYSTAL_G = null; const crystalsGot = new Set(); const CRYSTAL_M = ['#9ff7ff', '#ff9fe8', '#c9a6ff'].map(c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .45, roughness: .15 }));
   const sectorAngle = k => (k + .5) / BELT.sectors * Math.PI * 2;
@@ -277,6 +287,7 @@ export function initDeep(G, api) {
         button('deepWalk', '🧑‍🚀', 'float outside the rocket', () => S.mode === 'fly' ? startWalk() : backToRocket(), { top: '182px', right: '18px' }),
         button('deepLand', '🛬', 'land here', land, { top: '248px', right: '18px' }),
         button('deepDock', '🛰️', 'dock at Star Station', () => dock(), { top: '248px', right: '86px' }),
+        button('deepInside', '🚪', 'go inside Star Station', () => goInside(), { top: '314px', right: '86px' }), // (build 196)
         button('deepDown', '⬇️', 'float down', () => { if (S.walk) S.walk.down = .9; }, { bottom: '22px', right: '210px' }),
         button('deepRise', '⏫', 'fly up', () => { S.climb = 1; }, { bottom: '92px', right: '210px' }), // (build 135) hold to fly up or down,
         button('deepSink', '⏬', 'fly down', () => { S.climb = -1; }, { bottom: '22px', right: '210px' })); // so she can reach the wormholes without the map
@@ -292,6 +303,7 @@ export function initDeep(G, api) {
     hud.querySelector('#deepDown').style.display = w ? '' : 'none';
     for (const id of ['deepRise', 'deepSink']) hud.querySelector('#' + id).style.display = w ? 'none' : '';
     hud.querySelector('#deepDock').style.display = !w && S.atDock ? '' : 'none';
+    hud.querySelector('#deepInside').style.display = !w && S.atDock ? '' : 'none';
     hud.querySelector('#deepMap').style.display = w ? 'none' : '';
   }
   // the map closes a moment after the finger lifts, and the buttons under it ignore that same touch (a tap on a planet
@@ -460,6 +472,9 @@ export function initDeep(G, api) {
   // drawn every frame: far bodies are pulled in to the sky distance and shrunk, so they look right and never clip
   function update(dt, t) {
     if (!S || !root || !root.visible) return;
+    // (build 196) she left open space another way (🏠, the map, a travel button): close it, or the sky, the rocket and its
+    //  buttons stayed round her back on Earth. Inside Star Station (a room) it waits for her; a wormhole closes it itself.
+    if (P.layer !== 'deep' && !(S.inside && P.layer === 'room') && !S.warping) { S.inside = false; leave(); return; }
     const cam = G.camera.position;
     for (const b of S.bodies) {
       const d = cam.distanceTo(b.pos), k = d > SKY_R ? SKY_R / d : 1; b.m.position.copy(cam).lerp(b.pos, k); b.m.scale.setScalar(b.r * k); b.m.rotation.y += dt * .05;
@@ -468,5 +483,5 @@ export function initDeep(G, api) {
     sky.mesh.position.copy(cam); sky.U.uTime.value = t;
   }
   return { enter, leave, ride, update, jump, prepare, active: () => !!(S && root && root.visible), state: () => S && { mode: S.mode, x: S.pos.x, y: S.pos.y, z: S.pos.z, speed: S.speed, auto: S.auto, near: S.near && S.near.id, belt: belt.size, got: { ...S.got }, atDock: !!S.atDock, walk: S.walk && S.walk.pos.toArray() }, flyTo: id => S && flyTo(id), dock: () => S && dock(),
-    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
+    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), dock: () => SPOTS.dock.toArray(), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
 }
