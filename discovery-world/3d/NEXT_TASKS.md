@@ -80,6 +80,8 @@ others' screens). Earth's woods frames spread ±50 ms between runs on desktop: p
 
 ## The attraction checklist
 `ATTRACTIONS.md` is the permanent list (the family's request, 2026-11-18). Work through it from the first row that is not DONE.
+- (build 200) Volcano Island's coaster fork is done (🌊/🔥). Next on that row: a lava-boat ride or a hot-spring pool on the island.
+  When riding together, the fork is not offered yet: sending the chosen way to friends would let them take it too.
 - Pluto's rainbow tower (`plutoRainbowTower`, build 92) is switched off: make it lighter (it was 7–15 % slower in view), then turn it on.
 
 ## Speed found in the 2026-11-18 measurements (do these first)

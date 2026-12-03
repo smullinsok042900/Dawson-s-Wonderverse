@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 200 vs build 199, Volcano Island with the coaster's fire route (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
+- Run 1 (3 rounds each): 20: 118 → 130 ms, calls 40 → 40; 32: 113 → 118, 39 → 39; 135: 125 → 129, 43 → 44; 248: 116 → 115, 42 → 43.
+- Run 2 (2 rounds each, to check spot 20, where nothing new is drawn): 20: 119 → 119; 32: 126 → 112; 135: 128 → 120; 248: 116 → 119.
+  Verdict: the same (+1 draw call where the fire track is in view).
+
 ## Build 199 vs build 198, open space with Star Station's kitchen and pod (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
 - The start: 23 → 25 ms, calls 15 → 15; Jupiter: 17 → 17, 5 → 5; Saturn: 17 → 17, 8 → 8; the Moon: 41 → 38, 21 → 21. Verdict: the same.
 

@@ -6,6 +6,26 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 200 — THE VOLCANO COASTER'S FORK: 🌊 THE WATER OR 🔥 THE FIRE? (ATTRACTIONS row 21)
+- Coming out of the lava tunnel the track now splits in two. A few seconds before the fork the voice asks "The water or the
+  fire? You choose!" and two big picture buttons appear, 🌊 and 🔥:
+  - 🌊 the water way (as before, and what happens if she taps nothing): down into the lagoon and under the sea.
+  - 🔥 the fire way (new): the train climbs 22 m up over the lagoon and flies through THREE FLAMING RINGS (a whoosh, sparks and
+    "Through the fire ring! Two more!"; all three: "Through ALL THREE fire rings! WOW!"), then comes down onto the booster.
+  Everything after the booster (loop, corkscrew, home) is the same track. The fire way is not offered when riding together with
+  friends (their trains follow yours).
+- How: `volcano-coaster.js` builds the second course once (a few ms, in its one-time jobs), joins it onto the booster with a
+  gentle bend so there is no gap, and the ride simply switches to that track's arrays when 🔥 is chosen (the two are identical up
+  to the fork). The new stretch (rails, ties, spine, rings and flames) is one mesh in the shared glow material: no new shaders.
+- **Tested** (desktop, software rendering): `tests/volcano-coaster.cjs` now 25 checks (10 new: the question and buttons, water
+  by default, 🔥 chosen, the track joins smoothly (largest step 0.50 m, no kink), the fire way stays above 6 m over the lagoon and
+  never goes under the water, all three rings, home on the usual track, the usual track back afterwards): 25/25. Drawn pictures
+  of the question and of the rings checked by eye.
+- **Speed** (`tests/perf/compare.cjs volcano`, two separate runs): 20 m: 118 → 130 then 119 → 119 ms; 32 m: 113 → 118 then
+  126 → 112; 135 m: 125 → 129 then 128 → 120; 248 m (beside the fire track): 116 → 115 then 116 → 119. Draw calls +1 only where the
+  fire track is in view. Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 199 — STAR STATION'S SPACE KITCHEN AND SLEEPING POD (ATTRACTIONS row 19)
 - Star Station is 20 m longer (40 -> 60 m) with two more rooms after Beep the robot:
   - THE SPACE KITCHEN: a tap on the food machine (or 🐾) and a snack floats out ("In space, food floats! Jump up and catch it!");

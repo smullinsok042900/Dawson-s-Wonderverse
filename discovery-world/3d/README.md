@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 200: the water or the fire?
+- On the volcano coaster, choose 🌊 (under the sea) or 🔥 (up over the lagoon through three flaming rings) at the fork.
+
 ## 3D build 199: a space kitchen and a sleeping pod
 - Inside Star Station: catch floating space snacks in the kitchen, and take a nap in the sleeping pod.
 
