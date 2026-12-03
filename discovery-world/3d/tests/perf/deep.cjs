@@ -11,8 +11,9 @@ async function run(file) {
   const r = await page.locator('#rocketPanel .rkT[data-id=deep]').boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
   await page.waitForFunction(() => __DDW3.G.deep.active() && __DDW3.player.layer === 'deep', null, { timeout: 120000 }); await sleep(9000);
   const out = {};
-  for (const spot of ['start', 'jupiter', 'saturn', 'moon']) {
-    if (spot !== 'start') { const got = await ev(id => __DDW3.G.deep._t.bodyPos ? __DDW3.G.deep._t.bodyPos(id) : null, spot); if (got) POS[spot] = got; const b = POS[spot];
+  for (const spot of ['start', 'jupiter', 'saturn', 'moon', 'fixit']) { // (build 207: 'fixit' looks at Fix-It Station past Mars, 35 m away; the same spot in an older build is empty space)
+    if (spot === 'fixit') { const m = await ev(() => __DDW3.G.deep._t.bodyPos('mars')); await ev(b => __DDW3.G.deep._t.place(b[0] + 110, b[1] + 18, b[2] + 125), m); }
+    else if (spot !== 'start') { const got = await ev(id => __DDW3.G.deep._t.bodyPos ? __DDW3.G.deep._t.bodyPos(id) : null, spot); if (got) POS[spot] = got; const b = POS[spot];
       await ev(b => __DDW3.G.deep._t.place(b[0] + b[3] + 40, b[1] + 8, b[2] + 30), b); }
     await sleep(5000);
     out[spot] = await ev(() => new Promise(res => { const fr = []; let last = performance.now(), calls = 0, n = 0; const R = __DDW3.renderer, t0 = last;
