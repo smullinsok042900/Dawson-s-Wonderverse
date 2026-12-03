@@ -22,7 +22,7 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs volcano`; a new spot at 285 m, the middle of the lava channel, added to the tool): run 1:
   20: 161 → 157, 32: 174 → 153, 135: 163 → 161, 248: 163 → 165 ms; run 2: 20: 171 → 163, 32: 167 → 160, 135: 170 → 164,
   248: 148 → 157, 285: 152 → 159. Draw calls +1 or +2 where the channel is in view. Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 201 — THE BUBBLE SPRING on Volcano Island (ATTRACTIONS row 21: more on the island)
 - The warm hot spring by the landing was only a "soak" message. Now big warm bubbles rise from the bottom of the spring, wobble
