@@ -179,6 +179,42 @@ function lightLab(k, X0) {
 //  golden stepping disc, under the end of the twisty slide, at the very top of the launch tower, behind the Solar Light Lab);
 //  she finds one by touching it (a chime and a sparkle); they stay found (saved); all five: "You found all the Sun's secret
 //  sparkles!" and a party. The voice tells her about them the first time she lands. Five small meshes, one shared material.
+// (build 197, ATTRACTIONS row 20: more on the Sun) THE SUNBEAM MIRRORS on the landing area: a golden sun lamp shines a beam
+//  along the walkway; three big mirrors stand in its way, each under a crystal. A tap on a mirror (or 🐾 beside it) tips it:
+//  STRAIGHT lets the beam pass on, UP throws it up into that mirror's crystal, which lights up and stays lit. The beam stops
+//  at the first mirror that is tipped up, so to light the far crystals she sets the near mirrors straight again. All three
+//  crystals: a golden sun fountain. Two beam meshes, three mirrors, three crystals (shared paint and glow: no new shaders).
+function sunMirrors(k) {
+  const X = k.X, P = k.P, Z = -3.2, BY = 2.2, LX = X + 30, MX = [X + 40, X + 51, X + 62], CY = 5.2, END = X + 74; /* (crystals low enough to be in the picture) */
+  const b = makeBatch(); b.put(CYL, LX, BY / 2, Z, GOLD2, [.3, BY, .3]); b.put(BALL, LX, BY, Z, '#fff3a0', .7); b.put(CYL, END, 1.2, Z, GOLD2, [.25, 2.4, .25]); b.put(BALL, END, 2.4, Z, '#ffcf5a', .35);
+  for (const x of MX) { b.put(CYL, x, (BY - .55) / 2, Z, GOLD2, [.22, BY - .55, .22]); b.put(CYL, x, CY - .95, Z, GOLD, [.5, .12, .5]); b.put(CYL, x + .9, (CY - .9) / 2 + .1, Z - .4, '#ffe9a0', [.07, CY - .9, .07]); b.put(BOX, x + .45, CY - .95, Z - .2, '#ffe9a0', [.95, .07, .07]); /* (the crystal's little shelf on a side pole, so the beam goes up to it freely) */ }
+  k.add(b.mesh(shinyMat()));
+  const crysG = (() => { const cb = makeBatch(); cb.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, '#bff0ff', [.55, .9, .55]); return cb.geometry(); })();
+  const crysLitG = (() => { const cb = makeBatch(); cb.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, '#fff3a0', [.55, .9, .55]); return cb.geometry(); })();
+  const crystals = MX.map(x => { const m = new THREE.Mesh(crysG, shinyMat()); m.position.set(x, CY, Z); m.userData.dynamic = true; k.add(m); return { m, lit: false }; });
+  const mirG = (() => { const mb = makeBatch(); mb.put(BOX, 0, 0, 0, '#e8fbff', [1.5, .08, 1.1]); mb.put(BOX, 0, -.06, 0, GOLD2, [1.62, .05, 1.2]); return mb.geometry(); })(); /* (a flat mirror seen from the side: flat under the beam when straight, a / when tipped up) */
+  const mirrors = MX.map((x, i) => { const piv = new THREE.Group(); piv.position.set(x, BY, Z); piv.userData.dynamic = true; k.add(piv); const m = new THREE.Mesh(mirG, shinyMat()); piv.add(m); return { piv, x, up: false, ang: 0, i }; });
+  const beamG = new THREE.CylinderGeometry(.16, .16, 1, 10), beamM = new THREE.MeshBasicMaterial({ color: '#ff7a00', toneMapped: false }) /* (a strong orange: a pale beam vanished against the Sun's bright sky) */, hb = new THREE.Mesh(beamG, beamM), vb = new THREE.Mesh(beamG, beamM);
+  hb.rotation.z = Math.PI / 2; hb.userData.dynamic = vb.userData.dynamic = true; k.add(hb); k.add(vb);
+  let done = false;
+  const trace = () => { const first = mirrors.find(q => q.up); const x1 = first ? first.x : END; hb.position.set((LX + x1) / 2, BY, Z); hb.scale.y = x1 - LX - .7;
+    vb.visible = !!first; if (first) { vb.position.set(first.x, (BY + CY) / 2, Z); vb.scale.y = CY - BY - .9; const c = crystals[first.i];
+      if (!c.lit) { c.lit = true; c.m.geometry = crysLitG; c.m.material = glowMat(); k.Sound.chime(); k.api.burst && k.api.burst(first.x, CY, Z, ['#fff3a0', '#ffd23f', '#ffffff'], 16, 2.2);
+        const n = crystals.filter(q => q.lit).length;
+        if (n === 3 && !done) { done = true; k.Sound.giggle && k.Sound.giggle(); k.say('☀️ All three crystals are shining! A golden sun fountain! You bent the sunlight with mirrors!', true); k.disc('sunmirrors3'); fountain = 4; }
+        else if (n < 3) k.say(`💎 The sunbeam lights the crystal! ${n === 1 ? 'Can you reach the next one? Tip this mirror straight again!' : 'One more crystal!'}`, true); } } };
+  const tip = q => { q.up = !q.up; k.Sound.tone ? k.Sound.tone(q.up ? 660 : 440, .12, 'triangle', .05, 1) : k.Sound.click(); k.disc('sunmirrors', '🪞 Tip the mirrors to bend the sunbeam!');
+    if (!q.up) k.say('🪞 Straight! The sunbeam goes on past this mirror.', true); else { const blocked = mirrors.find(r => r.up && r.x < q.x); if (blocked) k.say('🪞 This mirror is tipped up, but the sunbeam stops at an earlier mirror. Tip that one straight!', true); }
+    trace(); };
+  for (const q of mirrors) k.tapIt(q.piv, () => tip(q), q.x, 'sunmirror' + q.i);
+  let fountain = 0;
+  k.G.sunMirrors = { get crystals() { return crystals.map(c => c.lit); }, get mirrors() { return mirrors.map(q => q.up); }, tip: i => tip(mirrors[i]), MX };
+  trace();
+  k.U.push((dt, t) => { if (P.layer !== 'space') return; dt = Math.min(dt, .1);
+    for (const q of mirrors) { q.ang += ((q.up ? Math.PI / 4 : 0) - q.ang) * Math.min(1, dt * 8); q.piv.rotation.z = q.ang; q.piv.position.y = BY - .45 * (1 - q.ang / (Math.PI / 4)); } /* (straight: lying flat just under the beam; up: a / that sends the beam up) */
+    for (const [i, c] of crystals.entries()) { c.m.rotation.y = t * (c.lit ? 1.5 : .3) + i; }
+    if (fountain > 0) { fountain -= dt; if (Math.random() < dt * 20) k.api.burst && k.api.burst(MX[1] + (Math.random() - .5) * 20, 1, Z + 1, ['#ffd23f', '#fff3a0', '#ff9a2e'], 3, 4); } });
+}
 function sunSparkles(k) {
   const X = k.X, P = k.P, G = k.G, has = id => !!(G.world && G.world.disc && G.world.disc.has(id));
   const SP = [[X + 4, 1, -1.2], [X + 142.5, 12.6, -1.4], [X + 159.5, .9, -2.2], [X + 228, 26, -1.2], [X + 328, 1, -3.6]];
@@ -192,7 +228,7 @@ function sunSparkles(k) {
 }
 
 export const sun = {
-  all(k) { buildSunCoaster(k); sunSparkles(k); }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
+  all(k) { buildSunCoaster(k); sunSparkles(k); sunMirrors(k); }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
   sections: [
     k => { bouncePark(k, k.s0); flareCoaster(k, k.s0); k.rocketSign(k.s0 + 2); },
     k => { launchTower(k, k.s0); windSurf(k, k.s0); lightLab(k, k.s0); k.rocketSign(k.s0 + 108.6); },

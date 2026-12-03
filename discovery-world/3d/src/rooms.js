@@ -260,11 +260,14 @@ export function initRooms(k) {
   //   (soft gravity: she floats up when she jumps; five stars hang in the air to collect), the CONTROL ROOM (three big
   //   glowing floor buttons; stand on all three and the station's beacon turns on) and Beep the robot (tap: a wave).
   function buildStation(g) {
-    const W = 40, H = 6, D = 6.4, zb = FRONT - D, b = makeBatch();
+    const W = 60 /* (build 199: 40 -> 60, for the space kitchen and the sleeping pod) */, H = 6, D = 6.4, zb = FRONT - D, b = makeBatch();
     shell(b, W, H, D, '#d9e2f0', '#9aa8bd', '#e6edf6', '#2a3140');
-    for (let i = 0; i < 10; i++) b.put(BOX, 2 + i * 4, H / 2, zb + .06, '#b7c4d8', [.15, H, .12]); // wall ribs
-    for (let i = 0; i < 20; i++) b.put(BOX, 1 + i * 2, H - .05, FRONT - D / 2, '#c9d4e4', [.12, .12, D]); // ceiling ribs
-    for (let i = 0; i < 20; i++) b.put(BOX, 1 + i * 2, .01, -1.6, i % 2 ? '#8796ad' : '#a4b1c4', [1.9, .02, 3.6]); // floor panels
+    for (let i = 0; i < 15; i++) b.put(BOX, 2 + i * 4, H / 2, zb + .06, '#b7c4d8', [.15, H, .12]); // wall ribs
+    for (let i = 0; i < 30; i++) b.put(BOX, 1 + i * 2, H - .05, FRONT - D / 2, '#c9d4e4', [.12, .12, D]); // ceiling ribs
+    for (let i = 0; i < 30; i++) b.put(BOX, 1 + i * 2, .01, -1.6, i % 2 ? '#8796ad' : '#a4b1c4', [1.9, .02, 3.6]); // floor panels
+    // (build 199) the space kitchen: the food machine and a little table; the sleeping pod's base
+    b.put(BOX, 43, 1.1, zb + .8, '#f2f5fb', [2, 2.2, 1.2]); b.put(BOX, 43, 1.5, zb + 1.42, '#2a3140', [1.2, .7, .05]); b.put(CYL, 43, .55, zb + 1.45, '#ff9a3c', [.22, .05, .22], [Math.PI / 2, 0, 0]); b.put(CYL, 46, .5, -2.4, '#c9d4e4', [.6, 1, .6]); b.put(CYL, 46, 1.02, -2.4, '#f2f5fb', [1, .06, 1]);
+    b.put(BOX, 54, .35, -2.2, '#c9d4e4', [3.4, .7, 1.8]); b.put(BOX, 54, .72, -2.2, '#9fb8ff', [3.1, .1, 1.5]); b.put(SPH, 52.7, .85, -2.2, '#ffffff', [.35, .16, .5]); // the pod's bed and pillow
     b.put(CYL, 1.3, 1.25, zb + .08, '#5a6478', [1.05, .1, 1.05], [Math.PI / 2, 0, 0]); b.put(CYL, 1.3, 1.25, zb + .14, '#ffb23f', [.85, .06, .85], [Math.PI / 2, 0, 0]); // the round hatch to the rocket
     b.put(CYL, 8, 3, zb + .08, '#5a6478', [2.3, .1, 2.3], [Math.PI / 2, 0, 0]); // the big window's rim
     for (const x of [16, 20, 24]) b.put(BOX, x, H - .3, -1.6, '#7fe0ff', [3, .1, .3]); // floating room lights
@@ -291,11 +294,27 @@ export function initRooms(k) {
     const antTip = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), glowM('#ff4f6a')); antTip.position.y = 1.58; beep.add(antTip); let wave = 0;
     const hello = () => { wave = 1.5; Sound.tone ? (Sound.tone(880, .08, 'square', .03, 1), Sound.tone(1175, .08, 'square', .03, 1, .1)) : Sound.click(); say('🤖 Beep boop! Hello! I am Beep, the station robot! Have you tried the floating room?'); disc('stationrobot'); };
     tapObj(beep, hello);
+    // (build 199) THE SPACE KITCHEN: a tap on the food machine (or 🐾) and a snack floats out (in space, food floats!); she jumps
+    //  into it to eat it ("Yum!"); three snacks: "A full tummy! Astronauts eat floating food!"
+    const SNACK = ['#ff4f6a', '#ffd23f', '#7dffb0', '#c98a4a'], snackG = new THREE.SphereGeometry(.26, 14, 10), snacks = [];
+    let eaten = 0;
+    const dispense = () => { if (snacks.length >= 3) { say('🍎 Catch the floating snacks first!'); return; } const m = new THREE.Mesh(snackG, glowM(SNACK[(eaten + snacks.length) % 4])); m.position.set(43, 1.5, -.6); g.add(m); snacks.push({ m, t: 0, x0: 43 + (Math.random() - .5) * 1.5 });
+      Sound.tone ? Sound.tone(520, .12, 'triangle', .05, 1.2) : Sound.click(); say('🍎 A snack floats out! In space, food floats! Jump up and catch it!'); disc('stationkitchen'); };
+    const machine = new THREE.Mesh(new THREE.BoxGeometry(2, 2.2, 1.2), new THREE.MeshBasicMaterial({ visible: false })); machine.position.set(43, 1.1, zb + .8); g.add(machine); tapObj(machine, dispense);
+    // (build 199) THE SLEEPING POD: step in and the glass lid closes over her, a lullaby, Zzz bubbles float up and the lights dim;
+    //  a few seconds later: "Good morning, astronaut!" and the lid opens
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: .35, depthWrite: false })); lid.scale.set(1.75, .1, .95); lid.position.set(54, .8, -2.2); g.add(lid);
+    const zG = new THREE.TorusGeometry(.14, .04, 6, 12), zM = glowM('#ffffff'), zs = [0, 1, 2].map(() => { const m = new THREE.Mesh(zG, zM); m.visible = false; g.add(m); return m; });
+    const dim = new THREE.Mesh(new THREE.PlaneGeometry(14, H + 1), new THREE.MeshBasicMaterial({ color: '#0a0c24', transparent: true, opacity: 0, depthWrite: false })); dim.position.set(54, H / 2, FRONT - .05); g.add(dim);
+    let nap = 0, naps = 0;
+    const sleep = () => { if (nap) return; nap = .001; naps++; Sound.tone ? [392, 330, 294, 262].forEach((f, i) => Sound.tone(f, .5, 'sine', .04, 1, i * .5)) : Sound.chime(); say('😴 Shh... sleepy time in the sleeping pod. The stars twinkle outside... Zzz...'); disc('stationsleep'); };
+    G.platforms.push({ a: cur0 + 52.4, b: cur0 + 55.6, y: .77, z: 0, layer: 'room', step: true, stepMax: .8 }); /* (she steps up into the pod) */
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 1.8), new THREE.MeshBasicMaterial({ visible: false })); pod.position.set(54, .7, -2.2); g.add(pod); tapObj(pod, sleep);
     return { W, H, D, door: 1.3, icon: '🛰️', name: 'Star Station', out: 'the rocket', hello: '🛰️ Inside Star Station! Walk through the rooms: a window to Earth, a floating room and the control room!',
       grav: x => x > 13.5 && x < 26 ? .22 : 1, /* (the floating room: soft gravity) */
-      inter: [{ x: 8, icon: '🌍', action: 'Look at Earth', run: look }, { x: 37.5, icon: '🤖', action: 'Say hello to Beep', run: hello }],
+      inter: [{ x: 8, icon: '🌍', action: 'Look at Earth', run: look }, { x: 37.5, icon: '🤖', action: 'Say hello to Beep', run: hello }, { x: 43, icon: '🍎', action: 'Space snack', run: dispense }, { x: 54, icon: '😴', action: 'Sleeping pod', run: sleep }],
       exit: () => { G.deepFromStation && G.deepFromStation(); },
-      state: () => ({ got, lit, btns: btns.map(q => q.on) }),
+      state: () => ({ got, lit, btns: btns.map(q => q.on), eaten, floating: snacks.length, nap: nap > 0, naps }),
       update: (dt, t) => { dt = Math.min(dt, .1);
         for (const q of stars) { if (q.got) continue; q.m.rotation.y = t * 2; q.m.position.y = q.y + Math.sin(t * 2 + q.x) * .1;
           if (Math.abs(P.x - (g.position.x + q.x)) < .7 && Math.abs(P.y + .6 - q.y) < .9) { q.got = true; q.m.visible = false; got++; Sound.tone ? Sound.tone(600 + got * 90, .15, 'sine', .06, 1.4) : Sound.chime(); k.burst && k.burst(g.position.x + q.x, q.y, 0, ['#ffd23f', '#ffffff'], 10, 1.6);
@@ -307,7 +326,14 @@ export function initRooms(k) {
           else say(['🔴 Red button! Two more!', '🔵 Blue button!', '🟢 Green button!'][i]); } });
         if (beacon.visible) { beacon.scale.setScalar(1 + Math.sin(t * 8) * .25); }
         if (wave > 0) { wave -= dt; beep.rotation.z = Math.sin(t * 12) * .12; } else beep.rotation.z = 0; antTip.visible = Math.sin(t * 4) > -.3;
-        earth.rotation.y = t * .2; } };
+        earth.rotation.y = t * .2;
+        for (let i = snacks.length - 1; i >= 0; i--) { const q = snacks[i]; q.t += dt; q.m.position.set(q.x0 + Math.sin(q.t * .8) * .6, Math.min(2.6, 1.5 + q.t * .5) + Math.sin(q.t * 2) * .15, -.6 + Math.min(.6, q.t * .3)); q.m.rotation.y = q.t;
+          if (Math.abs(P.x - (g.position.x + q.m.position.x)) < .7 && Math.abs(P.y + .7 - q.m.position.y) < .8) { g.remove(q.m); snacks.splice(i, 1); eaten++; Sound.tone ? Sound.tone(700 + eaten * 60, .12, 'sine', .05, 1.3) : Sound.click(); k.burst && k.burst(P.x, P.y + 1, 0, ['#ffd23f', '#ffffff'], 8, 1.2);
+            say(eaten % 3 === 0 ? '😋 A full tummy! Astronauts eat floating food!' : '😋 Yum! Floating food is fun!'); if (eaten % 3 === 0) disc('stationsnacks'); } }
+        if (!nap && P.grounded && P.y < .9 && P.y > .3 && Math.abs(P.x - (g.position.x + 54)) < 1.6) sleep(); /* (she stepped up into the pod) */
+        if (nap) { nap += dt; const k2 = nap < .8 ? nap / .8 : nap < 5 ? 1 : Math.max(0, 1 - (nap - 5) / .8); lid.scale.y = .1 + k2 * .75; dim.material.opacity = k2 * .45;
+          zs.forEach((z, i) => { const a = (nap * .6 + i / 3) % 1; z.visible = nap > .8 && nap < 5.2; z.position.set(53.6 + a * .8, 1.4 + a * 2, -1.6); z.scale.setScalar(.6 + a); });
+          if (nap > 5.8) { nap = 0; lid.scale.y = .1; dim.material.opacity = 0; for (const z of zs) z.visible = false; Sound.chime(); say('🌞 Good morning, astronaut! What a lovely nap in space!'); } } } };
   }
   let cur0 = 0; // (the x of the room being built)
   const DEF = { igloo: { x: -5400, build: buildIgloo }, lighthouse: { x: -5600, build: buildLighthouse }, greenhouse: { x: -5800, build: buildGreenhouse }, caves: { x: -6400, build: buildCaves }, station: { x: -6900, build: buildStation } };

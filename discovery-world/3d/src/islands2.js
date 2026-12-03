@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { pathRide, star } from './upside.js';
+import { rideTo } from './jupiter-world.js';
 import { buildVolcanoCoaster } from './volcano-coaster.js';
 import { LAGOON, VOLCANO } from './volcano-course.js';
 
@@ -66,8 +67,27 @@ export function* volcanoLanding(c) {
   for (let i = 0; i < 30; i++) props.put(SPH, X + 18 + i * 10 + (i % 3) * 2, .3, -4 - (i % 4) * 2, ['#2a2630', '#3a3540', '#4a4450'][i % 3], [.9, .5, .7]); // lava rocks
   // THE HOT SPRING (x +28 to +36): warm water, steam; walk in or tap it
   props.put(CYL, X + 32, -.02, -1.6, '#7fd0e8', [3.6, .1, 2.2]); for (let i = 0; i < 10; i++) props.put(SPH, X + 32 + Math.cos(i * .63) * 3.7, .15, -1.6 + Math.sin(i * .63) * 2.3, '#4a4450', .35);
-  let told = false; const soak = () => { Sound.whoosh && Sound.whoosh(); api.burst(X + 32, .6, -1.6, ['#ffffff', '#bfe8ff'], 14, 1.6); say('♨️ A warm hot spring! The volcano warms the water. Ahhh!'); k.disc('hotspring'); };
+  let told = false; const soak = () => { Sound.whoosh && Sound.whoosh(); api.burst(X + 32, .6, -1.6, ['#ffffff', '#bfe8ff'], 14, 1.6); say('♨️ A warm hot spring! The volcano warms the water. Ahhh! Jump and pop the bubbles!'); k.disc('hotspring'); };
   c.G.interact.push({ x: X + 32, y: 0, layer: 'space', icon: '♨️', action: 'Warm hot spring', hintY: 2, run: soak });
+  // (build 201, hands-on) THE BUBBLE SPRING: big warm bubbles rise from the bottom of the hot spring, wobble up and pop at the
+  //  top. She jumps up into one to pop it herself (a pop and a sparkle); five popped: a rainbow steam cloud ("You popped five
+  //  bubbles!"). Three small meshes in the shared shiny material (no new shaders), only moved when she is near.
+  { const SX = X + 32, SZ = -1.2, bb = K.makeBatch(); bb.put(SPH, 0, 0, 0, '#bfe8ff', 1); bb.put(SPH, -.28, .3, .5, '#ffffff', .22); const bGeo = bb.geometry(), bMat = K.shinyMat();
+    const bubbles = [0, 1, 2].map(n => { const m = new THREE.Mesh(bGeo, bMat); m.userData.dynamic = true; m.visible = false; add(m); const b = { m, t: -n * 1.1, x: SX, r: .45 }; c.tapIt(m, () => { if (m.visible) pop(b, true); }, SX); return b; });
+    let popped = 0, party = 0;
+    const respawn = b => { b.t = 0; b.x = SX - 2.4 + Math.random() * 4.8; b.r = .4 + Math.random() * .15; b.m.scale.setScalar(b.r); b.m.visible = true; };
+    const pop = (b, mine) => { b.m.visible = false; b.t = -.6 - Math.random() * .8; Sound.pop ? Sound.pop() : Sound.click && Sound.click(); api.burst(b.m.position.x, b.m.position.y, SZ, mine ? ['#ffffff', '#bfe8ff', '#ffd23f'] : ['#ffffff', '#e8f4ff'], mine ? 10 : 4, mine ? 1.8 : 1);
+      if (!mine) return; popped++; k.disc('springbubble');
+      if (popped >= 5) { popped = 0; party = 4; Sound.chime && Sound.chime(); say('🫧 You popped FIVE bubbles! A rainbow steam cloud!'); k.disc('springbubbles5'); }
+      else say(`🫧 Pop! ${['', 'One', 'Two', 'Three', 'Four'][popped]}!${popped === 1 ? ' Jump into the bubbles to pop them!' : ''}`); };
+    c.G.springBubbles = { bubbles, get popped() { return popped; }, get party() { return party > 0; }, SX, SZ };
+    U.push((dt, t) => { dt = Math.min(dt, .1); const near = P.layer === 'space' && Math.abs(P.x - SX) < 14;
+      if (party > 0) { party -= dt; if (Math.random() < dt * 14) api.burst(SX + (Math.random() - .5) * 5, 1 + Math.random() * 3, SZ, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 2); }
+      for (const b of bubbles) { if (!near) { b.m.visible = false; continue; } b.t += dt; if (b.t < 0) continue; if (!b.m.visible) respawn(b);
+        const y = .1 + b.t * 1.05; b.m.position.set(b.x + Math.sin(b.t * 3 + b.r * 9) * .25, y, SZ); b.m.scale.set(b.r * (1 + Math.sin(b.t * 7) * .06), b.r * (1 - Math.sin(b.t * 7) * .06), b.r);
+        if (Math.abs(P.x - b.m.position.x) < b.r + .45 && Math.abs(P.y + .55 - y) < b.r + .5 && y > 1.7) pop(b, true); /* (above her head, out of reach while she stands (bubbles are up to 0.55 m across): she jumps to reach it) */
+        else if (y > 3.4) pop(b, false); } });
+  }
   U.push((dt, t) => { if (Math.random() < dt * 4) api.burst(X + 31 + Math.random() * 2, .4, -1.6, ['#ffffff', '#e8f4ff'], 1, .8); glow.scale.setScalar(1 + Math.sin(t * 2) * .05);
     if (Math.random() < dt * 1.5) api.burst(X + VOLCANO.cx + (Math.random() - .5) * 8, VOLCANO.h + 2, VOLCANO.cz, ['#bfbfc8', '#e8e8f0', '#9a9aa8'], 2, 3);
     const inSpring = P.layer === 'space' && Math.abs(P.x - (X + 32)) < 3 && P.y < .5; if (inSpring && !told) { told = true; soak(); } if (!inSpring) told = false; });
@@ -103,7 +123,43 @@ function geyser(k) { // area 3: THE GEYSER: tap it (or step on it) and it shoots
   k.U.push((dt, t) => { cool = Math.max(0, cool - dt); if (Math.random() < (cool > 0 ? dt * 40 : dt * 3)) k.api.burst(gx + (Math.random() - .5) * .6, cool > 0 ? 2 + Math.random() * 10 : .4, -1, ['#ffffff', '#bfe8ff'], 2, cool > 0 ? 2 : .8);
     if (!cool && P.layer === 'space' && P.grounded && !P.ride && Math.abs(P.x - gx) < .7) blow(); });
   star(k, b, gx, 12, 'geyserstar'); for (const x of [s + 60, s + 75]) palm(b, x, -4);
+  lavaRaft(k, b);
   k.add(b.mesh(K.shinyMat())); k.rocketSign(s + 100);
+}
+// (build 202) THE LAVA RAFT: a little stone raft on a glowing lava channel behind the path. Tap it (or 🐾 by the dock) and she
+// floats along on it: hold ▶ to go faster, ◀ to go slower, and JUMP to hop. Three lava gems float above the lava: hop as she
+// passes under one to catch it ("A lava gem! Two more!"); all three: "You caught all three lava gems!". Lava bubbles go blorp.
+// The channel and the raft's rocks are in the area's existing meshes (one glow mesh added); the gems show only during the ride.
+function lavaRaft(k, b) {
+  const s = k.s0, P = k.P, S = k.Sound, X0 = s + 40, X1 = s + 92, Z = -2.6, L = X1 - X0, GU = [.3, .55, .8], GY = 1.75;
+  const gb = K.makeBatch(); gb.put(BOX, (X0 + X1) / 2 + .5, .03, Z, '#ff6a1a', [L + 3, .06, 2]);
+  for (let i = 0; i < 18; i++) gb.put(SPH, X0 + 1 + i * 3, .07, Z + (i % 2 ? .3 : -.35), i % 3 ? '#ffb23f' : '#ffd23f', [.7, .04, .3]); // (brighter swirls)
+  const lava = gb.mesh(K.glowMat()); k.add(lava);
+  for (let i = 0; i < 27; i++) b.put(SPH, X0 - 1 + i * 2, .1, Z - 1.15, ['#2a2630', '#3a3540'][i % 2], [.75, .22, .3]); // (a low rocky rim along the far side only: from the path she sees the lava and the raft)
+  b.put(BOX, X0 - 2.2, .2, Z, '#6a5a50', [1.8, .4, 1.8]); // the little dock
+  const rb = K.makeBatch(); rb.put(CYL, 0, .15, 0, '#5a5058', [1.1, .3, .75]); rb.put(CYL, 0, .32, 0, '#7a6a68', [.95, .06, .62]); for (const d of [-1, 1]) rb.put(SPH, d * .95, .25, 0, '#4a4450', [.25, .22, .45]);
+  rb.put(CYL, -.7, .75, 0, '#8a5a3a', [.04, .9, .04]); rb.put(BOX, -.48, 1.05, 0, '#ff4f2a', [.42, .3, .03]); // (a little flag)
+  const raft = new THREE.Mesh(rb.geometry(), K.shinyMat()); raft.userData.dynamic = true; raft.position.set(X0, 0, Z); k.add(raft);
+  const gemG = (() => { const q = K.makeBatch(); q.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, '#ff3f7a', [.32, .42, .32]); q.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, '#ffd23f', [.18, .24, .36]); return q.geometry(); })();
+  const gems = GU.map(u => { const m = new THREE.Mesh(gemG, K.shinyMat()); m.position.set(X0 + u * L, GY, Z); m.visible = false; m.userData.dynamic = true; k.add(m); return { m, u, got: false }; });
+  let riding = false, last = null, best = 0;
+  const go = () => { if (P.layer !== 'space' || P.ride || riding || Math.abs(P.x - X0) > 8) return; riding = true; for (const g of gems) { g.got = false; g.m.visible = true; }
+    k.say('🌋 The lava raft! Hold ▶ to go faster, ◀ to go slower. JUMP to catch the lava gems!', true); k.disc('lavaraft');
+    let u = 0, v = 3.5, hopV = 0, hopY = 0, blorp = 0;
+    rideTo(k, 'lavaraft', (R, dt) => { dt = Math.min(dt, .1); const st = k.api.stick ? k.api.stick() : { x: 0 }; const want = st.x > .3 ? 7 : st.x < -.3 ? 1.5 : 3.5; v += (want - v) * Math.min(1, dt * 1.5);
+        u = Math.min(1, u + v / L * dt); if (hopV || hopY > 0) { hopV -= 14 * dt; hopY = Math.max(0, hopY + hopV * dt); if (hopY === 0) hopV = 0; }
+        const x = X0 + u * L; raft.position.set(x, Math.sin(R.t * 2.2) * .04, Z); raft.rotation.z = Math.sin(R.t * 1.7) * .04;
+        P.x = x; P.z = Z; P.y = .36 + hopY; P.facing = 1; R.u = u; R.hop = hopY;
+        for (const g of gems) { if (g.got) { g.m.visible = false; continue; } g.m.rotation.y += dt * 2; g.m.position.y = GY + Math.sin(R.t * 3 + g.u * 9) * .1;
+          if (Math.abs(x - g.m.position.x) < .9 && hopY > .55) { g.got = true; S.chime(); k.api.burst(g.m.position.x, GY, Z, ['#ff3f7a', '#ffd23f', '#ffffff'], 16, 2.2); const n = gems.filter(q => q.got).length;
+            k.say(n < 3 ? `💎 A lava gem! ${n === 1 ? 'Two more!' : 'One more!'}` : '💎 You caught all three lava gems! Hooray!', true); if (n === 3) k.disc('lavaraftgems'); } }
+        if ((blorp -= dt) < 0) { blorp = .5 + Math.random() * .8; k.api.burst(x + 2 + Math.random() * 6, .15, Z + (Math.random() - .5) * .8, ['#ffb23f', '#ff6a1a', '#ffd23f'], 4, 1.4); S.tone(90 + Math.random() * 40, .12, 'sine', .03, .6); }
+        return u >= 1; },
+      () => { riding = false; const n = gems.filter(q => q.got).length; best = Math.max(best, n); last = { gems: n }; for (const g of gems) g.m.visible = false; raft.position.set(X0, 0, Z); raft.rotation.z = 0;
+        P.x = X1 + 1.5; P.y = 0; P.z = 0; P.vy = 0; S.chime(); k.say(n === 3 ? '🌋 What a raft ride! Tap the raft to ride again!' : `🌋 What a raft ride! You caught ${['no', 'one', 'two'][n]} lava gem${n === 1 ? '' : 's'}. Tap the raft to try again!`, true); });
+    P.ride.onJump = () => { if (hopY === 0) { hopV = 5.2; S.boing && S.boing(); } }; };
+  k.tapIt(raft, go, X0, 'lavaraftride');
+  k.G.lavaRaft = { X0, X1, Z, gems, go, get riding() { return riding; }, get last() { return last; }, get best() { return best; }, raft };
 }
 export const volcanoworld = { all(k) { buildVolcanoCoaster(k); }, sections: [k => lookout(k), k => geyser(k)] }; // (build 164) THE VOLCANO ROLLER COASTER, built with the island
 

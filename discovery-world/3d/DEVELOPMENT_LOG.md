@@ -6,6 +6,122 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 204 — HOW BIG IS OLYMPUS MONS? on Mars (ATTRACTIONS row 5: the third hands-on pass)
+- The Olympus Mons spot on Mars (78 m) only said a fact. Now a little red Olympus Mons stands beside the path with an empty stand
+  next to it. Each tap on the stand, the stack or the little volcano (or 🐾 there) drops one little Mount Everest onto the stack,
+  with a boing ("One Mount Everest, the tallest mountain on Earth! Is it as tall as Olympus Mons? Tap again!"). At three the
+  stack is exactly as tall as the little Olympus Mons: "Olympus Mons is as tall as THREE Mount Everests! The biggest volcano in
+  the whole solar system!" One more tap clears the stack. The tap on the real mountain in the sky still tells the fact.
+- How: `space.js` (Mars): two meshes in the shared shiny material (the volcano with its stand, and the stack, drawn one mountain
+  at a time); no new shaders.
+- **Tested** (desktop, software rendering): new `tests/mars-mons.cjs`, 8 checks (empty at first; 🐾 drops one; a tap on the stack
+  and on the volcano drop the next; three are as tall as the volcano; the fact and discovery; one more tap clears; no errors): 8/8
+  with drawing off and drawn. From the picture: the snowy tops showed only at the very tip; the snow now covers the top third.
+- **Speed** (`tests/perf/compare.cjs mars`, a new spot at 78 m), 2 rounds: 46: 213 → 217, 64: 208 → 212, 78: 199 → 207
+  (calls 47 → 49), 90: 215 → 201, 125: 223 → 212, 140: 241 → 219, 221: 228 → 222, 276: 215 → 211 ms. Verdict: the same.
+- **Full smoke test:** 345/345 (desktop, software rendering). The first run was 344/345: "tap the sky whale: it sings" missed (the whale swims and the test browser draws only 1-2 frames a second). Tapped on its own, the whale sings in both build 203 and 204, so it was test timing, not the game. The check now waits for the camera to settle and tries up to 6 taps (each still a real tap on the whale); the rerun passed every check.
+
+## Checkpoint: build 203 — BUILD SATURN'S RINGS (ATTRACTIONS row 5: the third hands-on pass, on the planets' older spots)
+- Saturn's five ice lumps by the landing used to say "Ice from Saturn's rings! One!" when tapped. Now a little Saturn with no
+  rings stands beside them. Each lump she hops onto (or taps) sends its ice flying over into the little Saturn, and its ring
+  grows one icy band ("Ice for Saturn's rings! One band! Four more!"). All five: "You built Saturn's rings! They are made of
+  millions of pieces of ice and rock!", sparkles and a spin. A tap on the little Saturn clears its rings to build them again.
+- How: `space.js` (Saturn): two meshes in the shared shiny material (the planet with its pole, and the ring); the ring's five
+  bands are one mesh, shown band by band by drawing more of it (no new shaders, no extra draw calls as it grows).
+- **Tested** (desktop, software rendering): new `tests/saturn-rings.cjs`, 9 checks (no ring at first; four hops make four bands;
+  the ring is drawn band by band; a tap on the fifth lump completes it; the fact plays and is counted; a lump counts once; a tap
+  on the little Saturn clears it; no errors): 9/9 with drawing off and drawn. From the picture: the first sandy ring colours
+  blended into Saturn's golden ground; the bands are now icy blue and white.
+- **Speed:** characters measured first (NEXT_TASKS, "her own character"): every one of the 12 playable characters is now 14–22
+  meshes (not the 33 found in build 138); what is left are the eyes' moving parts (pupils and lids) and face parts in different
+  materials, so there is no further easy merge. Saturn (`tests/perf/compare.cjs saturn`, a new spot at 32 m by the little
+  Saturn), 3 rounds: 32: 233 → 218 ms (calls 59 → 62), 62: 253 → 225,
+  95: 217 → 203, 150: 208 → 204, 240: 204 → 200, 320: 195 → 204. Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 202 — THE LAVA RAFT on Volcano Island (ATTRACTIONS row 21: more on the island)
+- In the island's third area, after the geyser, a glowing lava channel runs beside the path with a little stone raft (with a red
+  flag) at its dock. A tap on the raft (or 🐾 by the dock) and she floats along the lava on it for about 50 m: hold ▶ to go
+  faster, ◀ to go slower, and JUMP to hop. Three pink lava gems float above the lava: hop as she passes under one to catch it
+  ("A lava gem! Two more!"); all three: "You caught all three lava gems! Hooray!". Lava bubbles go blorp. At the end she steps
+  off onto the path and the raft goes back to its dock. Nothing can go wrong: she cannot fall in.
+- How: `islands2.js` (`lavaRaft`, in the geyser area): the ride uses the same helper as the other planet rides (`rideTo`); the
+  lava is one mesh in the shared glow material, the rim rocks and the dock are in the area's existing mesh, the raft is one mesh,
+  and the three gems are shown only during the ride. No new shaders.
+- **Tested** (desktop, software rendering): new `tests/volcano-raft.cjs`, 10 checks (the raft at its dock; a tap starts the ride
+  on the channel; the gems show; JUMP catches all three; she steps off at the end; the raft is back; discoveries; ▶ doubles the
+  speed; a ride with no jumping still ends safely; no errors): 10/10 with drawing off and drawn. Fixed from the pictures: the first
+  rocky rim hid the lava and the raft from the path; the rim is now low and only along the far side, and the lava wider.
+- **Speed** (`tests/perf/compare.cjs volcano`; a new spot at 285 m, the middle of the lava channel, added to the tool): run 1:
+  20: 161 → 157, 32: 174 → 153, 135: 163 → 161, 248: 163 → 165 ms; run 2: 20: 171 → 163, 32: 167 → 160, 135: 170 → 164,
+  248: 148 → 157, 285: 152 → 159. Draw calls +1 or +2 where the channel is in view. Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 201 — THE BUBBLE SPRING on Volcano Island (ATTRACTIONS row 21: more on the island)
+- The warm hot spring by the landing was only a "soak" message. Now big warm bubbles rise from the bottom of the spring, wobble
+  up and pop at the top. She jumps up into one to pop it herself (a pop and a sparkle; the voice counts "One! Two! Three!"), or
+  taps it. Five popped: "You popped FIVE bubbles! A rainbow steam cloud!" and rainbow sparkles. The bubbles float above her head
+  (from 1.7 m), so she has to jump; a normal jump reaches them all.
+- How: `islands2.js` (`volcanoLanding`): three small bubble meshes in the shared shiny material (no new shaders), moved only
+  when she is within 14 m of the spring and hidden otherwise.
+- **Tested** (desktop, software rendering): new `tests/volcano-spring.cjs`, 8 checks (bubbles rise; standing in the water does
+  not pop them; jumping into them pops and counts them; a tap pops one; five make the rainbow cloud; discoveries; far away they
+  stop; no errors): 8/8 with drawing off and drawn. The first drawn run found a real case, a big bubble just touching her head
+  while she stood still; the bubbles now pop only above 1.7 m. A drawn picture checked by eye.
+- **Speed** (`tests/perf/compare.cjs volcano`, three runs; this machine was slower overall today, about 150 ms instead of 115):
+  run 1: 20: 157 → 155, 32: 155 → 165, 135: 159 → 166, 248: 147 → 165 (marked slower, where nothing changed: the bubbles are hidden there);
+  run 2: 248: 154 → 154, 32: 159 → 161, 135: 163 → 163, 20: 156 → 238 (one 496 ms reading at the first spot measured; the other
+  rounds 162, 144, 149 against 146–171); run 3: 20: 168 → 159, 32: 166 → 166, 135: 181 → 163, 248: 157 → 148. Draw calls +3 only
+  near the spring (the three bubbles). Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 200 — THE VOLCANO COASTER'S FORK: 🌊 THE WATER OR 🔥 THE FIRE? (ATTRACTIONS row 21)
+- Coming out of the lava tunnel the track now splits in two. A few seconds before the fork the voice asks "The water or the
+  fire? You choose!" and two big picture buttons appear, 🌊 and 🔥:
+  - 🌊 the water way (as before, and what happens if she taps nothing): down into the lagoon and under the sea.
+  - 🔥 the fire way (new): the train climbs 22 m up over the lagoon and flies through THREE FLAMING RINGS (a whoosh, sparks and
+    "Through the fire ring! Two more!"; all three: "Through ALL THREE fire rings! WOW!"), then comes down onto the booster.
+  Everything after the booster (loop, corkscrew, home) is the same track. The fire way is not offered when riding together with
+  friends (their trains follow yours).
+- How: `volcano-coaster.js` builds the second course once (a few ms, in its one-time jobs), joins it onto the booster with a
+  gentle bend so there is no gap, and the ride simply switches to that track's arrays when 🔥 is chosen (the two are identical up
+  to the fork). The new stretch (rails, ties, spine, rings and flames) is one mesh in the shared glow material: no new shaders.
+- **Tested** (desktop, software rendering): `tests/volcano-coaster.cjs` now 25 checks (10 new: the question and buttons, water
+  by default, 🔥 chosen, the track joins smoothly (largest step 0.50 m, no kink), the fire way stays above 6 m over the lagoon and
+  never goes under the water, all three rings, home on the usual track, the usual track back afterwards): 25/25. Drawn pictures
+  of the question and of the rings checked by eye.
+- **Speed** (`tests/perf/compare.cjs volcano`, two separate runs): 20 m: 118 → 130 then 119 → 119 ms; 32 m: 113 → 118 then
+  126 → 112; 135 m: 125 → 129 then 128 → 120; 248 m (beside the fire track): 116 → 115 then 116 → 119. Draw calls +1 only where the
+  fire track is in view. Verdict: the same.
+- **Full smoke test:** 345/345. (The first run had 344/345: the Painter Bunny check tapped the bunny where it had just walked away
+  from, at 1-2 fps. The check now tries the tap up to three times, finding the bunny each time; it still needs the picture to change
+  and the bunny to be found. The game was not changed.)
+
+## Checkpoint: build 199 — STAR STATION'S SPACE KITCHEN AND SLEEPING POD (ATTRACTIONS row 19)
+- Star Station is 20 m longer (40 -> 60 m) with two more rooms after Beep the robot:
+  - THE SPACE KITCHEN: a tap on the food machine (or 🐾) and a snack floats out ("In space, food floats! Jump up and catch it!");
+    it drifts up and about; she jumps into it to eat it ("Yum!"); three snacks: "A full tummy! Astronauts eat floating food!"
+  - THE SLEEPING POD: she steps up onto the pod's bed (or taps it): the glass lid closes over her, a lullaby, Zzz rings float up and
+    the lights dim; about five seconds later: "Good morning, astronaut!" and the lid opens.
+  (`rooms.js`, `buildStation`; a few small meshes, built only when she goes inside.)
+- **Tested** (desktop, software rendering): `tests/space-station.cjs` now 15 checks (the kitchen and the pod added): 15/15 with drawing off and drawn; `open-space.cjs` (24 checks) and `space-cave.cjs` pass.
+- **Speed** (`tests/perf/deep.cjs`): the start: 23 → 25 ms; Jupiter: 17 → 17; Saturn: 17 → 17; the Moon: 41 → 38; draw calls the same (the rooms are built only inside). Verdict: the same.
+- **Full smoke test:** 345/345.
+
+## Checkpoint: build 198 — THE SUNBEAM MIRRORS on the Sun (ATTRACTIONS row 20: more on the Sun)
+- On the Sun's landing area (30–74 m) a golden sun lamp shines a strong orange sunbeam along the walkway. Three mirrors stand in
+  its way, each under a crystal on a little shelf. A tap on a mirror (or 🐾 beside it) tips it: lying flat, the beam passes over
+  it; tipped up like a /, it throws the beam up into that mirror's crystal, which lights up and stays lit ("The sunbeam lights the
+  crystal!"). The beam stops at the first mirror that is tipped up, so to reach the far crystals she sets the near mirrors flat
+  again (the voice says so). All three: "All three crystals are shining! A golden sun fountain! You bent the sunlight with
+  mirrors!" and golden sparks rise along the walkway. Two beam meshes, three mirrors, three crystals; the shared paint and glow
+  (no new shaders). (`sun.js`, `sunMirrors`.) Pictures checked: the first beam was pale and vanished against the Sun's bright sky
+  (now orange and thicker); the round mirrors faced the camera, so tipping hardly showed (now flat panels seen from the side);
+  the crystals were above the picture (now 5 m up).
+- **Tested** (desktop, software rendering): `tests/sun-mirrors.cjs` (new): 6/6 with drawing off and drawn (with 🐾 by each mirror: up lights its crystal; a later mirror gets no light while an earlier one is up; flat again lets the beam on; all three: the fountain). `sun.cjs` (17 checks), `sun-sparkles.cjs` and `sun-coaster.cjs` pass.
+- **Speed** (`tests/perf/compare.cjs sun`, 1 round): 20: 181 → 183 ms; 60 (among the mirrors): 180 → 183, calls 56 → 64; 140: 206 → 193; 165: 198 → 199; 230: 188 → 180; 320: 183 → 183. Verdict: the same.
+- **Full smoke test:** 345/345.
+
 ## Checkpoint: build 197 — THE COASTERS ARE THIRD PERSON AGAIN (the family: Dawson likes seeing her friend ride)
 - The volcano coaster (build 164) and the giant Sun coaster (build 178) rode in first person: her creature hidden, the camera
   at her eyes. Dawson likes it in third person, so both now use the chase camera every other coaster uses (`fp: false`; the

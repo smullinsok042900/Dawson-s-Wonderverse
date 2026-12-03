@@ -4,6 +4,42 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 204 vs build 203, Mars with the Olympus Mons stacking game (desktop, software rendering; `tests/perf/compare.cjs mars`; not iPhone numbers)
+- A new spot at 78 m. 2 rounds each: 46: 213 → 217 ms; 64: 208 → 212; 78: 199 → 207, calls 47 → 49; 90: 215 → 201; 125: 223 → 212;
+  140: 241 → 219; 221: 228 → 222; 276: 215 → 211. Verdict: the same.
+
+## Build 203 vs build 202, Saturn with the ring builder (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- A new spot at 32 m, by the little Saturn. 3 rounds each: 32: 233 → 218 ms, calls 59 → 62; 62: 253 → 225, 60 → 60; 95: 217 → 203;
+  150: 208 → 204; 240: 204 → 200; 320: 195 → 204. Verdict: the same.
+- Her character, measured (norender, mesh listing): the 12 playable characters are 14–22 meshes each (bibble 17, bloop 17, cosmo 18,
+  glimmer 22, jelly 14, luna 18, pip 18, pompom 17, puffle 17, sprout 19, zip 17, zuzu 17).
+
+## Build 202 vs build 201, Volcano Island with the lava raft (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
+- Run 1 (2 rounds): 20: 161 → 157 ms, calls 43 → 43; 32: 174 → 153, 42 → 42; 135: 163 → 161, 44 → 44; 248 (the dock): 163 → 165, 43 → 45.
+- Run 2 (1 round, with a new spot at 285 m, the middle of the lava channel): 20: 171 → 163; 32: 167 → 160; 135: 170 → 164;
+  248: 148 → 157; 285: 152 → 159, calls 42 → 43. Verdict: the same.
+
+## Build 201 vs build 200, Volcano Island with the bubble spring (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
+- This machine measured slower overall during these runs (about 150 ms per frame at every spot, for both builds).
+- Run 1 (4 rounds): 20: 157 → 155 ms, calls 40 → 43; 32: 155 → 165, 39 → 42; 135: 159 → 166, 44 → 44; 248: 147 → 165, 43 → 43 (marked
+  slower; nothing changed there).
+- Run 2 (4 rounds): 20: 156 → 238 (one 496 ms reading, the first spot measured; the other rounds 162, 144, 149 against old 146–171);
+  32: 159 → 161; 135: 163 → 163; 248: 154 → 154.
+- Run 3 (1 round): 20: 168 → 159; 32: 166 → 166; 135: 181 → 163; 248: 157 → 148.
+- Verdict: the same (+3 draw calls near the spring: the bubbles; they are hidden and not moved when she is more than 14 m away).
+
+## Build 200 vs build 199, Volcano Island with the coaster's fire route (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
+- Run 1 (3 rounds each): 20: 118 → 130 ms, calls 40 → 40; 32: 113 → 118, 39 → 39; 135: 125 → 129, 43 → 44; 248: 116 → 115, 42 → 43.
+- Run 2 (2 rounds each, to check spot 20, where nothing new is drawn): 20: 119 → 119; 32: 126 → 112; 135: 128 → 120; 248: 116 → 119.
+  Verdict: the same (+1 draw call where the fire track is in view).
+
+## Build 199 vs build 198, open space with Star Station's kitchen and pod (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
+- The start: 23 → 25 ms, calls 15 → 15; Jupiter: 17 → 17, 5 → 5; Saturn: 17 → 17, 8 → 8; the Moon: 41 → 38, 21 → 21. Verdict: the same.
+
+## Build 198 vs build 197, the Sun with the sunbeam mirrors (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
+- 1 round each (no spot differed by more than 12%): 20: 181 → 183 ms, calls 55 → 57; 60: 180 → 183, 56 → 64 (the mirrors, crystals and
+  beams); 140: 206 → 193; 165: 198 → 199; 230: 188 → 180; 320: 183 → 183. Verdict: the same.
+
 ## Build 196 vs build 195, open space with Star Station's rooms (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
 - 2 rounds each: the start: 31 → 29 ms, calls 15 → 15; Jupiter: 19 → 18, 5 → 5; Saturn: 21 → 21, 8 → 8; the Moon: 56 → 54, 22 → 21.
   Verdict: the same (the station's rooms are built only when she goes inside).

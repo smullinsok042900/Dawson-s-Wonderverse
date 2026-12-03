@@ -32,7 +32,7 @@ export function buildVolcanoCoaster(k) {
   const glowMat = sharedGlow();
   const jobs = [], hidden = [];
   const tA = new THREE.Vector3(), uA = new THREE.Vector3(), sA = new THREE.Vector3(), pA = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const frame = i => { V(i, tan, tA); V(i, up, uA); sA.crossVectors(tA, uA).normalize(); m4.makeBasis(tA, uA, sA); q.setFromRotationMatrix(m4); e.setFromQuaternion(q); return e; };
+  const frameOf = (i, T, U) => { V(i, T, tA); V(i, U, uA); sA.crossVectors(tA, uA).normalize(); m4.makeBasis(tA, uA, sA); q.setFromRotationMatrix(m4); e.setFromQuaternion(q); return e; }; const frame = i => frameOf(i, tan, up);
   const qY90 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), qr = new THREE.Quaternion(), er = new THREE.Euler();
   const ringRot = i => { frame(i); qr.copy(q).multiply(qY90); er.setFromQuaternion(qr); return [er.x, er.y, er.z]; };
   const LD = new THREE.Vector3(.35, .85, .4).normalize(), litC = {};
@@ -217,12 +217,69 @@ export function buildVolcanoCoaster(k) {
     for (const z of [-.55, .55]) for (const x of [-.6, .6]) cb.put(new THREE.CylinderGeometry(.16, .16, .12, 12), x, 0, z, '#2a2226', 1, [Math.PI / 2, 0, 0]);
     g.add(cb.mesh(shinyMat())); g.userData.dynamic = true; root.add(g); return g; });
   const CAR_GAP = 2.4 / C.STEP;
-  const placeTrain = i => { for (let n = 0; n < 3; n++) { const j = Math.max(0, Math.min(N - 1, i - n * CAR_GAP)), j0 = Math.floor(j), f = j - j0, j1 = Math.min(N - 1, j0 + 1);
-    cars[n].position.set(pos[j0 * 3] + (pos[j1 * 3] - pos[j0 * 3]) * f, pos[j0 * 3 + 1] + (pos[j1 * 3 + 1] - pos[j0 * 3 + 1]) * f, pos[j0 * 3 + 2] + (pos[j1 * 3 + 2] - pos[j0 * 3 + 2]) * f); frame(j0); cars[n].quaternion.copy(q); } };
+  const placeTrain = i => { const N = C.N, pos = C.pos; /* (build 200: the live track, which the 🔥 fire route swaps) */ for (let n = 0; n < 3; n++) { const j = Math.max(0, Math.min(N - 1, i - n * CAR_GAP)), j0 = Math.floor(j), f = j - j0, j1 = Math.min(N - 1, j0 + 1);
+    cars[n].position.set(pos[j0 * 3] + (pos[j1 * 3] - pos[j0 * 3]) * f, pos[j0 * 3 + 1] + (pos[j1 * 3 + 1] - pos[j0 * 3 + 1]) * f, pos[j0 * 3 + 2] + (pos[j1 * 3 + 2] - pos[j0 * 3 + 2]) * f); frameOf(j0, C.tan, C.up); cars[n].quaternion.copy(q); } };
   placeTrain(2 * CAR_GAP);
   Object.assign(C, { placeTrain, cars, exitX: X + VSTATION.dx + 3, homeI: 2 * CAR_GAP, CAR_GAP, stationX: X + VSTATION.dx, fp: false /* (build 197, the family: Dawson likes the rides in THIRD person: she sees her friend riding) */, name: 'volcano',
     says: { L: '🌋 Up, up, round the OUTSIDE of the volcano!', V: '🔥 INSIDE THE VOLCANO! Look at the glowing lava!', W: '🐠 UNDER THE SEA! Look at the turtles, the fish and the coral!', B: '🚀 BOOST! Zoom!' },
     endSay: '🌋 WOW! Round the volcano, through the lava and under the sea!', disc: 'volcanocoaster' });
+  // ---------- (build 200) THE FORK: 🌊 the water or 🔥 the fire? ----------
+  // Coming out of the lava tunnel the track splits. 🌊 (as before): down into the lagoon and under the sea. 🔥 (new): up
+  // high over the lagoon through three flaming rings, and down onto the booster. Only the stretch between the fork and the
+  // booster differs; everything after it is the same track. A few seconds before the fork the voice asks "the water or the
+  // fire?" and two big picture buttons appear (no choice: the water). The ride itself is unchanged: choosing 🔥 hands it
+  // the other set of track arrays (the same up to the fork, so the swap is seamless). Not offered when riding with friends
+  // (their trains follow yours on the same track).
+  const fork = { ready: false, route: 'water', asked: false, F: 0, bA: 0, bB: 0, rings: [], ringI: [], got: 0, told: false };
+  const MAIN = { N, pos, tan, up, flag, v: C.v, inVolc: C.inVolc, underW: C.underW, closeCam: C.closeCam };
+  let HY = null; const STAR0 = stars.map(s => s.i);
+  const useRoute = r => { fork.route = r; Object.assign(C, r === 'fire' ? HY : MAIN); const d = fork.bB - fork.bA; stars.forEach((s, n) => { s.i = r === 'fire' && STAR0[n] >= fork.bA ? STAR0[n] + d : STAR0[n]; }); };
+  jobs.push(() => { const fi = VCOURSE.findIndex(el => el[0] === 'AT' && el[1] === 256), bi = VCOURSE.findIndex(el => el[0] === 'S' && el[3] === 'B'); if (fi < 0 || bi < 0) return;
+    const ALT = [...VCOURSE.slice(0, fi + 1), ['AT', 282, 22, -128, -45], ['AT', 296, 6, -93.03, -90], ...VCOURSE.slice(bi)];
+    const C2 = buildCourse(X, { course: ALT, station: VSTATION, h0: 180, vmax: 30 }); let F = 0;
+    while (F < N && F < C2.N && Math.abs(pos[F * 3] - C2.pos[F * 3]) + Math.abs(pos[F * 3 + 1] - C2.pos[F * 3 + 1]) + Math.abs(pos[F * 3 + 2] - C2.pos[F * 3 + 2]) < 1e-3) F++;
+    const bA = flag.indexOf('B'), bB = C2.flag.indexOf('B'); if (F < 100 || bA <= F || bB <= F) return;
+    const HN = bB + (N - bA), h = { N: HN, pos: new Float32Array(HN * 3), tan: new Float32Array(HN * 3), up: new Float32Array(HN * 3), flag: new Array(HN), v: new Float32Array(HN) };
+    const off = [0, 1, 2].map(a => pos[bA * 3 + a] - C2.pos[bB * 3 + a]); // (the new stretch bends gently onto the booster, so it meets the old track exactly)
+    for (let i = 0; i < HN; i++) { const o = i < bB ? i : i - bB + bA, S = i < bB ? C2 : MAIN, w = i < F || i >= bB ? 0 : ((i - F) / (bB - F)) ** 2 * (3 - 2 * (i - F) / (bB - F));
+      for (let a = 0; a < 3; a++) { h.pos[i * 3 + a] = S.pos[o * 3 + a] + off[a] * w; h.tan[i * 3 + a] = S.tan[o * 3 + a]; h.up[i * 3 + a] = S.up[o * 3 + a]; } h.flag[i] = S.flag[o]; h.v[i] = S.v[o]; }
+    h.inVolc = new Uint8Array(HN); h.underW = new Uint8Array(HN); h.closeCam = new Uint8Array(HN);
+    for (let i = 0; i < HN; i++) { const o = i < bB ? i : i - bB + bA, mine = i < F || i >= bB; h.inVolc[i] = mine ? MAIN.inVolc[Math.min(o, N - 1)] : 0; h.underW[i] = 0; h.closeCam[i] = i < F ? MAIN.closeCam[i] : i >= bB ? MAIN.closeCam[o] : 0; }
+    for (let i = F; i < Math.min(HN, F + 40); i++) h.closeCam[i] = 1; // (out of the tunnel the camera still follows close, then it pulls back to see the rings)
+    HY = h; Object.assign(fork, { F, bA, bB });
+    // the new stretch of track: rails, ties and a spine in one batch, three fire rings with flames round them
+    const tb = makeBatch(), tie = new THREE.BoxGeometry(1, 1, 1), a0 = F - 8, a1 = Math.min(HN - 1, bB + 8);
+    for (const sg of [-1, 1]) { const pts = []; for (let i = a0; i <= a1; i += 4) { V(i, h.tan, tA); V(i, h.up, uA); sA.crossVectors(tA, uA).normalize(); pts.push(V(i, h.pos).addScaledVector(sA, .62 * sg).addScaledVector(uA, .12)); }
+      tb.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.ceil(pts.length * 1.5), .12, 4, false), null, lit('#ffb23f')); }
+    for (let i = a0; i <= a1; i += 4) { const f = frameOf(i, h.tan, h.up); V(i, h.pos, pA); tb.put(tie, pA.x, pA.y, pA.z, lit('#2a2226'), [.18, .1, 1.45], [f.x, f.y, f.z]); }
+    { const pts = []; for (let i = a0; i <= a1; i += 8) { V(i, h.up, uA); pts.push(V(i, h.pos).addScaledVector(uA, -.35)); } tb.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length, .28, 3, false), null, lit('#3a2a2a')); }
+    for (let i = F + 30; i < bB - 20; i += 40) { V(i, h.pos, pA); if (Math.hypot(pA.x - LX, pA.z - LZ) < LAGOON.r + 1) continue; const H = pA.y - .45; if (H < 1.2) continue; tb.put(cyl, pA.x, H / 2, pA.z, lit('#4a3a3a'), [.3, H, .3]); }
+    for (const kf of [.28, .52, .76]) { const i = Math.floor(F + (bB - F) * kf), rr = ringRotOf(i, h); V(i, h.pos, pA); V(i, h.up, uA); const c = pA.clone().addScaledVector(uA, 1.1);
+      tb.put(new THREE.TorusGeometry(2.7, .32, 8, 28), c.x, c.y, c.z, '#ff7a00', 1, rr); tb.put(new THREE.TorusGeometry(2.7, .14, 6, 28), c.x, c.y, c.z, '#ffe36e', [1.07, 1.07, 1.07], rr);
+      frameOf(i, h.tan, h.up); for (let n = 0; n < 12; n++) { const a = n / 12 * Math.PI * 2, d = new THREE.Vector3(0, Math.cos(a), Math.sin(a)).applyQuaternion(q), fl = 2.7 + .35;
+        tb.put(cone, c.x + d.x * fl, c.y + d.y * fl, c.z + d.z * fl, n % 2 ? '#ffd23f' : '#ff4f2a', [.32, .9 + (n % 3) * .25, .32]); } /* (flames burn upwards) */
+      fork.ringI.push(i); fork.rings.push(c); }
+    const m = tb.mesh(glowMat); m.receiveShadow = false; root.add(m); fork.mesh = m; fork.ready = true; });
+  const ringRotOf = (i, h) => { frameOf(i, h.tan, h.up); qr.copy(q).multiply(qY90); er.setFromQuaternion(qr); return [er.x, er.y, er.z]; };
+  // the two picture buttons
+  let pick = null; const showPick = on => { if (on && !pick) { pick = document.createElement('div'); pick.id = 'vforkPick'; pick.style.cssText = 'position:fixed;left:50%;bottom:22%;transform:translateX(-50%);display:flex;gap:28px;z-index:40';
+      for (const [r, emo, bg] of [['water', '🌊', '#3fb4e8'], ['fire', '🔥', '#ff6a1a']]) { const b = document.createElement('button'); b.textContent = emo; b.dataset.route = r; b.setAttribute('aria-label', r === 'fire' ? 'the fire way' : 'the water way');
+        b.style.cssText = `font-size:64px;width:120px;height:120px;border-radius:60px;border:6px solid #fff;background:${bg};box-shadow:0 6px 18px rgba(0,0,0,.35);touch-action:none`;
+        b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); choose(r); }); pick.appendChild(b); } document.body.appendChild(pick); }
+    if (pick) pick.style.display = on ? 'flex' : 'none'; };
+  const together = R => !!(R.seat || (G.mp && G.mp.room));
+  const choose = r => { const R = P.ride; showPick(false); if (!R || R.C !== C || !fork.ready || R.i >= fork.F - 2 || together(R)) return; fork.chosen = true; k.Sound.chime();
+    if (r === 'fire') { useRoute('fire'); k.say('🔥 The FIRE way! Up over the lagoon, through the fire rings!', true); } else { useRoute('water'); k.say('🌊 The WATER way! Splash, under the sea!', true); } };
+  const tick0 = C.onTick, start0 = C.onStart;
+  C.onStart = () => { if (fork.ready) useRoute('water'); fork.asked = false; fork.chosen = false; fork.got = 0; fork.told = false; showPick(false); start0(); };
+  C.onTick = R => { tick0(R); if (!fork.ready) return; const i = R.i;
+    if (!fork.asked && i > fork.F - 600 && i < fork.F - 60 && !together(R)) { fork.asked = true; showPick(true); k.say('🌊 The water or 🔥 the fire? You choose!', true); }
+    if (pick && pick.style.display !== 'none' && i >= fork.F - 15) showPick(false);
+    if (fork.route === 'fire') { fork.ringI.forEach((ri, n) => { if (fork.got === n && i >= ri) { fork.got++; const c = fork.rings[n]; k.Sound.whoosh && k.Sound.whoosh(); k.Sound.chime();
+        k.api.burst && k.api.burst(c.x, c.y, c.z, ['#ff4f2a', '#ff9a2e', '#ffd23f', '#ffffff'], 24, 3.4); G.shake = Math.max(G.shake || 0, .2);
+        k.say(fork.got < 3 ? `🔥 Through the fire ring! ${fork.got === 1 ? 'Two more!' : 'One more!'}` : '🔥 Through ALL THREE fire rings! WOW!', true); if (fork.got === 3) k.disc && k.disc('firerings'); } }); } };
+  k.U.push(() => { if (!P.ride || P.ride.C !== C) { if (pick && pick.style.display !== 'none') showPick(false); if (fork.route === 'fire' && !P.ride) useRoute('water'); } });
+  G.volcanoFork = { get ready() { return fork.ready; }, get route() { return fork.route; }, get asked() { return fork.asked; }, get rings() { return fork.got; }, get F() { return fork.F; }, get bB() { return fork.bB; }, get bA() { return fork.bA; }, get ringI() { return fork.ringI; }, choose, get shown() { return !!pick && pick.style.display !== 'none'; } };
   const board = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - (X + VSTATION.dx)) > 12) return; if (!C.ready) { k.say('🎢 The volcano coaster is getting ready... one moment!', true); return; }
     k.say('🌋 Hold on tight! Up round the volcano, into the lava, under the sea!', true); C.onStart(); G.startCoaster && G.startCoaster(C); };
   for (const c of cars) k.tapIt(c, board);

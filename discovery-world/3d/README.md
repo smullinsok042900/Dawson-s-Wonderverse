@@ -12,6 +12,27 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 204: how big is Olympus Mons?
+- On Mars, tap to stack little Mount Everests beside a little Olympus Mons: three are as tall as the biggest volcano.
+
+## 3D build 203: build Saturn's rings
+- On Saturn, hop on the five ice lumps to send their ice to a little Saturn; each adds a band to its rings.
+
+## 3D build 202: the lava raft
+- On Volcano Island, ride a stone raft along a glowing lava channel; ▶ faster, ◀ slower, JUMP to catch three lava gems.
+
+## 3D build 201: the bubble spring
+- On Volcano Island, jump up and pop the warm bubbles rising from the hot spring; five make a rainbow steam cloud.
+
+## 3D build 200: the water or the fire?
+- On the volcano coaster, choose 🌊 (under the sea) or 🔥 (up over the lagoon through three flaming rings) at the fork.
+
+## 3D build 199: a space kitchen and a sleeping pod
+- Inside Star Station: catch floating space snacks in the kitchen, and take a nap in the sleeping pod.
+
+## 3D build 198: the sunbeam mirrors
+- On the Sun, tip three mirrors to bend a sunbeam up into three crystals; all three light a golden sun fountain.
+
 ## 3D build 197: the coasters are third person again
 - The volcano coaster and the giant Sun coaster show her friend riding in the front seat again (third person), as Dawson likes.
 
