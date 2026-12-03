@@ -22,7 +22,7 @@ are in `PERFORMANCE_LOG.md`.
   run 2: 248: 154 → 154, 32: 159 → 161, 135: 163 → 163, 20: 156 → 238 (one 496 ms reading at the first spot measured; the other
   rounds 162, 144, 149 against 146–171); run 3: 20: 168 → 159, 32: 166 → 166, 135: 181 → 163, 248: 157 → 148. Draw calls +3 only
   near the spring (the three bubbles). Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 200 — THE VOLCANO COASTER'S FORK: 🌊 THE WATER OR 🔥 THE FIRE? (ATTRACTIONS row 21)
 - Coming out of the lava tunnel the track now splits in two. A few seconds before the fork the voice asks "The water or the
