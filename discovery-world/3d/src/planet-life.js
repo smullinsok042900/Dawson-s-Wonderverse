@@ -382,7 +382,7 @@ export function populate(k, spots) {
     if (sp.pet && G.expansion && G.expansion.isPal && G.expansion.isPal(kind)) continue; // (already her friend: it is with her, or waits in 🐾)
     const g = creatureMesh(kind), x0 = k.X + dx; g.position.set(x0, 0, z); k.add(g);
     const c = { kind, sp, g, x0, home0: x0, z0: z, x: x0, z, tx: x0, tz: z, rest: 1 + Math.random() * 3, greeted: false, act: 0, look: 0, gone: false };
-    k.tapIt(g, () => tapped(c), x0, sp.pet ? 'pet_' + kind : 'pal_' + kind); list.push(c);
+    k.tapIt(g, () => tapped(c), x0, sp.pet ? 'pet_' + kind : 'pal_' + kind); list.push(c); g.userData.life = c; /* (test hook: the creature's state) */
   }
   const gY = (x, z) => (k.ground ? k.ground(x, z) : 0);
   function tapped(c) {
@@ -443,12 +443,13 @@ export function populate(k, spots) {
     else if (c.kind === 'crystalkid') { k.say('🎶 Ting ting! Chime sings for you!', true); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => { k.Sound.tone(f, .3, 'sine', .06, 1); k.api.burst(c.x, 1.3 + i * .2, c.z, ['#ff6fd8', '#62f0ff', '#ffe36e', '#7dffb0'][i], 6, 1.2); }, i * 220)); }
     else k.say(`😊 ${c.sp.voice}`, true);
   }
+  const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null, bubbleBusy = () => !!(toastEl && toastEl.classList.contains('shown'));
   // only creatures near the camera move; a few at a time
   k.U.push((dt, t) => {
     for (const c of list) {
       if (c.gone) continue; const far = Math.abs(c.x - P.x) > 45 || P.layer !== (k.layer ?? 'space'); c.g.visible = !far; if (far) continue;
       const sp = c.sp, near = Math.abs(P.x - c.x) < 4 && Math.abs(P.y - (c.g.position.y)) < 3;
-      if (near && !c.greeted) { c.greeted = true; c.act = Math.max(c.act, .8); k.say(sp.pet ? `${sp.emoji || '💖'} ${sp.name} waves at you! Tap to make friends!` : `👋 ${sp.name}: ${sp.voice}`, false); }
+      if (near && !c.greeted && !bubbleBusy()) { c.greeted = true; /* (build 205: a friend's hello waits until the speech bubble is free: it no longer covers the words of a friend she just tapped) */ c.act = Math.max(c.act, .8); k.say(sp.pet ? `${sp.emoji || '💖'} ${sp.name} waves at you! Tap to make friends!` : `👋 ${sp.name}: ${sp.voice}`, false); }
       if (!near && Math.abs(P.x - c.x) > 10) c.greeted = false;
       c.act = Math.max(0, c.act - dt); c.run = Math.max(0, (c.run || 0) - dt);
       // wander: pick a new spot near home now and then (or run / lead when asked)

@@ -6,6 +6,22 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 205 — HOW MANY EARTHS FIT INSIDE THE SUN? (ATTRACTIONS row 5: the third hands-on pass)
+- The Sun's fact spot (44 m) only said a fact. Now a glowing little Sun, cut open like a bowl, stands by the path between the
+  sunbeam mirrors, with a tiny Earth on a stand beside it. Each tap on the Sun, the Earths or the tiny Earth (or 🐾 there) pours
+  in another layer of little Earths from the bottom up ("The Sun is a star! How many Earths fit inside it? A hundred Earths!",
+  "A thousand Earths!", "Ten thousand!", "A hundred thousand! Nearly full!"). The fifth layer fills it: "It's full! A MILLION
+  Earths could fit inside the Sun! The Sun is a star, and it gives Earth light and warmth." One more tap empties it.
+- How: `space.js` (the Sun): three meshes in the shared glow and shiny materials (the Sun bowl, the tiny Earth, and all 111 little
+  Earths as one mesh drawn a layer at a time); no new shaders.
+- **Tested** (desktop, software rendering): new `tests/sun-earths.cjs`, 9 checks (empty at first; 🐾 pours the first layer; taps
+  on the bowl, the Earths and the tiny Earth pour more; no fact before it is full; the fifth layer draws every Earth; the fact
+  and discovery; one more tap empties; no errors): 9/9 with drawing off and drawn. From the picture: the first bowl was small
+  and pale against the golden ground; it is now bigger (1.2 m) and deep orange, and the tiny Earth bigger.
+- **Speed** (`tests/perf/compare.cjs sun`, a new spot at 44 m), 2 rounds: 20: 183 → 184, 44: 189 → 178 (calls 61 → 63),
+  60: 185 → 177, 140: 196 → 181, 165: 191 → 189, 230: 182 → 197, 320: 194 → 185 ms. Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 204 — HOW BIG IS OLYMPUS MONS? on Mars (ATTRACTIONS row 5: the third hands-on pass)
 - The Olympus Mons spot on Mars (78 m) only said a fact. Now a little red Olympus Mons stands beside the path with an empty stand
   next to it. Each tap on the stand, the stack or the little volcano (or 🐾 there) drops one little Mount Everest onto the stack,
