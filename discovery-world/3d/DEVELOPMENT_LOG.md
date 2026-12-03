@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 203 — BUILD SATURN'S RINGS (ATTRACTIONS row 5: the third hands-on pass, on the planets' older spots)
+- Saturn's five ice lumps by the landing used to say "Ice from Saturn's rings! One!" when tapped. Now a little Saturn with no
+  rings stands beside them. Each lump she hops onto (or taps) sends its ice flying over into the little Saturn, and its ring
+  grows one icy band ("Ice for Saturn's rings! One band! Four more!"). All five: "You built Saturn's rings! They are made of
+  millions of pieces of ice and rock!", sparkles and a spin. A tap on the little Saturn clears its rings to build them again.
+- How: `space.js` (Saturn): two meshes in the shared shiny material (the planet with its pole, and the ring); the ring's five
+  bands are one mesh, shown band by band by drawing more of it (no new shaders, no extra draw calls as it grows).
+- **Tested** (desktop, software rendering): new `tests/saturn-rings.cjs`, 9 checks (no ring at first; four hops make four bands;
+  the ring is drawn band by band; a tap on the fifth lump completes it; the fact plays and is counted; a lump counts once; a tap
+  on the little Saturn clears it; no errors): 9/9 with drawing off and drawn. From the picture: the first sandy ring colours
+  blended into Saturn's golden ground; the bands are now icy blue and white.
+- **Speed:** characters measured first (NEXT_TASKS, "her own character"): every one of the 12 playable characters is now 14–22
+  meshes (not the 33 found in build 138); what is left are the eyes' moving parts (pupils and lids) and face parts in different
+  materials, so there is no further easy merge. Saturn (`tests/perf/compare.cjs saturn`, a new spot at 32 m by the little
+  Saturn), 3 rounds: 32: 233 → 218 ms (calls 59 → 62), 62: 253 → 225,
+  95: 217 → 203, 150: 208 → 204, 240: 204 → 200, 320: 195 → 204. Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 202 — THE LAVA RAFT on Volcano Island (ATTRACTIONS row 21: more on the island)
 - In the island's third area, after the geyser, a glowing lava channel runs beside the path with a little stone raft (with a red
   flag) at its dock. A tap on the raft (or 🐾 by the dock) and she floats along the lava on it for about 50 m: hold ▶ to go

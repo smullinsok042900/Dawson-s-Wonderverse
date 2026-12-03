@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 203 vs build 202, Saturn with the ring builder (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- A new spot at 32 m, by the little Saturn. 3 rounds each: 32: 233 → 218 ms, calls 59 → 62; 62: 253 → 225, 60 → 60; 95: 217 → 203;
+  150: 208 → 204; 240: 204 → 200; 320: 195 → 204. Verdict: the same.
+- Her character, measured (norender, mesh listing): the 12 playable characters are 14–22 meshes each (bibble 17, bloop 17, cosmo 18,
+  glimmer 22, jelly 14, luna 18, pip 18, pompom 17, puffle 17, sprout 19, zip 17, zuzu 17).
+
 ## Build 202 vs build 201, Volcano Island with the lava raft (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
 - Run 1 (2 rounds): 20: 161 → 157 ms, calls 43 → 43; 32: 174 → 153, 42 → 42; 135: 163 → 161, 44 → 44; 248 (the dock): 163 → 165, 43 → 45.
 - Run 2 (1 round, with a new spot at 285 m, the middle of the lava channel): 20: 171 → 163; 32: 167 → 160; 135: 170 → 164;

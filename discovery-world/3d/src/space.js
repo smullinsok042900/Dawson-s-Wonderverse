@@ -636,8 +636,36 @@ export function initSpace(G, api) {
       // five lumps of ring ice to hop along: clear, sparkling crystals that slowly turn
       const iceM = K.shinyMat(); let hops = 0;
       for (let k = 0; k < 5; k++) { const x = X + 38 + k * 2.6, y = .6 + (k % 2) * .5, ice = model(b => { b.put(K.rockGeo(k + 1, 1), 0, 0, 0, (px, py, pz, nx, ny, nz, o) => { K.ramp(['#9fdcff', '#e6f6ff', '#ffffff'], .5 + ny * .4 + nx * .2, o); }, [.62, .5, .58]); b.put(K.rockGeo(k + 2, 1), .1, .42, 0, '#f4fcff', [.3, .34, .3]); }, iceM); ice.position.set(x, y, -1.2); add(ice); G.platforms.push({ a: x - .5, b: x + .5, y: 1.1 + (k % 2) * .5, layer: 'space', z: -1.2 }); let ping = 0;
-        tapIt(ice, () => { hops++; ping = 1; Sound.tone(800 + k * 100, .1, 'triangle', .04, 1.3); api.burst(x, y + .5, -1.2, ['#ffffff', '#cfefff'], 5, 1.6); say(`🧊 Ice from Saturn's rings! ${['', 'One', 'Two', 'Three', 'Four', 'Five'][Math.min(5, k + 1)]}!`, true); disc('saturnice'); }, k === 0 ? x : null, k === 0 ? 'saturnice' : null);
+        tapIt(ice, () => { hops++; ping = 1; Sound.tone(800 + k * 100, .1, 'triangle', .04, 1.3); api.burst(x, y + .5, -1.2, ['#ffffff', '#cfefff'], 5, 1.6); if (!(G.saturnRing && G.saturnRing.add(k))) say(`🧊 Ice from Saturn's rings! ${['', 'One', 'Two', 'Three', 'Four', 'Five'][Math.min(5, k + 1)]}!`, true); disc('saturnice'); }, k === 0 ? x : null, k === 0 ? 'saturnice' : null);
         U.push((dt, t) => { ice.rotation.y += dt * (.6 + ping * 6); ping = Math.max(0, ping - dt * 1.5); ice.scale.setScalar(1 + Math.sin(ping * 10) * ping * .2); }); }
+      // (build 203, hands-on) BUILD SATURN'S RINGS: a little Saturn floats beside the path, with no rings yet. Each ice lump she
+      //  hops onto (or taps) sends its ice flying into it, and its ring grows one more band ("One band of ice! Four more!"). All
+      //  five: "You built Saturn's rings! They are made of millions of pieces of ice and rock!", and the little Saturn spins with
+      //  sparkles. A tap on the little Saturn clears its rings to build them again. Two meshes (the planet, the ring: the bands
+      //  are shown by drawing more of one mesh), the shared shiny material: no new shaders.
+      { const SX = X + 31.5, SY = 2.5, SZ = -2.6, ICEX = [0, 1, 2, 3, 4].map(k => X + 38 + k * 2.6), ICET = [0, 1, 2, 3, 4].map(k => 1.1 + (k % 2) * .5);
+        const mini = model(b => { b.add(new THREE.SphereGeometry(.75, 28, 18), null, (px, py, pz, nx, ny, nz, o) => { const band = Math.sin(py * 13) * .5 + .5; o.copy(K.col('#e6c478')).lerp(K.col('#fff0c8'), band * .55).multiplyScalar(.85 + .2 * Math.max(0, ny)); }); });
+        mini.position.set(SX, SY, SZ); mini.rotation.z = .35; add(mini);
+        const pole = model(b => { b.put(new THREE.CylinderGeometry(1, 1, 1, 10), SX, SY / 2 - .4, SZ, '#8a7a9a', [.07, SY - .8, .07]); b.put(new THREE.CylinderGeometry(1, 1, 1, 14), SX, .08, SZ, '#6a5a7a', [.55, .16, .55]); }); add(pole);
+        const BC = ['#9fdcff', '#e6f6ff', '#7cc8f0', '#ffffff', '#b8e4ff'] /* (icy blue-white: they show against Saturn's golden ground) */, rb = K.makeBatch();
+        for (let n = 0; n < 5; n++) rb.add(new THREE.TorusGeometry(1.02 + n * .2, .085, 3, 48), null, BC[n]);
+        const ring = rb.mesh(K.shinyMat()); ring.castShadow = false; ring.rotation.x = Math.PI / 2; mini.add(ring); ring.position.set(0, 0, 0);
+        const g = ring.geometry, full = g.index ? g.index.count : g.attributes.position.count, per = full / 5;
+        const got = new Set(); let spin = 0, flying = [];
+        const show = () => { g.setDrawRange(0, per * got.size); ring.visible = got.size > 0; };
+        const add1 = k => { if (got.has(k)) return false; got.add(k); flying.push({ k, t: 0 }); Sound.tone(700 + got.size * 90, .14, 'triangle', .05, 1.4);
+          if (got.size < 5) say(`🪐 Ice for Saturn's rings! ${['', 'One band', 'Two bands', 'Three bands', 'Four bands'][got.size]}! ${5 - got.size === 1 ? 'One more!' : (5 - got.size) + ' more!'}`.replace('2 more', 'Two more').replace('3 more', 'Three more').replace('4 more', 'Four more'), true);
+          return true; };
+        show(); const T = new THREE.Vector3();
+        G.saturnRing = { add: add1, get bands() { return got.size; }, get done() { return got.size === 5; }, ICEX, ICET, mini };
+        tapIt(mini, () => { if (got.size === 0) { say('🪐 A little Saturn with no rings! Hop on the ice lumps to give it rings!', true); return; } got.clear(); show(); Sound.whoosh && Sound.whoosh(); say('🪐 The rings are gone! Hop on the ice to build them again!', true); });
+        U.push((dt, t) => { dt = Math.min(dt, .1); mini.rotation.y += dt * (.25 + spin * 3); spin = Math.max(0, spin - dt * .3);
+          if (P.layer === 'space' && P.grounded && !P.ride) ICEX.forEach((x, k) => { if (Math.abs(P.x - x) < .55 && Math.abs(P.y - ICET[k]) < .2) add1(k); });
+          for (const f of flying) { f.t += dt; const x0 = ICEX[f.k], y0 = ICET[f.k] + .4, u = Math.min(1, f.t / .8); T.set(x0 + (SX - x0) * u, y0 + (SY - y0) * u + Math.sin(u * Math.PI) * 1.5, -1.2 + (SZ + 1.2) * u);
+            if (Math.random() < dt * 30) api.burst(T.x, T.y, T.z, ['#ffffff', '#cfefff'], 2, .5);
+            if (u >= 1) { f.done = true; show(); api.burst(SX, SY, SZ, ['#ffffff', '#cfefff', '#fff0c8'], 10, 1.6);
+              if (got.size === 5 && !flying.some(q => !q.done && q !== f)) { spin = 1; Sound.chime(); api.burst(SX, SY, SZ, ['#ffd23f', '#ffffff', '#cfefff', '#ffb050'], 30, 2.6); fact('🪐 You built Saturn\'s rings! They are made of millions of pieces of ice and rock!', 'saturnrings5'); } } }
+          flying = flying.filter(f => !f.done); }); }
       // (stage 26) the six-sided storm: a stepped hexagonal vortex with real walls - five bands, each turning against the
       // one outside it - foam caps on the corners and a dark eye in the middle, so it reads as a storm from the path
       const hx = new THREE.Group(); hx.position.set(X + 62, .04, -5.2); add(hx); const hexes = [];

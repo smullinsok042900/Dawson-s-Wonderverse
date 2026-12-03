@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 203: build Saturn's rings
+- On Saturn, hop on the five ice lumps to send their ice to a little Saturn; each adds a band to its rings.
+
 ## 3D build 202: the lava raft
 - On Volcano Island, ride a stone raft along a glowing lava channel; ▶ faster, ◀ slower, JUMP to catch three lava gems.
 
