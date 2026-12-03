@@ -28,7 +28,7 @@ are in `PERFORMANCE_LOG.md`.
   `volcano-crater` 12/12 and `sun-mirrors` still pass.
 - **Speed** (`tests/perf/compare.cjs sun`, a new spot 100 by the climb, both orders): averaged, the Planet Hop spot
   135.5 → 142 ms (+5%, inside the noise; calls 58 → 60), every other Sun spot the same. Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345, run alone.
 
 ## Checkpoint: build 207 — FIX-IT STATION, a second station in open space (ATTRACTIONS row 19)
 - Further out than Star Station, past Mars, floats FIX-IT STATION: a little tower station with four solar panels on long arms,
