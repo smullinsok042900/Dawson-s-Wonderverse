@@ -22,7 +22,7 @@ are in `PERFORMANCE_LOG.md`.
   materials, so there is no further easy merge. Saturn (`tests/perf/compare.cjs saturn`, a new spot at 32 m by the little
   Saturn), 3 rounds: 32: 233 → 218 ms (calls 59 → 62), 62: 253 → 225,
   95: 217 → 203, 150: 208 → 204, 240: 204 → 200, 320: 195 → 204. Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 202 — THE LAVA RAFT on Volcano Island (ATTRACTIONS row 21: more on the island)
 - In the island's third area, after the geyser, a glowing lava channel runs beside the path with a little stone raft (with a red
