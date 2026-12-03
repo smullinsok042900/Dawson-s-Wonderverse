@@ -19,7 +19,7 @@ are in `PERFORMANCE_LOG.md`.
   with drawing off and drawn. From the picture: the snowy tops showed only at the very tip; the snow now covers the top third.
 - **Speed** (`tests/perf/compare.cjs mars`, a new spot at 78 m), 2 rounds: 46: 213 → 217, 64: 208 → 212, 78: 199 → 207
   (calls 47 → 49), 90: 215 → 201, 125: 223 → 212, 140: 241 → 219, 221: 228 → 222, 276: 215 → 211 ms. Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345 (desktop, software rendering). The first run was 344/345: "tap the sky whale: it sings" missed (the whale swims and the test browser draws only 1-2 frames a second). Tapped on its own, the whale sings in both build 203 and 204, so it was test timing, not the game. The check now waits for the camera to settle and tries up to 6 taps (each still a real tap on the whale); the rerun passed every check.
 
 ## Checkpoint: build 203 — BUILD SATURN'S RINGS (ATTRACTIONS row 5: the third hands-on pass, on the planets' older spots)
 - Saturn's five ice lumps by the landing used to say "Ice from Saturn's rings! One!" when tapped. Now a little Saturn with no
