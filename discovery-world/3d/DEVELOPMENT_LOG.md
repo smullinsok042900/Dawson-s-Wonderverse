@@ -24,7 +24,9 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs volcano`, two separate runs): 20 m: 118 → 130 then 119 → 119 ms; 32 m: 113 → 118 then
   126 → 112; 135 m: 125 → 129 then 128 → 120; 248 m (beside the fire track): 116 → 115 then 116 → 119. Draw calls +1 only where the
   fire track is in view. Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345. (The first run had 344/345: the Painter Bunny check tapped the bunny where it had just walked away
+  from, at 1-2 fps. The check now tries the tap up to three times, finding the bunny each time; it still needs the picture to change
+  and the bunny to be found. The game was not changed.)
 
 ## Checkpoint: build 199 — STAR STATION'S SPACE KITCHEN AND SLEEPING POD (ATTRACTIONS row 19)
 - Star Station is 20 m longer (40 -> 60 m) with two more rooms after Beep the robot:
