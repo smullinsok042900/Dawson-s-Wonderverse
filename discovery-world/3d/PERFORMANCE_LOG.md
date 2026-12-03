@@ -8,6 +8,9 @@ real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPh
 - A new spot at 44 m, by the Sun bowl. 2 rounds each: 20: 183 → 184 ms; 44: 189 → 178, calls 61 → 63; 60: 185 → 177; 140: 196 → 181;
   165: 191 → 189; 230: 182 → 197; 320: 194 → 185. Verdict: the same.
 
+- Art Plaza (the friends' hello fix), 2 rounds in each order (whichever build ran second measured slower, both ways): averaged,
+  813: 316 → 320 ms; 845: 326 → 328; 860: 308 → 321; 880: 307 → 291; draw calls equal. Verdict: the same.
+
 ## Build 204 vs build 203, Mars with the Olympus Mons stacking game (desktop, software rendering; `tests/perf/compare.cjs mars`; not iPhone numbers)
 - A new spot at 78 m. 2 rounds each: 46: 213 → 217 ms; 64: 208 → 212; 78: 199 → 207, calls 47 → 49; 90: 215 → 201; 125: 223 → 212;
   140: 241 → 219; 221: 228 → 222; 276: 215 → 211. Verdict: the same.

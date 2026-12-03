@@ -20,7 +20,14 @@ are in `PERFORMANCE_LOG.md`.
   and pale against the golden ground; it is now bigger (1.2 m) and deep orange, and the tiny Earth bigger.
 - **Speed** (`tests/perf/compare.cjs sun`, a new spot at 44 m), 2 rounds: 20: 183 → 184, 44: 189 → 178 (calls 61 → 63),
   60: 185 → 177, 140: 196 → 181, 165: 191 → 189, 230: 182 → 197, 320: 194 → 185 ms. Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Bug fixed (found by the full smoke test):** a friend's hello could cover what another friend was saying. Friends who wander
+  say "👋 Hello!" when she comes near; at Art Plaza, Rosa the Singer (next door to the Orange Scribble Friend) wandered close
+  just as Dawson tapped the scribble, and Rosa's hello replaced the scribble's words. Now a hello waits until the speech bubble
+  is free, then plays (`planet-life.js`). New `tests/friend-hello.cjs`, 5 checks: 5/5. With the fix taken out, it fails at
+  "Rosa coming close does NOT cover the scribble's words", so the test really catches it.
+- **Speed at Art Plaza** (`tests/perf/compare.cjs artplaza`, 2 rounds, both orders, since the build measured second was always
+  slower): averaged, 813: 316 → 320, 845: 326 → 328, 860: 308 → 321, 880: 307 → 291 ms; draw calls equal. Verdict: the same.
+- **Full smoke test:** 345/345 (desktop, software rendering) with the hello fix. (The run before the fix was 344/345: the Orange Scribble Friend check, where Rosa's hello covered its words.)
 
 ## Checkpoint: build 204 — HOW BIG IS OLYMPUS MONS? on Mars (ATTRACTIONS row 5: the third hands-on pass)
 - The Olympus Mons spot on Mars (78 m) only said a fact. Now a little red Olympus Mons stands beside the path with an empty stand
