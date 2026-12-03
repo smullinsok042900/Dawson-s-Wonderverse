@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 208: the Planet Hop on the Sun
+- The eight planets in order from the Sun, stacked as a climb: jump from shelf to shelf, Mercury up to Neptune; each one's name is spoken as she lands. A secret Pluto waits at the top.
+
 ## 3D build 207: Fix-It Station
 - In open space past Mars (🔧 on the map), a second station has four broken solar panels: float out on a spacewalk and touch each blinking light to fix it.
 

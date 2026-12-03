@@ -6,6 +6,30 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 208 — THE PLANET HOP on the Sun (ATTRACTIONS row 20)
+- Between the giant Sun coaster's station and the bounce park, the eight planets stand in order from the Sun, stacked as
+  a zig-zag climb (Mercury lowest, Neptune highest, about 15 m up), each with a golden shelf in front of it. She jumps from
+  shelf to shelf with the real controls; landing on a planet's shelf names it in the voice with one short fact and counts
+  ("🔴 Mars! The red, dusty planet. 4 of 8!"), and the shelf lights up pale gold. All eight: "You hopped across the whole
+  Solar System, from Mercury to Neptune!" Above Neptune, a secret: little Pluto, the dwarf planet. Walking up to it (or 🐾
+  🪐) the voice explains: jump up the planets in order from the Sun. Jupiter has bands and its storm, Earth its seas, land
+  and ice caps, Saturn its ring. Stepping off the top, she floats gently down in the Sun's low gravity.
+- **A bug fixed on the way:** when she landed after a jump, the place's own "⭐ You jumped 3.6 metres high!" line (and its
+  first-time hint) was said in the same frame as the landing's line, so the planet's name never showed and was never
+  spoken. The jump line now waits its turn when the place has just spoken (within 0.4 s); the jump height is still measured
+  (the smoke test's jump checks read it).
+- How: `sun.js` (`planetHop`, built with the Sun's landing area), two meshes in the shared unlit glow paint with their light
+  and shade painted in (no new shaders, nothing moves; the lit shelves are recoloured in place); `space.js`, `main.js`
+  (`G.toastAt`). The climb stays clear of the coaster's track (checked against the track's points: the nearest is 2.6 m behind).
+- **Tested** (desktop, software rendering): new `tests/sun-planethop.cjs`, 12 checks (all nine planets in order; the voice
+  explains; 🐾 🪐; real jumps with ▶, letting go over the shelf, onto Mercury and then Venus; the count for Earth to Uranus;
+  the shelves light; Neptune's whole-Solar-System cheer; Pluto; she stays put and the voice does not repeat; floating back
+  down; no errors): 12/12 drawn and twice with drawing off. Before the fix it failed when the jump line talked over Mercury.
+  `volcano-crater` 12/12 and `sun-mirrors` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, a new spot 100 by the climb, both orders): averaged, the Planet Hop spot
+  135.5 → 142 ms (+5%, inside the noise; calls 58 → 60), every other Sun spot the same. Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 207 — FIX-IT STATION, a second station in open space (ATTRACTIONS row 19)
 - Further out than Star Station, past Mars, floats FIX-IT STATION: a little tower station with four solar panels on long arms,
   all four broken (dark, each with a blinking red light). It is on the 🗺️ picture map (🔧); the autopilot flies her there and

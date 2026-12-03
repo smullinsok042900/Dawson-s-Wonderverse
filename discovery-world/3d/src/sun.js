@@ -227,8 +227,59 @@ function sunSparkles(k) {
         else k.say(`✨ A secret sun sparkle! ${n} of ${SP.length}!`, true); } }); });
 }
 
+// (build 208) THE PLANET HOP, between the coaster station and the bounce park: the eight planets in order from the Sun,
+//  stacked as a zig-zag climb. Each has a golden landing shelf in front of it; she jumps from shelf to shelf, Mercury
+//  (the lowest, closest to the Sun) up to Neptune, and the voice names each planet as she lands on it ("Mars! The red,
+//  dusty planet. 4 of 8!"); its shelf lights up. All eight: "You hopped across the whole Solar System!" Above Neptune a
+//  little secret: Pluto, the dwarf planet. Two meshes in the shared unlit glow paint with their shading painted in
+//  (big new shiny things near the camera are slower on a software renderer): no new shaders, nothing moves.
+const HOP = [
+  ['Mercury', '🌑 Mercury! The closest planet to the Sun, and the smallest.', .55, '#a8a29a'],
+  ['Venus', '🌕 Venus! The hottest planet, wrapped in thick yellow clouds.', .85, '#f0c878'],
+  ['Earth', '🌍 Earth! Our home: the blue planet with water and life.', .9, 'earth'],
+  ['Mars', '🔴 Mars! The red, dusty planet.', .7, '#d8603a'],
+  ['Jupiter', '🟠 Jupiter! The biggest planet of all, with a giant storm.', 1.5, 'jupiter'],
+  ['Saturn', '🪐 Saturn! With beautiful rings of ice.', 1.2, '#f0d890'],
+  ['Uranus', '🩵 Uranus! It rolls around the Sun on its side.', 1.0, '#9ff0f0'],
+  ['Neptune', '🔵 Neptune! The farthest planet: cold, blue and windy.', .95, '#3a5aff'],
+  ['Pluto', '🤫 Little Pluto! A dwarf planet, far, far away. You found the secret!', .45, '#e8d0b8'],
+];
+function planetHop(k) {
+  const X = k.X, P = k.P, G = k.G, COL = [99, 102.4, 105.8, 109.2], ORDER = [0, 1, 2, 3, 2, 1, 0, 1, 2], T0 = 1.3, RISE = 1.9, PZ = -2.7, SHZ = -.4, SHR = 1.2;
+  const spots = HOP.map((h, i) => ({ x: X + COL[ORDER[i]], y: T0 + i * RISE, r: h[2] }));
+  const lit = (base, light = 1) => (x, y, z, nx, ny, nz, o) => { base(x, y, z, nx, ny, nz, o); const l = light * (.55 + .4 * Math.max(0, ny) + .22 * Math.max(0, nz) + .08 * Math.max(0, nx)); o.multiplyScalar(Math.min(1.08, l)); };
+  const flat = hex => { const c = new THREE.Color(hex); return (x, y, z, nx, ny, nz, o) => o.copy(c); };
+  const pb = makeBatch();
+  for (const [i, h] of HOP.entries()) { const { x, y, r } = spots[i], cy = y + .3, kind = h[3];
+    const base = kind === 'earth' ? (px, py, pz, nx, ny, nz, o) => { const land = Math.sin(nx * 5.1 + 1) * Math.sin(ny * 4.3 + nz * 3.7) > .25; o.set(Math.abs(ny) > .86 ? '#ffffff' : land ? '#4cc36a' : '#2a7ae8'); }
+      : kind === 'jupiter' ? (px, py, pz, nx, ny, nz, o) => { const b = Math.sin(ny * 11); o.set(b > .45 ? '#f6e2c0' : b > -.2 ? '#d8a878' : '#b8704a'); if (Math.hypot(nx - .35, ny + .3, nz - .88) < .22) o.set('#c8402a'); } : flat(kind);
+    pb.put(BALL, x, cy, PZ, lit(base), r);
+    if (h[0] === 'Saturn') pb.put(new THREE.TorusGeometry(1, .09, 4, 40), x, cy, PZ, lit(flat('#e8d8a8'), 1.1), [r * 1.75, r * 1.75, r * 1.75], [Math.PI / 2 - .35, 0, .15]);
+    pb.put(CYL, x, y - .14, (PZ + SHZ) / 2, lit(flat(GOLD2)), [.09, PZ - SHZ < 0 ? SHZ - PZ : 0, .09], [Math.PI / 2, 0, 0]); /* (a little golden arm holds the shelf to its planet) */ }
+  k.add(pb.mesh(glowMat()));
+  const sb = makeBatch(), per = CYL.attributes.position.count;
+  for (const { x, y } of spots) sb.put(CYL, x, y - .08, SHZ, lit(flat(GOLD)), [SHR, .16, SHR * .9]);
+  const shelves = sb.mesh(glowMat()); shelves.userData.dynamic = true; k.add(shelves);
+  const col = shelves.geometry.attributes.color, nrm = shelves.geometry.attributes.normal;
+  const light = i => { const c = new THREE.Color('#fff6b0'); for (let v = i * per; v < (i + 1) * per; v++) { const l = Math.min(1.08, .7 + .35 * Math.max(0, nrm.getY(v))); col.setXYZ(v, c.r * l, c.g * l, c.b * l); } col.needsUpdate = true; };
+  const got = new Set(); let all = false, last = -1;
+  const land = i => { if (i === last) return; last = i; const s = spots[i], n0 = got.size; k.api.burst && k.api.burst(s.x, s.y + .3, 0, ['#ffd23f', '#ffffff', i === 8 ? '#e8d0b8' : '#9ff0f0'], 10, 1.6);
+    if (i === 8) { if (!got.has(8)) { got.add(8); light(8); k.Sound.chime(); k.say(HOP[8][1], true); k.disc('sunpluto'); } else k.say('🤫 Little Pluto!', true); return; }
+    k.Sound.tone ? k.Sound.tone(330 * Math.pow(2, i / 7), .2, 'sine', .05, 1.2) : k.Sound.click();
+    if (!got.has(i)) { got.add(i); light(i); }
+    const n = [...got].filter(j => j < 8).length;
+    if (n === 8 && !all) { all = true; k.Sound.giggle && k.Sound.giggle(); k.api.burst && k.api.burst(s.x, s.y + 2, 0, ['#ffd23f', '#ff9a2e', '#3a86ff', '#ffffff', '#4cc36a'], 30, 2.6); k.say(`${HOP[i][1].split('!')[0]}! You hopped across the whole Solar System, from Mercury to Neptune! 🪐`, true); k.disc('sunplanethop'); }
+    else k.say(`${HOP[i][1]}${n > n0 ? ` ${n} of 8!` : ''}`, true); };
+  spots.forEach((s, i) => k.plat(s.x - SHR, s.x + SHR, s.y, { onLand: () => land(i), key: 'planethop' + i }));
+  const hint = () => { k.say('🪐 The Planet Hop! Jump up the planets in order from the Sun: Mercury first, all the way up to Neptune!', true); k.disc('sunplanethopfound'); };
+  G.interact.push({ x: spots[0].x - 1.6, y: 0, layer: 'space', disc: 'sunplanethopfound', icon: '🪐', run: hint, hintY: 2.2 });
+  G.sunPlanetHop = { spots, get got() { return [...got]; }, get done() { return all; }, names: HOP.map(h => h[0]) };
+  let told = false;
+  k.U.push(() => { if (!told && P.layer === 'space' && !P.ride && Math.abs(P.x - spots[0].x) < 4 && P.y < 1) { told = true; hint(); } });
+}
+
 export const sun = {
-  all(k) { buildSunCoaster(k); sunSparkles(k); sunMirrors(k); }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
+  all(k) { buildSunCoaster(k); sunSparkles(k); sunMirrors(k); planetHop(k); /* (build 208) */ }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
   sections: [
     k => { bouncePark(k, k.s0); flareCoaster(k, k.s0); k.rocketSign(k.s0 + 2); },
     k => { launchTower(k, k.s0); windSurf(k, k.s0); lightLab(k, k.s0); k.rocketSign(k.s0 + 108.6); },

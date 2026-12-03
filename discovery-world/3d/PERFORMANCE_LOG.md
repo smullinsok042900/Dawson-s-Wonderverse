@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 208 vs build 207, the Sun with the Planet Hop (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
+- A new spot, 100, by the climb. Order 1 (208 measured first, 2 rounds): 20 135 → 136, 44 133 → 140, 60 138 → 141, 100 133 → 142,
+  140 136 → 144, 165 140 → 149, 230 137 → 139, 320 131 → 132 ms (207 → 208). Order 2 (207 measured second, 1 round): 20 144 vs 134,
+  44 152 vs 139, 60 145 vs 141, 100 138 vs 142, 140 152 vs 142, 165 148 vs 151, 230 135 vs 131, 320 139 vs 141 (207 vs 208).
+- Averaged over both orders: spot 100 135.5 → 142 ms (+5%, calls 58 → 60: the planets and the shelves), 20 139.5 → 135,
+  140 144 → 143, the rest within ±4%. Verdict: the same (the run order moves single spots by up to 9%).
+
 ## Build 207 vs build 206, open space with Fix-It Station (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
 - A new spot, 'fixit', 35 m from the station (empty space in older builds). First version (lit shiny material): fixit 33 → 40 ms
   (+21%), and 34 vs 50 the other way round: SLOWER.
