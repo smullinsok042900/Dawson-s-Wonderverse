@@ -94,7 +94,7 @@ const CLOUDS = { jupiter: ['#f3d6ae', '#c57a40', '#ebb680', '#fff1de', '#b96a3a'
 
 export function initSpace(G, api) {
   const { scene, Sound, player: P } = api;
-  const built = {}, groups = {}, preparing = {}, controllers = {}; let navigation = 0, here = null, jumpTop = 0, jumpFrom = 0, told = {}, boost = 0;
+  const built = {}, groups = {}, preparing = {}, controllers = {}; let navigation = 0, here = null, jumpTop = 0, jumpFrom = 0, jumpRose = false, told = {}, boost = 0;
   const say = (m, speak) => api.toast(m, speak), disc = (id, m) => api.discover(id, m), calm = () => !!(api.calm && api.calm());
   const sky = K.makeSky(); scene.add(sky.mesh);
   const dust = K.makeDust(96); scene.add(dust.points);
@@ -1209,8 +1209,9 @@ export function initSpace(G, api) {
     for (const s of skies[here] || []) { s[0].position.x = s[1] + (cx - MID) * .93 + (s[0].userData.off || 0); if (!s[0].userData.off) s[0].position.y = s[2] + cy * .9; }
     dust.update(dt, t, cx, cy);
     if (boost > 0) { boost = Math.max(0, boost - dt * 2.5); api.boost && api.boost(boost); }
-    if (!P.grounded) jumpTop = Math.max(jumpTop, P.y);
-    else if (jumpTop > .05) { const h = jumpTop; jumpTop = 0; G.spaceLastJump = h; /* (measured every physics step: a Jupiter hop lasts a third of a second) */ if (h > 1.2) api.burst(P.x, .1, 0, ['#ffffff', '#e6e6ec'], Math.min(10, 3 + h), 1.6); /* (a puff of dust where you land) */ if (h < .3) return; if (!told[Math.round(h)]) { told[Math.round(h)] = 1; const m = Math.round(h * 10) / 10; say(m >= 1 ? `⭐ You jumped ${m >= 3 ? Math.round(m) : m} metres high!` : '⭐ A tiny hop! Gravity is very strong here!', true); disc('spacejump', 'Jump on each planet: the gravity is different everywhere!'); } }
+    if (!P.grounded) { jumpTop = Math.max(jumpTop, P.y); if (P.vy > 1.5) jumpRose = true; }
+    else if (jumpTop - jumpFrom < .05 || !jumpRose) { jumpTop = 0; jumpFrom = P.y; jumpRose = false; } /* (build 206: a jump is measured from where she took off, and only a real jump or bounce counts: stepping up stairs or off a ledge onto a rim is not "You jumped 4 metres high!") */
+    else if (jumpTop > .05) { const h = jumpTop - jumpFrom; jumpTop = 0; jumpFrom = P.y; jumpRose = false; G.spaceLastJump = h; /* (measured every physics step: a Jupiter hop lasts a third of a second) */ if (h > 1.2) api.burst(P.x, .1, 0, ['#ffffff', '#e6e6ec'], Math.min(10, 3 + h), 1.6); /* (a puff of dust where you land) */ if (h < .3) return; if (!told[Math.round(h)]) { told[Math.round(h)] = 1; const m = Math.round(h * 10) / 10; say(m >= 1 ? `⭐ You jumped ${m >= 3 ? Math.round(m) : m} metres high!` : '⭐ A tiny hop! Gravity is very strong here!', true); disc('spacejump', 'Jump on each planet: the gravity is different everywhere!'); } }
     for (const u of ups[here] || []) u(dt, t);
     // (build 50) build the next area of a big planet when you get within 70 m of it
     if (areaSteps.length) areaSteps.shift()();

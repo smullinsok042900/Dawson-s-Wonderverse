@@ -111,7 +111,44 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
   k.U.push((dt, t) => { if (!sliding && P.grounded && !P.ride && Math.abs(P.y - TOP) < .15 && P.x > tx + 3.6 && P.vx > .5) slide();
     if (rumble > 0) { rumble -= dt; if (Math.random() < dt * 20) k.api.burst((k.G.volcanoX || s) + (Math.random() - .5) * 10, VOLCANO.h + 3, VOLCANO.cz, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 4); } });
   star(k, b, s + 18, 6.4, 'climbstar'); star(k, b, tx + 12, 4.6, 'slidestar');
+  littleCrater(k, s + 74);
   k.add(b.mesh(K.shinyMat()));
+}
+// (build 206) THE LITTLE CRATER: a small volcano right on the path, after the rock slide. She climbs the rocky steps to its rim
+// and looks down into a crater of bubbling (pretend) lava. Three stepping stones cross it: hop from stone to stone to reach the
+// far rim ("You crossed the crater!"). Miss a stone and the pretend lava bounces her back out, boing, onto the rim she came
+// from, so she can try again. 🐾 on a rim makes the crater puff a ring of smoke. Its rocks are in the area's mesh; the lava is one
+// glow mesh; lava bubbles are the usual sparkles, only made when she is near.
+function littleCrater(k, cx) {
+  const b = K.makeBatch(); // (its own mesh in the shared shiny material: drawn nearest-first, so the ground behind it is not shaded twice)
+  const P = k.P, Z = -1.2, RIM = 4.2, LAVA = 2.9, IN = 4.5, STONES = [cx - 3, cx, cx + 3], SW = 1.2, ROCK = ['#4a4450', '#3a3540'];
+  let from = 0, crossed = 0, bounced = 0, puffs = 0; const near = () => P.layer === 'space' && Math.abs(P.x - cx) < 16;
+  for (const sd of [-1, 1]) {
+    for (let j = 0; j < 6; j++) { const x = cx + sd * (13 - j * 1.4), y = .7 * (j + 1); b.put(BOX, x, y / 2, Z, ROCK[j % 2], [1.4, y, 2.2]); k.plat(x - .7, x + .7, y, { z: Z, step: true, stepMax: .8 }); }
+    const rx = cx + sd * (IN + 1.15); b.put(BOX, rx, RIM / 2, Z, '#3a3540', [2.3, RIM, 2.4]); b.put(BOX, rx, RIM + .06, Z, '#5a4a48', [2.3, .12, 2.4]);
+    k.plat(rx - 1.15, rx + 1.15, RIM, { z: Z, step: true, stepMax: .8, onLand: () => rimLand(sd) }); k.G.solids.push({ a: sd < 0 ? cx - IN - .6 : cx + IN, b: sd < 0 ? cx - IN : cx + IN + .6, top: RIM, layer: 'space', key: 'craterrim' + sd }); // (its inner side is solid: from the crater she can't pass through the rock; the outer steps climb up as usual)
+  }
+  b.put(BOX, cx, RIM / 2, Z - 1.5, '#2a2630', [IN * 2, RIM, .8]); b.put(BOX, cx, LAVA / 2 - .1, Z, '#2a2630', [IN * 2, LAVA - .2, 2.4]); // the crater's back wall and floor
+  const ST = RIM - .3; for (const x of STONES) { b.put(CYL, x, (ST + LAVA) / 2, Z, '#5a5058', [SW * .9, ST - LAVA, .8]); b.put(CYL, x, ST - .1, Z, '#7a7068', [SW, .2, .9]);
+    k.plat(x - SW, x + SW, ST, { z: Z, step: true, stepMax: .3 }); }
+  b.add(new THREE.BoxGeometry(IN * 2, .2, 2.2, 18, 1, 4).translate(cx, LAVA - .1, Z), null, (px, py, pz, nx, ny, nz, o) => { K.ramp(['#ff4a10', '#ff9a1a', '#ffe06a'], .5 + Math.sin(px * 3.1 + pz * 5) * .35, o); }); // (the lava is part of the area's one mesh: no extra draw call)
+  const lava = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ visible: false })); lava.scale.set(IN * 2, .6, 2.2); lava.position.set(cx, LAVA, Z); k.add(lava); // (its tap target)
+  let popping = false; k.plat(cx - IN, cx + IN, LAVA, { z: Z, step: true, stepMax: .3, onLand: () => { if (popping || P.ride) return; popping = true; bounced++; const sd = from || -1, rx = cx + sd * (IN + 1.1);
+    k.Sound.boing ? k.Sound.boing() : k.Sound.click(); k.api.burst(P.x, LAVA + .3, Z, ['#ff5a1a', '#ffd25a', '#ffffff'], 14, 2);
+    k.say('🔥 Boing! The pretend lava bounces you back out! Hop on the stepping stones!', true); // (she is carried back up onto the rim she came from, whatever she presses)
+    pathRide(k, [[P.x, LAVA], [(P.x + rx) / 2, RIM + 2.6], [rx, RIM + .05]], { z: Z, speed: 7, done: () => { popping = false; from = sd; P.y = RIM; P.vy = 0; P.grounded = true; } }); } });
+  function rimLand(sd) { if (!from && crossed === 0) k.say('🌋 You climbed up to the crater! Look at the bubbling lava! Hop across on the stepping stones!', true); if (!from) from = sd; }
+  const cross = sd => { crossed++; from = sd; k.Sound.chime(); k.api.burst(P.x, P.y + 1, Z, ['#ffd23f', '#ff7a4a', '#ffffff', '#3fc65a'], 24, 2.4); k.say(crossed === 1 ? '🌋 You crossed the crater on the stepping stones! Hooray!' : '🌋 Across the crater again!', true); k.disc && k.disc('craterrim'); };
+  const puff = () => { puffs++; k.Sound.tone(70, 1, 'sawtooth', .04, .8); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; k.api.burst(cx + Math.cos(a) * 2.2, RIM + 1.4 + Math.sin(a) * .5, Z - .4, ['#ffffff', '#e8e4f0', '#ffd23f'], 2, 1.2); }
+    k.say('💨 Rumble... PUFF! The little crater blows a smoke ring!', true); k.disc && k.disc('craterpuff'); };
+  k.G.interact.push({ x: cx - IN - 1.15, y: RIM, layer: 'space', icon: '💨', action: 'Crater puff', hintY: 2.2, run: puff }, { x: cx + IN + 1.15, y: RIM, layer: 'space', icon: '💨', action: 'Crater puff', hintY: 2.2, run: puff });
+  k.tapIt(lava, puff);
+  k.U.push(dt => { if (!near()) return;
+    if (P.grounded && !P.ride && from) { const sd = Math.sign(P.x - cx); if (Math.abs(P.x - cx) > IN && sd === -from) cross(sd); else if (Math.abs(P.y) < .1 && Math.abs(P.x - cx) > 13.8) from = 0; } }); // (she landed on the far side of the crater: the rim, its steps or the ground)
+  const cm = b.mesh(K.glowMat()); k.add(cm); // (unlit, with its light and shade painted in from each face's direction, like the Moon coaster: the cheapest to draw)
+  { const g = cm.geometry, col = g.attributes.color, nor = g.attributes.normal; for (let i = 0; i < col.count; i++) { const ny = nor.getY(i), nz = nor.getZ(i), nx = nor.getX(i), lit = col.getX(i) > .9 && col.getY(i) > .3 && col.getZ(i) < .5 ? 1 : .55 + .38 * Math.max(0, ny) + .16 * Math.max(0, nz) + .06 * nx;
+    col.setXYZ(i, col.getX(i) * lit, col.getY(i) * lit, col.getZ(i) * lit); } col.needsUpdate = true; } // (the lava stays bright)
+  k.G.littleCrater = { cx, RIM, LAVA, IN, STONES, get from() { return from; }, get crossed() { return crossed; }, get bounced() { return bounced; }, get puffs() { return puffs; }, puff, lava };
 }
 function geyser(k) { // area 3: THE GEYSER: tap it (or step on it) and it shoots her up high to a star
   const s = k.s0, b = K.makeBatch(), P = k.P, gx = s + 30;
