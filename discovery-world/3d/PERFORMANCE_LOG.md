@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 209 vs build 208, the Sun with the solar sail (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
+- Order 1 (208 then 209): 20 137 → 132, 44 128 → 138, 60 130 → 135, 100 135 → 136, 140 131 → 140, 165 143 → 139, 230 136 → 129,
+  320 133 → 118 ms. Order 2 (209 then 208): 20 134 vs 123, 44 131 vs 138, 60 130 vs 133, 100 137 vs 128, 140 138 vs 142,
+  165 143 vs 134, 230 132 vs 135, 320 125 vs 133 (209 vs 208).
+- Averaged: 20 130 → 133, 44 133 → 134.5, 60 131.5 → 132.5, 100 131.5 → 136.5 (+4%), 140 136.5 → 139, 165 138.5 → 141,
+  230 135.5 → 130.5, 320 133 → 121.5 ms; draw calls the same everywhere (the sparkles are shown only while sailing; the dock
+  is above the camera's view from the ground). Verdict: the same.
+
 ## Build 208 vs build 207, the Sun with the Planet Hop (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
 - A new spot, 100, by the climb. Order 1 (208 measured first, 2 rounds): 20 135 → 136, 44 133 → 140, 60 138 → 141, 100 133 → 142,
   140 136 → 144, 165 140 → 149, 230 137 → 139, 320 131 → 132 ms (207 → 208). Order 2 (207 measured second, 1 round): 20 144 vs 134,

@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 209: the solar sail
+- At the top of the Planet Hop, a solar sail (pushed by sunlight) carries her high over the Sun's parks; ▲ ▼ steer it to catch eight sun sparkles, then it glides her down.
+
 ## 3D build 208: the Planet Hop on the Sun
 - The eight planets in order from the Sun, stacked as a climb: jump from shelf to shelf, Mercury up to Neptune; each one's name is spoken as she lands. A secret Pluto waits at the top.
 

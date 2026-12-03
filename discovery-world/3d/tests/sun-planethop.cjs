@@ -26,7 +26,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   //  slow test browser would react too late from outside)
   const hop = async (key, target) => { await ev(([key, x]) => new Promise(res => { const kd = (k, c) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: c })), ku = (k, c) => window.dispatchEvent(new KeyboardEvent('keyup', { key: k, code: c }));
       kd(key, key); kd(' ', 'Space'); setTimeout(() => ku(' ', 'Space'), 250); const t0 = performance.now();
-      const f = () => { const P = __DDW3.player; if (Math.abs(P.x - x) < .35 || performance.now() - t0 > 8000) { ku(key, key); res(); } else requestAnimationFrame(f); }; f(); }), [key, target[0]]);
+      const f = () => { const P = __DDW3.player; if ((key === 'ArrowRight' ? P.x > x - .35 : P.x < x + .35) || /* (reached or passed: a slow frame can step over it) */ performance.now() - t0 > 8000) { ku(key, key); res(); } else requestAnimationFrame(f); }; f(); }), [key, target[0]]);
     return until(([x, y]) => { const P = __DDW3.player; return P.grounded && Math.abs(P.y - y) < .05 && Math.abs(P.x - x) < 1.25; }, target, 15000); };
   await ev(x => { const P = __DDW3.player; P.x = x - 2.2; P.y = 0; P.vy = 0; P.vx = 0; P.grounded = true; }, S[0][0]); await sleep(500);
     check('jumping with ▶ from the ground lands on Mercury\'s shelf: "Mercury! ... 1 of 8!"', await hop('ArrowRight', S[0]) && await until(() => window.__said.some(s => /Mercury.*1 of 8/.test(s)), null, 10000), JSON.stringify(await ev(() => window.__said.slice(-2))));

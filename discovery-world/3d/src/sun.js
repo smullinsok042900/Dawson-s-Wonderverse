@@ -273,9 +273,47 @@ function planetHop(k) {
   spots.forEach((s, i) => k.plat(s.x - SHR, s.x + SHR, s.y, { onLand: () => land(i), key: 'planethop' + i }));
   const hint = () => { k.say('🪐 The Planet Hop! Jump up the planets in order from the Sun: Mercury first, all the way up to Neptune!', true); k.disc('sunplanethopfound'); };
   G.interact.push({ x: spots[0].x - 1.6, y: 0, layer: 'space', disc: 'sunplanethopfound', icon: '🪐', run: hint, hintY: 2.2 });
+  solarSail(k, X + COL[3], spots[8].y); /* (build 209) the sail's dock, beside Pluto */
   G.sunPlanetHop = { spots, get got() { return [...got]; }, get done() { return all; }, names: HOP.map(h => h[0]) };
   let told = false;
   k.U.push(() => { if (!told && P.layer === 'space' && !P.ride && Math.abs(P.x - spots[0].x) < 4 && P.y < 1) { told = true; hint(); } });
+}
+
+// (build 209) THE SOLAR SAIL, at the top of the Planet Hop: a golden dock beside little Pluto holds a shiny sail. Real
+//  solar sails are pushed along by sunlight! Landing on the dock (or tapping the sail, or 🐾) and she sails off high over
+//  the bounce park and the flare coaster; ▲ ▼ steer her up and down to catch eight sun sparkles hanging in the sky (19.5 to
+//  28.5 m up, above everything there); then the sail glides her gently down to the ground before the launch tower.
+//  One sail mesh (moves with her) and eight sparkles (shown only while sailing), in the shared unlit glow paint.
+function solarSail(k, DX, DY) {
+  const X = k.X, P = k.P, G = k.G, LO = 19.5, HI = 28.5, END = X + 221.5, DOWN = X + 207, SPEED = 6.5, SHR = 1.2;
+  const lit = hex => { const c = new THREE.Color(hex); return (x, y, z, nx, ny, nz, o) => { o.copy(c).multiplyScalar(Math.min(1.08, .58 + .38 * Math.max(0, ny) + .24 * Math.max(0, nz) + .08 * Math.abs(nx))); }; };
+  const db = makeBatch(); db.put(CYL, DX, DY - .08, -.4, lit(GOLD), [SHR, .16, SHR * .9]); db.put(CYL, DX, DY - .14, -1.55, lit(GOLD2), [.09, 2.3, .09], [Math.PI / 2, 0, 0]); db.put(BALL, DX, DY - .14, -2.7, lit('#ffe9a0'), .3);
+  k.add(db.mesh(glowMat()));
+  const sb = makeBatch(); sb.put(CYL, 0, 1.6, -.5, lit('#c88a20'), [.06, 3.2, .06]); sb.put(BOX, 0, 2.2, -.55, lit('#fff2c0'), [2.6, 2.2, .04]); sb.put(BOX, 0, 2.2, -.5, lit('#ffd23f'), [2.7, .08, .06]); sb.put(BOX, 0, 3.3, -.5, lit('#ffd23f'), [2.7, .08, .06]); sb.put(BOX, 0, 1.1, -.5, lit('#ffd23f'), [2.7, .08, .06]);
+  sb.put(BOX, 0, 2.2, -.5, lit('#ffb020'), [.06, 2.2, .06]); sb.put(BOX, 0, .05, -.2, lit('#ffc83a'), [1.5, .1, .9]);
+  const sail = sb.mesh(glowMat()); sail.position.set(DX, DY, 0); sail.userData.dynamic = true; k.add(sail);
+  const SP = [122, 134, 146, 158, 170, 182, 194, 205].map((dx, i) => [X + dx, [21, 25, 23, 27.5, 21.5, 24.5, 28, 22.5][i]]);
+  const spG = (() => { const b = makeBatch(); b.put(BALL, 0, 0, 0, '#fff6b0', .34); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b.put(BOX, Math.cos(a) * .5, Math.sin(a) * .5, 0, '#ffd23f', [.24, .08, .08], [0, 0, a]); } return b.geometry(); })();
+  const sms = SP.map(([x, y]) => { const m = new THREE.Mesh(spG, glowMat()); m.position.set(x, y, 0); m.visible = false; m.userData.dynamic = true; k.add(m); return m; });
+  let rides = 0, best = 0, caught = 0, on = null;
+  const go = () => { if (P.ride || P.layer !== 'space') return; rides++; caught = 0; k.Sound.whoosh && k.Sound.whoosh(); k.disc('sunsail');
+    k.say('⛵ The SOLAR SAIL! Sunlight pushes it along, like wind! Hold ▲ to fly up, ▼ to fly down, and catch the sun sparkles!', true);
+    sms.forEach(m => { m.visible = true; m.userData.got = false; }); let x = DX, y = DY, vy = 0;
+    on = sunRide(k, 'sunsail', (R, dt) => { dt = Math.min(dt, .1); const st = stick(k);
+      x += SPEED * Math.min(1, .25 + R.t * .5) * dt;
+      if (x < DOWN) { const want = R.t < 1.6 ? 3 : st.y * 6; vy += (want - vy) * Math.min(1, dt * 4); y = Math.min(HI, Math.max(R.t < 1.6 ? DY : LO, y + vy * dt)); }
+      else { const u = Math.min(1, (x - DOWN) / (END - DOWN)); y = Math.max(0, y + (0 - y) * Math.min(1, dt * (1.2 + u * 3))); if (u >= 1) y = Math.max(0, y - 6 * dt); }
+      P.x = x; P.y = y; P.z = 0; P.vx = P.vy = 0; P.facing = 1; sail.position.set(x, y, 0); sail.rotation.z = -vy * .04;
+      for (const [i, m] of sms.entries()) { if (m.userData.got || !m.visible) continue; const [sx, sy] = SP[i]; if (Math.abs(x - sx) < 1.3 && Math.abs(y + .7 - sy) < 1.6) { m.userData.got = true; m.visible = false; caught++; k.Sound.chime(); k.api.burst && k.api.burst(sx, sy, 0, ['#ffd23f', '#ffffff', '#ff9a2e'], 14, 2); k.say(`✨ A sun sparkle! ${caught} of ${SP.length}!`, true); } }
+      return x >= END && y <= .01; },
+      () => { on = null; best = Math.max(best, caught); sms.forEach(m => { m.visible = false; }); sail.position.set(DX, DY, 0); sail.rotation.z = 0; P.y = 0; P.vy = 0; P.grounded = true;
+        if (caught === SP.length) { k.Sound.giggle && k.Sound.giggle(); k.api.burst && k.api.burst(P.x, 2, 0, ['#ffd23f', '#ff9a2e', '#ffffff', '#4fb0ff'], 30, 2.6); k.say('⛵ You caught ALL the sun sparkles! You are a solar sailor!', true); k.disc('sunsail8'); }
+        else k.say(`⛵ What a sail! You caught ${caught} sun sparkle${caught === 1 ? '' : 's'}. Climb the planets to sail again!`, true); }, { noExit: true });
+  };
+  k.plat(DX - SHR, DX + SHR, DY, { onLand: () => { if (!P.ride) setTimeout(go, 400); }, key: 'sunsaildock' });
+  k.tapIt(sail, () => { if (Math.abs(P.x - DX) < 3 && Math.abs(P.y - DY) < 2) go(); else k.say('⛵ A solar sail! Climb up the planets to reach it!', true); }, DX, 'sunsailtap');
+  G.interact.push({ x: DX, y: DY, layer: 'space', disc: 'sunsail', icon: '⛵', run: go, hintY: 3.8 });
+  G.sunSail = { go, SP, DX, DY, END, LO, HI, get riding() { return !!on && P.ride === on; }, get caught() { return caught; }, get best() { return best; }, get rides() { return rides; }, sparkles: () => sms.map(m => m.visible) };
 }
 
 export const sun = {

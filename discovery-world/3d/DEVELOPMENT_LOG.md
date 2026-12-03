@@ -6,6 +6,26 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 209 — THE SOLAR SAIL at the top of the Planet Hop (ATTRACTIONS row 20)
+- Beside little Pluto, at the top of the Planet Hop (16.5 m up), a golden dock holds a shiny solar sail. Landing on the dock
+  (or tapping the sail, or 🐾 ⛵) starts it: "The SOLAR SAIL! Sunlight pushes it along, like wind! Hold ▲ to fly up, ▼ to fly
+  down, and catch the sun sparkles!" (real solar sails are pushed by sunlight). It carries her about 110 m along, high
+  over the bounce park and the flare coaster (kept between 19.5 and 28.5 m: above everything there), and she steers up and
+  down with ▲ ▼ to catch eight sun sparkles hanging at different heights ("A sun sparkle! 3 of 8!"). Then it glides her gently
+  down to the ground just before the launch tower and the sail goes back to its dock. All eight: "You are a solar sailor!";
+  otherwise the voice counts what she caught. Climb the planets to sail again.
+- How: `sun.js` (`solarSail`, built with the Planet Hop): the dock and the sail are two meshes in the shared unlit glow paint
+  with their shading painted in; the eight sparkles share one small shape and are shown only while sailing. No new shaders.
+- **Tested** (desktop, software rendering): new `tests/sun-sail.cjs`, 10 checks (the sail on its dock beside Pluto; a real
+  jump with ▶ from Pluto onto the dock starts it and the voice explains; steering with the real ▲ ▼ keys catches all eight,
+  counted out loud; it stays between 19.5 and 28.5 m over the bounce park and the coaster; it lands on the ground before the
+  launch tower; "solar sailor" and the sail back on its dock; a second sail; without steering it still lands safely and
+  counts; no errors): 10/10 drawn and with drawing off. `sun-planethop` 12/12 again (its jumps now let go of ▶ once she
+  has reached the shelf, so a slow frame cannot step past it).
+- **Speed** (`tests/perf/compare.cjs sun`, both orders, averaged): spot 100 by the climb 131.5 → 136.5 ms (+4%, the same draw
+  calls), every other Sun spot within ±4% or faster. Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 208 — THE PLANET HOP on the Sun (ATTRACTIONS row 20)
 - Between the giant Sun coaster's station and the bounce park, the eight planets stand in order from the Sun, stacked as
   a zig-zag climb (Mercury lowest, Neptune highest, about 15 m up), each with a golden shelf in front of it. She jumps from
