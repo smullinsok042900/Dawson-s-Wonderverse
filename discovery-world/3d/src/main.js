@@ -155,7 +155,7 @@ function updateParticles(dt) {
 
 // ---------------- UI helpers ----------------
 let toastT = 0;
-function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('shown'); toastT = 3; speak(msg); }
+function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.add('shown'); toastT = 3; G.toastAt = performance.now(); /* (build 208) when it last spoke: a landing's own line is not talked over */ speak(msg); }
 // (build 23) every message is also SPOKEN (a friendly voice, emoji removed), so a child who can't read yet still knows
 // what happened and what to try. Uses the phone's own speech voice; silent when the sound button is off.
 // (build 27) one shared voice (voice.js) for the world and the learning games, unlocked by her first tap
@@ -1808,7 +1808,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '206'; G.build = GAME_BUILD;
+const GAME_BUILD = '209'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

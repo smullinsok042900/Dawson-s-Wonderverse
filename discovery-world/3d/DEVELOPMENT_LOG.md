@@ -6,6 +6,69 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 209 — THE SOLAR SAIL at the top of the Planet Hop (ATTRACTIONS row 20)
+- Beside little Pluto, at the top of the Planet Hop (16.5 m up), a golden dock holds a shiny solar sail. Landing on the dock
+  (or tapping the sail, or 🐾 ⛵) starts it: "The SOLAR SAIL! Sunlight pushes it along, like wind! Hold ▲ to fly up, ▼ to fly
+  down, and catch the sun sparkles!" (real solar sails are pushed by sunlight). It carries her about 110 m along, high
+  over the bounce park and the flare coaster (kept between 19.5 and 28.5 m: above everything there), and she steers up and
+  down with ▲ ▼ to catch eight sun sparkles hanging at different heights ("A sun sparkle! 3 of 8!"). Then it glides her gently
+  down to the ground just before the launch tower and the sail goes back to its dock. All eight: "You are a solar sailor!";
+  otherwise the voice counts what she caught. Climb the planets to sail again.
+- How: `sun.js` (`solarSail`, built with the Planet Hop): the dock and the sail are two meshes in the shared unlit glow paint
+  with their shading painted in; the eight sparkles share one small shape and are shown only while sailing. No new shaders.
+- **Tested** (desktop, software rendering): new `tests/sun-sail.cjs`, 10 checks (the sail on its dock beside Pluto; a real
+  jump with ▶ from Pluto onto the dock starts it and the voice explains; steering with the real ▲ ▼ keys catches all eight,
+  counted out loud; it stays between 19.5 and 28.5 m over the bounce park and the coaster; it lands on the ground before the
+  launch tower; "solar sailor" and the sail back on its dock; a second sail; without steering it still lands safely and
+  counts; no errors): 10/10 drawn and with drawing off. `sun-planethop` 12/12 again (its jumps now let go of ▶ once she
+  has reached the shelf, so a slow frame cannot step past it).
+- **Speed** (`tests/perf/compare.cjs sun`, both orders, averaged): spot 100 by the climb 131.5 → 136.5 ms (+4%, the same draw
+  calls), every other Sun spot within ±4% or faster. Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
+## Checkpoint: build 208 — THE PLANET HOP on the Sun (ATTRACTIONS row 20)
+- Between the giant Sun coaster's station and the bounce park, the eight planets stand in order from the Sun, stacked as
+  a zig-zag climb (Mercury lowest, Neptune highest, about 15 m up), each with a golden shelf in front of it. She jumps from
+  shelf to shelf with the real controls; landing on a planet's shelf names it in the voice with one short fact and counts
+  ("🔴 Mars! The red, dusty planet. 4 of 8!"), and the shelf lights up pale gold. All eight: "You hopped across the whole
+  Solar System, from Mercury to Neptune!" Above Neptune, a secret: little Pluto, the dwarf planet. Walking up to it (or 🐾
+  🪐) the voice explains: jump up the planets in order from the Sun. Jupiter has bands and its storm, Earth its seas, land
+  and ice caps, Saturn its ring. Stepping off the top, she floats gently down in the Sun's low gravity.
+- **A bug fixed on the way:** when she landed after a jump, the place's own "⭐ You jumped 3.6 metres high!" line (and its
+  first-time hint) was said in the same frame as the landing's line, so the planet's name never showed and was never
+  spoken. The jump line now waits its turn when the place has just spoken (within 0.4 s); the jump height is still measured
+  (the smoke test's jump checks read it).
+- How: `sun.js` (`planetHop`, built with the Sun's landing area), two meshes in the shared unlit glow paint with their light
+  and shade painted in (no new shaders, nothing moves; the lit shelves are recoloured in place); `space.js`, `main.js`
+  (`G.toastAt`). The climb stays clear of the coaster's track (checked against the track's points: the nearest is 2.6 m behind).
+- **Tested** (desktop, software rendering): new `tests/sun-planethop.cjs`, 12 checks (all nine planets in order; the voice
+  explains; 🐾 🪐; real jumps with ▶, letting go over the shelf, onto Mercury and then Venus; the count for Earth to Uranus;
+  the shelves light; Neptune's whole-Solar-System cheer; Pluto; she stays put and the voice does not repeat; floating back
+  down; no errors): 12/12 drawn and twice with drawing off. Before the fix it failed when the jump line talked over Mercury.
+  `volcano-crater` 12/12 and `sun-mirrors` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, a new spot 100 by the climb, both orders): averaged, the Planet Hop spot
+  135.5 → 142 ms (+5%, inside the noise; calls 58 → 60), every other Sun spot the same. Verdict: the same.
+- **Full smoke test:** 345/345, run alone.
+
+## Checkpoint: build 207 — FIX-IT STATION, a second station in open space (ATTRACTIONS row 19)
+- Further out than Star Station, past Mars, floats FIX-IT STATION: a little tower station with four solar panels on long arms,
+  all four broken (dark, each with a blinking red light). It is on the 🗺️ picture map (🔧); the autopilot flies her there and
+  the voice says: "Fix-It Station! Its solar panels are broken. Float out with 🧑‍🚀 and touch the blinking red lights to fix
+  them!" On a spacewalk she floats with the jetpack arrows to each blinking light; touching it fixes that panel (it shines
+  blue, the light turns green, "Fixed! 1 of 4"). All four: "You fixed Fix-It Station! ... Thank you, space mechanic!", and the
+  station spins. The panels are within the spacewalk's kind tether of where the autopilot parks.
+- How: `deepspace.js` (`buildPlaces`, `updatePlaces`, the map, the autopilot): two meshes in the shared unlit glow material with
+  their light and shade painted in; the lights blink by recolouring the panels' mesh (no new meshes or shaders).
+- **Tested** (desktop, software rendering): new `tests/space-fixit.cjs`, 14 checks (built, all broken; the 🔧 map picture; the
+  autopilot parks close by; the voice explains; 🧑‍🚀 out; each of the four panels fixed by holding ▶, the real jetpack
+  arrow, from 5 m away; the count out loud; the cheer and discovery; the station spins; 🚀 back in; no errors): 14/14 with
+  drawing off and drawn. (In the fast mode the test first read the spacewalk a frame too early; it now waits for it.)
+- **Speed** (`tests/perf/deep.cjs`, a new spot 35 m from the station, both orders): the first version in the lit shiny material
+  was SLOWER there (+21%, and worse the other way round). Drawn unlit with painted shading: fixit 33 → 36 and 35 vs 35 ms
+  (averaged 34 → 35.5, +4%), draw calls 25 → 27 (the station's two meshes); start, Jupiter, Saturn and the Moon the same.
+  Verdict: the same.
+- **Full smoke test:** 345/345, run alone.
+
 ## Checkpoint: build 206 — THE LITTLE CRATER on Volcano Island (ATTRACTIONS row 21: the crater walk)
 - The big volcano is far behind the path (the coaster climbs it), so the crater walk is a little crater right on the path, after
   the rock slide (184 m). She walks up its rocky steps to the rim ("You climbed up to the crater! Look at the bubbling lava! Hop

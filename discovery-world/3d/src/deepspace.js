@@ -135,6 +135,28 @@ export function initDeep(G, api) {
       const j = jb.mesh(K.shinyMat()); j.userData.dynamic = true; j.userData.home = st.position.clone().add(V.set(Math.cos(k * 1.3) * 28, 4 - k * 2, Math.sin(k * 1.3) * 28)); j.position.copy(j.userData.home); root.add(j); S.jellies.push(j);
     }
     yield;
+    // (build 207) FIX-IT STATION, a second station further out, past Mars: a little tower station with four solar panels on
+    //  long arms, all four broken (dark, with a blinking red light). She parks the rocket by it (🔧 on the map), floats out
+    //  (🧑‍🚀) and touches each blinking light with the jetpack to fix that panel (it shines blue, the light goes green).
+    //  All four: the station lights up and spins, "You fixed Fix-It Station!". Two meshes in the shared unlit glow material.
+    { const fx = new THREE.Group(); fx.position.copy(M).add(V.set(110, 16, 90)); fx.userData.dynamic = true; root.add(fx);
+      const fb = K.makeBatch(), cyl = new THREE.CylinderGeometry(1, 1, 1, 16), ARM = 13;
+      fb.put(cyl, 0, 0, 0, '#e8ecf6', [3, 9, 3]); fb.put(K.geo.sph(1), 0, 4.5, 0, '#ffffff', [3, 1.8, 3]); fb.put(K.geo.sph(1), 0, -4.5, 0, '#ff9a3a', [3, 1.8, 3]);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; fb.put(K.geo.box(), Math.cos(a) * 3, 1.5, Math.sin(a) * 3, '#7fd0ff', [.9, .9, .3], [0, Math.PI / 2 - a, 0]); } // round windows
+      fb.put(cyl, 0, 0, 0, '#c9cdd8', [.35, ARM * 2, .35], [0, 0, Math.PI / 2]); fb.put(cyl, 0, 0, 0, '#c9cdd8', [.35, ARM * 2, .35], [Math.PI / 2, 0, 0]); // the two long arms
+      fb.put(cyl, 0, 7.5, 0, '#c9cdd8', [.12, 4, .12]); fb.put(K.geo.sph(1), 0, 9.6, 0, '#ffd23f', .5); // the antenna
+      const shade = m => { const g = m.geometry, c = g.attributes.color, n = g.attributes.normal; for (let i = 0; i < c.count; i++) { const l = .5 + .42 * Math.max(0, n.getY(i)) + .22 * Math.max(0, n.getZ(i)) + .1 * Math.max(0, n.getX(i)); c.setXYZ(i, c.getX(i) * l, c.getY(i) * l, c.getZ(i) * l); } c.needsUpdate = true; return m; }; // (unlit, its light and shade painted in: the cheapest to draw, like the Moon coaster)
+      const body = shade(fb.mesh(K.glowMat())); fx.add(body); cyl.dispose();
+      const ENDS = [[ARM, 0, 0], [-ARM, 0, 0], [0, 0, ARM], [0, 0, -ARM]], pb = K.makeBatch();
+      for (const [x, , z] of ENDS) { const along = x !== 0; pb.put(K.geo.box(), x, 0, z, '#2a2e3a', along ? [6, .25, 3.6] : [3.6, .25, 6]); pb.put(K.geo.box(), x, .55, z, '#ff2a2a', [.8, .8, .8]); } // a panel and its light
+      const pm = shade(pb.mesh(K.glowMat())); fx.add(pm); const pg = pm.geometry, col = pg.attributes.color, per = col.count / 8;
+      const paint = (i, part, hex) => { const c = new THREE.Color(hex); for (let v = (i * 2 + part) * per; v < (i * 2 + part + 1) * per; v++) col.setXYZ(v, c.r, c.g, c.b); col.needsUpdate = true; };
+      const panels = ENDS.map(([x, y, z], i) => ({ i, fixed: false, local: new THREE.Vector3(x, y + .55, z) }));
+      S.fixit = { g: fx, panels, paint, done: false, told: false, spin: 0, blink: 0, n: 0 };
+      SPOTS.fixit = fx.position.clone();
+      G.fixit = { pos: () => fx.position.toArray(), panelPos: i => fx.localToWorld(panels[i].local.clone()).toArray(), get n() { return S.fixit.n; }, get done() { return S.fixit.done; }, fixed: () => panels.map(q => q.fixed) };
+    }
+    yield;
     // THE HOOP TRAIL near Mars: eight giant glowing hoops to fly the rocket through
     S.hoops = []; const hoopGeo = new THREE.TorusGeometry(7, .5, 8, 36);
     for (let k = 0; k < 8; k++) {
@@ -228,6 +250,15 @@ export function initDeep(G, api) {
       if (S.mode === 'fly' && Math.abs(d - cv.R) < 6) { const u = ROUND.copy(p).sub(cv.C).normalize(); if (u.dot(cv.OPEN) < cv.COS - .05) { S.pos.copy(cv.C).addScaledVector(u, d < cv.R ? cv.R - 6 : cv.R + 6); S.speed *= .3; Sound.tone(160, .08, 'triangle', .04, 1.2); } }
       const inside = d < cv.R - 5; if (inside && !cv.inside) say('🕳️ Inside the asteroid cave! Look at the glowing crystals! Can you find the treasure?', true); cv.inside = inside;
       cv.treasure.rotation.y += dt * .8; if (cv.treasure.visible && p.distanceTo(cv.C) < 9) { cv.treasure.visible = false; api.discover('asteroidcave'); Sound.chime(); say('💎 You found the space treasure in the asteroid cave! WOW!', true); } }
+    // (build 207) Fix-It Station: say hello when she flies up; on a spacewalk, touching a blinking red light fixes that panel
+    if (S.fixit) { const F = S.fixit, fp = F.g.position;
+      if (!F.told && S.pos.distanceTo(fp) < 70) { F.told = true; say('🔧 Fix-It Station! Its solar panels are broken. Float out with 🧑‍🚀 and touch the blinking red lights to fix them!', true); api.discover('fixitfound'); }
+      if (F.done) { F.g.rotation.y += dt * .5; }
+      else { F.blink += dt; const on = Math.floor(F.blink * 2.5) % 2 === 0; if (on !== F.on) { F.on = on; for (const q of F.panels) if (!q.fixed) F.paint(q.i, 1, on ? '#ff2a2a' : '#5a1010'); }
+        if (S.walk && S.mode === 'walk') for (const q of F.panels) { if (q.fixed) continue; const wp = F.g.localToWorld(ROUND.copy(q.local)); if (S.walk.pos.distanceTo(wp) < 3.6) {
+          q.fixed = true; F.n++; F.paint(q.i, 0, '#3a8aff'); F.paint(q.i, 1, '#3fe07a'); Sound.tone(520 + F.n * 90, .2, 'sine', .07, 1.5);
+          if (F.n < F.panels.length) say(`🔧 Fixed! The panel shines in the sunlight! ${F.n} of ${F.panels.length}`, true);
+          else { F.done = true; Sound.chime(); say('🎉 You fixed Fix-It Station! All the solar panels work, and the station lights up and spins! Thank you, space mechanic!', true); api.discover('fixitstation'); } } } } }
     // the comet: fly close for a fact
     if (!S.told.comet && near.distanceTo(c.g.position) < 60) { S.told.comet = 1; say('☄️ A comet! It is a big ball of ice and dust. Near the Sun its ice glows into a long, long tail!'); api.discover('comet'); }
     // docking at Star Station
@@ -314,10 +345,10 @@ export function initDeep(G, api) {
     if (!mapPanel) {
       mapPanel = document.createElement('div'); mapPanel.id = 'deepMapPanel';
       Object.assign(mapPanel.style, { position: 'fixed', inset: '0', background: 'rgba(10,8,40,.72)', zIndex: 70, display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: '10px', padding: '60px 20px' });
-      for (const b of [...BODIES.map(q => q[0]), 'belt', 'cave', 'station', 'hoops', 'comet', ...DIMENSIONS.map(d => 'wh:' + d.id)]) {
+      for (const b of [...BODIES.map(q => q[0]), 'belt', 'cave', 'station', 'fixit', 'hoops', 'comet', ...DIMENSIONS.map(d => 'wh:' + d.id)]) {
         const t = document.createElement('button'); t.className = 'deepTile'; t.dataset.id = b; t.setAttribute('aria-label', b);
         Object.assign(t.style, { width: '84px', height: '84px', borderRadius: '50%', border: '4px solid #fff', backgroundSize: 'cover', backgroundColor: '#22184a', fontSize: '40px' });
-        if (b.startsWith('wh:')) { const d = DIMENSIONS.find(q => 'wh:' + q.id === b); t.textContent = '🌀'; t.style.background = `radial-gradient(circle, #fff 0 12%, ${d.wormhole.colors[0]} 40%, ${d.wormhole.colors[1]} 75%)`; t.setAttribute('aria-label', 'wormhole to ' + d.name); } else if (b === 'belt' || b === 'station' || b === 'hoops' || b === 'comet' || b === 'cave') t.textContent = { belt: '🪨', cave: '🕳️', station: '🛰️', hoops: '⭕', comet: '☄️' }[b]; else if (b === 'sun') { t.textContent = '☀️'; t.style.backgroundColor = '#ffb040'; } else t.style.backgroundImage = `url(${api.art(b)})`;
+        if (b.startsWith('wh:')) { const d = DIMENSIONS.find(q => 'wh:' + q.id === b); t.textContent = '🌀'; t.style.background = `radial-gradient(circle, #fff 0 12%, ${d.wormhole.colors[0]} 40%, ${d.wormhole.colors[1]} 75%)`; t.setAttribute('aria-label', 'wormhole to ' + d.name); } else if (b === 'belt' || b === 'station' || b === 'fixit' || b === 'hoops' || b === 'comet' || b === 'cave') t.textContent = { belt: '🪨', cave: '🕳️', station: '🛰️', fixit: '🔧', hoops: '⭕', comet: '☄️' }[b]; else if (b === 'sun') { t.textContent = '☀️'; t.style.backgroundColor = '#ffb040'; } else t.style.backgroundImage = `url(${api.art(b)})`;
         t.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); flyTo(b); closeMap(); }); mapPanel.appendChild(t);
       }
       const x = document.createElement('button'); x.textContent = '✖'; x.className = 'pill'; Object.assign(x.style, { position: 'absolute', top: '14px', right: '14px', fontSize: '28px' });
@@ -328,7 +359,7 @@ export function initDeep(G, api) {
   }
   function flyTo(id) {
     S.auto = id; Sound.chime();
-    const name = id.startsWith('wh:') ? 'the wormhole' : id === 'station' ? 'Star Station' : id === 'hoops' ? 'the hoop trail' : id === 'comet' ? 'the comet' : id === 'belt' ? 'the asteroid belt' : id === 'cave' ? 'the asteroid cave' : id === 'sun' ? 'the Sun' : id === 'moon' ? 'the Moon' : id[0].toUpperCase() + id.slice(1);
+    const name = id.startsWith('wh:') ? 'the wormhole' : id === 'station' ? 'Star Station' : id === 'fixit' ? 'Fix-It Station' : id === 'hoops' ? 'the hoop trail' : id === 'comet' ? 'the comet' : id === 'belt' ? 'the asteroid belt' : id === 'cave' ? 'the asteroid cave' : id === 'sun' ? 'the Sun' : id === 'moon' ? 'the Moon' : id[0].toUpperCase() + id.slice(1);
     say(`🚀 Off we go to ${name}!`);
   }
   const targetPos = (id, out) => {
@@ -413,7 +444,7 @@ export function initDeep(G, api) {
     if (S.mode === 'fly') {
       if (S.auto) { // autopilot: turn toward the goal, faster the farther it is, and slow down on arrival
         const tp = targetPos(S.auto, V2), want = Math.atan2(-(tp.x - S.pos.x), -(tp.z - S.pos.z)); let d = want - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); S.yaw += Math.sign(d) * Math.min(Math.abs(d), 1.6 * dt);
-        const goal = S.auto.startsWith('wh:') ? -40 /* (build 131: glide right in) */ : ['belt', 'cave', 'station', 'hoops', 'comet'].includes(S.auto) ? (S.auto === 'comet' ? 12 : 0) : S.bodies.find(b => b.id === S.auto).r, dist = S.pos.distanceTo(tp) - goal;
+        const goal = S.auto.startsWith('wh:') ? -40 /* (build 131: glide right in) */ : ['belt', 'cave', 'station', 'fixit', 'hoops', 'comet'].includes(S.auto) ? (S.auto === 'comet' ? 12 : 0) : S.bodies.find(b => b.id === S.auto).r, dist = S.pos.distanceTo(tp) - goal;
         const v = Math.max(0, Math.min(420, (dist - 22) * .9)) * (Math.abs(d) < .6 ? 1 : .3); S.speed += (v - S.speed) * Math.min(1, dt * 1.5);
         S.pos.y += (tp.y - S.pos.y) * Math.min(1, dt * .6);
         if (dist < 30) { S.auto = null; S.speed *= .3; }
