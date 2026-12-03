@@ -4,6 +4,9 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 199 vs build 198, open space with Star Station's kitchen and pod (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
+- The start: 23 → 25 ms, calls 15 → 15; Jupiter: 17 → 17, 5 → 5; Saturn: 17 → 17, 8 → 8; the Moon: 41 → 38, 21 → 21. Verdict: the same.
+
 ## Build 198 vs build 197, the Sun with the sunbeam mirrors (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
 - 1 round each (no spot differed by more than 12%): 20: 181 → 183 ms, calls 55 → 57; 60: 180 → 183, 56 → 64 (the mirrors, crystals and
   beams); 140: 206 → 193; 165: 198 → 199; 230: 188 → 180; 320: 183 → 183. Verdict: the same.

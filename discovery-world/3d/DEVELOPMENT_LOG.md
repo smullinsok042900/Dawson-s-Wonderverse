@@ -13,8 +13,9 @@ are in `PERFORMANCE_LOG.md`.
   - THE SLEEPING POD: she steps up onto the pod's bed (or taps it): the glass lid closes over her, a lullaby, Zzz rings float up and
     the lights dim; about five seconds later: "Good morning, astronaut!" and the lid opens.
   (`rooms.js`, `buildStation`; a few small meshes, built only when she goes inside.)
-- **Tested** (desktop, software rendering): `tests/space-station.cjs` now 15 checks (the kitchen and the pod added): RESULTS199_TEST
-- RESULTS199_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/space-station.cjs` now 15 checks (the kitchen and the pod added): 15/15 with drawing off and drawn; `open-space.cjs` (24 checks) and `space-cave.cjs` pass.
+- **Speed** (`tests/perf/deep.cjs`): the start: 23 → 25 ms; Jupiter: 17 → 17; Saturn: 17 → 17; the Moon: 41 → 38; draw calls the same (the rooms are built only inside). Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 198 — THE SUNBEAM MIRRORS on the Sun (ATTRACTIONS row 20: more on the Sun)
 - On the Sun's landing area (30–74 m) a golden sun lamp shines a strong orange sunbeam along the walkway. Three mirrors stand in
