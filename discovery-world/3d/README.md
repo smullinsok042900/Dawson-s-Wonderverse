@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 204: how big is Olympus Mons?
+- On Mars, tap to stack little Mount Everests beside a little Olympus Mons: three are as tall as the biggest volcano.
+
 ## 3D build 203: build Saturn's rings
 - On Saturn, hop on the five ice lumps to send their ice to a little Saturn; each adds a band to its rings.
 

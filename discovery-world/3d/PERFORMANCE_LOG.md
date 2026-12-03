@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 204 vs build 203, Mars with the Olympus Mons stacking game (desktop, software rendering; `tests/perf/compare.cjs mars`; not iPhone numbers)
+- A new spot at 78 m. 2 rounds each: 46: 213 → 217 ms; 64: 208 → 212; 78: 199 → 207, calls 47 → 49; 90: 215 → 201; 125: 223 → 212;
+  140: 241 → 219; 221: 228 → 222; 276: 215 → 211. Verdict: the same.
+
 ## Build 203 vs build 202, Saturn with the ring builder (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
 - A new spot at 32 m, by the little Saturn. 3 rounds each: 32: 233 → 218 ms, calls 59 → 62; 62: 253 → 225, 60 → 60; 95: 217 → 203;
   150: 208 → 204; 240: 204 → 200; 320: 195 → 204. Verdict: the same.
