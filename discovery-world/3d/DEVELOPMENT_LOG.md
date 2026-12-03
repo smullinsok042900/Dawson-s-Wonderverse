@@ -24,7 +24,7 @@ are in `PERFORMANCE_LOG.md`.
   has reached the shelf, so a slow frame cannot step past it).
 - **Speed** (`tests/perf/compare.cjs sun`, both orders, averaged): spot 100 by the climb 131.5 → 136.5 ms (+4%, the same draw
   calls), every other Sun spot within ±4% or faster. Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345, run alone.
 
 ## Checkpoint: build 208 — THE PLANET HOP on the Sun (ATTRACTIONS row 20)
 - Between the giant Sun coaster's station and the bounce park, the eight planets stand in order from the Sun, stacked as
