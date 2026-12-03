@@ -982,7 +982,32 @@ export function initSpace(G, api) {
         inSky(arc, MID - 140 + k * 70, -10, -150 - (k % 3) * 25); arc.rotation.y = (k % 2 ? .3 : -.3); U.push((dt, t) => { const s2 = 1 + Math.sin(t * .5 + k) * .06; arc.scale.set(s2, s2 * (1 + Math.sin(t * .35 + k * 2) * .1), s2); arc.material.opacity = .62 + Math.sin(t * .8 + k) * .12; }); }
       for (let k = 0; k < 6; k++) inSky(K.glow(k % 2 ? '#ffe08a' : '#ffb040', 60 + k * 10, .35), MID - 150 + k * 60, -6, -160);
       tapIt(surf, () => fact('☀️ The Sun is a giant ball of glowing gas, so hot that nothing can stand on it. Our magic platforms keep us safe!', 'sunsurface'));
-      G.interact.push({ x: X + 44, y: 0, layer: 'space', disc: 'sunfacts', run: () => fact('☀️ The Sun is a star! It gives Earth light and warmth. A million Earths could fit inside it!', 'sunfacts'), hintY: 1 });
+      // (build 205, hands-on) HOW MANY EARTHS FIT INSIDE THE SUN? A glowing little Sun, cut open like a bowl, stands by the path
+      //  with a tiny Earth on a stand beside it. Each tap (or 🐾 here) pours in another layer of little Earths ("A hundred
+      //  Earths!", "A thousand!"...); five layers fill it: "A MILLION Earths could fit inside the Sun!" One more tap empties it.
+      //  Three meshes (the Earths are one mesh drawn a layer at a time), with the shared materials: no new shaders.
+      { const SX = X + 45.5, SY = 1.42, SZ = -2.1, R = 1.2, EY = .6, EX = SX - 2;
+        const bowl = model(b => { b.add(new THREE.SphereGeometry(R, 28, 16, 0, Math.PI).scale(1, 1, -1).translate(0, SY, 0), null, (px, py, pz, nx, ny, nz, o) => { K.ramp(['#e8400a', '#ff7a1a', '#ffb43a'], .2 + .55 * Math.max(0, -pz / R) + Math.sin(px * 9 + py * 7) * .08, o); });
+          b.put(new THREE.TorusGeometry(R, .09, 8, 44), 0, SY, 0, '#ff5a10'); b.put(new THREE.CylinderGeometry(.18, .5, SY - R + .12, 16), 0, (SY - R + .12) / 2, -.35, '#e8a030'); }, K.glowMat(), false);
+        bowl.position.set(SX, 0, SZ); add(bowl);
+        const pe = model(b => { b.put(new THREE.CylinderGeometry(.05, .18, EY, 10), 0, EY / 2, 0, '#c9cdd8'); b.add(new THREE.SphereGeometry(.17, 16, 12).translate(0, EY + .17, 0), null, (px, py, pz, nx, ny, nz, o) => { o.set(Math.sin(px * 60) + Math.cos((py - EY) * 55 + pz * 40) > .7 ? '#4cc36a' : '#3a86ff'); }); });
+        pe.position.set(EX, 0, SZ + .4); add(pe);
+        const pts = []; for (let y = -R + .16; y < R - .1; y += .2) for (let x = -R; x <= R; x += .2) for (const z of [-.06, -.26]) { const xx = x + (Math.round(y / .2) % 2 ? .1 : 0); if (Math.hypot(xx, y, z) < R - .13) pts.push([xx, y, z]); }
+        pts.sort((a, b) => a[1] - b[1]); const BANDS = 5, bandEnd = []; for (let n = 1; n <= BANDS; n++) { const yTop = -R + (2 * R) * n / BANDS; bandEnd.push(n === BANDS ? pts.length : pts.filter(q => q[1] < yTop).length); }
+        const eb = K.makeBatch(); for (const [x, y, z] of pts) eb.add(new THREE.SphereGeometry(.1, 7, 5).translate(x, SY + y, z), null, (px, py, pz, nx, ny, nz, o) => { o.set(Math.sin(px * 70 + py * 30) + Math.cos(py * 64 - pz * 50) > .8 ? '#4cc36a' : '#3a86ff').multiplyScalar(.85 + .25 * Math.max(0, nz)); });
+        const earths = eb.mesh(K.shinyMat()); earths.position.set(SX, 0, SZ); earths.userData.dynamic = true; add(earths);
+        const eg = earths.geometry, per = (eg.index ? eg.index.count : eg.attributes.position.count) / pts.length; let nb = 0;
+        const show = () => { eg.setDrawRange(0, nb ? per * bandEnd[nb - 1] : 0); earths.visible = nb > 0; }; show();
+        const WORDS = ['🌍 A hundred Earths!', '🌍 A thousand Earths!', '🌍 Ten thousand Earths!', '🌍 A hundred thousand Earths! Nearly full!'];
+        const pour = () => { if (nb >= BANDS) { nb = 0; show(); Sound.whoosh && Sound.whoosh(); say('☀️ Let\'s fill the Sun with Earths again! Tap to pour them in!', true); return; }
+          nb++; show(); Sound.tone ? Sound.tone(420 + nb * 90, .18, 'sine', .05, 1.3) : Sound.click(); api.burst(SX, SY - R + nb * (2 * R / BANDS), SZ + .2, ['#3a86ff', '#4cc36a', '#ffffff'], 10, 1.3);
+          if (nb === 1) say('☀️ The Sun is a star! How many Earths fit inside it? ' + WORDS[0] + ' Tap again!', true);
+          else if (nb < BANDS) say(WORDS[nb - 1] + ' Tap again!', true);
+          else { Sound.chime(); api.burst(SX, SY + R + .3, SZ, ['#ffd23f', '#ff7a1a', '#3a86ff', '#ffffff'], 26, 2.4); fact('☀️ It\'s full! A MILLION Earths could fit inside the Sun! The Sun is a star, and it gives Earth light and warmth.', 'sunfacts5'); disc('sunfacts'); } };
+        tapIt(bowl, pour); tapIt(earths, pour); tapIt(pe, pour);
+        G.interact.push({ x: X + 44, y: 0, layer: 'space', disc: 'sunfacts', icon: '🌍', run: pour, hintY: 2.2 });
+        G.sunEarths = { get n() { return nb; }, pour, bowl, earths, pe, BANDS, count: () => nb ? bandEnd[nb - 1] : 0, total: pts.length };
+      }
       yield* rocks(26, { colors: ['#ffcf5a', '#ffe9a0'], s0: .2, s1: .5, z0: -3, z1: -10, batch: props, seed: 900 });
     }
     // a shooting star now and then, where there is no air to hide the stars
