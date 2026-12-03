@@ -16,8 +16,9 @@ are in `PERFORMANCE_LOG.md`.
   (no new shaders). (`sun.js`, `sunMirrors`.) Pictures checked: the first beam was pale and vanished against the Sun's bright sky
   (now orange and thicker); the round mirrors faced the camera, so tipping hardly showed (now flat panels seen from the side);
   the crystals were above the picture (now 5 m up).
-- **Tested** (desktop, software rendering): `tests/sun-mirrors.cjs` (new): RESULTS198_TEST
-- RESULTS198_SPEED_SMOKE
+- **Tested** (desktop, software rendering): `tests/sun-mirrors.cjs` (new): 6/6 with drawing off and drawn (with 🐾 by each mirror: up lights its crystal; a later mirror gets no light while an earlier one is up; flat again lets the beam on; all three: the fountain). `sun.cjs` (17 checks), `sun-sparkles.cjs` and `sun-coaster.cjs` pass.
+- **Speed** (`tests/perf/compare.cjs sun`, 1 round): 20: 181 → 183 ms; 60 (among the mirrors): 180 → 183, calls 56 → 64; 140: 206 → 193; 165: 198 → 199; 230: 188 → 180; 320: 183 → 183. Verdict: the same.
+- **Full smoke test:** 345/345.
 
 ## Checkpoint: build 197 — THE COASTERS ARE THIRD PERSON AGAIN (the family: Dawson likes seeing her friend ride)
 - The volcano coaster (build 164) and the giant Sun coaster (build 178) rode in first person: her creature hidden, the camera
