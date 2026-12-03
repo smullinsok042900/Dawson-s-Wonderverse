@@ -66,8 +66,27 @@ export function* volcanoLanding(c) {
   for (let i = 0; i < 30; i++) props.put(SPH, X + 18 + i * 10 + (i % 3) * 2, .3, -4 - (i % 4) * 2, ['#2a2630', '#3a3540', '#4a4450'][i % 3], [.9, .5, .7]); // lava rocks
   // THE HOT SPRING (x +28 to +36): warm water, steam; walk in or tap it
   props.put(CYL, X + 32, -.02, -1.6, '#7fd0e8', [3.6, .1, 2.2]); for (let i = 0; i < 10; i++) props.put(SPH, X + 32 + Math.cos(i * .63) * 3.7, .15, -1.6 + Math.sin(i * .63) * 2.3, '#4a4450', .35);
-  let told = false; const soak = () => { Sound.whoosh && Sound.whoosh(); api.burst(X + 32, .6, -1.6, ['#ffffff', '#bfe8ff'], 14, 1.6); say('♨️ A warm hot spring! The volcano warms the water. Ahhh!'); k.disc('hotspring'); };
+  let told = false; const soak = () => { Sound.whoosh && Sound.whoosh(); api.burst(X + 32, .6, -1.6, ['#ffffff', '#bfe8ff'], 14, 1.6); say('♨️ A warm hot spring! The volcano warms the water. Ahhh! Jump and pop the bubbles!'); k.disc('hotspring'); };
   c.G.interact.push({ x: X + 32, y: 0, layer: 'space', icon: '♨️', action: 'Warm hot spring', hintY: 2, run: soak });
+  // (build 201, hands-on) THE BUBBLE SPRING: big warm bubbles rise from the bottom of the hot spring, wobble up and pop at the
+  //  top. She jumps up into one to pop it herself (a pop and a sparkle); five popped: a rainbow steam cloud ("You popped five
+  //  bubbles!"). Three small meshes in the shared shiny material (no new shaders), only moved when she is near.
+  { const SX = X + 32, SZ = -1.2, bb = K.makeBatch(); bb.put(SPH, 0, 0, 0, '#bfe8ff', 1); bb.put(SPH, -.28, .3, .5, '#ffffff', .22); const bGeo = bb.geometry(), bMat = K.shinyMat();
+    const bubbles = [0, 1, 2].map(n => { const m = new THREE.Mesh(bGeo, bMat); m.userData.dynamic = true; m.visible = false; add(m); const b = { m, t: -n * 1.1, x: SX, r: .45 }; c.tapIt(m, () => { if (m.visible) pop(b, true); }, SX); return b; });
+    let popped = 0, party = 0;
+    const respawn = b => { b.t = 0; b.x = SX - 2.4 + Math.random() * 4.8; b.r = .4 + Math.random() * .15; b.m.scale.setScalar(b.r); b.m.visible = true; };
+    const pop = (b, mine) => { b.m.visible = false; b.t = -.6 - Math.random() * .8; Sound.pop ? Sound.pop() : Sound.click && Sound.click(); api.burst(b.m.position.x, b.m.position.y, SZ, mine ? ['#ffffff', '#bfe8ff', '#ffd23f'] : ['#ffffff', '#e8f4ff'], mine ? 10 : 4, mine ? 1.8 : 1);
+      if (!mine) return; popped++; k.disc('springbubble');
+      if (popped >= 5) { popped = 0; party = 4; Sound.chime && Sound.chime(); say('🫧 You popped FIVE bubbles! A rainbow steam cloud!'); k.disc('springbubbles5'); }
+      else say(`🫧 Pop! ${['', 'One', 'Two', 'Three', 'Four'][popped]}!${popped === 1 ? ' Jump into the bubbles to pop them!' : ''}`); };
+    c.G.springBubbles = { bubbles, get popped() { return popped; }, get party() { return party > 0; }, SX, SZ };
+    U.push((dt, t) => { dt = Math.min(dt, .1); const near = P.layer === 'space' && Math.abs(P.x - SX) < 14;
+      if (party > 0) { party -= dt; if (Math.random() < dt * 14) api.burst(SX + (Math.random() - .5) * 5, 1 + Math.random() * 3, SZ, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 2); }
+      for (const b of bubbles) { if (!near) { b.m.visible = false; continue; } b.t += dt; if (b.t < 0) continue; if (!b.m.visible) respawn(b);
+        const y = .1 + b.t * 1.05; b.m.position.set(b.x + Math.sin(b.t * 3 + b.r * 9) * .25, y, SZ); b.m.scale.set(b.r * (1 + Math.sin(b.t * 7) * .06), b.r * (1 - Math.sin(b.t * 7) * .06), b.r);
+        if (Math.abs(P.x - b.m.position.x) < b.r + .45 && Math.abs(P.y + .55 - y) < b.r + .5 && y > 1.7) pop(b, true); /* (above her head, out of reach while she stands (bubbles are up to 0.55 m across): she jumps to reach it) */
+        else if (y > 3.4) pop(b, false); } });
+  }
   U.push((dt, t) => { if (Math.random() < dt * 4) api.burst(X + 31 + Math.random() * 2, .4, -1.6, ['#ffffff', '#e8f4ff'], 1, .8); glow.scale.setScalar(1 + Math.sin(t * 2) * .05);
     if (Math.random() < dt * 1.5) api.burst(X + VOLCANO.cx + (Math.random() - .5) * 8, VOLCANO.h + 2, VOLCANO.cz, ['#bfbfc8', '#e8e8f0', '#9a9aa8'], 2, 3);
     const inSpring = P.layer === 'space' && Math.abs(P.x - (X + 32)) < 3 && P.y < .5; if (inSpring && !told) { told = true; soak(); } if (!inSpring) told = false; });

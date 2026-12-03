@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 201 — THE BUBBLE SPRING on Volcano Island (ATTRACTIONS row 21: more on the island)
+- The warm hot spring by the landing was only a "soak" message. Now big warm bubbles rise from the bottom of the spring, wobble
+  up and pop at the top. She jumps up into one to pop it herself (a pop and a sparkle; the voice counts "One! Two! Three!"), or
+  taps it. Five popped: "You popped FIVE bubbles! A rainbow steam cloud!" and rainbow sparkles. The bubbles float above her head
+  (from 1.7 m), so she has to jump; a normal jump reaches them all.
+- How: `islands2.js` (`volcanoLanding`): three small bubble meshes in the shared shiny material (no new shaders), moved only
+  when she is within 14 m of the spring and hidden otherwise.
+- **Tested** (desktop, software rendering): new `tests/volcano-spring.cjs`, 8 checks (bubbles rise; standing in the water does
+  not pop them; jumping into them pops and counts them; a tap pops one; five make the rainbow cloud; discoveries; far away they
+  stop; no errors): 8/8 with drawing off and drawn. The first drawn run found a real case, a big bubble just touching her head
+  while she stood still; the bubbles now pop only above 1.7 m. A drawn picture checked by eye.
+- **Speed** (`tests/perf/compare.cjs volcano`, three runs; this machine was slower overall today, about 150 ms instead of 115):
+  run 1: 20: 157 → 155, 32: 155 → 165, 135: 159 → 166, 248: 147 → 165 (marked slower, where nothing changed: the bubbles are hidden there);
+  run 2: 248: 154 → 154, 32: 159 → 161, 135: 163 → 163, 20: 156 → 238 (one 496 ms reading at the first spot measured; the other
+  rounds 162, 144, 149 against 146–171); run 3: 20: 168 → 159, 32: 166 → 166, 135: 181 → 163, 248: 157 → 148. Draw calls +3 only
+  near the spring (the three bubbles). Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 200 — THE VOLCANO COASTER'S FORK: 🌊 THE WATER OR 🔥 THE FIRE? (ATTRACTIONS row 21)
 - Coming out of the lava tunnel the track now splits in two. A few seconds before the fork the voice asks "The water or the
   fire? You choose!" and two big picture buttons appear, 🌊 and 🔥:

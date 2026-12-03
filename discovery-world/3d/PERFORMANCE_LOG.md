@@ -4,6 +4,15 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 201 vs build 200, Volcano Island with the bubble spring (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
+- This machine measured slower overall during these runs (about 150 ms per frame at every spot, for both builds).
+- Run 1 (4 rounds): 20: 157 → 155 ms, calls 40 → 43; 32: 155 → 165, 39 → 42; 135: 159 → 166, 44 → 44; 248: 147 → 165, 43 → 43 (marked
+  slower; nothing changed there).
+- Run 2 (4 rounds): 20: 156 → 238 (one 496 ms reading, the first spot measured; the other rounds 162, 144, 149 against old 146–171);
+  32: 159 → 161; 135: 163 → 163; 248: 154 → 154.
+- Run 3 (1 round): 20: 168 → 159; 32: 166 → 166; 135: 181 → 163; 248: 157 → 148.
+- Verdict: the same (+3 draw calls near the spring: the bubbles; they are hidden and not moved when she is more than 14 m away).
+
 ## Build 200 vs build 199, Volcano Island with the coaster's fire route (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
 - Run 1 (3 rounds each): 20: 118 → 130 ms, calls 40 → 40; 32: 113 → 118, 39 → 39; 135: 125 → 129, 43 → 44; 248: 116 → 115, 42 → 43.
 - Run 2 (2 rounds each, to check spot 20, where nothing new is drawn): 20: 119 → 119; 32: 126 → 112; 135: 128 → 120; 248: 116 → 119.
