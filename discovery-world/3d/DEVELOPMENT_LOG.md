@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 199 — STAR STATION'S SPACE KITCHEN AND SLEEPING POD (ATTRACTIONS row 19)
+- Star Station is 20 m longer (40 -> 60 m) with two more rooms after Beep the robot:
+  - THE SPACE KITCHEN: a tap on the food machine (or 🐾) and a snack floats out ("In space, food floats! Jump up and catch it!");
+    it drifts up and about; she jumps into it to eat it ("Yum!"); three snacks: "A full tummy! Astronauts eat floating food!"
+  - THE SLEEPING POD: she steps up onto the pod's bed (or taps it): the glass lid closes over her, a lullaby, Zzz rings float up and
+    the lights dim; about five seconds later: "Good morning, astronaut!" and the lid opens.
+  (`rooms.js`, `buildStation`; a few small meshes, built only when she goes inside.)
+- **Tested** (desktop, software rendering): `tests/space-station.cjs` now 15 checks (the kitchen and the pod added): RESULTS199_TEST
+- RESULTS199_SPEED_SMOKE
+
 ## Checkpoint: build 198 — THE SUNBEAM MIRRORS on the Sun (ATTRACTIONS row 20: more on the Sun)
 - On the Sun's landing area (30–74 m) a golden sun lamp shines a strong orange sunbeam along the walkway. Three mirrors stand in
   its way, each under a crystal on a little shelf. A tap on a mirror (or 🐾 beside it) tips it: lying flat, the beam passes over
