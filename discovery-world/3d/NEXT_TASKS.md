@@ -84,7 +84,7 @@ others' screens). Earth's woods frames spread ±50 ms between runs on desktop: p
 `ATTRACTIONS.md` is the permanent list (the family's request, 2026-11-18). Work through it from the first row that is not DONE.
 - (build 200) Volcano Island's coaster fork is done (🌊/🔥). The hot spring's bubbles (build 201) and the lava raft (build 202) are done. Next on that row: a walk round the crater rim.
   When riding together, the fork is not offered yet: sending the chosen way to friends would let them take it too.
-- (build 205) Row 5's third pass reached the planets' fact spots: Saturn's rings (203), Olympus Mons (204) and the Sun's Earths (205) are hands-on now. The little crater (206) is done too. Next: row 19 (a second space station) and row 20 (Sun districts).
+- (build 205) Row 5's third pass reached the planets' fact spots: Saturn's rings (203), Olympus Mons (204) and the Sun's Earths (205) are hands-on now. The little crater (206) and Fix-It Station (207, row 19's second station) are done too. Next: row 20 (Sun districts).
 - Pluto's rainbow tower (`plutoRainbowTower`, build 92) is switched off: make it lighter (it was 7–15 % slower in view), then turn it on.
 
 ## Speed found in the 2026-11-18 measurements (do these first)

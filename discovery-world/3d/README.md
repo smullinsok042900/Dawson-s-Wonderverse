@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 207: Fix-It Station
+- In open space past Mars (🔧 on the map), a second station has four broken solar panels: float out on a spacewalk and touch each blinking light to fix it.
+
 ## 3D build 206: the little crater
 - On Volcano Island, climb the little crater's steps and hop across its bubbling lava on stepping stones; miss one and the pretend lava bounces you back to the rim.
 - Fixed: on the planets, stepping up onto a high place no longer says "You jumped 4 metres high!".

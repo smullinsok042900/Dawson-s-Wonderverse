@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 207 — FIX-IT STATION, a second station in open space (ATTRACTIONS row 19)
+- Further out than Star Station, past Mars, floats FIX-IT STATION: a little tower station with four solar panels on long arms,
+  all four broken (dark, each with a blinking red light). It is on the 🗺️ picture map (🔧); the autopilot flies her there and
+  the voice says: "Fix-It Station! Its solar panels are broken. Float out with 🧑‍🚀 and touch the blinking red lights to fix
+  them!" On a spacewalk she floats with the jetpack arrows to each blinking light; touching it fixes that panel (it shines
+  blue, the light turns green, "Fixed! 1 of 4"). All four: "You fixed Fix-It Station! ... Thank you, space mechanic!", and the
+  station spins. The panels are within the spacewalk's kind tether of where the autopilot parks.
+- How: `deepspace.js` (`buildPlaces`, `updatePlaces`, the map, the autopilot): two meshes in the shared unlit glow material with
+  their light and shade painted in; the lights blink by recolouring the panels' mesh (no new meshes or shaders).
+- **Tested** (desktop, software rendering): new `tests/space-fixit.cjs`, 14 checks (built, all broken; the 🔧 map picture; the
+  autopilot parks close by; the voice explains; 🧑‍🚀 out; each of the four panels fixed by holding ▶, the real jetpack
+  arrow, from 5 m away; the count out loud; the cheer and discovery; the station spins; 🚀 back in; no errors): 14/14 with
+  drawing off and drawn. (In the fast mode the test first read the spacewalk a frame too early; it now waits for it.)
+- **Speed** (`tests/perf/deep.cjs`, a new spot 35 m from the station, both orders): the first version in the lit shiny material
+  was SLOWER there (+21%, and worse the other way round). Drawn unlit with painted shading: fixit 33 → 36 and 35 vs 35 ms
+  (averaged 34 → 35.5, +4%), draw calls 25 → 27 (the station's two meshes); start, Jupiter, Saturn and the Moon the same.
+  Verdict: the same.
+- **Full smoke test:** 345/345, run alone.
+
 ## Checkpoint: build 206 — THE LITTLE CRATER on Volcano Island (ATTRACTIONS row 21: the crater walk)
 - The big volcano is far behind the path (the coaster climbs it), so the crater walk is a little crater right on the path, after
   the rock slide (184 m). She walks up its rocky steps to the rim ("You climbed up to the crater! Look at the bubbling lava! Hop

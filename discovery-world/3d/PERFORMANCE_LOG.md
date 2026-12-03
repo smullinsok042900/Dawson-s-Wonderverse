@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 207 vs build 206, open space with Fix-It Station (desktop, software rendering; `tests/perf/deep.cjs`; not iPhone numbers)
+- A new spot, 'fixit', 35 m from the station (empty space in older builds). First version (lit shiny material): fixit 33 → 40 ms
+  (+21%), and 34 vs 50 the other way round: SLOWER.
+- Unlit with painted shading, 2 rounds each, both orders: start 27 → 26 / 26 vs 27; Jupiter 17 → 17 / 17 vs 17; Saturn 20 → 18 /
+  18 vs 20; Moon 44 → 43 / 40 vs 44; fixit 33 → 36 / 35 vs 35 ms (averaged 34 → 35.5, +4%), calls 25 → 27. Verdict: the same.
+- The same lesson as build 206: big new things near the camera are cheaper unlit with painted shading on this renderer.
+
 ## Build 206 vs build 205, Volcano Island with the little crater (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
 - A new spot at 184 m, by the crater. First version (crater in the lit shiny material): 184 was SLOWER, +16% and +12% (two orders),
   +14% and +11% again after moving it to its own mesh. The lava was already in the area mesh and its constant bubbles removed.
