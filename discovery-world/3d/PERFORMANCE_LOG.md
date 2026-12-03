@@ -4,6 +4,22 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 206 vs build 205, Volcano Island with the little crater (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
+- A new spot at 184 m, by the crater. First version (crater in the lit shiny material): 184 was SLOWER, +16% and +12% (two orders),
+  +14% and +11% again after moving it to its own mesh. The lava was already in the area mesh and its constant bubbles removed.
+- Drawn in the shared unlit glow material with the shading painted in: order 1: 20: 164 → 166, 32: 161 → 170, 135: 169 → 155,
+  184: 142 → 146, 248: 160 → 157, 285: 162 → 157 ms; order 2 (new first): 184: 144 (new) vs 150 (old); the others within ±3%.
+  Averaged at 184: 143 → 148 ms (+3%), draw calls 40 → 41 (the crater's mesh). Verdict: the same.
+- Lesson: on the software renderer, a large new lit surface costs per pixel; big new scenery near the path is cheaper unlit
+  with painted shading.
+
+## Build 205 vs build 204, the Sun with the Earths-in-the-Sun bowl (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
+- A new spot at 44 m, by the Sun bowl. 2 rounds each: 20: 183 → 184 ms; 44: 189 → 178, calls 61 → 63; 60: 185 → 177; 140: 196 → 181;
+  165: 191 → 189; 230: 182 → 197; 320: 194 → 185. Verdict: the same.
+
+- Art Plaza (the friends' hello fix), 2 rounds in each order (whichever build ran second measured slower, both ways): averaged,
+  813: 316 → 320 ms; 845: 326 → 328; 860: 308 → 321; 880: 307 → 291; draw calls equal. Verdict: the same.
+
 ## Build 204 vs build 203, Mars with the Olympus Mons stacking game (desktop, software rendering; `tests/perf/compare.cjs mars`; not iPhone numbers)
 - A new spot at 78 m. 2 rounds each: 46: 213 → 217 ms; 64: 208 → 212; 78: 199 → 207, calls 47 → 49; 90: 215 → 201; 125: 223 → 212;
   140: 241 → 219; 221: 228 → 222; 276: 215 → 211. Verdict: the same.

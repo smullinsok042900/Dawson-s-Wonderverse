@@ -6,6 +6,54 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 206 — THE LITTLE CRATER on Volcano Island (ATTRACTIONS row 21: the crater walk)
+- The big volcano is far behind the path (the coaster climbs it), so the crater walk is a little crater right on the path, after
+  the rock slide (184 m). She walks up its rocky steps to the rim ("You climbed up to the crater! Look at the bubbling lava! Hop
+  across on the stepping stones!"), and hops (▶ + JUMP) along three wide stepping stones over the glowing lava to the far rim
+  ("You crossed the crater on the stepping stones! Hooray!"). Miss a stone and the pretend lava goes boing and carries her back
+  up onto the rim she came from ("The pretend lava bounces you back out!"), whatever she presses, so she can try again. Crossing
+  back the other way counts too. 🐾 on a rim (or a tap on the lava) makes the crater puff a ring of smoke.
+- Made kind for little hands while testing: the stones are wide with 0.6 m gaps and nearly level with the rims (a first try with
+  narrow, low stones: a held ▶ jump flew past them, and from a low stone she flew past the far rim); the rims' inner sides are
+  solid, so she can't pass through the rock from the crater.
+- **Bug fixed (found here, older than this build):** on the planets, "⭐ You jumped N metres high!" measured her height above the
+  ground, not the jump: stepping onto a raised rim made the game say she jumped, and covered other words. A jump is now measured
+  from where she took off, and only a real jump or bounce counts (`space.js`; jumps from the ground measure as before; the
+  `smoke3d` jump-height checks still pass).
+- How: `islands2.js` (`littleCrater`): one mesh in the shared unlit glow material with its light and shade painted in (like the
+  Moon coaster), no new shaders; the lava is part of it.
+- **Tested** (desktop, software rendering): new `tests/volcano-crater.cjs`, 12 checks (the crater is there; holding ▶ walks up
+  the steps to the rim and the voice says so; walking off the rim drops into the lava and she is carried back to the same rim;
+  ▶ + JUMP hops land on the stones and reach the far side without touching the lava; the cheer and discovery; 🐾 puffs a smoke
+  ring; ◀ + JUMP back the other way counts again; no errors): 12/12 with drawing off and drawn.
+- **Speed** (`tests/perf/compare.cjs volcano`, a new spot at 184 m, by the crater): the first version was SLOWER there (+11–16%,
+  both orders). The cost was drawing the crater's pixels in the lit material (a separate mesh did not help); drawn unlit with
+  painted shading, both orders: 184: 142 → 146 and 150 → 144 ms (averaged 143 vs 148), the other spots within ±8%. Verdict: the same.
+- **Full smoke test:** 345/345 (desktop, software rendering), including the Moon, Jupiter and Earth jump-height checks.
+
+## Checkpoint: build 205 — HOW MANY EARTHS FIT INSIDE THE SUN? (ATTRACTIONS row 5: the third hands-on pass)
+- The Sun's fact spot (44 m) only said a fact. Now a glowing little Sun, cut open like a bowl, stands by the path between the
+  sunbeam mirrors, with a tiny Earth on a stand beside it. Each tap on the Sun, the Earths or the tiny Earth (or 🐾 there) pours
+  in another layer of little Earths from the bottom up ("The Sun is a star! How many Earths fit inside it? A hundred Earths!",
+  "A thousand Earths!", "Ten thousand!", "A hundred thousand! Nearly full!"). The fifth layer fills it: "It's full! A MILLION
+  Earths could fit inside the Sun! The Sun is a star, and it gives Earth light and warmth." One more tap empties it.
+- How: `space.js` (the Sun): three meshes in the shared glow and shiny materials (the Sun bowl, the tiny Earth, and all 111 little
+  Earths as one mesh drawn a layer at a time); no new shaders.
+- **Tested** (desktop, software rendering): new `tests/sun-earths.cjs`, 9 checks (empty at first; 🐾 pours the first layer; taps
+  on the bowl, the Earths and the tiny Earth pour more; no fact before it is full; the fifth layer draws every Earth; the fact
+  and discovery; one more tap empties; no errors): 9/9 with drawing off and drawn. From the picture: the first bowl was small
+  and pale against the golden ground; it is now bigger (1.2 m) and deep orange, and the tiny Earth bigger.
+- **Speed** (`tests/perf/compare.cjs sun`, a new spot at 44 m), 2 rounds: 20: 183 → 184, 44: 189 → 178 (calls 61 → 63),
+  60: 185 → 177, 140: 196 → 181, 165: 191 → 189, 230: 182 → 197, 320: 194 → 185 ms. Verdict: the same.
+- **Bug fixed (found by the full smoke test):** a friend's hello could cover what another friend was saying. Friends who wander
+  say "👋 Hello!" when she comes near; at Art Plaza, Rosa the Singer (next door to the Orange Scribble Friend) wandered close
+  just as Dawson tapped the scribble, and Rosa's hello replaced the scribble's words. Now a hello waits until the speech bubble
+  is free, then plays (`planet-life.js`). New `tests/friend-hello.cjs`, 5 checks: 5/5. With the fix taken out, it fails at
+  "Rosa coming close does NOT cover the scribble's words", so the test really catches it.
+- **Speed at Art Plaza** (`tests/perf/compare.cjs artplaza`, 2 rounds, both orders, since the build measured second was always
+  slower): averaged, 813: 316 → 320, 845: 326 → 328, 860: 308 → 321, 880: 307 → 291 ms; draw calls equal. Verdict: the same.
+- **Full smoke test:** 345/345 (desktop, software rendering) with the hello fix. (The run before the fix was 344/345: the Orange Scribble Friend check, where Rosa's hello covered its words.)
+
 ## Checkpoint: build 204 — HOW BIG IS OLYMPUS MONS? on Mars (ATTRACTIONS row 5: the third hands-on pass)
 - The Olympus Mons spot on Mars (78 m) only said a fact. Now a little red Olympus Mons stands beside the path with an empty stand
   next to it. Each tap on the stand, the stack or the little volcano (or 🐾 there) drops one little Mount Everest onto the stack,
