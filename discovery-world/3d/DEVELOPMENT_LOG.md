@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 202 — THE LAVA RAFT on Volcano Island (ATTRACTIONS row 21: more on the island)
+- In the island's third area, after the geyser, a glowing lava channel runs beside the path with a little stone raft (with a red
+  flag) at its dock. A tap on the raft (or 🐾 by the dock) and she floats along the lava on it for about 50 m: hold ▶ to go
+  faster, ◀ to go slower, and JUMP to hop. Three pink lava gems float above the lava: hop as she passes under one to catch it
+  ("A lava gem! Two more!"); all three: "You caught all three lava gems! Hooray!". Lava bubbles go blorp. At the end she steps
+  off onto the path and the raft goes back to its dock. Nothing can go wrong: she cannot fall in.
+- How: `islands2.js` (`lavaRaft`, in the geyser area): the ride uses the same helper as the other planet rides (`rideTo`); the
+  lava is one mesh in the shared glow material, the rim rocks and the dock are in the area's existing mesh, the raft is one mesh,
+  and the three gems are shown only during the ride. No new shaders.
+- **Tested** (desktop, software rendering): new `tests/volcano-raft.cjs`, 10 checks (the raft at its dock; a tap starts the ride
+  on the channel; the gems show; JUMP catches all three; she steps off at the end; the raft is back; discoveries; ▶ doubles the
+  speed; a ride with no jumping still ends safely; no errors): 10/10 with drawing off and drawn. Fixed from the pictures: the first
+  rocky rim hid the lava and the raft from the path; the rim is now low and only along the far side, and the lava wider.
+- **Speed** (`tests/perf/compare.cjs volcano`; a new spot at 285 m, the middle of the lava channel, added to the tool): run 1:
+  20: 161 → 157, 32: 174 → 153, 135: 163 → 161, 248: 163 → 165 ms; run 2: 20: 171 → 163, 32: 167 → 160, 135: 170 → 164,
+  248: 148 → 157, 285: 152 → 159. Draw calls +1 or +2 where the channel is in view. Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 201 — THE BUBBLE SPRING on Volcano Island (ATTRACTIONS row 21: more on the island)
 - The warm hot spring by the landing was only a "soak" message. Now big warm bubbles rise from the bottom of the spring, wobble
   up and pop at the top. She jumps up into one to pop it herself (a pop and a sparkle; the voice counts "One! Two! Three!"), or

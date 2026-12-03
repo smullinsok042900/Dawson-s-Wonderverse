@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 202: the lava raft
+- On Volcano Island, ride a stone raft along a glowing lava channel; ▶ faster, ◀ slower, JUMP to catch three lava gems.
+
 ## 3D build 201: the bubble spring
 - On Volcano Island, jump up and pop the warm bubbles rising from the hot spring; five make a rainbow steam cloud.
 
