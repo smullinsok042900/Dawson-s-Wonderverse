@@ -4,6 +4,15 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 206 vs build 205, Volcano Island with the little crater (desktop, software rendering; `tests/perf/compare.cjs volcano`; not iPhone numbers)
+- A new spot at 184 m, by the crater. First version (crater in the lit shiny material): 184 was SLOWER, +16% and +12% (two orders),
+  +14% and +11% again after moving it to its own mesh. The lava was already in the area mesh and its constant bubbles removed.
+- Drawn in the shared unlit glow material with the shading painted in: order 1: 20: 164 → 166, 32: 161 → 170, 135: 169 → 155,
+  184: 142 → 146, 248: 160 → 157, 285: 162 → 157 ms; order 2 (new first): 184: 144 (new) vs 150 (old); the others within ±3%.
+  Averaged at 184: 143 → 148 ms (+3%), draw calls 40 → 41 (the crater's mesh). Verdict: the same.
+- Lesson: on the software renderer, a large new lit surface costs per pixel; big new scenery near the path is cheaper unlit
+  with painted shading.
+
 ## Build 205 vs build 204, the Sun with the Earths-in-the-Sun bowl (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
 - A new spot at 44 m, by the Sun bowl. 2 rounds each: 20: 183 → 184 ms; 44: 189 → 178, calls 61 → 63; 60: 185 → 177; 140: 196 → 181;
   165: 191 → 189; 230: 182 → 197; 320: 194 → 185. Verdict: the same.
