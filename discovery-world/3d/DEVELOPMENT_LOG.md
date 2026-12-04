@@ -27,7 +27,11 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs cove`, against build 222, both orders, after that fix): mean 20 110 → 106,
   30 108 → 103, 130 104 → 103, 235 98 → 100 ms, draw calls the same (130 swings 34/38 in both builds: creatures walking
   past): the same; see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed. (A first run: 342/345. Biscuit the
+  puppy trotted behind the playground slide's tube for all 14 tries to tap him, and the two follower checks after it
+  failed with it. A fresh game checked by hand had him first under the finger every time, and nothing in this build touches
+  him, the slide or the followers. The smoke test now tries up to 30 times and stands beside him again every 6: still a
+  real tap with him first under the finger.)
 - Not measured on an iPhone.
 
 ## Checkpoint: build 222 — CARRY THE SAND to the Turtle Beach sandcastle (ATTRACTIONS row 5)
