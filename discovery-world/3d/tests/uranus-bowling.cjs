@@ -18,7 +18,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => { __DDW3.player.x = __DDW3.G.interact.find(i => i.disc === 'uranusroll').x - 1.5; __DDW3.G.interact.find(i => i.disc === 'uranusroll').run(); });
   check('a tap kicks the ball: it rolls down the lane away from her', await until(x => __DDW3.G.interact.find(i => i.disc === 'uranusroll').x > x + 10, x0, 60000));
   check('it knocks all five pins over: "STRIKE!"', await until(() => __DDW3.world.disc.has('uranusstrike'), null, 90000));
-  await sleep(1500); const down = await pinsDown(); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-bowling.jpg'), type: 'jpeg', quality: 85 });
+  await sleep(1500); const down = await pinsDown(); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-bowling.jpg'), type: 'jpeg', quality: 85 });
   check('the pins really lie on the ice', down === 5, `${down} down`);
   check('the ball rolls itself home', await until(x => Math.abs(__DDW3.G.interact.find(i => i.disc === 'uranusroll').x - x) < .05, x0, 90000));
   check('and the pins stand up again', await until(() => { let m = null; __DDW3.scene.traverse(o => { if (o.isInstancedMesh && o.count === 5 && o.geometry.type === 'LatheGeometry') m = o; }); const M = new __DDW3.THREE.Matrix4(), e = new __DDW3.THREE.Euler(); for (let q = 0; q < 5; q++) { m.getMatrixAt(q, M); e.setFromRotationMatrix(M); if (Math.abs(e.z) > .05) return false; } return true; }, null, 30000));

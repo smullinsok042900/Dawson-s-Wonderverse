@@ -15,7 +15,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => __DDW3.teleport(-114)); await until(() => !!__DDW3.G.interact.find(i => i.disc === 'ocean'), null, 120000); await sleep(1500);
   await ev(() => { __DDW3.player.x = -114.5; __DDW3.G.interact.find(i => i.disc === 'ocean').run(); });
   check('tap the beach boat: she climbs in and sails out onto the open ocean', await until(() => __DDW3.player.layer === 'ocean' && __DDW3.G.ocean.active(), null, 120000));
-  await sleep(1500); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'ocean-sail.jpg'), type: 'jpeg', quality: 85 });
+  await sleep(1500); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'ocean-sail.jpg'), type: 'jpeg', quality: 85 });
   const st = () => ev(() => __DDW3.G.ocean.state());
   const a = await st(); await page.keyboard.down('ArrowUp'); await sleep(2500); await page.keyboard.down('ArrowRight'); await sleep(1500); await page.keyboard.up('ArrowRight'); await page.keyboard.up('ArrowUp'); const z = await st();
   check('▲ sails faster and ◀ ▶ steer: the boat moves across the sea', Math.hypot(z.x - a.x, z.z - a.z) > 5 && z.speed > 1, JSON.stringify({ a, z }));
@@ -24,7 +24,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the 🗺️ map sails her to Jungle Island by itself', await until(() => __DDW3.G.ocean.state() && __DDW3.G.ocean.state().near === 'jungle', null, 300000), JSON.stringify(await st()));
   await ev(() => __DDW3.G.ocean.land());
   check('⚓ lands her on Jungle Island', await until(() => __DDW3.player.layer === 'space' && __DDW3.G.space.here() === 'jungle', null, 120000));
-  await sleep(2000); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'jungle-arrive.jpg'), type: 'jpeg', quality: 85 });
+  await sleep(2000); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'jungle-arrive.jpg'), type: 'jpeg', quality: 85 });
   const JX = await ev(() => __DDW3.G.spaceBounds[0] - 1);
   // the vine swings: grab the first vine, JUMP as she swings forward, three times, and she lands on the far stump
   await ev(X => { const P = __DDW3.player; P.ride = null; __DDW3.G.playerHidden = false; P.x = X + 32; P.y = 0; P.vx = 0; P.grounded = true; __DDW3.G.interact.find(i => i.disc === 'jungleswing').run(); }, JX);
@@ -35,7 +35,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(X => { const P = __DDW3.player; P.ride = null; P.x = X + 110 + 52; P.y = 0; P.vx = 0; P.grounded = true; }, JX); await sleep(6000);
   await ev(() => __DDW3.G.interact.find(i => i.action === 'Through the waterfall!').run()); await sleep(1500);
   check('she walks right through the waterfall into the hidden cave', await ev(() => __DDW3.player.z < -4 && __DDW3.world.disc.has('watercave')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'jungle-cave.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'jungle-cave.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => __DDW3.G.interact.find(i => i.icon === '🧰').run());
   check('the treasure chest in the cave: gems and gold!', await ev(() => __DDW3.world.disc.has('jungletreasure')));
   await ev(() => __DDW3.G.interact.find(i => i.action === 'Go outside').run()); await sleep(1500);

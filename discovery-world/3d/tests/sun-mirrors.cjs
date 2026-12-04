@@ -24,7 +24,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await tip(1); await tip(2); s = await S();
   check('and the third: all three crystals shine (a golden sun fountain)', s.c.every(Boolean) && await ev(() => __DDW3.world.disc.has('sunmirrors3')), JSON.stringify(s));
   await ev(x => { const P = __DDW3.player; P.x = x; }, MX[1]); await sleep(3000);
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-mirrors.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-mirrors.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

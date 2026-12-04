@@ -27,7 +27,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('she can lead two at once in a line', (await D()).st === 'follow,follow,home', JSON.stringify(await D()));
   await walk(-514); await until(() => __DDW3.G.farmDucks.home === 3, null, 20000);
   check('all three home: a swim party', (await D()).home === 3, JSON.stringify(await D()));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'farm-ducklings.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'farm-ducklings.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => { let hit = null; __DDW3.scene.traverse(o => { if (!hit && o.userData && o.userData.tap && o.userData.toySymbol === '🦆') hit = o; }); const S = __DDW3.G.expansion._S.find(s => s.d.id === 'farm'); const it = S.inter.find(i => i.x === -514); (it ? it.run : hit.userData.tap)({}); });
   check('a tap on the mother duck sends them off to play again', (await D()).st === 'lost,lost,lost', JSON.stringify(await D()));
   check('the farm smoke-test hook still finds the ducks', await ev(() => __DDW3.world.disc.has('ducks')));

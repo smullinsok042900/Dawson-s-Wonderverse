@@ -27,7 +27,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('at the foot of the stairs she simply walks on into the DEEP CAVES (no jump, no wall, the same camera)', inside && R.layer === 'room' && !R.cam && R.vis && R.x > R.x0 && R.x < R.x0 + 4 && Math.abs(R.y + 9) < .01, JSON.stringify(R));
   check('the caves were already there, beside the stairs, before she reached them', await ev(() => __DDW3.G.rooms.rooms.caves.g.position.x === __DDW3.G.rooms.rooms.caves.x0 && __DDW3.G.rooms.rooms.caves.g.position.y < -8));
   await page.keyboard.down('ArrowRight'); await sleep(2500); await page.keyboard.up('ArrowRight');
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-glow.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-glow.jpg'), type: 'jpeg', quality: 85 });
   const X0 = await ev(() => __DDW3.G.rooms.rooms.caves.x0), Y0 = await ev(() => __DDW3.G.rooms.rooms.caves.y0);
   const go = (x, y = 0) => ev(([x, y]) => { const P = __DDW3.player; P.x = x; P.y = y; P.vx = P.vy = 0; P.grounded = true; }, [x, Y0 + y]);
   // the bounce mushroom up to the ledge with its gem
@@ -36,7 +36,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await go(X0 + 38); await sleep(1500); check('fall into the underground river: splash, back to the bank (no losing)', await until(([X0, Y0]) => __DDW3.player.y >= Y0 && __DDW3.player.x < X0 + 34, [X0, Y0], 15000));
   await go(X0 + 43, .15); await sleep(1200); check('the stepping stones hold her above the water', await ev(Y0 => __DDW3.player.y > Y0 + .1 && __DDW3.player.grounded, Y0));
   await go(X0 + 63); await room('Dinosaur bones'); check('the dinosaur cave: a giant skeleton, RAWR', await ev(() => __DDW3.world.disc.has('dinobones')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-dino.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-dino.jpg'), type: 'jpeg', quality: 85 });
   await go(X0 + 81); await room('Crystals'); check('the crystal grotto: crystals that chime', await ev(() => __DDW3.world.disc.has('cavecrystals')));
   // THE SHOVEL and the digging wall
   await go(X0 + 90); await room('Take the shovel'); check('she takes the shovel (in her hand)', await ev(() => !!__DDW3.G.holding));
@@ -44,7 +44,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await go(X0 + 91.2); await page.keyboard.down('ArrowRight'); const dugIn = await until(X0 => __DDW3.player.x > X0 + 96, X0, 60000); await page.keyboard.up('ArrowRight');
   const after = await ev(() => (__DDW3.world.exp.digs || []).length);
   check('walking into the earth with the shovel digs a tunnel she walks along', dugIn && after >= before + 8, `dug ${after - before} bits, she is at ${(await ev(() => __DDW3.player.x)) - X0}`);
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-dig.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-dig.jpg'), type: 'jpeg', quality: 85 });
   const y0 = await ev(() => __DDW3.player.y); await page.keyboard.down('ArrowDown'); const down = await until(y0 => __DDW3.player.y < y0 - 2.5, y0, 60000); await page.keyboard.up('ArrowDown');
   check('▼ digs down: she falls down the hole she digs', down, `${y0} -> ${await ev(() => __DDW3.player.y)}`);
   await page.keyboard.down('ArrowRight'); await sleep(4000); await page.keyboard.up('ArrowRight');
@@ -57,7 +57,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     return hits.length ? 'blocked by ' + (hits[0].object.name || hits[0].object.type) + (hits[0].object.material.color ? ' #' + hits[0].object.material.color.getHexString() : '') + (hits[0].instanceId != null ? ' instance ' + hits[0].instanceId : '') + ' at ' + hits[0].distance.toFixed(1) + ' of ' + dist.toFixed(1) : 'clear'; });
   check('down in her tunnel she can be seen (nothing dark in front of her)', seen === 'clear', seen);
   if (process.env.CAVEDBG) console.log('DBG', JSON.stringify(await ev(() => { const c = __DDW3.camera, P = __DDW3.player; return { cam: c.position.toArray().map(v => +v.toFixed(2)), p: [P.x, P.y, P.z, P.layer], rc: __DDW3.G.roomCam || null }; })));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-deep.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'caves-deep.jpg'), type: 'jpeg', quality: 85 });
   check('she cannot jump up through the earth (the tunnel has a ceiling)', await ev(async () => { const P = __DDW3.player, y = P.y; P.vy = 14; P.grounded = false; await new Promise(r => setTimeout(r, 1500)); return P.y < y + 1.6; }));
   check('her tunnels are kept (saved in the game)', await ev(() => Array.isArray(__DDW3.world.exp.digs) && __DDW3.world.exp.digs.length >= 10));
   // a gem hidden in the earth: dig to it (column 6, row 5 = 98, -3) by tapping the earth around it

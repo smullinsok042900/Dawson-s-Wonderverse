@@ -30,7 +30,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // the control room: stand on each floor button
   for (const x of [28.5, 31, 33.5]) await until(x => { const P = __DDW3.player; P.x = x; P.y = 0; P.vy = 0; P.grounded = true; return false; }, X0 + x, 1500);
   check('standing on all three floor buttons turns on the station beacon', (await st()).lit, JSON.stringify(await st()));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-station.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-station.jpg'), type: 'jpeg', quality: 85 });
   check('Beep the robot and the window to Earth answer a tap (🐾)', await ev(() => { const its = __DDW3.G.interact.filter(i => i.layer === 'room' && ['Look at Earth', 'Say hello to Beep'].includes(i.action)); its.forEach(i => i.run()); return its.length === 2 && __DDW3.world.disc.has('stationrobot') && __DDW3.world.disc.has('stationearth'); }));
   // (build 199) the space kitchen: three snacks float out; she jumps into each to eat it
   for (let n = 0; n < 3; n++) { await ev(() => { const it = __DDW3.G.interact.find(i => i.layer === 'room' && i.action === 'Space snack'); it && it.run(); });
@@ -39,7 +39,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // (build 199) the sleeping pod: she steps up into it; the lid closes, a nap, and "good morning"
   await until(X0 => { const st = __DDW3.G.rooms.rooms.station.state(); if (st.nap) return true; const P = __DDW3.player; P.x = X0 + 54; if (P.grounded && P.y < .3) { P.y = 1.4; P.vy = 0; P.grounded = false; } return false; }, X0, 20000);
   check('(build 199) stepping into the sleeping pod: a nap (the lid closes, Zzz)', (await st()).nap, JSON.stringify(await st()));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-station-pod.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-station-pod.jpg'), type: 'jpeg', quality: 85 });
   await ev(X0 => { const P = __DDW3.player; P.x = X0 + 48; P.y = 0; }, X0);
   check('...and she wakes up ("Good morning, astronaut!")', await until(() => !__DDW3.G.rooms.rooms.station.state().nap, null, 60000));
   // out through the hatch: back in the rocket at the station

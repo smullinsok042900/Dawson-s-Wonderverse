@@ -16,7 +16,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const babies = await ev(() => __DDW3.G.deep._t.babies());
   check('six lost baby stars are hiding in open space', babies.length === 6, babies.map(q => q[0]).join(','));
   for (const [id, x, y, z] of babies) { await ev(p => __DDW3.G.deep._t.place(p[0] + 8, p[1], p[2]), [x, y, z]); await until(id => __DDW3.world.disc.has('babystar_' + id), id, 20000);
-    if (id === babies[0][0]) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-babystar.jpg'), type: 'jpeg', quality: 85 }); }
+    if (id === babies[0][0]) if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-babystar.jpg'), type: 'jpeg', quality: 85 }); }
   check('flying the rocket up to each one finds it; all six: "You found every lost baby star!"', await until(() => __DDW3.world.disc.has('babystars'), null, 10000));
   await ev(() => __DDW3.save && __DDW3.save()); await sleep(800); await go();
   check('they stay found after closing and opening the game', (await ev(() => __DDW3.G.deep._t.babies())).length === 0);

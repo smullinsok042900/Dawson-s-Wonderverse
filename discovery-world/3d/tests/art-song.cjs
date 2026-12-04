@@ -15,7 +15,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await tapAt(843 + 6 * .55, .8 - 6 * .03); await sleep(200);
   check('a wrong bar just plays its note: the star stays where it is', await ev(() => __DDW3.G.xyloSong.k === 0));
   const TUNE = [0, 2, 4, 2, 4, 5, 4, 7]; let moved = true;
-  for (let q = 0; q < TUNE.length; q++) { const before = await ev(() => __DDW3.G.xyloSong.k); await tapAt(843 + TUNE[q] * .55, .8 - TUNE[q] * .03); await sleep(150); if (q < TUNE.length - 1) moved = moved && (await ev(() => __DDW3.G.xyloSong.k)) === before + 1; if (q === 3) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'art-song.jpg'), type: 'jpeg', quality: 85 }); }
+  for (let q = 0; q < TUNE.length; q++) { const before = await ev(() => __DDW3.G.xyloSong.k); await tapAt(843 + TUNE[q] * .55, .8 - TUNE[q] * .03); await sleep(150); if (q < TUNE.length - 1) moved = moved && (await ev(() => __DDW3.G.xyloSong.k)) === before + 1; if (q === 3) if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'art-song.jpg'), type: 'jpeg', quality: 85 }); }
   check('tapping the lit bar moves the star on, note by note', moved);
   check('all eight notes: "You played a whole song!"', await until(() => __DDW3.world.disc.has('xylosong') && __DDW3.G.xyloSong.k === -1 && !__DDW3.G.xyloSong.star.visible, null, 5000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

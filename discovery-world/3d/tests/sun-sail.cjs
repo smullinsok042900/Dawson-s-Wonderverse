@@ -29,7 +29,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
       window.__steer.minY = Math.min(window.__steer.minY, P.x > SP[0][0] - 8 && P.x < SP[SP.length - 1][0] ? P.y : 99); window.__steer.maxY = Math.max(window.__steer.maxY, P.y);
       const vis = S.sparkles(), i = SP.findIndex((q, j) => vis[j] && q[0] > P.x - 1); const want = i < 0 ? null : SP[i][1] - .7; const key = want == null ? '' : P.y < want - .35 ? 'ArrowUp' : P.y > want + .35 ? 'ArrowDown' : '';
       if (key !== held) { if (held) ku(held); if (key) kd(key); held = key; } requestAnimationFrame(f); }; f(); }, S0.SP);
-  if (await until(x => __DDW3.player.x > x, S0.SP[3][0] - 2, 60000)) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-sail.jpg'), type: 'jpeg', quality: 85 }); /* (mid-flight, high over the bounce park) */
+  if (await until(x => __DDW3.player.x > x, S0.SP[3][0] - 2, 60000)) if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-sail.jpg'), type: 'jpeg', quality: 85 }); /* (mid-flight, high over the bounce park) */
   check('steering with ▲ ▼ she catches all eight sun sparkles, counted out loud', await until(() => __DDW3.G.sunSail.caught === 8, null, 120000) && await said(/sun sparkle! 8 of 8/), JSON.stringify(await ev(() => ({ c: __DDW3.G.sunSail.caught, said: window.__said.slice(-3) }))));
   const st = await ev(() => window.__steer);
   check('over the bounce park and the flare coaster she stays high (19.5 m or more, never above 28.5 m)', st.minY >= S0.LO - .01 && st.maxY <= S0.HI + .01, JSON.stringify(st));

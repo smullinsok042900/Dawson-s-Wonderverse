@@ -22,7 +22,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('big enough, she pushes each one to the snowman and it goes on: bottom, middle and head', await parts() >= 3 && await ev(() => __DDW3.world.disc.has('snowrolled3')), String(await parts()));
   await ev(() => { const P = __DDW3.player; P.x = -300; const it = __DDW3.G.interact.find(i => i.disc === 'snowman' && i.action === 'Build snow friend'); it.run(); it.run(); });
   check('then a carrot nose and a hat', await ev(() => __DDW3.world.adventures.events.includes('snow_built')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'frosty-snowman.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'frosty-snowman.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

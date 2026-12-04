@@ -26,7 +26,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     await hold('ArrowRight', s.vx < wantVx - .3); await hold('ArrowLeft', s.vx > wantVx + .3); await hold('ArrowDown', s.vz < wantVz - .3); await hold('ArrowUp', s.vz > wantVz + .3); await sleep(60); }
   for (const k of Object.keys(held)) await hold(k, false);
   check('◀ ▶ ▲ ▼ steer her to all five pink hearts: "Pluto loves you!"', await ev(() => __DDW3.world.disc.has('plutohearts')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'pluto-sled.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'pluto-sled.jpg'), type: 'jpeg', quality: 85 });
   const inside = await ev(x => { const r = __DDW3.player.ride; return Math.hypot((r.x - x) / 6.6, (r.z + .6) / 3.1) <= 1.001; }, X + 44.5); check('the sled stays on the ice plain', inside);
   await page.keyboard.press(' '); check('JUMP hops her out onto the path', await until(() => !__DDW3.player.ride && __DDW3.player.z === 0 && __DDW3.player.y < .3, null, 10000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

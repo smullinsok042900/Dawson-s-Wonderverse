@@ -27,7 +27,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     await hold('ArrowUp', s.r > tr + .05); await hold('ArrowDown', s.r < tr - .05); await sleep(60); }
   for (const k of Object.keys(held)) await hold(k, false);
   check('▲ ▼ steer her to all five storm stars', await ev(() => __DDW3.world.disc.has('redspotstars')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'jupiter-stormsurf.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'jupiter-stormsurf.jpg'), type: 'jpeg', quality: 85 });
   await page.keyboard.press(' '); check('JUMP hops her back onto the path', await until(() => !__DDW3.player.ride && __DDW3.player.z === 0 && __DDW3.player.y < .3, null, 10000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

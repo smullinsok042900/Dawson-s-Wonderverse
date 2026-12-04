@@ -26,7 +26,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   s = await S(); check('pink, light blue and white too: a colour scientist', s.made === 4 && s.sci, JSON.stringify(s));
   await until(() => !__DDW3.G.lightMix.waiting, null, 30000); s = await S();
   check('then the blob asks for another colour', !s.waiting && s.target !== '111', JSON.stringify(s));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'art-lightmix.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'art-lightmix.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

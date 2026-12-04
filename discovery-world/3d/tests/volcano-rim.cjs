@@ -42,7 +42,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('walking into the low crystals and jumping for the high ones collects all six', got === 6 || (await ev(() => __DDW3.world.disc.has('craterrimall'))), `got ${got}, jumps ${jumps}`);
   check('all six: the rainbow puff and the crater fact', await ev(() => __DDW3.world.disc.has('craterrimall')));
   if (!/norender/.test(process.env.DDW_FLAGS || '')) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the trip up and round the rim makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'volcano-rim.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'volcano-rim.jpg'), type: 'jpeg', quality: 85 });
   // back round to the cable car: it takes her down by itself
   await page.keyboard.down('ArrowRight'); const down = await until(() => { const R = __DDW3.G.craterRim.ride; return !R || R.ph === 'down'; }, null, 120000); await page.keyboard.up('ArrowRight');
   check('back at the cable car after all six, she rides down', down);

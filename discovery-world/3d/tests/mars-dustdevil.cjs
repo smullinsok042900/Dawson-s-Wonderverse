@@ -25,7 +25,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     await hold('ArrowRight', s.x < tx - .6); await hold('ArrowLeft', s.x > tx + .6); await hold('ArrowUp', s.h < ty - .5); await hold('ArrowDown', s.h > ty + .5); await sleep(60); }
   for (const k of Object.keys(held)) await hold(k, false);
   check('◀ ▶ ▲ ▼ steer her through all four dust sparkles: "What a whirl!"', await ev(() => __DDW3.world.disc.has('dustdevilstars')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mars-dustdevil.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mars-dustdevil.jpg'), type: 'jpeg', quality: 85 });
   await page.keyboard.press(' '); check('JUMP lets go and she floats gently down to the ground', await until(() => !__DDW3.player.ride && __DDW3.player.y < .3, null, 60000));
   await ev(x => { __DDW3.player.x = x; }, X + 150);
   check('the dust devil drifts back to its place', await until(x => Math.abs(__DDW3.G.interact.find(i => i.disc === 'dustdevil').x - x) < 2.2, X + 64, 60000));

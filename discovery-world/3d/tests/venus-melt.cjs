@@ -26,7 +26,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     else check(`carry the ${t.id} to the hot rock: it melts`, held && melted, JSON.stringify(s) + ' heat ' + (await ev(() => __DDW3.G.venusMelt.heat))); }
   check('the thermometer climbed a step for each melted thing', (await ev(() => __DDW3.G.venusMelt.heat)) === 4 || (await ev(() => __DDW3.world.disc.has('venusmeltall'))));
   check('all four melted: the party and the fact', await ev(() => __DDW3.world.disc.has('venusmeltall')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'venus-melt.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'venus-melt.jpg'), type: 'jpeg', quality: 85 });
   check('a little later everything is back on the table', await until(() => __DDW3.G.venusMelt.things().every(t => !t.done && !t.melt), null, 60000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

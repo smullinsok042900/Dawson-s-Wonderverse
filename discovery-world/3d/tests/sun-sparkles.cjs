@@ -17,7 +17,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   for (const [i, [dx, y]] of SP.entries()) {
     await ev(([x, y]) => { const P = __DDW3.player; P.x = x; P.y = y - .6; P.vy = 0; P.vx = 0; }, [X + dx, y]);
     await until(i => __DDW3.world.disc.has('sunsparkle' + i), i, 20000);
-    if (i === 1) { check('touching a hidden sun sparkle finds it ("1 of 5", "2 of 5"...)', await ev(() => __DDW3.world.disc.has('sunsparkle0') && __DDW3.world.disc.has('sunsparkle1'))); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-sparkles.jpg'), type: 'jpeg', quality: 85 }); } }
+    if (i === 1) { check('touching a hidden sun sparkle finds it ("1 of 5", "2 of 5"...)', await ev(() => __DDW3.world.disc.has('sunsparkle0') && __DDW3.world.disc.has('sunsparkle1'))); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-sparkles.jpg'), type: 'jpeg', quality: 85 }); } }
   check('all five found: "You found all the Sun\'s secret sparkles!"', await until(() => __DDW3.world.disc.has('sunsparkles'), null, 10000));
   // saved: after a reload, the found ones are still found and stay hidden
   await ev(() => __DDW3.save && __DDW3.save()); await sleep(800); await go();

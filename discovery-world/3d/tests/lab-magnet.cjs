@@ -29,7 +29,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('carried to the bucket: CLANG, it goes in', s.binned === 1 && !s.held, JSON.stringify(s));
   for (const e of ['🔑', '🔔']) { await stand(xs[e]); await tapMagnet(); await stand(760.2); await tapMagnet(); }
   s = await M(); check('all three metal things in the bucket: a cheer', s.binned === 3, JSON.stringify(s));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lab-magnet.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lab-magnet.jpg'), type: 'jpeg', quality: 85 });
   check('then they all go back out to play again', await until(() => __DDW3.G.labMagnet.binned === 0 && __DDW3.G.labMagnet.items.every(q => q.state === 'ground'), null, 30000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

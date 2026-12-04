@@ -18,7 +18,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     if (!(await ev(() => __DDW3.G.labBubbles.n))) { await blow(); await sleep(300); }
     await ev(() => { const q = __DDW3.G.labBubbles.bubbles[0]; if (!q) return; const P = __DDW3.player; P.x = q.position.x; P.y = Math.max(0, q.position.y - 1); P.vy = 0; }); await sleep(150); }
   check('jumping into them pops them; ten pops: "You popped ten bubbles!"', await until(() => __DDW3.G.labBubbles.pops >= 10 && __DDW3.world.disc.has('bubblepop'), null, 5000), String(await ev(() => __DDW3.G.labBubbles.pops)));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lab-bubbles.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lab-bubbles.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

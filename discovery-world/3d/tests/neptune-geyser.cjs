@@ -25,7 +25,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     await hold('ArrowRight', s.lean < tl - .4); await hold('ArrowLeft', s.lean > tl + .4); await hold('ArrowUp', s.y < ty - .5); await sleep(60); }
   for (const k of Object.keys(held)) await hold(k, false);
   check('◀ ▶ lean and ▲ climb to catch all four snowflake stars', await ev(() => __DDW3.world.disc.has('geyserstars')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'neptune-geyser.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'neptune-geyser.jpg'), type: 'jpeg', quality: 85 });
   await page.keyboard.press(' '); check('JUMP hops off and she floats gently down', await until(() => !__DDW3.player.ride && __DDW3.player.y < .3, null, 60000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

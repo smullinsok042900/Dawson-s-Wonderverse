@@ -33,7 +33,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     if (await until(n => __DDW3.G.sandcastle.n === n, i + 1, 15000)) trips++; else break; }
   check('five trips: the castle is finished with its flag, and the wet-sand fact', trips === S.total && await ev(() => __DDW3.G.sandcastle.parts.every(m => m.visible) && __DDW3.world.disc.has('sandcastle')), `trips ${trips}/${S.total}`);
   check('finished: the bucket can not be filled again', await ev(() => __DDW3.G.interact.filter(i => i.action === 'Fill the bucket').every(i => !i.need())));
-  if (drawn) { await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'turtle-sandcastle.jpg'), type: 'jpeg', quality: 85 });
+  if (drawn) { if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'turtle-sandcastle.jpg'), type: 'jpeg', quality: 85 });
     const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('building the castle makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

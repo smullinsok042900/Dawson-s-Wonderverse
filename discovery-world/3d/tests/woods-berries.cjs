@@ -28,7 +28,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   for (let k = 2; k <= 6; k++) { await place(-188); await bush(); ok = await until(k => { const w = __DDW3.G.woodBerries, q = w.berries.find(r => r.userData.st === 'fall'); if (q) { const P = __DDW3.player; P.x = q.userData.tx; P.y = 0; P.vx = 0; } return w.n >= k; }, k, 120000); if (!ok) break; }
   s = await S(); check('she catches the falling berries in the basket, in the air (all six: a berry party)', s.n === 6 && s.air >= 3, JSON.stringify(s));
   check('then the bush grows new berries', await until(() => __DDW3.G.woodBerries.berries.every(q => q.userData.st === 'bush') && __DDW3.G.woodBerries.n === 0, null, 60000));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'woods-berries.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'woods-berries.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => __DDW3.teleport(-150)); check('walking far away puts the basket back', await until(() => !__DDW3.G.woodBerries.holding, null, 30000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

@@ -24,7 +24,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   for (let k = 3; k <= 7; k++) { await btnTap('over'); await until(k => __DDW3.G.toyTower.best >= k || __DDW3.G.toyTower.n === 0, k, 20000); }
   check('seven blocks: a cheer and a crash', (await T()).best >= 7, JSON.stringify(await T()));
   check('after the crash the tower starts again with a new block', await until(() => __DDW3.G.toyTower.n === 0 && __DDW3.G.toyTower.ready, null, 30000));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'toy-tower.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'toy-tower.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();
