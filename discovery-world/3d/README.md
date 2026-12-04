@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 224: the smoke ring jump
+- At Volcano Island's little crater, the 💨 puff now sends smoke rings up out of the lava, one under each stepping stone. Dawson stands on the stone and jumps when the ring rises around them. Three rings, and a fact: real volcanoes like Mount Etna blow giant smoke rings.
+
 ## 3D build 223: the parrot's treasure hunt
 - In Treasure Cove the red crosses are hidden now. After Dawson reads the treasure map, a parrot flies to each hidden treasure spot in turn; Dawson digs there with ▼ (or 🐾). Three chests, and the parrot lands on the big treasure.
 

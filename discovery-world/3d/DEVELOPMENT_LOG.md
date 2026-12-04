@@ -6,6 +6,21 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 224 — THE SMOKE RING JUMP at Volcano Island's little crater (ATTRACTIONS row 5)
+- 💨 on the little crater's rim was tap-and-watch (the crater puffs a smoke ring of sparkles). It still puffs, and now it
+  starts a game: a smoke ring (twelve white puffs in a circle) comes up out of the lava under one stepping stone at a time
+  and rises slowly, growing and turning. She hops onto that stone and JUMPS while the ring is round her: "Whoosh, through the
+  smoke ring!". A jump with the ring still below her feet goes over it, and standing still lets it float away: it just puffs
+  up again from the same stone (no losing, no timer). Three rings, one under each stone: a fact (some real volcanoes, like
+  Mount Etna, blow giant smoke rings). (`islands2.js`, `littleCrater`.)
+- **Tested** (desktop, software rendering): `tests/volcano-smokering.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 💨 on
+  the rim starts it, a ring comes up under the first stone, standing still it floats away and puffs up again, a real JUMP
+  through it catches it, the next ring under the next stone, all three and the fact, no new shader, no errors (screenshot
+  `screenshots/volcano-smokering.jpg`). `tests/volcano-crater.cjs` (crossing, the lava bounce, the puff) still passes.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 223): SPEED_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 223 — THE PARROT'S TREASURE HUNT in Treasure Cove (ATTRACTIONS row 5)
 - The digging was tap-and-watch (three taps on any of the three red crosses, in any order). Now the crosses are hidden.
   Once she has read the treasure map, a green-and-red parrot flies out and hovers over the first hidden spot, and its cross
