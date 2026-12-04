@@ -227,8 +227,35 @@ export function initSpace(G, api) {
       { const c = iceCrater, y = H(c.x, c.z); props.put(K.geo.cyl(24), c.x, y + .12, c.z, '#dff3ff', [c.r * .55, .1, c.r * .5]); for (let k = 0; k < 9; k++) { const a = k * .7, r = c.r * (.15 + R(k + 5) * .3); props.put(K.rockGeo(k, 1), c.x + Math.cos(a) * r, y + .3, c.z + Math.sin(a) * r, k % 2 ? '#e8f8ff' : '#bfe6ff', [.3, .5 + R(k) * .8, .3], [R(k) * .4, k, R(k + 2) * .4]); } }
       // the huge Sun, with a glowing crown
       const sx = MID + 30, sy = 17, sz = -210; const sun = inSky((yield* K.skyBodySteps('sunface', 26, { emissive: true })), sx, sy, sz), g1 = inSky(K.glow('#ffd070', 120, .8), sx, sy, sz - 4), g2 = inSky(K.glow('#ff9a3c', 260, .4), sx, sy, sz - 6); let hot = 0;
-      tapIt(sun, () => { hot = 2; Sound.noise && Sound.noise(.8, 1200, 300, .04); fact('☀️ Sizzle! The Sun looks HUGE from Mercury: it\'s the closest planet to the Sun!', 'mercurysun'); }, X + 58, 'mercurysun');
+      let beamsGo = null; /* (build 216) */ tapIt(sun, () => { hot = 2; beamsGo && beamsGo(); Sound.noise && Sound.noise(.8, 1200, 300, .04); fact('☀️ Sizzle! The Sun looks HUGE from Mercury: it\'s the closest planet to the Sun!', 'mercurysun'); }, X + 58, 'mercurysun');
       U.push((dt, t) => { hot = Math.max(0, hot - dt); const k = 1 + Math.sin(t * 2) * .015 + hot * .06; sun.scale.setScalar(k); sun.rotation.y += dt * .02; g1.scale.setScalar(120 * (1 + Math.sin(t * 1.3) * .04 + hot * .15)); g2.scale.setScalar(260 * (1 + Math.sin(t * .7 + 1) * .06 + hot * .2)); });
+      // (build 216) CATCH THE SUNBEAMS: tapping the giant Sun (or 🐾 under it) sends eight glowing sunbeam sparkles drifting
+      // down over the path; they stop at different heights (the high ones need a JUMP) and wait there: no timer. She runs into
+      // them to catch them, and each one charges the sleepy solar robot beside the path (its battery bar fills). All eight:
+      // the robot wakes up, its eyes light and it dances, and a fact. 20 s later it naps again and the Sun can be tapped
+      // again. One instanced mesh for the eight beams, two small meshes for the robot: shown only near here; no new shader.
+      { const BX = [50.5, 53.5, 56, 59, 61.5, 67, 70, 73].map(v => X + v), BY = [1.3, 3.6, 1.6, 4.4, 2.2, 1.4, 3.9, 1.8], RX = X + 64, RZ = -1.7, N = 8;
+        const beamGeo = (() => { const b = K.makeBatch(); b.put(K.geo.oct ? K.geo.oct() : new THREE.OctahedronGeometry(1), 0, 0, 0, '#ffb300', [.34, .48, .34]); b.put(K.geo.sph(), 0, 0, 0, '#fff3a6', .2); return b.mesh(K.glowMat()).geometry; })();
+        const beams = new THREE.InstancedMesh(beamGeo, K.glowMat(), N); beams.frustumCulled = false; beams.visible = false; add(beams); const dm = new THREE.Object3D();
+        const bs = BX.map((x, i) => ({ x, y: 30, ty: BY[i], got: true }));
+        const robot = new THREE.Group(); robot.position.set(RX, 0, RZ); add(robot);
+        robot.add(model(b => { b.put(K.geo.box(), 0, .55, 0, '#c8ccd8', [.8, .7, .55]); b.put(K.geo.box(), 0, 1.15, 0, '#d8dce6', [.6, .45, .45]); for (const lx of [-.25, .25]) b.put(K.geo.box(), lx, .12, 0, '#6a7080', [.2, .24, .4]);
+          b.put(K.geo.box(), 0, 1.5, 0, '#2a4fd0', [1.2, .05, .7], [.25, 0, 0]); for (let i = 0; i < 4; i++) b.put(K.geo.box(), -.45 + i * .3, 1.52, .02, '#9fd0ff', [.02, .06, .66], [.25, 0, 0]); b.put(K.geo.box(), 0, .62, .28, '#3a3f50', [.56, .14, .02]); }));
+        const lit = model(b => { for (const ex of [-.14, .14]) b.put(K.geo.sph(), ex, 1.18, .23, '#7dffb0', .07); }, K.glowMat(), false); robot.add(lit);
+        const bar = model(b => b.put(K.geo.box(), .5, 0, 0, '#ffd23f', [1, .1, .03]), K.glowMat(), false); bar.position.set(-.26, .62, .3); bar.scale.x = .001; robot.add(bar);
+        let got = 0, awake = 0, said = false;
+        beamsGo = () => { if (awake || bs.some(o => !o.got)) return; got = 0; bs.forEach((o, i) => { o.got = false; o.y = 9 + i * .7; }); beams.visible = true; Sound.twinkle && Sound.twinkle();
+          if (!said) { said = true; setTimeout(() => say('☀️ Sunbeams are coming down! Catch them to charge the sleepy robot!', true), 2200); } };
+        tapIt(robot.children[0], () => { if (Math.abs(P.x - RX) < 4) say(awake ? '🤖 Beep boop! Full of sunshine!' : '🤖 Zzz... the robot needs sunshine. Tap the big Sun!', true); }, RX, null);
+        G.sunbeams = { go: () => beamsGo(), get got() { return got; }, get awake() { return awake > 0; }, list: () => bs.map(o => ({ x: +o.x.toFixed(2), y: +o.y.toFixed(2), got: o.got })) };
+        U.push((dt, t) => { const nearby = P.layer === 'space' && Math.abs(P.x - RX) < 40; robot.visible = nearby; beams.visible = nearby && bs.some(o => !o.got); if (!nearby) return;
+          if (beams.visible) { bs.forEach((o, i) => { if (!o.got) { if (o.y > o.ty) o.y = Math.max(o.ty, o.y - dt * 1.6);
+                if (P.layer === 'space' && Math.abs(P.x - o.x) < .9 && Math.abs(P.y + .8 - o.y) < 1.2 && o.y < o.ty + 2) { o.got = true; got++; Sound.tone(520 + got * 70, .15, 'sine', .07, 1.6); api.burst(o.x, o.y, 0, ['#ffd23f', '#ffffff'], 10, 1.6);
+                  if (got < N) say(got === 4 ? '☀️ Four sunbeams! Some are up high: JUMP for them!' : '☀️ A sunbeam! ' + got + ' of ' + N + '!', true);
+                  else { awake = 20; Sound.giggle && Sound.giggle(); api.burst(RX, 2, RZ, ['#ffd23f', '#7dffb0', '#5aa8ff', '#ffffff'], 30, 2.6); fact('🤖 Beep boop! The solar robot is awake! Solar panels turn sunshine into power, and Mercury gets more sunshine than any other planet!', 'mercurysunbeams'); } } }
+              dm.position.set(o.x, o.y + Math.sin(t * 3 + i) * .12, 0); dm.rotation.set(0, t * 2 + i, 0); dm.scale.setScalar(o.got ? 0 : 1); dm.updateMatrix(); beams.setMatrixAt(i, dm.matrix); }); beams.instanceMatrix.needsUpdate = true; }
+          bar.scale.x += (Math.max(.001, got / N * .52) - bar.scale.x) * Math.min(1, dt * 4); lit.visible = awake > 0 || Math.sin(t * 1.2) > .96;
+          if (awake > 0) { awake = Math.max(0, awake - dt); robot.position.y = Math.abs(Math.sin(t * 6)) * .35; robot.rotation.y = Math.sin(t * 3) * .9; if (!awake) { got = 0; robot.position.y = 0; robot.rotation.y = 0; } } }); }
       // the day and night button: a big glowing dome on a stand
       const bg = new THREE.Group(); bg.position.set(X + 44, 0, -2.4); add(bg); bg.add(model(b => { b.put(K.lathe([[0, .5], [.62, .5], [.7, .42], [.74, .1], [.84, 0], [0, 0]], 24), 0, 0, 0, '#8a8fa0'); b.put(K.geo.torus(.1), 0, .5, 0, '#ffd23f', [.6, .6, .6], [Math.PI / 2, 0, 0]); }));
       const dome = new THREE.Mesh(K.lathe([[0, .42], [.2, .4], [.38, .3], [.5, .14], [.54, 0]], 20), toy('#ff9a2e', { em: '#ff7a00', ei: .7, r: .3 })); dome.position.y = .5; bg.add(dome); let night = 0, push = 0;
