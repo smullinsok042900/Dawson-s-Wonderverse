@@ -24,6 +24,7 @@ are in `PERFORMANCE_LOG.md`.
   places add no shader, coming home waits for none, no errors, no ring texture leak (163 → 163).
 - **Speed** (against build 217): Lab Gardens and Saturn the same at every spot; loading 30.7 → 31.4 s median of 6 (within
   the noise). Details in `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 217 — THE RING RUN on Uranus (ATTRACTIONS row 5's third pass: Uranus's rings made hands-on)
