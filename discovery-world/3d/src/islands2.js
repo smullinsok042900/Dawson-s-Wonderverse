@@ -112,7 +112,62 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
     if (rumble > 0) { rumble -= dt; if (Math.random() < dt * 20) k.api.burst((k.G.volcanoX || s) + (Math.random() - .5) * 10, VOLCANO.h + 3, VOLCANO.cz, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 4); } });
   star(k, b, s + 18, 6.4, 'climbstar'); star(k, b, tx + 12, 4.6, 'slidestar');
   littleCrater(k, s + 74);
+  craterRim(k, b, s + 25.8, TOP);
   k.add(b.mesh(K.shinyMat()));
+}
+// (build 219) THE CRATER RIM WALK (ATTRACTIONS row 5: "a walk round the crater rim"). Beside the telescope on the lookout
+// a little cable car waits (tap it, or 🐾 🚡): it carries her all the way up to the top of the big volcano. Up there she
+// WALKS ROUND THE RIM with ◀ ▶ (the camera stands outside the rim and looks across the glowing crater with her), and six
+// fire crystals sit round it: three she walks into, three float higher and need a JUMP. All six: the volcano puffs its
+// rainbow smoke and a fact. Back at the cable car (or ▼ beside it) she rides down to the lookout. Nothing to read, no timer.
+// The path, the stations and the cable are in the lookout's batch (no extra mesh); the cabin and the crystals are 7 small
+// meshes in the shared shiny paint, the crystals shown only while she is up there.
+function craterRim(k, b, sx, TOP) {
+  const P = k.P, S = k.Sound, G = k.G, VX = k.X + VOLCANO.cx, VZ = VOLCANO.cz, RW = 13.2, HY = VOLCANO.h + .75, A0 = Math.PI / 2;
+  const rimAt = a => new THREE.Vector3(VX + Math.cos(a) * RW, HY, VZ + Math.sin(a) * RW);
+  const lo = new THREE.Vector3(sx, TOP + 3.1, -2.2), top = rimAt(A0).add(new THREE.Vector3(0, 3.1, 2.4)), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  { const d = top.clone().sub(lo), L = d.length(); Q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    b.add(CYL, M4.compose(lo.clone().addScaledVector(d, .5), Q, new THREE.Vector3(.05, L, .05)), '#2a2630'); }   // the cable
+  for (const [p, h] of [[lo, TOP], [top, HY]]) { b.put(CYL, p.x - .9, h + 1.7, p.z, '#8a5a3a', [.12, 3.4, .12]); b.put(CYL, p.x + .9, h + 1.7, p.z, '#8a5a3a', [.12, 3.4, .12]); b.put(BOX, p.x, h + 3.45, p.z, '#ff4f2a', [2.3, .25, .5]); } // the two stations
+  b.add(new THREE.RingGeometry(RW - 1.1, RW + 1.1, 48, 1), M4.makeRotationX(-Math.PI / 2).setPosition(VX, HY - .02, VZ), '#6a5e62'); // the path round the rim
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; b.put(SPH, VX + Math.cos(a) * (RW + 1.35), HY + .1, VZ + Math.sin(a) * (RW + 1.35), i % 2 ? '#3a3540' : '#4a4450', [.5, .3, .5]); } // its outer edge stones
+  const cb = K.makeBatch(); cb.put(BOX, 0, -.9, 0, '#ffd23f', [1.3, 1.1, 1.2]); cb.put(BOX, 0, -.55, .61, '#bfe8ff', [.9, .45, .03]); cb.put(BOX, 0, -.25, 0, '#ff4f2a', [1.45, .14, 1.35]); cb.put(CYL, 0, .2, 0, '#2a2630', [.05, .8, .05]);
+  const cabin = new THREE.Mesh(cb.geometry(), K.shinyMat()); cabin.userData.dynamic = true; cabin.position.copy(lo); k.add(cabin);
+  const gemG = (() => { const q = K.makeBatch(); q.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, '#ff6a1a', [.34, .5, .34]); q.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, '#ffd23f', [.2, .3, .42]); return q.geometry(); })();
+  const gems = [0, 1, 2, 3, 4, 5].map(i => { const a = A0 + (i + .5) * Math.PI / 3, hi = i % 2 === 1, m = new THREE.Mesh(gemG, K.shinyMat()); m.userData.dynamic = true; m.visible = false;
+    const p = rimAt(a); m.position.set(p.x, HY + (hi ? 2.4 : .9), p.z); k.add(m); return { m, a, hi, got: false }; });
+  let R = null, best = 0;
+  const camAt = (pos, look) => { G.camOverride = { craterRim: true, pos, look }; };
+  const end = () => { if (G.camOverride && G.camOverride.craterRim) G.camOverride = null; for (const g of gems) g.m.visible = false; cabin.position.copy(lo); R = null; };
+  const go = () => { if (P.layer !== 'space' || P.ride || R) return;
+    R = { type: 'craterrim', t: 0, noExit: true, stick: true, ph: 'up', u: 0, a: A0, hop: 0, hv: 0, walked: 0, all: false }; P.ride = R; P.vx = P.vy = 0;
+    for (const g of gems) { g.got = false; g.m.visible = true; }
+    S.chime(); k.say('🚡 Up, up, up to the top of the volcano!', true); k.disc('craterrimcar');
+    R.onJump = () => { if (R.ph === 'walk' && R.hop === 0) { R.hv = 5.4; S.boing && S.boing(); } }; };
+  k.U.push((dt, t) => { if (!R) return; if (P.ride !== R) { end(); return; } dt = Math.min(dt, .1); R.t += dt;
+    const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 };
+    if (R.ph === 'up' || R.ph === 'down') { R.u = Math.min(1, R.u + dt / 9); const e = R.u * R.u * (3 - 2 * R.u), f = R.ph === 'up' ? e : 1 - e;
+      cabin.position.lerpVectors(lo, top, f); P.x = cabin.position.x; P.y = cabin.position.y - 1.45; P.z = cabin.position.z; P.facing = 1;
+      camAt([P.x + 3, P.y + 4 + f * 6, P.z + 14 + f * 6], [P.x, P.y + 1 - f * 3, P.z - 4]);
+      if (R.u >= 1) { if (R.ph === 'up') { R.ph = 'walk'; R.u = 0; k.say('🌋 The top of the volcano! Walk round the crater with ◀ ▶. Find the six fire crystals! JUMP for the high ones!', true); }
+        else { P.ride = null; P.x = sx + .6; P.y = TOP; P.z = 0; P.vy = 0; P.grounded = true; end(); S.chime(); k.say('🚡 Back down at the lookout! Tap the cable car to go up again!', true); } }
+      return; }
+    // walking round the rim: ▶ goes to her right as the camera sees it (the camera stands outside the rim, looking in)
+    const v = st.x > .3 ? 1 : st.x < -.3 ? -1 : 0, da = -v * 3.2 / RW * dt; R.a += da; R.walked += Math.abs(da);
+    if (R.hv || R.hop > 0) { R.hv -= 14 * dt; R.hop = Math.max(0, R.hop + R.hv * dt); if (R.hop === 0) R.hv = 0; }
+    const p = rimAt(R.a); P.x = p.x; P.z = p.z; P.y = HY + R.hop; if (v) P.facing = v;
+    const c = Math.cos(R.a), s2 = Math.sin(R.a); camAt([VX + c * (RW + 15), HY + 8, VZ + s2 * (RW + 15)], [VX + c * RW * .35, HY - 1, VZ + s2 * RW * .35]);
+    cabin.position.copy(top);
+    for (const g of gems) { if (g.got) continue; g.m.rotation.y += dt * 2;
+      if (Math.hypot(P.x - g.m.position.x, P.z - g.m.position.z) < 1.1 && (!g.hi || R.hop > 1.1)) { g.got = true; g.m.visible = false; S.chime(); k.api.burst(g.m.position.x, g.m.position.y, g.m.position.z, ['#ff6a1a', '#ffd23f', '#ffffff'], 16, 2.2);
+        const n = gems.filter(q => q.got).length; k.disc('craterrimgem');
+        if (n < 6) k.say(`🔥 A fire crystal! ${NUM[n][0].toUpperCase() + NUM[n].slice(1)}!`, true);
+        else { R.all = true; best = 6; k.say('🌋 All six fire crystals! RUMBLE... PUFF! A volcano\'s crater is the bowl at its top, where the hot lava comes up from deep inside the Earth!', true); k.disc('craterrimall');
+          for (let j = 0; j < 30; j++) k.api.burst(VX + (Math.random() - .5) * 10, HY + 2 + Math.random() * 6, VZ + (Math.random() - .5) * 10, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 4); S.tone(60, 1.4, 'sawtooth', .04, .8); } } }
+    const atCar = Math.abs(Math.atan2(Math.sin(R.a - A0), Math.cos(R.a - A0))) < .12;
+    if (atCar && R.hop === 0 && (st.y < -.5 || (R.all && R.walked > 1))) { R.ph = 'down'; R.u = 0; S.whoosh && S.whoosh(); k.say('🚡 Down we go!', true); } });
+  k.tapIt(cabin, go); G.interact.push({ x: sx, y: TOP, layer: 'space', icon: '🚡', action: 'Up to the crater', disc: 'craterrimcar', hintY: 2.4, run: go }); // (🐾 beside the cabin on the lookout too)
+  G.craterRim = { go, gems, sx, TOP, VX, VZ, RW, HY, A0, get ride() { return R; }, get best() { return best; } };
 }
 // (build 206) THE LITTLE CRATER: a small volcano right on the path, after the rock slide. She climbs the rocky steps to its rim
 // and looks down into a crater of bubbling (pretend) lava. Three stepping stones cross it: hop from stone to stone to reach the
