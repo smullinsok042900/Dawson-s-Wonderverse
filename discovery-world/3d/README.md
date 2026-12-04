@@ -12,6 +12,12 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 212: one smooth underground
+- The cave stairs now go down at the far end of the underground (past the glass lift), and at the bottom she just keeps walking into the Deep Caves: no wall, no jump, the same camera. The pet workshop stands on the floor again. In her dug tunnels ▲ climbs up like a ladder, and 🐾 🪜 "Climb out!" takes her up and out: never stuck.
+
+## 3D build 211: Jupiter's clouds draw faster
+- Jupiter's cloud banks and storm towers look the same but draw unlit (their shading painted in): every Jupiter view is faster, and none is slower than build 69 any more.
+
 ## 3D build 210: the Corona Path
 - At the top of the Sun's launch tower, ▶ steps out onto glowing rings high in the sky: choose the HIGH or the LOW road (three sun gems each), then a corkscrew slide down.
 
