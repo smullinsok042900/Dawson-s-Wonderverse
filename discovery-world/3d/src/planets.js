@@ -88,8 +88,26 @@ const moon = {
       for (let i = 0; i < 4; i++) { const w = k.sball(X + 38.2 + i * 1.2, 1.8, -2.75, .2, .2, .05, '#9fe6ff', { em: '#9fe6ff', ei: .6 }); k.U.push((dt, t) => { w.material.emissiveIntensity = .3 + (Math.sin(t * 3 + i * 1.7) > .6 ? .9 : 0); }); }
       const dishG = new THREE.Group(); dishG.position.set(X + 46, 0, -3.6); k.add(dishG); const mast = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, 2.6, 10), toy('#c9c9d4', { m: .5, r: .4 })); mast.position.y = 1.3; dishG.add(mast);
       const dish = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), toy('#ffffff', { r: .3, side: THREE.DoubleSide })); dish.position.y = 2.8; dish.rotation.x = -1.1; dishG.add(dish); let call = 0;
-      const callEarth = () => { if (call) return; call = .001; [0, .35, .7].forEach(d => k.Sound.tone(1200, .12, 'sine', .04, 1, d)); k.fact('📡 Beep beep! Calling planet Earth! A radio message takes about one second to get from the Moon to Earth.', 'moonradio'); };
-      k.tapIt(dishG, callEarth, X + 46, 'moonradio'); k.U.push(dt => { if (!call) return; call += dt; dish.rotation.z = Math.sin(call * 3) * .5; if (call > 2.5) call = 0; });
+      // (build 225) CALL EARTH, made hands-on (ATTRACTIONS row 5: a tap made the dish wobble and beep). 🐾 at the dish (or a
+      //  tap) takes its controls: ◀ ▶ turn it and ▲ ▼ tilt it; a beep gets faster as it points closer to the little blue Earth
+      //  in the black sky. Held on Earth a moment, the call goes through: "Hello from Earth!" and the radio fact. JUMP lets go.
+      const aim = new THREE.Group(); aim.position.y = 2.8; dishG.add(aim); dishG.remove(dish); aim.add(dish); dish.position.set(0, 0, 0); dish.rotation.set(-Math.PI / 2, 0, 0); // (the cup opens along the pivot's +z, so the pivot can simply look where she aims)
+      const P = k.P, DP = new THREE.Vector3(X + 46, 2.8, -3.6), dir = new THREE.Vector3(), toE = new THREE.Vector3(), Y0 = Math.PI * .5, T0 = .6; let yaw = Y0, pit = T0, R = null;
+      const point = () => { dir.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)); aim.lookAt(DP.x + dir.x, DP.y + dir.y, DP.z + dir.z); }; point();
+      const stopAim = () => { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } R = null; };
+      const callEarth = () => { if (R || call || P.ride || P.layer !== 'space') return; k.disc('moonradio'); yaw = Y0; pit = T0; point();
+        R = { type: 'moondish', noExit: true, stick: true, hold: 0, tick: 0, done: 0 }; P.ride = R; P.vx = P.vy = 0; R.onJump = () => { stopAim(); k.say('📡 Tap the dish to call Earth again!', true); };
+        k.say('📡 Point the dish at the little blue Earth in the sky! ◀ ▶ turn it, ▲ ▼ tilt it. Listen: the beeps get faster when you are close!', true); };
+      k.tapIt(dishG, callEarth, X + 46, 'moonradio');
+      k.U.push(dt => { if (call) { call += dt; dish.rotation.z = Math.sin(call * 6) * .25; if (call > 2.5) { call = 0; dish.rotation.z = 0; } }
+        if (!R) return; if (P.ride !== R || Math.abs(P.x - DP.x) > 3) { stopAim(); return; } dt = Math.min(dt, .1);
+        if (R.done) { if ((R.done -= dt) <= 0) stopAim(); return; }
+        const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 }; yaw -= st.x * .9 * dt; pit = Math.max(-.1, Math.min(1.3, pit + st.y * .6 * dt)); point();
+        const E = k.G.moonEarth; if (!E) return; E.getWorldPosition(toE).sub(DP); const a = dir.angleTo(toE); R.err = a;
+        if (a < .7 && (R.tick -= dt) < 0) { R.tick = .1 + a * .9; k.Sound.tone(700 + (.7 - a) * 900, .05, 'sine', .03, 1); }
+        if (a < .12) { R.hold += dt; if (R.hold > .8) { R.done = 3; call = .001; [0, .35, .7].forEach(d => k.Sound.tone(1200, .12, 'sine', .04, 1, d)); k.api.burst(DP.x, DP.y + .5, DP.z, ['#9fe6ff', '#ffffff', '#5aa0ff'], 18, 2);
+          k.fact('📡 Beep beep! You reached Earth! "Hello, little explorer on the Moon!" A radio message takes about one second to get from the Moon to Earth.', 'moonradiocall'); } } else R.hold = 0; });
+      k.G.moonDish = { aim, get on() { return R; }, get yaw() { return yaw; }, get pit() { return pit; }, DP };
       k.tapIt(dome, () => k.say('🏠 A pretend moon station! One day explorers might live in a home like this on the Moon.', true));
       // the moon phases toy: a big moon ball with a shadow cover; each tap moves the shadow: new, crescent, half, full
       const pm = k.sball(X + 58, 2.8, -4.6, 1.7, 1.7, 1.7, '#f4f4f8', { r: .8, em: '#f4f4f8', ei: .25 }); const shade = new THREE.Mesh(new THREE.SphereGeometry(1.73, 24, 14, 0, Math.PI), toy('#14142a', { r: 1 })); shade.position.copy(pm.position); k.add(shade); k.sbox(X + 58, 0, -4.6, .3, 1.1, .3, '#c9c9d4');

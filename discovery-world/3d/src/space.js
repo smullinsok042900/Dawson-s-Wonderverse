@@ -158,7 +158,7 @@ export function initSpace(G, api) {
       props.put(K.lathe([[0, 0], [.2, .03], [.42, .16], [.5, .3]], 14), lx + .5, ly + 3.25, lz + .2, '#f2f4fa', 1, [.5, 0, -.5]); props.put(K.geo.cyl(6), lx + .42, ly + 3.0, lz + .15, '#c9cdd8', [.03, .5, .03]);
       for (let k = 0; k < 4; k++) props.put(K.geo.box(), lx - .1, ly + .25 + k * .3, lz + 1.5, '#c9cdd8', [.5, .05, .06]); for (const s of [-1, 1]) props.put(K.geo.box(), lx - .1 + s * .25, ly + .7, lz + 1.5, '#c9cdd8', [.05, 1.3, .05]);
       // Earth, hanging over the hills
-      const e = inSky((yield* K.skyBodySteps('earth', 10, { size: 512 })), MID + 6, 10.5, -190), eg = inSky(K.glow('#5aa0ff', 46, .34), MID + 6, 10.5, -196); U.push(dt => { e.rotation.y += dt * .03; }); e.rotation.z = .4;
+      const e = inSky((yield* K.skyBodySteps('earth', 10, { size: 512 })), MID + 6, 10.5, -190), eg = inSky(K.glow('#5aa0ff', 46, .34), MID + 6, 10.5, -196); U.push(dt => { e.rotation.y += dt * .03; }); e.rotation.z = .4; G.moonEarth = e; // (build 225) the radio dish on the explorer station aims at it
       tapIt(e, () => fact('🌍 That blue planet is Earth: our home! Wave hello!', 'moonearth'));
       // plant a flag: the pole grows out of the ground and the flag unrolls
       const fg = new THREE.Group(); fg.position.set(X + 40, 0, -2.6); add(fg); const base = new THREE.Mesh(K.lathe([[0, .14], [.16, .12], [.24, 0], [0, 0]], 14), toy('#c9cdd8', { r: .4, m: .4 })); fg.add(base);
