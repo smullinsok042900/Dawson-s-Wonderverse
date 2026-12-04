@@ -36,7 +36,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     }
     return false; };
   const names = ['lizard', 'fish', 'whale'];
-  for (const [i, id] of names.entries()) { const ok = await aimAt(i); if (id === 'fish' && drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'volcano-scope.jpg'), type: 'jpeg', quality: 85 });
+  for (const [i, id] of names.entries()) { const ok = await aimAt(i); if (id === 'fish' && drawn) if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'volcano-scope.jpg'), type: 'jpeg', quality: 85 });
     if (drawn && process.env.SHOTDIR) await page.screenshot({ path: path.join(process.env.SHOTDIR, 'scope-' + id + '.jpg'), type: 'jpeg', quality: 80 });
     check(`aiming at the ${id} and holding still finds it`, ok && await until(id => __DDW3.world.disc.has('scope' + id), id, 15000)); }
   check('all three found: the telescope fact', await ev(() => __DDW3.world.disc.has('scopeall')));

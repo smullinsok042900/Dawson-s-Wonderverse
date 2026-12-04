@@ -23,7 +23,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await cone(); s = await S(); check('a tap on the cone gives it away and a new, bigger order comes', s.scoops === 0 && s.order.length === 2, JSON.stringify(s));
   await make(); await cone(); await make(); s = await S();
   check('three orders made (two and three scoops, in order): a super ice cream maker', s.served === 3 && s.scoops === 3, JSON.stringify(s));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'seaside-icecream.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'seaside-icecream.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

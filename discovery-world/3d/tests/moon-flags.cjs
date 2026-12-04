@@ -19,7 +19,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   for (const dx of [26, 54, 68, 100]) { await ev(x => { const P = __DDW3.player; P.x = x; P.vx = 0; }, X + dx); await sleep(700); await page.keyboard.press('e'); await sleep(700); }
   const minis = await ev(() => { let n = 0; __DDW3.scene.traverse(o => { if (o.isMesh && o.visible && o.position && Math.abs(o.position.z + 1.6) < 1e-6 && o.geometry.attributes.position.count < 200 && o.material.side === 2) n++; }); return n; });
   check('🐾 in each glowing ring plants a little flag: "You explored the Moon!"', await until(() => __DDW3.world.disc.has('moonexplorer'), null, 10000), `${minis} little flags`);
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'moon-flags.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'moon-flags.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

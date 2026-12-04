@@ -18,12 +18,12 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => { const P = __DDW3.player; P.x = -95; P.y = 0; P.vx = 0; P.grounded = true; }); await run(-95, 'Go inside!'); await sleep(2000);
   const lv = await roomView();
   check('lighthouse: through the door she walks INTO the tower: a room of its own, the camera inside it (walls all round, no see-through)', lv.layer === 'room' && lv.room && lv.camIn, JSON.stringify(lv));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lighthouse-inside.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lighthouse-inside.jpg'), type: 'jpeg', quality: 85 });
   // climb like she would: the stairs go back and forth (right, left, right): walk that way and she steps up each stair
   let held = null; const hold = async k => { if (held === k) return; if (held) await page.keyboard.up(held); held = k; if (k) await page.keyboard.down(k); };
   for (let n = 0; n < 900; n++) { const y = await ev(() => __DDW3.player.grounded ? __DDW3.player.y : -1); if (y >= 14.3) break; if (y >= 0) await hold(y < 4.5 ? 'ArrowRight' : y < 9.3 ? 'ArrowLeft' : 'ArrowRight'); await sleep(100); }
   await hold(null); const top = await ev(() => __DDW3.player.y);
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lighthouse-top.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'lighthouse-top.jpg'), type: 'jpeg', quality: 85 });
   check('lighthouse: she climbs the stairs inside, back and forth, all the way up to the lamp room', top >= 14.3, 'at ' + top.toFixed(2));
   await clearToast(); await ev(() => __DDW3.G.interact.find(i => i.layer === 'room' && i.action === 'Light the lamp').run());
   check('lighthouse: at the top she lights the great lamp (its beam sweeps over the sea)', /lit the great lamp/.test(await toast()) && await ev(() => __DDW3.world.disc.has('lighthousetop')));
@@ -40,24 +40,24 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => __DDW3.G.interact.find(i => i.layer === 'room' && i.action === 'Go outside').run()); await sleep(1500);
   check('...and back out at the pier', await ev(() => __DDW3.player.layer === '' && Math.abs(__DDW3.player.x + 601) < 1));
   // ---------- (build 157) THE GREENHOUSE at Lab Gardens: its door goes into the greenhouse room; water the three sprouts ----------
-  await ev(() => __DDW3.teleport(684)); await until(() => !!__DDW3.G.interact.find(i => Math.abs(i.x - 682) < .2 && i.action === 'Go inside!'), null, 120000); await sleep(1500); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'greenhouse-outside.jpg'), type: 'jpeg', quality: 85 });
+  await ev(() => __DDW3.teleport(684)); await until(() => !!__DDW3.G.interact.find(i => Math.abs(i.x - 682) < .2 && i.action === 'Go inside!'), null, 120000); await sleep(1500); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'greenhouse-outside.jpg'), type: 'jpeg', quality: 85 });
   const pondOK = await ev(() => { let p = null; __DDW3.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 3 && o.geometry.parameters.height === .08) p = o; }); if (!p) return false; const r = 3 * p.scale.x + .3; return Math.hypot(p.position.x - 682, p.position.z + 11) > 5 + r && Math.hypot(p.position.x - 682, p.position.z + 5.9) > r + .9; });
   check('the colour pond no longer runs into the greenhouse or across its door', pondOK);
   await ev(() => { const P = __DDW3.player; P.x = 682; P.y = 0; P.vx = 0; P.grounded = true; }); await run(682, 'Go inside!'); await sleep(2000);
-  const gv = await roomView(); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'greenhouse-inside.jpg'), type: 'jpeg', quality: 85 });
+  const gv = await roomView(); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'greenhouse-inside.jpg'), type: 'jpeg', quality: 85 });
   check('greenhouse: through its door she walks INTO the greenhouse (a room of glass and flower beds)', gv.layer === 'room' && gv.room && gv.camIn, JSON.stringify(gv));
   await ev(() => __DDW3.G.interact.find(i => i.layer === 'room' && i.action === 'Watering can').run());
   check('greenhouse: she takes the watering can (in her hand)', await ev(() => !!__DDW3.G.holding));
   await ev(() => { for (const it of __DDW3.G.interact.filter(i => i.layer === 'room' && i.action === 'Water the sprout')) it.run(); });
   check('greenhouse: she waters the three sprouts and they grow into big flowers ("All three flowers are blooming!")', await until(() => __DDW3.world.disc.has('greenhouseflowers'), null, 10000));
-  await sleep(2500); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'greenhouse-flowers.jpg'), type: 'jpeg', quality: 85 });
+  await sleep(2500); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'greenhouse-flowers.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => __DDW3.G.interact.find(i => i.layer === 'room' && i.action === 'Go outside').run()); await sleep(1500);
   check('greenhouse: back out at the greenhouse door (the can stays inside)', await ev(() => __DDW3.player.layer === '' && Math.abs(__DDW3.player.x - 682) < 1 && !__DDW3.G.holding));
   // ---------- THE IGLOO (build 149: a real room inside) ----------
   await ev(() => __DDW3.teleport(-380)); await until(() => !!__DDW3.G.interact.find(i => Math.abs(i.x + 380) < .2 && i.action === 'Go inside!'), null, 120000); await sleep(1500);
   await ev(() => { const P = __DDW3.player; P.x = -380; P.y = 0; P.vx = 0; P.grounded = true; }); await run(-380, 'Go inside!'); await sleep(2000);
   const iv = await roomView();
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'igloo-inside.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'igloo-inside.jpg'), type: 'jpeg', quality: 85 });
   check('igloo: through the round door she walks INTO the igloo: a room of ice blocks, the camera inside it', iv.layer === 'room' && iv.room && iv.camIn, JSON.stringify(iv));
   const say = async a => { await clearToast(); await ev(a => __DDW3.G.interact.find(i => i.layer === 'room' && i.action === a).run(), a); return toast(); };
   const t1 = await say('Warm up'), t2 = await say('Drink cocoa'), t3 = await say('Baby penguin');
@@ -71,7 +71,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => { __DDW3.player.x = -232; }); await run(-232, 'Into the tunnel!'); await sleep(1500);
   await sleep(1000); const tv = await ev(() => ({ layer: __DDW3.player.layer, camX: +__DDW3.camera.position.x.toFixed(1), px: +__DDW3.player.x.toFixed(1) }));
   check('tunnel: she goes into the tunnel, and the camera goes in with her (build 149: it stayed at the end of the world)', tv.layer === 'tunnel' && Math.abs(tv.camX - tv.px) < 12 && tv.camX < -4990, JSON.stringify(tv));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'tunnel-inside.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'tunnel-inside.jpg'), type: 'jpeg', quality: 85 });
   for (let n = 0; n < 6; n++) { await page.keyboard.down('ArrowRight'); await sleep(1200); await page.keyboard.up('ArrowRight'); const c = await ev(() => ({ cx: __DDW3.camera.position.x, px: __DDW3.player.x, l: __DDW3.player.layer })); if (c.l !== 'tunnel') break; if (Math.abs(c.cx - c.px) > 12) { check('tunnel: the camera follows her all the way through', false, JSON.stringify(c)); break; } }
   await page.keyboard.down('ArrowRight'); const out = await until(() => __DDW3.player.layer === '' && __DDW3.player.x > 600, null, 60000); await page.keyboard.up('ArrowRight');
   check('tunnel: she walks all the way through and comes out at the far end (Toy Town)', out, String(await ev(() => __DDW3.player.x)));

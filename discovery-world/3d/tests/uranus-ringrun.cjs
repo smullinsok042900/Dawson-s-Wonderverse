@@ -25,7 +25,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const lit = await ev(() => __DDW3.G.ringRun.hoops().filter(h => h.lit).length), n = await ev(() => __DDW3.G.ringRun.n);
   check('walking through the low rings and jumping through the high ones lights all thirteen', lit === 13 || (await ev(() => __DDW3.world.disc.has('uranusringrun'))), `lit ${lit}, count ${n}, jumps ${jumps}`);
   check('all thirteen: the sky rings shine and the fact', await ev(() => __DDW3.world.disc.has('uranusringrun')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-ringrun.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-ringrun.jpg'), type: 'jpeg', quality: 85 });
   check('later the rings are ready to run again', await until(() => __DDW3.G.ringRun.n === 0 && __DDW3.G.ringRun.hoops().every(h => !h.lit), null, 90000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

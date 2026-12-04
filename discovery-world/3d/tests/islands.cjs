@@ -2,7 +2,7 @@
 // Treasure Cove. She sails to one with the 🗺️ map and lands (⚓); on each she plays its hands-on things:
 //   🌋 the hot spring, the lookout's telescope (the volcano puffs rainbow smoke), the rock slide, the geyser that shoots her up
 //   🐢 the three turtle nests (babies hatch and waddle to the sea), the big sea turtle ride, the sandcastle (carry the sand, JUMP to pat it on)
-//   💎 the treasure map, and digging at the three red crosses (three taps each; the third is the big treasure)
+//   💎 the treasure map, then the parrot shows the three hidden crosses in turn (three digs each; the third is the big treasure)
 // usage: NODE_PATH=$(npm root -g) node tests/islands.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
@@ -22,7 +22,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the 🗺️ sea map has the new islands (five places to sail: home and four islands)', tiles >= 5, String(tiles));
   await ev(() => __DDW3.G.ocean.sailTo('turtle')); check('the map sails her to Turtle Beach', await until(() => __DDW3.G.ocean.state() && __DDW3.G.ocean.state().near === 'turtle', null, 300000));
   await ev(() => __DDW3.G.ocean.land()); check('⚓ lands her on Turtle Beach', await until(() => __DDW3.player.layer === 'space' && __DDW3.G.space.here() === 'turtle', null, 120000));
-  await sleep(2000); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'turtle-beach.jpg'), type: 'jpeg', quality: 85 });
+  await sleep(2000); if (drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'turtle-beach.jpg'), type: 'jpeg', quality: 85 }); // (not with drawing off: that picture would be blank)
   let X = await ev(() => __DDW3.G.spaceBounds[0] - 1); const go = x => ev(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.vx = 0; P.grounded = true; }, x);
   // (build 221) each nest: hatch it, the seagull comes, she JUMPS under it (real key) to shoo it, and the babies waddle to the sea
   let shooed = 0; for (const q of await ev(() => __DDW3.G.turtleNests.nests())) { await go(q.x); await sleep(300); await page.keyboard.press('e');
@@ -38,7 +38,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('🏰 she carries five buckets of wet sand to the sandcastle and JUMPS to pat each on, a flag on top', await has('sandcastle'), 'parts ' + await ev(() => __DDW3.G.sandcastle.n));
   // Volcano Island and Treasure Cove: the same way in (the places engine), and their things to do
   for (const id of ['volcano', 'cove']) { await ev(id => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(q => q[0] === id)), id); await until(id => __DDW3.player.layer === 'space' && __DDW3.G.space.here() === id && !__DDW3.player.ride, id, 240000); await sleep(1500);
-    X = await ev(() => __DDW3.G.spaceBounds[0] - 1); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', id + '-island.jpg'), type: 'jpeg', quality: 85 });
+    X = await ev(() => __DDW3.G.spaceBounds[0] - 1); if (drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', id + '-island.jpg'), type: 'jpeg', quality: 85 });
     if (id === 'volcano') {
       await go(X + 32); check('♨️ the warm hot spring (she walks into it)', await until(() => __DDW3.world.disc.has('hotspring'), null, 15000));
       await go(X + 135); await until(() => !!__DDW3.G.interact.find(i => i.action === 'Look at the volcano'), null, 60000); await run('Look at the volcano'); check('🔭 the telescope: the volcano puffs rainbow smoke', await has('volcanolook'));
@@ -49,7 +49,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     } else {
       await go(X + 30); await run('Treasure map'); check('🗺️ the treasure map (three red crosses)', await has('treasuremap'));
       await go(X + 130); await until(() => __DDW3.G.interact.filter(i => i.action === 'Dig here!').length === 3, null, 60000); const n = await runAll('Dig here!', 3);
-      check('⛏️ she digs at the three red crosses (three times each): treasure chests, then the BIG treasure', n === 3 && await has('covetreasure'));
+      check('⛏️ (build 223) the parrot shows each hidden cross in turn; she digs three times at each: treasure chests, then the BIG treasure', n === 3 && await has('covetreasure'));
     } }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

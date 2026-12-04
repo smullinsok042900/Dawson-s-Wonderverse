@@ -911,6 +911,7 @@ function upAction() {
   jump();
 }
 function downAction() {
+  G.downTaps = (G.downTaps || 0) + 1; // (build 223) every ▼ press counted, so a quick tap is never missed between two frames (Treasure Cove's digging reads it)
   const P = player; if (P.ride && P.ride.type === 'whale') return; // (▼ flies lower) if (P.ride && P.ride.type === 'kart') { parkKart(); return; }
   if (P.ride && P.ride.type === 'train') { train.hopOff(); return; }
   if (!started || P.stair || P.ride) return;
@@ -1855,7 +1856,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '222'; G.build = GAME_BUILD;
+const GAME_BUILD = '223'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

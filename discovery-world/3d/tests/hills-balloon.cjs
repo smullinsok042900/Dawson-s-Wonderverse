@@ -23,7 +23,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     if (!s || s.n >= 3) break; await hold(s.y < s.wy - .3 ? 'ArrowUp' : null); if (s.y > s.wy - 1.5) { const k2 = s.x < s.wx - .5 ? 'ArrowRight' : s.x > s.wx + .5 ? 'ArrowLeft' : null; if (k2) { await page.keyboard.down(k2); await sleep(120); await page.keyboard.up(k2); } } await sleep(80); }
   await hold(null);
   check('she flies it up to the three stars (low, middle, high): "What a balloon pilot!"', await ev(() => __DDW3.world.disc.has('balloonstars')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'hills-balloon.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'hills-balloon.jpg'), type: 'jpeg', quality: 85 });
   check('letting go, it floats down to a soft landing', await until(() => __DDW3.player.ride && __DDW3.player.ride.y <= 0, null, 40000));
   await page.keyboard.press(' '); check('JUMP hops out', await until(() => !__DDW3.player.ride, null, 5000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

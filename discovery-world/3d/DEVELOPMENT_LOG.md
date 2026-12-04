@@ -6,6 +6,30 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 223 — THE PARROT'S TREASURE HUNT in Treasure Cove (ATTRACTIONS row 5)
+- The digging was tap-and-watch (three taps on any of the three red crosses, in any order). Now the crosses are hidden.
+  Once she has read the treasure map, a green-and-red parrot flies out and hovers over the first hidden spot, and its cross
+  appears; the parrot squawks when she is far away. She digs there with ▼ (or 🐾): three digs and a chest pops up, and the
+  parrot flies on to the next hidden spot. Digging anywhere else: "Not here! Follow the parrot!" (🐾 or a tap); before the
+  map: "Find the treasure map first, by the old boat!". The third is the big treasure: the parrot lands on it.
+  (`islands2.js`, `digs`.)
+- Found on the way: the first version of the change replaced the tide-pool area next to it by mistake (the test caught it
+  as a page error at once); it was put back, and the source is checked to differ only in `digs`.
+- **Tested** (desktop, software rendering): `tests/cove-parrot.cjs` 11/11 drawn with quick taps (10/10 with drawing off): crosses hidden and
+  no parrot before the map, ▼ digs nothing before the map, real 🐾 at the map brings the parrot and the first cross only, ▼
+  at the wrong spot does nothing, the parrot over the first spot, three real ▼ digs open a chest, the next cross shows and
+  the parrot flies on, all three and the big treasure with the parrot on it, no new shader, no errors (screenshot
+  `screenshots/cove-parrot.jpg`). `tests/islands.cjs` passes.
+- Found on the way (drawn, at 1–2 frames a second): a quick ▼ tap could fall between two frames and be missed, because
+  the dig looked at whether ▼ was held. Now every ▼ press (pad button, swipe down or key) is counted as it happens
+  (`main.js`, `downAction`: `G.downTaps`), and each press digs once, even several between two frames. The test now uses
+  instant taps.
+- **Speed** (`tests/perf/compare.cjs cove`, against build 222, both orders, after that fix): mean 20 110 → 106,
+  30 108 → 103, 130 104 → 103, 235 98 → 100 ms, draw calls the same (130 swings 34/38 in both builds: creatures walking
+  past): the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 222 — CARRY THE SAND to the Turtle Beach sandcastle (ATTRACTIONS row 5)
 - The sandcastle was tap-and-watch (each tap of the sand pile grew it a part). Now 🐾 at a patch of dark wet sand by the
   water (10 m from the castle, with a spade stuck in it) fills a red bucket; the bucket comes along beside her as she walks
@@ -17,8 +41,9 @@ are in `PERFORMANCE_LOG.md`.
   fills the bucket, real ▶ carries it, no pat without a jump, real JUMP pats a part on, the empty bucket goes back, a
   jump with no sand does nothing, five trips and the fact, no refill once finished, no new shader, no errors (screenshot
   `screenshots/turtle-sandcastle.jpg`). `tests/islands.cjs` passes (its sandcastle check now carries five buckets).
-- **Speed** (`tests/perf/compare.cjs turtle`, against build 221): SPEED_RESULT
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Speed** (`tests/perf/compare.cjs turtle`, against build 221, both orders): the same everywhere (mean 112 → 116,
+  117 → 115, 117 → 114, 102 → 103 ms; +1 draw call by the sandcastle: the bucket); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 221 — SHOO THE SEAGULL on Turtle Beach (ATTRACTIONS row 5)

@@ -18,7 +18,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // run under the lowest diamond, like she would (she walks: the test sets her place, as the arrows would)
   for (let n = 0; n < 600; n++) { if (await ev(() => __DDW3.world.disc.has('diamondcatch'))) break; const g = (await gems()).sort((p, q) => p.y - q.y)[0]; if (g) await ev(x => { const P = __DDW3.player; P.x = x; P.vx = 0; }, g.x); await sleep(80); }
   check('she runs under them and catches eight: "You are a diamond collector!"', await ev(() => __DDW3.world.disc.has('diamondcatch')));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-diamonds.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-diamonds.jpg'), type: 'jpeg', quality: 85 });
   check('the shower ends by itself, and a tap starts another', await until(() => { let n = 0; __DDW3.scene.traverse(o => { if (o.isMesh && o.visible && o.geometry.type === 'OctahedronGeometry' && Math.abs(o.geometry.parameters.radius - .16) < 1e-6) n++; }); return n === 0; }, null, 60000)
     && (await sleep(1500), await ev(() => __DDW3.G.interact.find(i => i.disc === 'diamondrain').run()), await until(() => { let n = 0; __DDW3.scene.traverse(o => { if (o.isMesh && o.visible && o.geometry.type === 'OctahedronGeometry' && Math.abs(o.geometry.parameters.radius - .16) < 1e-6) n++; }); return n > 0; }, null, 15000)));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

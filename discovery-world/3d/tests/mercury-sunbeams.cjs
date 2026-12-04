@@ -25,7 +25,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const g = await ev(() => __DDW3.G.sunbeams.got);
   check('walking and jumping into them catches all eight (the high ones with a jump)', (g === 8 || (await ev(() => __DDW3.G.sunbeams.awake))) && jumped >= 2, 'got ' + g + ', jumped for ' + jumped);
   check('all eight: the robot wakes up and dances (and the fact)', await until(() => __DDW3.G.sunbeams.awake && __DDW3.world.disc.has('mercurysunbeams'), null, 8000));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mercury-sunbeams.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mercury-sunbeams.jpg'), type: 'jpeg', quality: 85 });
   check('later it naps again, and the Sun sends more', await until(() => !__DDW3.G.sunbeams.awake, null, 90000) && (await ev(() => { __DDW3.G.sunbeams.go(); return __DDW3.G.sunbeams.list().filter(o => !o.got).length; })) === 8);
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

@@ -47,7 +47,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(x => { const P = __DDW3.player; P.x = x + 1.7; P.grounded = false; }, S[8][0]); /* (between the shelf columns) */
   check('stepping off the top she floats gently back down to the ground', await until(() => { const P = __DDW3.player; return P.grounded && P.y < .5; }, null, 30000));
   await ev(([x, y]) => { const P = __DDW3.player; P.x = x; P.y = y; P.vy = 0; }, [S[4][0], S[4][1]]); await sleep(3000);
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-planethop.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-planethop.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

@@ -25,7 +25,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   }
   check('◀ ▶ walk her round each step to its star; JUMP hops her up step by step', ys.every((y, i) => i === 0 || y > ys[i - 1]) && await ev(() => __DDW3.world.disc.has('saturnhexstars')), JSON.stringify(ys.map(y => y.toFixed(2))));
   check('the top: she stands on the dark eye of the storm', await until(() => __DDW3.player.ride && __DDW3.player.ride.top && __DDW3.world.disc.has('saturnhextop'), null, 10000));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'saturn-hexclimb.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'saturn-hexclimb.jpg'), type: 'jpeg', quality: 85 });
   await page.keyboard.down('ArrowDown'); await sleep(400); await page.keyboard.up('ArrowDown'); check('▼ hops back down a step', await until(() => __DDW3.player.ride && !__DDW3.player.ride.top && __DDW3.player.ride.k === 4, null, 10000));
   await sleep(800); await page.keyboard.press(' '); await sleep(900); await page.keyboard.press(' ');
   check('JUMP from the top hops her back onto the path', await until(() => !__DDW3.player.ride && __DDW3.player.z === 0 && __DDW3.player.y < .3, null, 10000));

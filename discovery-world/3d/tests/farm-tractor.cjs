@@ -19,7 +19,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('driving up to a pumpkin scoops it into the trailer', await until(() => __DDW3.player.ride.n === 1, null, 10000));
   await drive('ArrowRight', -508.5);
   check('▶ back across the field: all four pumpkins in the trailer, "You harvested all the pumpkins!"', await until(() => __DDW3.world.disc.has('pumpkins'), null, 10000) && await ev(() => __DDW3.player.ride.n === 4));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'farm-tractor.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'farm-tractor.jpg'), type: 'jpeg', quality: 85 });
   await page.keyboard.press(' '); check('JUMP hops off', await until(() => !__DDW3.player.ride, null, 5000));
   check('the tractor goes back home, and the pumpkins grow back', await until(() => { let ok = 0; __DDW3.scene.traverse(o => { if (o.isMesh && o.visible && Math.abs(o.position.z + 5.4) < .01 && o.position.y === 0 && o.position.x < -505 && o.position.x > -530) ok++; }); return ok >= 4; }, null, 15000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

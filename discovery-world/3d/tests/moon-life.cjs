@@ -56,7 +56,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     if (await page.locator('#befriend.show').count()) await page.locator('#befriend button[aria-label=treat]').tap(); await sleep(1200); }
   const four = await ev(() => ({ n: __DDW3.G.expansion._followers().length, orbitFriend: __DDW3.G.expansion.isPal('orbiter'), orbitFollows: __DDW3.G.expansion._followers().includes('orbiter') }));
   check('at most four friends follow at once: the fifth (Orbit) is her friend but waits in 🐾', four.n <= 4 && four.orbitFriend && !four.orbitFollows, JSON.stringify(four));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'moon-pets.jpg'), quality: 75, type: 'jpeg' });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'moon-pets.jpg'), quality: 75, type: 'jpeg' });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

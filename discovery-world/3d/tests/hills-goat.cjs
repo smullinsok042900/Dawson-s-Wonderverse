@@ -20,7 +20,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('it keeps one rock ahead as she climbs', (await G()).at === 3, JSON.stringify(await G()));
   await onto(3); await until(() => __DDW3.G.hillGoat.top, null, 20000); const s = await G();
   check('at the top they stand together and the bell rings', s.top && s.climbs === 1, JSON.stringify(s));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'hills-goat.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'hills-goat.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => { const P = __DDW3.player; P.x = -733; P.y = 0; P.vy = 0; P.groundZ = 0; });
   check('climbing down sends the goat back to the bottom rock', await until(() => __DDW3.G.hillGoat.at === 0 && !__DDW3.G.hillGoat.top, null, 60000), JSON.stringify(await G()));
   check('a tap on the goat still works (the smoke test taps it)', await ev(() => { const S = __DDW3.G.expansion._S.find(s => s.d.id === 'hills'); const it = S.inter.find(i => i.x === -738); if (it) it.run(); return __DDW3.world.disc.has('goats'); }));

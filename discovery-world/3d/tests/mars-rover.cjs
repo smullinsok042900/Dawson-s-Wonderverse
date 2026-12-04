@@ -32,7 +32,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     await sleep(900); await page.keyboard.press('e'); await sleep(1200);
   }
   check('🐾 beside each shiny rock scoops it up; all four: "You found all the Mars rocks!"', !said0 && await until(() => __DDW3.world.disc.has('roverrocks'), null, 15000));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mars-rover.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mars-rover.jpg'), type: 'jpeg', quality: 85 });
   await page.keyboard.press(' '); check('JUMP hops off onto the ground', await until(() => !__DDW3.player.ride && __DDW3.player.y < .5, null, 8000));
   await ev(x => { __DDW3.player.x = x; }, X + 150);
   check('left far away, the rover drives itself home', await until(x => Math.abs(__DDW3.G.interact.find(i => i.disc === 'rover').x - x) < .2, x0, 90000));

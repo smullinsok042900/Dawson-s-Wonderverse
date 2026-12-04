@@ -49,7 +49,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await dropOn(C.J);
   check('at the join ring: "You took the HIGH road and found 3 sun gems! ... try the other road" (a discovery)', await until(() => window.__said.some(s => /HIGH road and found 3 sun gems.*other road/.test(s)), null, 10000) && await ev(() => __DDW3.world.disc.has('coronahigh')));
   check('the corkscrew slide takes her down', await until(() => __DDW3.player.ride && __DDW3.player.ride.type === 'slide', null, 10000));
-  if (await until(() => __DDW3.player.ride && __DDW3.player.y < 15, null, 30000)) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-corona.jpg'), type: 'jpeg', quality: 85 });
+  if (await until(() => __DDW3.player.ride && __DDW3.player.y < 15, null, 30000)) if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-corona.jpg'), type: 'jpeg', quality: 85 });
   check('...to the ground by the Light Lab', await until(() => !__DDW3.player.ride && __DDW3.player.grounded && __DDW3.player.y < .5, null, 60000) && await ev(x => Math.abs(__DDW3.player.x - x) < 4, X + 312.8), JSON.stringify(await ev(() => [__DDW3.player.x, __DDW3.player.y])));
   // 5. a second trip by the LOW road (the tower's ▶ step-out again, then dropped along the low road)
   await ev(() => __DDW3.G.coronaOut());

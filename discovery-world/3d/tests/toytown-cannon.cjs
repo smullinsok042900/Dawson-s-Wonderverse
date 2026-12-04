@@ -26,7 +26,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     const key = /higher/.test(msg) ? 'ArrowUp' : 'ArrowDown'; await page.keyboard.down(key); await sleep(200); await page.keyboard.up(key);
   }
   check('aiming with ▲ ▼ and firing, she gets three swishes ("You are a super shooter!")', swish >= 3 && await ev(() => __DDW3.world.disc.has('cannon3')), `${swish} swishes in ${shots} shots; hints heard: ${[...hints].join(', ')}`);
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'toytown-cannon.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'toytown-cannon.jpg'), type: 'jpeg', quality: 85 });
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

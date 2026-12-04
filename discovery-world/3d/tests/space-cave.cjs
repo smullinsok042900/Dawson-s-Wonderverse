@@ -27,7 +27,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   for (const f of [R - 2, R - 10, R - 20]) { await ev(([x, y, z]) => __DDW3.G.deep._t.place(x, y, z), [cx + ox * f, cy, cz + oz * f]); await sleep(500); }
   const dIn = await ev(([x, y, z]) => { const s = __DDW3.G.deep.state(); return Math.hypot(s.x - x, s.y - y, s.z - z); }, [cx, cy, cz]);
   check('through the opening the rocket flies right inside the hollow asteroid', dIn < R - 15, dIn.toFixed(1));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-cave.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'space-cave.jpg'), type: 'jpeg', quality: 85 });
   await ev(([x, y, z]) => __DDW3.G.deep._t.place(x, y, z), [cx + ox * 5, cy, cz + oz * 5]);
   check('flying up to the golden treasure finds it ("You found the space treasure!")', await until(() => __DDW3.world.disc.has('asteroidcave'), null, 15000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

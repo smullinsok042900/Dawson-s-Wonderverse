@@ -20,7 +20,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => { __DDW3.scene.traverse(o => { if (o.isMesh && o.visible && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === .11 && Math.abs(o.position.x + 240) > 1.2 && o.userData.tap) o.userData.tap(); }); });
   check('the rest are caught by tapping them: all six, "the jar glows like a lantern!"', await until(() => __DDW3.world.disc.has('fireflyjar'), null, 10000), await caughtN());
   check('the jar glows', await until(() => { let g = 0; __DDW3.scene.traverse(o => { if (o.isMesh && o.material && o.material.emissiveIntensity > .8 && o.geometry.type === 'CylinderGeometry' && Math.abs(o.position.x + 240) < .05) g = 1; }); return g; }, null, 10000));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'woods-fireflies.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'woods-fireflies.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => __DDW3.G.interact.find(i => i.action === 'Let the fireflies out!').run()); await sleep(2500);
   check('tap the jar again: out they fly for another go', await lit() === 6);
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

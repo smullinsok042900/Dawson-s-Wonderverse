@@ -61,7 +61,7 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
     for (const s of ['head', 'face', 'neck', 'back']) if (fit[s] && fit[s].big > 1.25) fitBad.push(`${s} is too big`);
     // a close-up picture, turned three-quarters to the camera
     await ev(() => { const P = __DDW3.player; __DDW3.G.dressSpin = .5; __DDW3.G.camOverride = { pos: [P.x + 1.2, P.y + 1.4, (P.z || 0) + 3.4], look: [P.x, P.y + .9, P.z || 0] }; });
-    await sleep(2200); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', `dress-${kind}.jpg`), quality: 80, type: 'jpeg' });
+    await sleep(2200); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', `dress-${kind}.jpg`), quality: 80, type: 'jpeg' });
     await ev(() => { __DDW3.G.camOverride = null; __DDW3.G.dressSpin = 0; });
     check(`${kind}: every thing shows its own picture on its own shelf, one tap wears it (on the right bone, marked), a second tap takes it off; a whole outfit is worn together and fits`, !bad.length && !fitBad.length && fit.n === expectN && expectN >= 2, JSON.stringify({ shelves: r.tabs, hidden: notFit, fit, bad: bad.slice(0, 4), fitBad }));
   }
@@ -81,7 +81,7 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
       const overlap = (a, b2) => a.left < b2.right && b2.left < a.right && a.top < b2.bottom && b2.top < a.bottom;
       return { inView: pn.left >= 0 && pn.top >= 0 && pn.bottom <= innerHeight + 1 && pn.right <= innerWidth, minBtn: Math.round(Math.min(...cards.map(c => Math.min(c.width, c.height)))), friendX: Math.round(head.x), panelR: Math.round(pn.right), friendH: Math.round(feet.y - head.y),
         onScreen: head.y > 0 && feet.y < innerHeight && head.x < innerWidth, blockedBy, doneClear: !overlap(dn, pn) && !(dn.left < head.x + 40 && head.x - 40 < dn.right && dn.top < feet.y && head.y < dn.bottom) }; });
-    await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', `dress-menu-${name}.jpg`), quality: 80, type: 'jpeg' });
+    if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', `dress-menu-${name}.jpg`), quality: 80, type: 'jpeg' });
     check(`${name} (${w}×${h}): the menu fits the screen with big buttons; her friend is close up beside it, not covered (by the menu or by anything in the world); the ✔ is clear`, L.inView && L.minBtn >= 46 && L.friendX > L.panelR + 10 && L.onScreen && L.friendH > h * .3 && !L.blockedBy && L.doneClear, JSON.stringify(L));
   }
   await page.setViewportSize({ width: 844, height: 390 });

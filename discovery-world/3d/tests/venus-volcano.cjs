@@ -20,7 +20,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('each tap pumps the volcano: the lava rises in the crater', y3 > y0 + .1 && (await stars()).length === 0, `${y0} -> ${y3}`);
   await pump(); await sleep(700); await pump(); await ev(x => { __DDW3.player.x = x; }, X + 22); // (she steps back to watch, so none lands on her)
   check('the fifth tap: it ERUPTS and throws five lava stars', await until(() => { let n = 0; __DDW3.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'OctahedronGeometry' && o.geometry.parameters.radius === .42 && o.visible) n++; }); return n === 5; }, null, 10000));
-  await sleep(4000); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'venus-volcano.jpg'), type: 'jpeg', quality: 85 });
+  await sleep(4000); if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'venus-volcano.jpg'), type: 'jpeg', quality: 85 });
   const s = await stars(); check('the stars land beside the path, near the ground', s.length === 5 && s.every(p => p.y < 4), JSON.stringify(s.map(p => p.y.toFixed(1))));
   for (const p of s) { await ev(x => { const P = __DDW3.player; P.x = x; P.vx = 0; }, p.x); await until(x => { let left = true; __DDW3.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'OctahedronGeometry' && o.geometry.parameters.radius === .42 && o.visible && Math.abs(o.position.x - x) < .01) left = false; }); return left; }, p.x, 15000); }
   check('she walks to each star and collects it; all five: "You caught all the lava stars!"', await until(() => __DDW3.world.disc.has('venuslavastars'), null, 15000));

@@ -15,7 +15,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('tap the kite: she takes the string (the spool is in her hand)', await until(() => !!__DDW3.G.holding, null, 10000));
   await page.keyboard.down('ArrowRight'); const got = await until(() => __DDW3.world.disc.has('kitestars') || __DDW3.player.x > -70, null, 120000); const top = await kiteY(); const px = await ev(() => __DDW3.player.x); await page.keyboard.up('ArrowRight');
   check('running along the beach lifts the kite high, past all three stars ("Your kite touched all three stars!")', got && await ev(() => __DDW3.world.disc.has('kitestars')) && top > 8, `kite at ${top && top.toFixed(1)} m, she ran to ${px.toFixed(0)}`);
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'beach-kite.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'beach-kite.jpg'), type: 'jpeg', quality: 85 });
   await sleep(4000); const lower = await kiteY();
   check('standing still, it drifts down gently (it stays up in the air)', lower < top && lower > 2, `${top.toFixed(1)} -> ${lower.toFixed(1)}`);
   await ev(() => __DDW3.G.interact.find(i => i.disc === 'kite' && i.action === 'Fly the kite!').run());

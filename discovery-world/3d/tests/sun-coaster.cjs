@@ -22,8 +22,8 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
       return { i: R.i, N: C.N, f: C.flag[j], y: C.pos[j * 3 + 1], up: C.up[j * 3 + 1] /* (build 197: the track's up where the train is: upside down in the loop) */, star: !!near, arch: C.archesPassed() }; });
     if (!s) break;
     if (s.f === 'L') seen.lift = 1; if (s.f === 'B') seen.boost = 1; seen.maxY = Math.max(seen.maxY, s.y); if (s.up < -.3) seen.loopUp = 1;
-    if (!shot && s.arch >= 1) { shot = 1; await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-coaster-flare.jpg'), type: 'jpeg', quality: 85 }); }
-    if (shot === 1 && s.f === 'L' && s.y > 35) { shot = 2; await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-coaster-lift.jpg'), type: 'jpeg', quality: 85 }); }
+    if (!shot && s.arch >= 1) { shot = 1; if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-coaster-flare.jpg'), type: 'jpeg', quality: 85 }); }
+    if (shot === 1 && s.f === 'L' && s.y > 35) { shot = 2; if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-coaster-lift.jpg'), type: 'jpeg', quality: 85 }); }
     if (s.star) { await ev(() => __DDW3.G.doAction()); shots++; }
     if (s.i === last) { if (++stuck > 200) break; } else stuck = 0; last = s.i;
     await sleep(60);

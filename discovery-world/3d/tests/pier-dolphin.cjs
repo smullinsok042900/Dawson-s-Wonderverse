@@ -21,7 +21,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const HX = await ev(() => __DDW3.G.pierDolphin.HX);
   for (const hx of HX) { await stand(hx); await jump(); }
   const s = await D(); check('jumping by each hoop sends the dolphin through it (all three: a splash party)', s.hoops.length === 3, JSON.stringify(s));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'pier-dolphin.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'pier-dolphin.jpg'), type: 'jpeg', quality: 85 });
   const r = await ev(() => { const S = __DDW3.G.expansion._S.find(s => s.d.id === 'pier'); const it = S.inter.find(i => i.x === -606); if (it) it.run(); return __DDW3.world.disc.has('dolphin'); });
   check('the whistle still works (the smoke test taps it)', r);
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

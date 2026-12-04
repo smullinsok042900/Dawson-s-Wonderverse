@@ -19,7 +19,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('she stands on top of the drum', P0.y > .6 && P0.z < -.5, JSON.stringify(P0));
   await hop(1); await hop(2); const s = await A();
   check('all three drums: the whole sky is dancing', s.on.every(Boolean) && s.shows === 1, JSON.stringify(s));
-  await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'frosty-aurora.jpg'), type: 'jpeg', quality: 85 });
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'frosty-aurora.jpg'), type: 'jpeg', quality: 85 });
   await ev(() => { const P = __DDW3.player; P.x = -336; P.y = 0; P.groundZ = 0; });
   check('the lights fade after a while (jump again to keep them)', await until(() => __DDW3.G.aurora.on.every(v => !v), null, 180000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
