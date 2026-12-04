@@ -26,7 +26,7 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs venus`, against build 214): a first run flagged 270 (+15%, 46 → 46 draw calls, where
   the table is hidden 220 m away); measured again (3 rounds): 40 177 → 190, 60 180 → 186, 100 172 → 168, 160 206 → 198,
   270 166 → 154 ms (the old build alone 146–193 at 270): the same everywhere; +4 to +8 draw calls by the table.
-- **Full smoke test:** SMOKE_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 214 — BUMPER CARS on floor 3 of the Mercury funhouse (ATTRACTIONS row 4: DONE)
