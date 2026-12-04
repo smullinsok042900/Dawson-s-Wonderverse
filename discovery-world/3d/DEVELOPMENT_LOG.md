@@ -23,7 +23,7 @@ are in `PERFORMANCE_LOG.md`.
   SLOWER (240 ~124 → ~157, 270 ~135 → ~172, 300 ~128 → ~169 ms: its walls cover the planet's ground and sky), so the
   funhouse itself costs nothing in its own views; the difference is the planet-wide one (NEXT_TASKS "SPEED: Mercury
   against build 66"). ATTRACTIONS row 4: DONE.
-- **Full smoke test:** SMOKE_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 213 — the Mercury mirror maze's SIX MIRROR SPARKLES (ATTRACTIONS row 3: DONE)
