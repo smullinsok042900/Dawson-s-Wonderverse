@@ -59,9 +59,10 @@ export function buildUnderground(G) {
   // a band of soil along the front edge, so the ground has thickness (stripes of rock)
   for (let i = 0; i < 4; i++) box(-2, CAVE.x + .3, UG.ceil + i * .4, UG.ceil + i * .4 + .2, UG.shaftZ - .02, UG.shaftZ, '', { mat: M(['#a8669e', '#9a5a92', '#b57aa8', '#8f4f88'][i], { r: .9, cc: 0 }) });
   // floor, back wall, end walls
-  box(UG.x0 - 1, STAIRS.top, UG.floor - .6, UG.floor, -6.5, 4, '', { mat: M('#6a3f8f', { r: .6, cc: .4 }) }); /* (build 212: the whole floor again, up to the top of the cave stairs) */
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(STAIRS.top - UG.x0 + 1, 10.5), new THREE.MeshPhysicalMaterial({ color: '#8d62c4', roughness: .45, clearcoat: .6 }));
-  fl.rotation.x = -Math.PI / 2; fl.position.set((UG.x0 - 1 + STAIRS.top) / 2, UG.floor + .005, -1.25); fl.receiveShadow = true; add(fl);
+  // (build 212) the floor is ONE surface: the shiny floor paint on the floor block itself (it was a shiny sheet lying on a
+  //  painted block, two layers of drawing over the whole floor), up to the top of the cave stairs
+  const floorM = new THREE.MeshPhysicalMaterial({ color: '#8d62c4', roughness: .45, clearcoat: .6 });
+  { const fb = box(UG.x0 - 1, STAIRS.top, UG.floor - .6, UG.floor, -6.5, 4, '', { mat: floorM }); fb.name = 'ug-floor'; }
   box(UG.x0 - 1, CAVE.x + .2, CAVE.y, UG.ceil, -6.5, -5.9, '', { mat: M('#4a2a70', { r: .9, cc: .1 }) }); /* (down beside the cave stairs too) */
   // thick earth at the near end (so you never see out of the caves); the far end opens onto the cave stairs
   box(UG.x0 - 12, UG.x0, UG.floor - .6, -.02, -6.5, UG.shaftZ, '', { mat: earth });
