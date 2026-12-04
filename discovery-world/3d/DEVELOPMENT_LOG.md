@@ -6,6 +6,67 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 218 — no more waits arriving on planets or coming home (freeze prevention)
+- `tests/perf/planet-shaders.cjs` (the gate that every planet reuses shaders prepared before play) had been failing since at
+  least build 212: Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each made a shader while being built (Mars waited 1.2 s on
+  desktop), and coming home made five more (30–200 ms each). Found one by one (each new shader's key compared with the ones
+  prepared at start, and the materials that use it), and prepared while the loading screen shows (`main.js`, `warmPaint`):
+  - the shared shiny paint as INSTANCED copies with their own colours (the Mars rover's rocks): Mars, Uranus, Pluto;
+  - Jupiter's four big moons, which glow with their own picture (an emissive map);
+  - Saturn's wide see-through rings (a clear plastic with no shine coat), also seen first from Neptune;
+  - coming home: the Lab Gardens' and Art Plaza's own detail paints (the instanced leaves with their colours, the paint
+    splats on the plaza), which are freed while she is in space and built again by the rocket pad: one tiny resident copy
+    of each now keeps their shaders;
+  - and the SHADOW shader of instanced coloured pieces: the warm-up draws with the shadows paused and its copies sit below
+    the ground, so one shadow pass while loading now includes them (`warmShadows`).
+  All of these are hidden copies of a few triangles; nothing on screen changes.
+- **Tested** (desktop, software rendering): `tests/perf/planet-shaders.cjs` passes in full for the first time: all nine
+  places add no shader, coming home waits for none, no errors, no ring texture leak (163 → 163).
+- **Speed** (against build 217): Lab Gardens and Saturn the same at every spot; loading 30.7 → 31.4 s median of 6 (within
+  the noise). Details in `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 217 — THE RING RUN on Uranus (ATTRACTIONS row 5's third pass: Uranus's rings made hands-on)
+- Uranus's rings were tap-and-watch (tap the big upright rings in the sky: a fact). Now thirteen glowing rings stand upright
+  over the bowling lane (x 33–88; Uranus has 13 rings, and they stand up because it is tipped on its side): the low ones she
+  walks through, the high ones (2.6–3.3 m) she JUMPS through; walking under a high one does not count. Each ring she goes
+  through turns gold and is counted ("Ring 5!"); all thirteen: the real rings in the sky shine and pulse, and a fact
+  (Uranus rolls round the Sun on its side, so its rings stand up). 12 s later they are blue again, ready to run again.
+  (`space.js`, Uranus: ONE mesh for all thirteen rings in the shared glow paint; a ring lights by recolouring its own
+  vertices: no new shader, +1 draw call.)
+- The first screenshot showed the rings edge-on (thin ovals) and pale against the ice: they now turn partly to the camera,
+  are thicker, and the unlit ones are a strong blue.
+- **Tested** (desktop, software rendering): `tests/uranus-ringrun.cjs` 6/6 (real ▶ walking through the low rings and real
+  JUMP through the high ones (6 jumps); walking under a high ring does not count it; the sky rings and the fact; the rings
+  reset). A drawn screenshot: two gold rings behind her, blue ones ahead, one high.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 216, 2 rounds): 60 153 → 156, 80 150 → 155, 95 156 → 138,
+  185 186 → 187, 270 171 → 170, 320 138 → 130 ms: the same everywhere (+1 draw call by the rings).
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 216 — CATCH THE SUNBEAMS on Mercury (ATTRACTIONS row 5's third pass: Mercury's giant Sun made hands-on)
+- Mercury's giant Sun was tap-and-watch (tap: it sizzles and swells, a fact). Now a sleepy solar robot stands beside the
+  path (x 64), and tapping the Sun (or 🐾 under it, x 58) also sends eight golden sunbeams drifting down over the path: they
+  stop at different heights and wait there (no timer); the high ones (3.6–4.4 m) need a JUMP. She runs into them to catch
+  them ("A sunbeam! 3 of 8!"; at four: "Some are up high: JUMP for them!"); each fills the robot's battery bar; all eight: the
+  robot wakes up (its eyes light, it hops and spins) and a fact (solar panels turn sunshine into power, and Mercury gets more
+  sunshine than any other planet). 20 s later it naps again and the Sun can send more. Tap the robot: it says what it needs.
+  (`space.js`, Mercury: eight small beam meshes sharing one geometry (an instanced mesh would have needed a new shader), the robot in two small meshes, all in the shared paints;
+  shown only near the robot: no new shader.)
+- The first screenshot showed pale white sunbeams against Mercury's bright sky; now they are golden.
+- The sunbeams were first one instanced mesh in the glow paint; nothing else draws that paint instanced, so it could need a
+  new shader on Mercury: now eight plain meshes sharing one geometry. `tests/perf/planet-shaders.cjs`: Mercury and Venus
+  build with no new shaders; the test still fails from Mars on (one physical shader per planet), exactly as on build 212
+  (NEXT_TASKS "SHADERS").
+- **Tested** (desktop, software rendering): `tests/mercury-sunbeams.cjs` 7/7, with drawing off and drawn (the real 🐾 under
+  the Sun, real ◀ ▶ walking and JUMP to every sunbeam, five of them high enough to need a jump; the robot wakes; it naps
+  again and the Sun sends more). Screenshot: the robot with its solar panel, golden sunbeams coming down.
+- **Speed** (`tests/perf/compare.cjs mercury`, against build 215, 2 rounds): 60 166 → 158, 100 156 → 145, 150 199 → 189,
+  180 168 → 172 ms: the same everywhere (+2 draw calls at 60, by the robot).
+- **Full smoke test** (desktop, software rendering, run alone, on the final version with the plain beam meshes): 345/345 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 215 — WHAT MELTS ON VENUS? (ATTRACTIONS row 5's third pass: the Venus thermometer made hands-on)
 - The Venus thermometer was tap-and-watch (tap: the red climbs, a fact). Now beside it stands a little stone table with an
   ice cube, a chocolate bar, a crayon, a tin soldier and a rock, and a glowing hot rock past the thermometer. 🐾 by a thing
@@ -26,7 +87,7 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs venus`, against build 214): a first run flagged 270 (+15%, 46 → 46 draw calls, where
   the table is hidden 220 m away); measured again (3 rounds): 40 177 → 190, 60 180 → 186, 100 172 → 168, 160 206 → 198,
   270 166 → 154 ms (the old build alone 146–193 at 270): the same everywhere; +4 to +8 draw calls by the table.
-- **Full smoke test:** SMOKE_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 214 — BUMPER CARS on floor 3 of the Mercury funhouse (ATTRACTIONS row 4: DONE)

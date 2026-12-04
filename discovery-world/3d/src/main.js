@@ -30,6 +30,7 @@ import { initKarts, KART, KART_COLS } from './kart.js';
 import { initTrain } from './train.js';
 import { initMarbles } from './marble.js';
 import { initKingdom, KINGDOM } from './kingdom.js';
+import { broadLeafGeometry } from './scenery-detail.js'; // (build 218) for a resident copy of the districts' leaf paint
 import { makePost } from './post.js';
 import { refineScene } from './refine.js';
 import { initLearning } from './learn.js';
@@ -1716,13 +1717,27 @@ function warmPaint() {
   const painted = batch.geometry(), round = new THREE.SphereGeometry(.2, 4, 3);
   const add = (material, geometry = painted) => { const mesh = new THREE.Mesh(geometry, material); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); };
   for (const material of [paintMat(), shinyMat(), softMat(), glowMat()]) add(material); // (glowMat: build 69, the Moon coaster)
+  // (build 218) the shared shiny paint as an INSTANCED mesh with its own colour per copy (the Mars rover's shiny rocks, build
+  // 166): its own shader variant, prepared nowhere else, so arriving on Mars waited for it (1.2 s on desktop)
+  { const im = new THREE.InstancedMesh(round, shinyMat(), 1); im.setMatrixAt(0, new THREE.Matrix4()); im.setColorAt(0, new THREE.Color('#ffffff')); im.castShadow = im.receiveShadow = true; g.add(im); }
   // Small resident representatives keep these programs alive when a planet is freed.
   const farPaint = paintMat().clone(); farPaint.fog = false; add(farPaint);
   const ice = shinyMat().clone(); ice.transparent = true; ice.opacity = .55; add(ice);
   const bolt = toy('#ffffff', { ei: 1.8 }); bolt.fog = false; add(bolt, round);
   const pixel = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); pixel.colorSpace = THREE.SRGBColorSpace; pixel.needsUpdate = true;
   add(new THREE.MeshStandardMaterial({ map: pixel, roughness: 1, fog: false }), round);
+  // (build 218) two more planet paints that were first prepared on arrival: Jupiter's four big moons glow with their own
+  // picture (stage 25), and Saturn's wide see-through rings (planets.js) are a clear plastic with no shine coat
+  add(new THREE.MeshStandardMaterial({ map: pixel, emissiveMap: pixel, emissive: '#ffffff', roughness: 1, fog: false }), round);
+  add(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .6, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false }), round);
   add(new THREE.MeshBasicMaterial({ map: pixel, fog: false, toneMapped: false }), round);
+  // (build 218) the Lab Gardens' and Art Plaza's own detail paints (scenery-detail.js: the sprouting leaves, drawn as
+  // instanced copies with their shadows, and the paint splats on the plaza floor). Those districts are freed while she is
+  // in space and built again beside the rocket pad when she comes home, so their shaders were thrown away and rebuilt on
+  // the first frame back (five waits of 30-200 ms on desktop). One tiny resident copy of each keeps them ready.
+  { const leaf = new THREE.InstancedMesh(broadLeafGeometry({ seg: 2, across: 2 }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .68, side: THREE.DoubleSide }), 1);
+    leaf.setMatrixAt(0, new THREE.Matrix4()); leaf.setColorAt(0, new THREE.Color('#ffffff')); leaf.castShadow = leaf.receiveShadow = true; g.add(leaf); }
+  { const splat = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshStandardMaterial({ map: pixel, transparent: true, roughness: .9, depthWrite: false })); g.add(splat); }
   add(new THREE.MeshBasicMaterial({ map: pixel, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false }), round);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: pixel, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(.2); g.add(glow);
   g.traverse(o => { o.userData.dynamic = true; }); scene.add(g); return g;
@@ -1747,6 +1762,17 @@ function warmObjects(list) { if (NORENDER) return;
     o.traverse(q => q.layers.disable(WARM_LAYER)); o.visible = visible; if (agent) agent.detached.remove(root);
   }
   renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm;
+}
+// (build 218) the warm-up above draws with the shadows paused, and the resident paint copies sit far below the ground, out
+// of the sun's shadow box: so the SHADOW shader of a painted piece was first made when its piece first cast a shadow (the
+// Art Plaza's instanced flowers beside the rocket pad, 30-100 ms on coming home from space). One shadow pass while
+// loading, with the copies' culling switched off, makes those too (the GPU clips them away: nothing is drawn on screen).
+function warmShadows(g) { if (NORENDER || !renderer.shadowMap.enabled) return;
+  const culled = []; g.traverse(o => { if (o.isMesh && o.castShadow) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+  const visible = g.visible, prev = renderer.getRenderTarget(); g.visible = true; renderer.shadowMap.needsUpdate = true;
+  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
+  try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, camera); } catch (e) { }
+  renderer.setRenderTarget(prev); g.visible = visible; for (const [o, f] of culled) o.frustumCulled = f; renderer.shadowMap.needsUpdate = true;
 }
 const fresh = [];
 let compileTimer = 0, compilePending = Promise.resolve();
@@ -1805,7 +1831,7 @@ Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTi
     clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
     await compileAll();
-    warmAreas(); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]);
+    warmAreas(); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
     warmPrograms(); planetWarmup.visible = false; begin();
   }).catch(begin);
 // Do not end loading before shader rehearsal; the asset wait above already has a timeout.
@@ -1828,7 +1854,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '215'; G.build = GAME_BUILD;
+const GAME_BUILD = '219'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

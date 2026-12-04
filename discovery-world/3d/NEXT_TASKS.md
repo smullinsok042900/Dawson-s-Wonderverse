@@ -17,6 +17,12 @@ no maze in view. Look at what every Mercury view draws: the terrain (`ground`, 5
 craters batch, her character; compare `tests/perf/compare.cjs mercury` against `backups/3D_build67_index.html`, and check
 another planet against build 66 to see whether it is Mercury or the whole game. The funhouse is not it either (build 214: hiding it is slower).
 
+## CHECK ON THE IPHONE: arriving on planets and coming home (build 218)
+`tests/perf/planet-shaders.cjs` now passes in full on desktop (software rendering): no planet adds a shader while it is
+built, and coming home from space waits for none. On the iPhone, fly to Mars, Jupiter and Saturn and back home, and watch the
+in-game Performance Test for a hitch on arrival. If loading got noticeably longer, say so (build 218 adds one shadow pass
+while loading).
+
 ## TEST FIX: space-lifecycle.test.mjs (5 of 7 fail, found in build 212, the same in build 211)
 `node --test tests/space-lifecycle.test.mjs`: `document.getElementById is not a function` in `populate` (a planet's build now
 reads the page while the test's fake document has no getElementById). Give the test's fake document a `getElementById`
