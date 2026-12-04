@@ -6,6 +6,83 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 222 — CARRY THE SAND to the Turtle Beach sandcastle (ATTRACTIONS row 5)
+- The sandcastle was tap-and-watch (each tap of the sand pile grew it a part). Now 🐾 at a patch of dark wet sand by the
+  water (10 m from the castle, with a spade stuck in it) fills a red bucket; the bucket comes along beside her as she walks
+  (real ◀ ▶) to the castle, and a real JUMP there tips it out and pats it on: the castle grows a part. Walking up is not
+  enough, and a JUMP with no sand does nothing. Five trips: the walls, two towers, the big tower and the flag; finished: a
+  rainbow sparkle and a fact (wet sand sticks together because the water holds the little grains together; dry sand just
+  falls down). (`islands2.js`, `sandcastle`.)
+- **Tested** (desktop, software rendering): `tests/turtle-sandcastle.cjs` 11/11 drawn (10/10 with drawing off): real 🐾
+  fills the bucket, real ▶ carries it, no pat without a jump, real JUMP pats a part on, the empty bucket goes back, a
+  jump with no sand does nothing, five trips and the fact, no refill once finished, no new shader, no errors (screenshot
+  `screenshots/turtle-sandcastle.jpg`). `tests/islands.cjs` passes (its sandcastle check now carries five buckets).
+- **Speed** (`tests/perf/compare.cjs turtle`, against build 221): SPEED_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
+## Checkpoint: build 221 — SHOO THE SEAGULL on Turtle Beach (ATTRACTIONS row 5)
+- The three turtle nests were tap-and-watch (tap: three babies hatch and waddle to the sea). Now, as they hatch, a hungry
+  seagull swoops in and circles over the nest, flapping. The babies huddle by their nest (no timer: they wait as long as she
+  likes) until she JUMPS under the gull: it flaps away up into the sky (with a puff of feathers), and the babies waddle down to the sea.
+  Walking under it is not enough. One gull, so one nest hatches at a time. All three nests: the fact (baby sea turtles hatch
+  at night and crawl to the sea all by themselves). (`islands2.js`, `turtleLanding`.)
+- Found on the way: the test's "no new shader" check first failed, but the new shader was a sculpted creature arriving in the
+  background (its shaders are prepared then, on purpose), not the gull; the test now waits until that has settled. The gull
+  also receives shadows like the rest of the beach, so it uses a shader the beach already has.
+- **Tested** (desktop, software rendering): `tests/turtle-seagull.cjs` all passed drawn: real 🐾 at a nest, the gull
+  circles, the babies huddle with no timer, another nest waits, walking under it does not shoo it, a real JUMP does, the
+  babies reach the sea and the gull is gone, all three nests and the fact, no new shader, no errors (screenshot
+  `screenshots/turtle-seagull.jpg`). `tests/islands.cjs` passes (its nest check now shoos the gull at each nest).
+- **Speed** (`tests/perf/compare.cjs turtle`, against build 220, four runs, both orders): the same everywhere (calls the
+  same); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 220 — THE TELESCOPE on Volcano Island's lookout, made hands-on (ATTRACTIONS row 5)
+- The telescope was tap-and-watch (tap: the volcano puffs rainbow smoke). It still puffs, and now she LOOKS THROUGH IT: the
+  view zooms (a real zoom, a 16° view from the telescope's eye, with a round dark edge), ◀ ▶ ▲ ▼ aim it, and three things
+  are hidden out on the island to spot: a lava lizard sunning on the volcano's slope, a rainbow fish leaping high out of the
+  lagoon, and a cloud shaped like a whale. A soft tick gets faster as the view comes close; holding the view on one finds it
+  (a twinkle, a sparkle, the voice names it); all three: a fact (a telescope makes faraway things look big and close).
+  JUMP stops looking. (`islands2.js`, `telescope`; `main.js`: a ride camera may now set a zoom, `G.camOverride.fov`, and
+  the normal view comes back after.)
+- Found on the way: through the first version (the camera slid forwards, no zoom) the fish was a speck and hidden behind the
+  far shore, since the lagoon is dug into the ground: now a real zoom, aiming slower to suit it, and the fish twice as big,
+  leaping higher over a fountain of drops. The three things were first in the lookout's batch and measured a few per cent
+  slower in places (within the noise, but steady): they are now their own small mesh, drawn only while she looks.
+- **Tested** (desktop, software rendering): `tests/volcano-scope.cjs` 14/14 drawn (12/12 with drawing off): real 🐾 at the
+  telescope, the round edge and the zoom, real arrow keys aiming at each of the three in turn, all three and the fact, no
+  new shader while looking round, JUMP brings the camera, its zoom and the screen back, a new look hides all three again.
+  `tests/islands.cjs` passes (its telescope check now also stops looking with JUMP). Screenshot
+  `screenshots/volcano-scope.jpg`: the rainbow fish through the telescope.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 219, 3 rounds each, both orders): 20 138 → 135, 32 130 → 130,
+  135 138 → 134, 184 125 → 123, 248 129 → 130, 285 141 → 130 ms: the same everywhere (calls the same).
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 219 — THE CRATER RIM WALK on Volcano Island (ATTRACTIONS row 5: "a walk round the crater rim")
+- On the lookout, beside the telescope, a little yellow cable car now waits (tap it, or 🐾 🚡). It carries her up the long
+  cable to the top of the big volcano (55 m). Up there she WALKS ROUND THE RIM with ◀ ▶ on a stone path, while the camera
+  stands outside the rim and looks across the glowing crater with her. Six fire crystals sit round the rim: three she walks
+  into, three float higher and need a JUMP (walking under one does not count). All six: the volcano puffs its rainbow smoke
+  and a fact (a volcano's crater is the bowl at its top, where the hot lava comes up). Walking back to the cable car then
+  takes her down to the lookout; ▼ beside the car takes her down any time. Nothing to read, no timer.
+  (`islands2.js`, `craterRim`: the path, the stations and the cable are in the lookout's batch; the cabin and the six
+  crystals are small meshes in the shared shiny paint, the crystals shown only while she is up there.)
+- The first run found the high crystals out of reach (the jump peaked at 1.04 m, the catch needed 1.1 m): the rim jump is a
+  little higher now (about 1.5 m) and a catch counts from 0.6 m.
+- **Tested** (desktop, software rendering): `tests/volcano-rim.cjs` 14/14, drawn (and 12/12 with drawing off): real 🐾 on
+  the lookout, real ◀ ▶ round the rim, real JUMP for the high crystals, walking under a high one does not count, all six and
+  the fact, down by the cable car by itself and with ▼, the crystals back for the next trip, the camera back to normal, and
+  no new shader on the way up or round the rim. Screenshot `screenshots/volcano-rim.jpg`: the stone path round the glowing
+  crater, the cable-car station behind.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 218, 2 rounds): 20 135 → 139, 32 137 → 139, 135 138 → 144,
+  184 131 → 131, 248 153 → 149, 285 148 → 149 ms: the same everywhere (+1 draw call, the cable car). Up on the rim: 76, 105
+  and 104 ms (front, left and back of the rim; 43–46 draw calls), lighter than the island's ground.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 218 — no more waits arriving on planets or coming home (freeze prevention)
 - `tests/perf/planet-shaders.cjs` (the gate that every planet reuses shaders prepared before play) had been failing since at
   least build 212: Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each made a shader while being built (Mars waited 1.2 s on

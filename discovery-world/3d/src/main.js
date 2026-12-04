@@ -1234,7 +1234,8 @@ function updateCamera(dt) {
     camera.position.copy(roomCamV); camera.lookAt(roomCamV.x, roomCamV.y, Rc.z - 5); } else roomCamFor = null;
   if (G.shake > 0) { G.shake = Math.max(0, G.shake - dt); camera.position.x += (Math.random() - .5) * G.shake * .5; camera.position.y += (Math.random() - .5) * G.shake * .5; } // a little stomp shake
   if (G.camOverride && G.camOverride.coaster && !(player.ride && player.ride.type === 'coaster')) G.coasterOff(); // (build 69: left the coaster another way, e.g. the map)
-  if (G.camOverride) { const o = G.camOverride; camera.position.set(...o.pos); if (o.up) camera.up.set(...o.up); else camera.up.set(0, 1, 0); camera.lookAt(...o.look); } else if (camera.up.y !== 1) camera.up.set(0, 1, 0); /* (build 164: a ride camera can roll; the normal camera never does) */ // (close-up camera for checking models)
+  if (G.camOverride) { const o = G.camOverride; camera.position.set(...o.pos); if (o.up) camera.up.set(...o.up); else camera.up.set(0, 1, 0); camera.lookAt(...o.look); } else if (camera.up.y !== 1) camera.up.set(0, 1, 0);
+  { const z = G.camOverride && G.camOverride.fov; if (z ? camera.fov !== z : G.camZoomed) { camera.fov = z || fovFor(camera.aspect); camera.updateProjectionMatrix(); G.camZoomed = !!z; } } // (build 220: a ride camera can zoom, the telescope; back to the normal view after) /* (build 164: a ride camera can roll; the normal camera never does) */ // (close-up camera for checking models)
   sky.position.x = camT.x; // the sky dome travels with you (the world is wider than the dome now)
   { const tex = 26 / 2048, sx = Math.round(camT.x / tex) * tex, sy = Math.round(Math.max(0, camT.y) / tex) * tex; const o = G.sunOff; if (o) sun.position.set(sx + o[0], o[1] + sy, o[2]); else sun.position.set(sx - 7, 16 + sy, 10); sun.target.position.set(sx, sy, 0); } // (snapped to shadow texels: no shimmering)
 }
@@ -1854,7 +1855,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '219'; G.build = GAME_BUILD;
+const GAME_BUILD = '222'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

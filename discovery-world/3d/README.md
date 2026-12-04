@@ -12,6 +12,18 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 222: carry the sand to the sandcastle
+- On Turtle Beach Dawson fills a bucket at the wet sand, carries it to the sandcastle and jumps to pat it on. Five trips build the walls, the towers and the flag, and the voice explains why wet sand sticks together.
+
+## 3D build 221: shoo the seagull on Turtle Beach
+- When the baby turtles hatch, a hungry seagull circles over them. They huddle by their nest until Dawson jumps under the gull to shoo it away, then they waddle safely to the sea. All three nests: a turtle fact.
+
+## 3D build 220: the telescope on Volcano Island
+- Look through the lookout's telescope, aim it with ◀ ▶ ▲ ▼, and spot a lava lizard, a leaping rainbow fish and a cloud whale.
+
+## 3D build 219: the crater rim walk on Volcano Island
+- A cable car on the lookout carries Dawson up to the top of the big volcano. Walk round the crater rim with ◀ ▶, collect six fire crystals (jump for the high ones), and the volcano puffs rainbow smoke.
+
 ## 3D build 218: smoother trips to the planets
 - No more little freezes the first time Dawson arrives on Mars, Jupiter, Saturn, Uranus, Neptune or Pluto, or when she comes home from space: the game now gets those paints ready while it loads.
 

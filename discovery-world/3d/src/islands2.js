@@ -104,7 +104,7 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
   // THE ROCK SLIDE: a smooth grey chute from the lookout back down to the ground
   const sp = [[tx + 4.5, TOP], [tx + 9, TOP - 2.4], [tx + 15, 2.2], [tx + 21, .1]];
   for (let i = 0; i < 24; i++) { const u = i / 23, a = Math.floor(u * 3), f = u * 3 - a, p0 = sp[Math.min(3, a)], p1 = sp[Math.min(3, a + 1)]; b.put(BOX, p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f - .25, -1.3, '#8a8f98', [1.2, .2, 1.6]); }
-  let rumble = 0; const look = () => { rumble = 4; k.Sound.tone(60, 1.4, 'sawtooth', .04, .8); k.say('🔭 Look! The volcano is puffing rainbow smoke! Rumble rumble!', true); k.disc && k.disc('volcanolook'); };
+  let rumble = 0; const look = () => { rumble = 4; k.Sound.tone(60, 1.4, 'sawtooth', .04, .8); k.disc && k.disc('volcanolook'); telescope(k, b, tx + 1, TOP); };
   k.G.interact.push({ x: tx + 1, y: TOP, layer: 'space', icon: '🔭', action: 'Look at the volcano', hintY: 2.4, run: look }); { const hit = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.set(1, 1.6, 1); hit.position.set(tx + 1, TOP + 1, -1.6); k.add(hit); k.tapIt(hit, look); }
   let sliding = false; const slide = () => { if (sliding || P.ride) return; sliding = true; k.Sound.whoosh && k.Sound.whoosh(); k.say('🌋 The rock slide! Wheee!', true); pathRide(k, sp, { z: -1.3, speed: 8, done: () => { sliding = false; k.disc && k.disc('rockslide'); } }); };
   k.G.interact.push({ x: tx + 4, y: TOP, layer: 'space', icon: '🛝', action: 'Rock slide!', hintY: 2.4, run: slide });
@@ -112,8 +112,70 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
     if (rumble > 0) { rumble -= dt; if (Math.random() < dt * 20) k.api.burst((k.G.volcanoX || s) + (Math.random() - .5) * 10, VOLCANO.h + 3, VOLCANO.cz, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 4); } });
   star(k, b, s + 18, 6.4, 'climbstar'); star(k, b, tx + 12, 4.6, 'slidestar');
   littleCrater(k, s + 74);
+  telescope(k, b, tx + 1, TOP); // (build 220: builds the three hidden things, in their own mesh)
   craterRim(k, b, s + 25.8, TOP);
   k.add(b.mesh(K.shinyMat()));
+}
+// (build 220) THE TELESCOPE, made hands-on (it used to only puff the smoke). Tapping it (or 🐾 🔭) still makes the volcano
+// puff its rainbow smoke, and now she LOOKS THROUGH IT: the view zooms out over the island, ◀ ▶ ▲ ▼ aim it, and three
+// things are hidden out there to spot (a real zoom: the view narrows to 16°): a lava lizard sunning on the volcano's slope, a rainbow fish leaping in the lagoon,
+// and a cloud shaped like a whale. Holding the view on one finds it (a twinkle, a sparkle, its name); a soft tick gets
+// faster as the view comes close. All three: a fact. JUMP stops looking. The three are one mesh in the shared paint, shown only while
+// she looks (normal views draw nothing more); a round dark edge (one page element) makes it look like a telescope.
+const SCOPE = { on: null };
+function telescope(k, b, ex, TOP) {
+  const P = k.P, S = k.Sound, G = k.G;
+  if (!SCOPE.build || SCOPE.k !== k) { SCOPE.k = k; SCOPE.build = true; SCOPE.on = null; SCOPE.step = null; k.G.scope = SCOPE; k.U.push(dt => { if (SCOPE.on && SCOPE.step && SCOPE.step(dt)) SCOPE.step = null; });
+    const VX = k.X + VOLCANO.cx, VZ = VOLCANO.cz, LX = k.X + LAGOON.cx, LZ = LAGOON.cz;
+    SCOPE.E = new THREE.Vector3(ex, TOP + 1.5, -1.6);
+    SCOPE.things = [
+      { id: 'lizard', name: '🦎 A lava lizard, sunning itself on the warm volcano!', p: new THREE.Vector3(VX - 20, 25.8, VZ + 33.2) },
+      { id: 'fish', name: '🐟 A rainbow fish, leaping out of the lagoon!', p: new THREE.Vector3(LX - 12, 9, LZ + 14) },
+      { id: 'whale', name: '🐳 A cloud shaped like a whale, floating in the sky!', p: new THREE.Vector3(VX - 70, 62, VZ - 40) }];
+    b = K.makeBatch(); // (their own mesh, shown only while she looks through the telescope: the island's views draw nothing more)
+    const [lz, fi, wh] = SCOPE.things.map(t => t.p);
+    const LO = new THREE.SphereGeometry(1, 8, 6), LOC = new THREE.ConeGeometry(1, 1, 8); // (low detail: they are only ever seen from far away; disposed below, once in the batch)
+    // the lava lizard (3.4 m: big enough to see from the lookout through the telescope)
+    b.put(LO, lz.x, lz.y, lz.z, '#ff6a2a', [1.7, .55, .7]); b.put(LO, lz.x + 1.7, lz.y + .25, lz.z, '#ff8a3a', [.6, .45, .5]); b.put(LOC, lz.x - 2.1, lz.y - .1, lz.z, '#ff6a2a', [.35, 1.6, .35], [0, 0, Math.PI / 2]);
+    for (const [dx, c] of [[-.8, '#ffd23f'], [0, '#ffd23f'], [.8, '#ffd23f']]) b.put(LO, lz.x + dx, lz.y + .45, lz.z, c, [.25, .12, .25]);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) b.put(LO, lz.x + dx * .9, lz.y - .45, lz.z + dz * .6, '#d84a1a', [.25, .2, .25]);
+    b.put(LO, lz.x + 2.05, lz.y + .45, lz.z + .3, '#ffffff', [.16, .16, .16]); b.put(LO, lz.x + 2.12, lz.y + .45, lz.z + .38, '#1a1a2a', [.08, .08, .08]);
+    // the rainbow fish, mid-leap high over the lagoon (twice life-size for a leaping fish: it is far away), with a splash
+    // ring and a fountain of drops under it
+    const F = 2;
+    for (const [i, c] of ['#ff4f6a', '#ffb23f', '#ffd23f', '#3fc65a', '#4fb0ff', '#b07cff'].entries()) b.put(LO, fi.x + (-1.25 + i * .5) * F, fi.y + Math.sin(i / 5 * Math.PI) * .5 * F, fi.z, c, [.42 * F, (.55 - Math.abs(i - 2.5) * .06) * F, .35 * F]);
+    b.put(LOC, fi.x - 2 * F, fi.y + .1 * F, fi.z, '#b07cff', [.55 * F, .9 * F, .2 * F], [0, 0, Math.PI / 2]); b.put(LO, fi.x + 1.4 * F, fi.y + .25 * F, fi.z + .25 * F, '#1a1a2a', [.1 * F, .1 * F, .1 * F]);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.put(LO, fi.x + Math.cos(a) * 3 - 2, .3, fi.z + Math.sin(a) * 1.6, '#e8f8ff', [.6, .4, .6]); }
+    for (let i = 0; i < 7; i++) b.put(LO, fi.x - 2.6 + Math.sin(i) * .5, 1.2 + i * 1.05, fi.z, '#bfe8ff', [.35 - i * .02, .35, .35]);
+    // the cloud whale
+    for (const [dx, dy, r] of [[0, 0, 4.2], [-4, -.5, 3.4], [-7.5, -.2, 2.4], [4, -.3, 3.2], [1.5, 2.2, 3]]) b.put(LO, wh.x + dx, wh.y + dy, wh.z, '#ffffff', [r, r * .8, r * .8]);
+    b.put(LO, wh.x - 10, wh.y + 1.2, wh.z, '#ffffff', [1.6, 1, .8]); b.put(LO, wh.x - 10, wh.y - .8, wh.z, '#ffffff', [1.6, 1, .8]); b.put(LO, wh.x + 5.2, wh.y + .4, wh.z + 2.6, '#3a4a6a', [.45, .45, .45]);
+    LO.dispose(); LOC.dispose();
+    SCOPE.mesh = b.mesh(K.shinyMat()); SCOPE.mesh.visible = false; SCOPE.mesh.userData.dynamic = true; k.add(SCOPE.mesh);
+    return; }
+  if (SCOPE.on || P.ride || P.layer !== 'space') return;
+  const E = SCOPE.E, d0 = new THREE.Vector3(k.X + VOLCANO.cx, 40, VOLCANO.cz).sub(E), yaw0 = Math.atan2(d0.x, -d0.z), pit0 = Math.atan2(d0.y, Math.hypot(d0.x, d0.z));
+  const R = { type: 'telescope', t: 0, noExit: true, stick: true, yaw: yaw0, pitch: pit0, hold: 0, tick: 0 }; P.ride = R; P.vx = P.vy = 0; SCOPE.on = R; SCOPE.mesh.visible = true;
+  for (const t of SCOPE.things) t.got = false;
+  let ring = document.getElementById('scopeRing'); if (!ring) { ring = document.createElement('div'); ring.id = 'scopeRing'; ring.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vmin, rgba(10,8,20,.9) 40vmin)'; document.body.appendChild(ring); }
+  ring.style.display = 'block';
+  k.say('🔭 Look through the telescope! Move it with ◀ ▶ ▲ ▼. Can you find a lizard, a fish and a cloud whale? JUMP to stop looking.', true);
+  const dir = new THREE.Vector3(), to = new THREE.Vector3();
+  const stop = () => { SCOPE.mesh.visible = false; if (G.camOverride && G.camOverride.scope) G.camOverride = null; ring.style.display = 'none'; SCOPE.on = null; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } };
+  R.onJump = () => { stop(); k.say('🔭 Tap the telescope to look again!', true); };
+  const step = dt => { if (SCOPE.on !== R) return true; if (P.ride !== R || Math.abs(P.x - E.x) > 2) { stop(); return true; } dt = Math.min(dt, .1); R.t += dt;
+    const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 };
+    R.yaw = Math.max(yaw0 - .9, Math.min(yaw0 + .9, R.yaw + st.x * .3 * dt)); R.pitch = Math.max(-.25, Math.min(.6, R.pitch + st.y * .22 * dt)); // (slow: the view is zoomed in)
+    dir.set(Math.sin(R.yaw) * Math.cos(R.pitch), Math.sin(R.pitch), -Math.cos(R.yaw) * Math.cos(R.pitch));
+    G.camOverride = { scope: true, fov: 16, pos: [E.x, E.y, E.z], look: [E.x + dir.x * 200, E.y + dir.y * 200, E.z + dir.z * 200] }; // (a real zoom: a narrow view from the telescope's eye)
+    let near = 9, on = null; for (const t of SCOPE.things) { if (t.got) continue; const a = dir.angleTo(to.copy(t.p).sub(E)); if (a < near) { near = a; on = t; } }
+    if (on && near < .3 && (R.tick -= dt) < 0) { R.tick = .15 + near * 2.5; S.tone(600 + (.3 - near) * 1200, .05, 'sine', .025, 1); } // (a soft tick, faster as she comes close)
+    if (on && near < .075) { R.hold += dt; if (R.hold > .45) { on.got = true; R.hold = 0; S.twinkle ? S.twinkle() : S.chime(); k.api.burst(on.p.x, on.p.y + 1, on.p.z, ['#ffd23f', '#ffffff', '#4fb0ff'], 20, 3); k.disc('scope' + on.id);
+      const n = SCOPE.things.filter(q => q.got).length;
+      if (n < 3) k.say(on.name + (n === 1 ? ' Two more to find!' : ' One more to find!'), true);
+      else { k.say(on.name + ' You found all three! A telescope makes faraway things look big and close. Sailors and astronomers use them!', true); k.disc('scopeall'); } } } else R.hold = 0;
+    return false; };
+  SCOPE.step = step; G.scope = SCOPE;
 }
 // (build 219) THE CRATER RIM WALK (ATTRACTIONS row 5: "a walk round the crater rim"). Beside the telescope on the lookout
 // a little cable car waits (tap it, or 🐾 🚡): it carries her all the way up to the top of the big volcano. Up there she
@@ -266,14 +328,38 @@ export function* turtleLanding(c) {
     const waves = [0, 1, 2].map(n => { const w = new THREE.Mesh(new THREE.PlaneGeometry(460, .22), new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: .55 })); w.rotation.x = -Math.PI / 2; w.position.set(X + 180, .13, -9 - n * 5); add(w); return w; });
     U.push((dt, t) => { foam.position.z = -4.6 + Math.sin(t * 1.1) * .25; for (const [n, w] of waves.entries()) { const k2 = ((t * .15 + n / 3) % 1); w.position.z = -16 + k2 * 11; w.material.opacity = .55 * Math.sin(k2 * Math.PI); } }); }
   for (const [x, z] of [[X + 2, -3.6], [X + 14, -3.8], [X + 40, -3.9], [X + 70, -3.7]]) palm(props, x, z, 5 + (x % 3));
-  // THE TURTLE NESTS (x +28, +44, +60): tap one and three baby turtles hatch and waddle down to the sea
+  // THE TURTLE NESTS (x +28, +44, +60): tap one and three baby turtles hatch; (build 221) she shoos the seagull, and they waddle down to the sea
   const babyM = new THREE.MeshStandardMaterial({ color: '#3f8f4a', roughness: .6 }), nests = [X + 28, X + 44, X + 60].map((x, i) => {
     props.put(SPH, x, 0, -2.2, '#e8cc90', [.9, .3, .7]); for (let j = 0; j < 3; j++) props.put(SPH, x - .3 + j * .3, .22, -2.2, '#ffffff', .14);
     const babies = [0, 1, 2].map(j => { const m = turtleModel(.32, '#3f7a3a', '#6aa84a', '#9fdf7a'); m.visible = false; m.userData.dynamic = true; add(m); return m; }); void babyM; /* (build 165: real little turtles) */
     return { x, i, babies, t: -1 }; });
-  let hatched = 0; const hatch = q => { if (q.t >= 0) return; q.t = 0; Sound.twinkle ? Sound.twinkle() : Sound.chime(); say('🐢 Crack crack! Baby turtles! One, two, three! Off they go to the sea!'); k.disc('turtlenest'); if (++hatched === 3) { k.disc('turtlehatch'); setTimeout(() => say('🐢 All the baby turtles are safe in the sea! Hooray!'), 2500); } };
-  for (const q of nests) c.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: '🥚', action: 'Turtle nest', hintY: 1.6, need: () => q.t < 0, run: () => hatch(q) });
-  U.push(dt => { for (const q of nests) { if (q.t < 0) continue; q.t += dt; for (const [j, m] of q.babies.entries()) { const u = Math.max(0, Math.min(1, (q.t - j * .4) / 4)); m.visible = u > 0 && u < 1; m.position.set(q.x - .3 + j * .3 + Math.sin(q.t * 8 + j) * .08, u > .3 ? Math.max(-.08, .02 - (u - .3) * .3) : .02, -2.2 - u * 9); m.rotation.set(0, Math.PI / 2, Math.sin(q.t * 9 + j) * .12); m.userData.paddle(q.t * 1.6 + j); } } }); /* (heading down the sand to the sea, paddling, and into the water) */
+  // (build 221) SHOO THE SEAGULL (ATTRACTIONS row 5: the nests were tap-and-watch). Now a hungry seagull swoops in as the
+  // babies hatch and circles over them: they huddle by the nest until she JUMPS right under it, and off it flaps, squawking;
+  // then the babies waddle down to the sea. All three nests: a fact. One gull, so one nest hatches at a time.
+  const gull = (() => { const gb = K.makeBatch(); gb.put(SPH, 0, 0, 0, '#ffffff', [.42, .26, .26]); gb.put(SPH, .38, .14, 0, '#ffffff', [.2, .18, .18]); gb.put(CONE, .62, .12, 0, '#ffa23f', [.07, .22, .07], [0, 0, -Math.PI / 2]);
+    gb.put(SPH, .5, .2, .1, '#1a1a2a', [.04, .04, .04]); gb.put(SPH, .5, .2, -.1, '#1a1a2a', [.04, .04, .04]); gb.put(CONE, -.5, .02, 0, '#e8e8f0', [.14, .3, .1], [0, 0, Math.PI / 2]);
+    const g = new THREE.Group(), body = new THREE.Mesh(gb.geometry(), K.shinyMat()); body.receiveShadow = true; g.add(body); // (receiving shadows like every shiny-paint mesh: the same shader, no wait)
+    const wb = K.makeBatch(); wb.put(SPH, 0, 0, .55, '#c8ccd8', [.24, .05, .55]); wb.put(SPH, 0, .01, .95, '#5a5e6a', [.14, .04, .2]); const wg = wb.geometry();
+    g.wings = [1, -1].map(sd => { const w = new THREE.Mesh(wg, K.shinyMat()); w.receiveShadow = true; w.scale.z = sd; g.add(w); return w; });
+    g.visible = false; g.userData.dynamic = true; add(g); return g; })();
+  let hatched = 0, waiting = null, shoo = -1;
+  const hatch = q => { if (q.t >= 0 || waiting) return; q.t = -.5; q.wait = true; waiting = q; Sound.twinkle ? Sound.twinkle() : Sound.chime(); say('🐢 Crack crack! Baby turtles! Oh no, a hungry seagull! JUMP under it to shoo it away!'); k.disc('turtlenest');
+    gull.visible = true; gull.position.set(q.x + 8, 7, -2.2); };
+  for (const q of nests) c.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: '🥚', action: 'Turtle nest', hintY: 1.6, need: () => q.t === -1 && !waiting, run: () => hatch(q) });
+  const P = c.P;
+  U.push((dt, t) => {
+    if (waiting) { const q = waiting, a = t * 1.6, tx = q.x + Math.cos(a) * 1.4, ty = 3 + Math.sin(t * 2.3) * .25, tz = -2.2 + Math.sin(a) * .6;
+      gull.position.x += (tx - gull.position.x) * Math.min(1, dt * 2.5); gull.position.y += (ty - gull.position.y) * Math.min(1, dt * 2.5); gull.position.z = tz; gull.rotation.y = -a - Math.PI / 2;
+      for (const [n, w] of gull.wings.entries()) w.rotation.x = (n ? -1 : 1) * Math.sin(t * 10) * .5;
+      for (const [j, m] of q.babies.entries()) { m.visible = true; m.position.set(q.x - .35 + j * .35, .02 + Math.abs(Math.sin(t * 6 + j)) * .05, -2.2 + .5); m.rotation.set(0, Math.PI / 2, 0); } // (huddled by the nest)
+      if (P.layer === 'space' && Math.abs(P.x - q.x) < 2.4 && P.y > 1) { // she jumped right under it: SHOO!
+        waiting = null; q.wait = false; q.t = 0; shoo = 0; Sound.tone(900, .12, 'square', .03, .5); Sound.whoosh && Sound.whoosh(); api.burst(gull.position.x, gull.position.y, -2.2, ['#ffffff', '#e8e8f0'], 10, 2);
+        k.disc('turtleshoo'); const n = ++hatched;
+        if (n < 3) say(`🐦 Shoo, seagull! Go, little turtles, go! ${n === 1 ? 'Two more nests!' : 'One more nest!'}`);
+        else { say('🐦 Shoo! All the baby turtles are safe in the sea! Baby sea turtles hatch at night and crawl to the sea all by themselves!'); k.disc('turtlehatch'); } } }
+    if (shoo >= 0) { shoo += dt; gull.position.x += dt * 9; gull.position.y += dt * 6; for (const [n, w] of gull.wings.entries()) w.rotation.x = (n ? -1 : 1) * Math.sin(t * 16) * .7; gull.rotation.y = 0; if (shoo > 2.5) { shoo = -1; gull.visible = false; } }
+    for (const q of nests) { if (q.t < 0) continue; q.t += dt; for (const [j, m] of q.babies.entries()) { const u = Math.max(0, Math.min(1, (q.t - j * .4) / 4)); m.visible = u < 1; m.position.set(q.x - .3 + j * .3 + Math.sin(q.t * 8 + j) * .08, u > .3 ? Math.max(-.08, .02 - (u - .3) * .3) : .02, -2.2 - u * 9); m.rotation.set(0, Math.PI / 2, Math.sin(q.t * 9 + j) * .12); m.userData.paddle(q.t * 1.6 + j); } } }); /* (heading down the sand to the sea, paddling, and into the water) */
+  c.G.turtleNests = { nests: () => nests.map(q => ({ x: q.x, t: q.t, wait: !!q.wait })), gull, get waiting() { return !!waiting; }, get hatched() { return hatched; } };
   return H;
 }
 function turtleRide(k) { // area 2: THE BIG SEA TURTLE: she rides on its back along the shore, past starfish stars
@@ -290,17 +376,33 @@ function turtleRide(k) { // area 2: THE BIG SEA TURTLE: she rides on its back al
   for (const [i, x] of [tx + 15, tx + 32, tx + 50].entries()) star(k, b, x, 2.5, 'starfish' + i);
   k.add(b.mesh(K.shinyMat()));
 }
-function sandcastle(k) { // area 3: THE SANDCASTLE: tap it and it grows, tower by tower
-  const s = k.s0, b = K.makeBatch(), cx = s + 30, parts = [];
-  const add = (geo, x, y, z, col, sc) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: .9 })); m.position.set(x, y, z); m.scale.set(...sc); m.visible = false; k.add(m); parts.push(m); };
+function sandcastle(k) { // area 3: THE SANDCASTLE, (build 222) CARRY THE SAND: fill the bucket at the wet sand, carry it to the castle, JUMP to pat it on
+  // (ATTRACTIONS row 5: the sandcastle was tap-and-watch, a tap made it grow.) Now 🐾 at the wet sand by the water fills her
+  // bucket; she carries it (it rides along beside her) to the castle, and a real JUMP there tips it out and pats it down: the
+  // castle grows a part. Five trips: the walls, two towers, the big tower and the flag. Finished: a fact about wet sand.
+  const s = k.s0, b = K.makeBatch(), P = k.P, cx = s + 30, wx = cx - 10, parts = [], sandM = new THREE.MeshStandardMaterial({ color: '#e8cc90', roughness: .9 });
+  const add = (geo, x, y, z, col, sc) => { const m = new THREE.Mesh(geo, col === '#e8cc90' ? sandM : new THREE.MeshStandardMaterial({ color: col, roughness: .9 })); m.position.set(x, y, z); m.scale.set(...sc); m.visible = false; k.add(m); parts.push(m); };
   add(BOX, cx, .4, -2.6, '#e8cc90', [3, .8, 1.6]); for (const dx of [-1.4, 1.4]) { add(CYL, cx + dx, 1.1, -2.6, '#e8cc90', [.45, 1.4, .45]); } add(CYL, cx, 1.5, -2.6, '#e8cc90', [.6, 1.4, .6]); add(CONE, cx, 2.6, -2.6, '#ff4f6a', [.4, .7, .4]);
-  let n = 0; const build = () => { if (n >= parts.length) { k.say('🏰 Your sandcastle is finished! A flag on top!', true); return; } parts[n++].visible = true; k.Sound.tone ? k.Sound.tone(392 + n * 60, .15, 'triangle', .05, 1.2) : k.Sound.click(); k.api.burst(cx, 1, -2.6, ['#f0d8a0', '#ffffff'], 8, 1.4);
-    k.say(n < parts.length ? `🏰 Pat pat! The sandcastle grows! ${NUM[n]}!` : '🏰 Your sandcastle is finished! A flag on top!', true); if (n === parts.length) k.disc && k.disc('sandcastle'); };
-  k.G.interact.push({ x: cx, y: 0, layer: 'space', icon: '🏰', action: 'Build the sandcastle', hintY: 3, run: build });
-  const pile = new THREE.Mesh(SPH, new THREE.MeshStandardMaterial({ color: '#e8cc90', roughness: .9 })); pile.scale.set(1.2, .4, .8); pile.position.set(cx - 3, 0, -2.4); k.add(pile); k.tapIt(pile, build);
-  b.put(CYL, cx - 3.4, .3, -2.2, '#ff4f6a', [.3, .5, .3]); b.put(CYL, cx - 3.4, .62, -2.2, '#ffd23f', [.04, .3, .04]); // a little bucket and spade
+  const wet = new THREE.Mesh(SPH, new THREE.MeshStandardMaterial({ color: '#b8996a', roughness: .9 })); wet.scale.set(1.6, .25, .9); wet.position.set(wx, 0, -2.4); k.add(wet); // the dark wet sand by the water
+  const bucket = new THREE.Group(), bm = new THREE.Mesh(CYL, new THREE.MeshStandardMaterial({ color: '#ff4f6a', roughness: .9 })); bm.scale.set(.32, .5, .32); bucket.add(bm);
+  const full = new THREE.Mesh(CYL, sandM); full.scale.set(.28, .08, .28); full.position.y = .26; full.visible = false; bucket.add(full); bucket.userData.dynamic = true; k.add(bucket);
+  const home = () => bucket.position.set(wx + 1.6, .25, -2.2); home();
+  b.put(CYL, wx + 2.1, .3, -2.2, '#ffd23f', [.04, .6, .04]); // the spade, stuck in the sand
+  let n = 0, carrying = false, air = false;
+  const fill = () => { if (carrying || n >= parts.length) return; carrying = true; full.visible = true; k.Sound.tone ? k.Sound.tone(330, .12, 'triangle', .05, 1.1) : k.Sound.click(); k.api.burst(wx, .4, -2.2, ['#b8996a', '#e8cc90'], 8, 1.4);
+    k.say(n === 0 ? '🪣 Scoop! A bucket of wet sand! Carry it to the sandcastle and JUMP to pat it on!' : '🪣 Scoop! Carry it to the castle and JUMP!', true); k.disc && k.disc('sandbucket'); };
+  const pat = () => { carrying = false; full.visible = false; parts[n++].visible = true; k.Sound.tone ? k.Sound.tone(392 + n * 60, .15, 'triangle', .05, 1.2) : k.Sound.click(); k.api.burst(cx, 1, -2.6, ['#f0d8a0', '#ffffff'], 8, 1.4);
+    if (n < parts.length) { k.say(`🏰 Pat pat! The sandcastle grows! ${NUM[n]}! Fill your bucket again!`, true); return; }
+    k.api.burst(cx, 3, -2.6, ['#ff4f6a', '#ffd23f', '#3fc65a', '#4fb8ff', '#ffffff'], 26, 2.6); k.Sound.chime();
+    k.say('🏰 Your sandcastle is finished! A flag on top! Wet sand sticks together because the water holds the little grains together. Dry sand just falls down!', true); k.disc && k.disc('sandcastle'); };
+  k.G.interact.push({ x: wx, y: 0, layer: 'space', icon: '🪣', action: 'Fill the bucket', hintY: 1.8, need: () => !carrying && n < parts.length, run: fill }); k.tapIt(wet, fill, wx);
+  k.U.push(() => { if (P.layer !== 'space') return;
+    if (carrying) { bucket.position.set(P.x + .55, P.y + .55, (P.z || 0) + .35); const at = Math.abs(P.x - cx) < 2.6 && !P.ride;
+      if (at && !P.grounded) air = true; else if (!at) air = false;
+      if (at && air && P.grounded) { air = false; pat(); home(); } } }); // (a JUMP at the castle: she lands, and pats the sand on)
   for (const [i, x] of [s + 50, s + 64, s + 80].entries()) star(k, b, x, 1.4, 'shellstar' + i);
   k.add(b.mesh(K.shinyMat())); k.rocketSign(s + 100);
+  k.G.sandcastle = { cx, wx, bucket, get n() { return n; }, get carrying() { return carrying; }, total: parts.length, parts };
 }
 export const turtleworld = { sections: [k => turtleRide(k), k => sandcastle(k)] };
 
