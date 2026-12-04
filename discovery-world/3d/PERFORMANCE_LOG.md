@@ -4,6 +4,15 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 210 vs build 209, the Sun with the Corona Path (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
+- New spots 270 and 300 (under the path). Order 1 (209 then 210): 20 138 → 146, 44 124 → 124, 60 132 → 143, 100 139 → 128,
+  140 139 → 129, 165 132 → 129, 230 129 → 125, 270 131 → 122, 300 126 → 121, 320 118 → 124 ms. Order 2 (210 then 209): 20 127 vs
+  128, 44 130 vs 132, 60 134 vs 124, 100 133 vs 129, 140 135 vs 134, 165 141 vs 133, 230 132 vs 127, 270 119 vs 122, 300 122 vs 114,
+  320 127 vs 125 (210 vs 209).
+- Averaged (209 → 210): 20 133 → 136.5, 44 127 → 128, 60 128 → 138.5, 100 134 → 130.5, 140 137 → 134.5, 165 136.5 → 137,
+  230 128 → 128.5, 270 126.5 → 120.5, 300 120 → 121.5, 320 121.5 → 125.5 ms; draw calls ±2 near the path. Spot 60 is on the
+  landing area (nothing changed there; area 3 is not built): the run order. Verdict: the same.
+
 ## Build 209 vs build 208, the Sun with the solar sail (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
 - Order 1 (208 then 209): 20 137 → 132, 44 128 → 138, 60 130 → 135, 100 135 → 136, 140 131 → 140, 165 143 → 139, 230 136 → 129,
   320 133 → 118 ms. Order 2 (209 then 208): 20 134 vs 123, 44 131 vs 138, 60 130 vs 133, 100 137 vs 128, 140 138 vs 142,

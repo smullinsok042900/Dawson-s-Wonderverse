@@ -6,6 +6,29 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 210 — THE CORONA PATH high over the Sun (ATTRACTIONS row 20)
+- At the top of the Sun's launch tower (gentle or BLAST mode), the voice now adds "Press ▶ to step out onto the Corona Path!"
+  (and the gentle ride waits 5 s at the top instead of 2). ▶ steps her out onto a golden balcony 25 m up: "The CORONA PATH!
+  The corona is the Sun's glowing outer air. Jump from ring to ring with ▶ and catch the sun gems!" Glowing corona rings
+  lead on, 20 to 26 m up, in front of the wind-surf streams. After two rings the path SPLITS ("Jump UP to the high road, or
+  drop DOWN to the low road!"): a jump reaches the HIGH road, walking off the edge drops her onto the LOW road (it starts
+  right under the split ring's edge). Each road has three sun gems ("2 of 3 on the HIGH road!"). The roads join at the last
+  ring: "You took the HIGH road and found 3 sun gems! Next time, try the other road!", and a long corkscrew slide (behind
+  the wind streams) takes her down by the Light Lab. Both roads (two trips) is a discovery. The low road sits under the
+  gaps of the high road, so a fall from the high road lands on it; a fall from the low road floats her gently down.
+- How: `sun.js` (`coronaPath`, built with the launch tower's area; `launchTower` gets the ▶ step-out): one ring mesh, one
+  slide, six gems, all in the shared unlit glow paint with their shading painted in. No new shaders.
+- **Tested** (desktop, software rendering): new `tests/sun-corona.cjs`, 17 checks (all built; the gentle tower ride and the
+  voice at the top; ▶ steps out onto the balcony; real jumps with ▶ to the first ring and the split; a jump UP onto the high
+  road; its three gems counted, the low road's untouched; the join ring's words and discovery; the corkscrew slide to the
+  ground by the lab; a second trip with the gems back; walking off the split with ▶ drops onto the low road; its gems and
+  "BOTH roads"; a fall from the high road caught by the low road; a fall from the low road floats down; no errors): 17/17
+  drawn and with drawing off. Its first run found the low road too far out to drop onto: moved back 2.5 m.
+- **Speed** (`tests/perf/compare.cjs sun`, two new spots over the path, 270 and 300; both orders, averaged): 230 128 → 128.5,
+  270 126.5 → 120.5, 300 120 → 121.5, 320 121.5 → 125.5 ms; the rest within ±3% except 60 (+8%, on the landing area, where
+  nothing changed: area 3 is not even built there). Verdict: the same.
+- **Full smoke test:** SMOKE_RESULT.
+
 ## Checkpoint: build 209 — THE SOLAR SAIL at the top of the Planet Hop (ATTRACTIONS row 20)
 - Beside little Pluto, at the top of the Planet Hop (16.5 m up), a golden dock holds a shiny solar sail. Landing on the dock
   (or tapping the sail, or 🐾 ⛵) starts it: "The SOLAR SAIL! Sunlight pushes it along, like wind! Hold ▲ to fly up, ▼ to fly
