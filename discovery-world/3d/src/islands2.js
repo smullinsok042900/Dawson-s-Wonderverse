@@ -256,16 +256,36 @@ function littleCrater(k, cx) {
     pathRide(k, [[P.x, LAVA], [(P.x + rx) / 2, RIM + 2.6], [rx, RIM + .05]], { z: Z, speed: 7, done: () => { popping = false; from = sd; P.y = RIM; P.vy = 0; P.grounded = true; } }); } });
   function rimLand(sd) { if (!from && crossed === 0) k.say('🌋 You climbed up to the crater! Look at the bubbling lava! Hop across on the stepping stones!', true); if (!from) from = sd; }
   const cross = sd => { crossed++; from = sd; k.Sound.chime(); k.api.burst(P.x, P.y + 1, Z, ['#ffd23f', '#ff7a4a', '#ffffff', '#3fc65a'], 24, 2.4); k.say(crossed === 1 ? '🌋 You crossed the crater on the stepping stones! Hooray!' : '🌋 Across the crater again!', true); k.disc && k.disc('craterrim'); };
+  // (build 224) THE SMOKE RING JUMP (ATTRACTIONS row 5: 💨 was tap-and-watch). 💨 now also starts a game: a smoke ring puffs
+  // up out of the lava under one stepping stone at a time and rises slowly; she hops onto that stone and JUMPS through it as it
+  // rises past her ("Whoosh, through the smoke ring!"). A ring that floats away just puffs up again (no losing). Three rings,
+  // one under each stone: a fact (real volcanoes, like Mount Etna, blow giant smoke rings).
+  const ring = (() => { const rb = K.makeBatch(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; rb.put(SPH, Math.cos(a) * .95, 0, Math.sin(a) * .95, i % 2 ? '#ffffff' : '#e8e4f0', [.3, .26, .3]); }
+    const m = new THREE.Mesh(rb.geometry(), K.shinyMat()); m.receiveShadow = true; m.visible = false; m.userData.dynamic = true; k.add(m); return m; })(); // (shiny paint, receiving shadows like the rest: no new shader)
+  const RG = { on: false, i: 0, y: 0, wait: 0, got: [false, false, false], hits: 0, rounds: 0 };
+  const ringPuff = () => { RG.y = LAVA; RG.wait = 0; ring.position.set(STONES[RG.i], RG.y, Z); ring.scale.setScalar(.4); ring.visible = true; k.Sound.tone(90, .5, 'sawtooth', .03, .7); k.api.burst(STONES[RG.i], LAVA + .2, Z, ['#ffffff', '#e8e4f0'], 6, 1); };
+  const ringStep = dt => { if (!RG.on) return; dt = Math.min(dt, .1);
+    if (RG.wait > 0) { if ((RG.wait -= dt) <= 0) ringPuff(); return; }
+    RG.y += dt * .6; ring.position.y = RG.y; ring.scale.setScalar(Math.min(1, ring.scale.x + dt * .8)); ring.rotation.y += dt * .6;
+    const sx = STONES[RG.i]; // (through it: she is in the air, over that stone, and the ring is passing round her middle)
+    if (!P.grounded && !P.ride && Math.abs(P.x - sx) < .95 && RG.y > P.y + .1 && RG.y < P.y + 1.3) { RG.got[RG.i] = true; RG.hits++; ring.visible = false; k.Sound.chime(); k.api.burst(sx, RG.y, Z, ['#ffffff', '#ffd23f', '#ff7a4a', '#9fe6ff'], 18, 2);
+      const left = RG.got.filter(g => !g).length; k.disc && k.disc('smokering');
+      if (!left) { RG.on = false; k.say('💨 Whoosh! Through all three smoke rings! Some real volcanoes, like Mount Etna, blow giant smoke rings into the sky!', true); k.disc && k.disc('smokeringall'); return; }
+      RG.i = RG.got.indexOf(false); RG.wait = 1.6; k.say(`💨 Whoosh, through the smoke ring! ${left === 2 ? 'Two more' : 'One more'}! Hop to the next stone!`, true); return; }
+    if (RG.y > RIM + 4.5) { ring.visible = false; RG.wait = 1.4; RG.rounds++; } }; // (floated away: it just puffs up again from the same stone)
   const puff = () => { puffs++; k.Sound.tone(70, 1, 'sawtooth', .04, .8); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; k.api.burst(cx + Math.cos(a) * 2.2, RIM + 1.4 + Math.sin(a) * .5, Z - .4, ['#ffffff', '#e8e4f0', '#ffd23f'], 2, 1.2); }
-    k.say('💨 Rumble... PUFF! The little crater blows a smoke ring!', true); k.disc && k.disc('craterpuff'); };
+    k.disc && k.disc('craterpuff');
+    if (RG.on) { k.say('💨 Rumble... PUFF! Hop onto the stone where the smoke ring comes up, and JUMP through it!', true); return; }
+    RG.on = true; RG.got = [false, false, false]; RG.i = 0; RG.wait = 1.2; ring.visible = false;
+    k.say('💨 Rumble... PUFF! Smoke rings are coming up out of the lava! Hop onto the stone where one comes up, and JUMP through it!', true); };
   k.G.interact.push({ x: cx - IN - 1.15, y: RIM, layer: 'space', icon: '💨', action: 'Crater puff', hintY: 2.2, run: puff }, { x: cx + IN + 1.15, y: RIM, layer: 'space', icon: '💨', action: 'Crater puff', hintY: 2.2, run: puff });
   k.tapIt(lava, puff);
-  k.U.push(dt => { if (!near()) return;
+  k.U.push(dt => { if (!near()) { if (RG.on && ring.visible) { ring.visible = false; RG.wait = 1; } return; } ringStep(dt);
     if (P.grounded && !P.ride && from) { const sd = Math.sign(P.x - cx); if (Math.abs(P.x - cx) > IN && sd === -from) cross(sd); else if (Math.abs(P.y) < .1 && Math.abs(P.x - cx) > 13.8) from = 0; } }); // (she landed on the far side of the crater: the rim, its steps or the ground)
   const cm = b.mesh(K.glowMat()); k.add(cm); // (unlit, with its light and shade painted in from each face's direction, like the Moon coaster: the cheapest to draw)
   { const g = cm.geometry, col = g.attributes.color, nor = g.attributes.normal; for (let i = 0; i < col.count; i++) { const ny = nor.getY(i), nz = nor.getZ(i), nx = nor.getX(i), lit = col.getX(i) > .9 && col.getY(i) > .3 && col.getZ(i) < .5 ? 1 : .55 + .38 * Math.max(0, ny) + .16 * Math.max(0, nz) + .06 * nx;
     col.setXYZ(i, col.getX(i) * lit, col.getY(i) * lit, col.getZ(i) * lit); } col.needsUpdate = true; } // (the lava stays bright)
-  k.G.littleCrater = { cx, RIM, LAVA, IN, STONES, get from() { return from; }, get crossed() { return crossed; }, get bounced() { return bounced; }, get puffs() { return puffs; }, puff, lava };
+  k.G.littleCrater = { cx, RIM, LAVA, IN, STONES, get from() { return from; }, get crossed() { return crossed; }, get bounced() { return bounced; }, get puffs() { return puffs; }, puff, lava, ring, rings: RG };
 }
 function geyser(k) { // area 3: THE GEYSER: tap it (or step on it) and it shoots her up high to a star
   const s = k.s0, b = K.makeBatch(), P = k.P, gx = s + 30;
