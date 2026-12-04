@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 217: the Ring Run on Uranus
+- Thirteen glowing rings stand up over the Uranus bowling lane: walk through the low ones, jump through the high ones. All thirteen make Uranus's real rings shine in the sky.
+
 ## 3D build 216: catch the sunbeams on Mercury
 - Tap Mercury's giant Sun and eight golden sunbeams drift down: run and jump to catch them all and wake up the sleepy solar robot.
 

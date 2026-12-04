@@ -4,6 +4,10 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 217, the Ring Run on Uranus (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 216; not iPhone numbers)
+- 60 153 → 156 (calls 63 → 64), 80 150 → 155 (62 → 63), 95 156 → 138 (59 → 60), 185 186 → 187, 270 171 → 170,
+  320 138 → 130 ms (2 rounds): the same everywhere.
+
 ## Build 216, Catch the sunbeams on Mercury (desktop, software rendering; `tests/perf/compare.cjs mercury`, against build 215; not iPhone numbers)
 - 60 166 → 158 (calls 48 → 50), 100 156 → 145, 150 199 → 189, 180 168 → 172 ms (2 rounds): the same everywhere.
 

@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 217 — THE RING RUN on Uranus (ATTRACTIONS row 5's third pass: Uranus's rings made hands-on)
+- Uranus's rings were tap-and-watch (tap the big upright rings in the sky: a fact). Now thirteen glowing rings stand upright
+  over the bowling lane (x 33–88; Uranus has 13 rings, and they stand up because it is tipped on its side): the low ones she
+  walks through, the high ones (2.6–3.3 m) she JUMPS through; walking under a high one does not count. Each ring she goes
+  through turns gold and is counted ("Ring 5!"); all thirteen: the real rings in the sky shine and pulse, and a fact
+  (Uranus rolls round the Sun on its side, so its rings stand up). 12 s later they are blue again, ready to run again.
+  (`space.js`, Uranus: ONE mesh for all thirteen rings in the shared glow paint; a ring lights by recolouring its own
+  vertices: no new shader, +1 draw call.)
+- The first screenshot showed the rings edge-on (thin ovals) and pale against the ice: they now turn partly to the camera,
+  are thicker, and the unlit ones are a strong blue.
+- **Tested** (desktop, software rendering): `tests/uranus-ringrun.cjs` 6/6 (real ▶ walking through the low rings and real
+  JUMP through the high ones (6 jumps); walking under a high ring does not count it; the sky rings and the fact; the rings
+  reset). A drawn screenshot: two gold rings behind her, blue ones ahead, one high.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 216, 2 rounds): 60 153 → 156, 80 150 → 155, 95 156 → 138,
+  185 186 → 187, 270 171 → 170, 320 138 → 130 ms: the same everywhere (+1 draw call by the rings).
+- **Full smoke test:** SMOKE_RESULT
+- Not measured on an iPhone.
+
 ## Checkpoint: build 216 — CATCH THE SUNBEAMS on Mercury (ATTRACTIONS row 5's third pass: Mercury's giant Sun made hands-on)
 - Mercury's giant Sun was tap-and-watch (tap: it sizzles and swells, a fact). Now a sleepy solar robot stands beside the
   path (x 64), and tapping the Sun (or 🐾 under it, x 58) also sends eight golden sunbeams drifting down over the path: they
