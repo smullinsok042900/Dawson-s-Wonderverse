@@ -1536,7 +1536,12 @@ function frame() {
   if (saveTimer > 0) { saveTimer -= dt; if (saveTimer <= 0) save(); }
   if (world.comfort?.calm) world.flash = 0;
   if (world.flash > 0) { world.flash -= dt * 2.5; $('flash').style.opacity = Math.max(0, world.flash); }
-  renderer.shadowMap.needsUpdate = (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
+  // (build 212) DOWN IN THE DEEP CAVES (under the real world now): nothing beyond the caves' back wall is drawn (the camera
+  //  sees no further than 34 m, so the world up above is not drawn behind the rock) and the sun's shadows are not redrawn
+  //  (nothing down there casts or needs them): the caves cost what they cost as a room far away
+  const deepCave = player.layer === 'room' && G.seamCam != null, wantFar = deepCave ? 34 : G.camFar0 ?? (G.camFar0 = camera.far);
+  if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
+  renderer.shadowMap.needsUpdate = !deepCave && (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
   if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
