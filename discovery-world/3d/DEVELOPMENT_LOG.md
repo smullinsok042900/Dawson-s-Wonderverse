@@ -21,7 +21,7 @@ are in `PERFORMANCE_LOG.md`.
   reset). A drawn screenshot: two gold rings behind her, blue ones ahead, one high.
 - **Speed** (`tests/perf/compare.cjs uranus`, against build 216, 2 rounds): 60 153 → 156, 80 150 → 155, 95 156 → 138,
   185 186 → 187, 270 171 → 170, 320 138 → 130 ms: the same everywhere (+1 draw call by the rings).
-- **Full smoke test:** SMOKE_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 216 — CATCH THE SUNBEAMS on Mercury (ATTRACTIONS row 5's third pass: Mercury's giant Sun made hands-on)
