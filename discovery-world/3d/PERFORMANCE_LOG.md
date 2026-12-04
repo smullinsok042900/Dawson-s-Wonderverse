@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 215, What melts on Venus? (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 214; not iPhone numbers)
+- First run (4 rounds): 40 193 → 189, 60 189 → 191, 100 180 → 183, 160 207 → 219, 270 173 → 198 (+15%, "SLOWER", calls 46 → 46:
+  the new table is hidden there).
+- Measured again (3 rounds): 40 177 → 190 (calls 55 → 62), 60 180 → 186 (57 → 61), 100 172 → 168, 160 206 → 198,
+  270 166 → 154 ms: the same everywhere (the old build alone gave 146–193 at 270 across rounds: noise).
+
 ## Build 214, Mercury funhouse bumper cars (desktop, software rendering; not iPhone numbers)
 - `tests/perf/compare.cjs mercury3` (new place: the funhouse's floor 3, y 13), 213 → 214: 242 152 → 150 (calls 56 → 61),
   248 160 → 146 (53 → 58), 254 155 → 158 (48 → 53), 270 157 → 169 (54 → 54) ms: the same everywhere.

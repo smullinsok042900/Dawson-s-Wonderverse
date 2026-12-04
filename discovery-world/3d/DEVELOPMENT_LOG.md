@@ -6,6 +6,29 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 215 — WHAT MELTS ON VENUS? (ATTRACTIONS row 5's third pass: the Venus thermometer made hands-on)
+- The Venus thermometer was tap-and-watch (tap: the red climbs, a fact). Now beside it stands a little stone table with an
+  ice cube, a chocolate bar, a crayon, a tin soldier and a rock, and a glowing hot rock past the thermometer. 🐾 by a thing
+  picks it up (she carries it over her head: "What melts on Venus? Carry it to the glowing hot rock, then 🐾 to put it
+  down!"); she walks it over and 🐾 puts it on the hot rock: the ice melts to water and steams away, the chocolate goes
+  gooey, the crayon turns to blue wax, even the tin soldier melts ("Venus is hot enough to melt metal!"); the rock does NOT
+  ("Rocks stay hard, even on Venus."). The thermometer climbs a step for each thing that melts; all four: a party and a fact
+  (465 degrees, hotter than a pizza oven). 15 s later everything is back on the table. 🐾 away from the hot rock puts the
+  thing back on the table; while she holds something, 🐾 always puts it down (so it never pumps the volcano next door).
+  (`space.js`, Venus; six small meshes in the shared paints, shown only near the table: no new shader.)
+- Found while testing: 🐾 near the volcano (x 40) pumped the volcano instead of putting the thing down; the first screenshot
+  showed the carried things too small (now 1.6× bigger) and the full thermometer gone again before you could see it (9 s →
+  15 s).
+- **Tested** (desktop, software rendering): `tests/venus-melt.cjs` 12/12, with drawing off and drawn (real ◀ ▶ walking to
+  the hot rock and 🐾 for each thing; the rock stays a rock; the thermometer; the party; everything comes back; putting
+  down away from the hot rock); `tests/venus-volcano.cjs` still passes. A drawn screenshot: the chocolate bar over her head,
+  the tin soldier, the rock and the crayon on the table.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 214): a first run flagged 270 (+15%, 46 → 46 draw calls, where
+  the table is hidden 220 m away); measured again (3 rounds): 40 177 → 190, 60 180 → 186, 100 172 → 168, 160 206 → 198,
+  270 166 → 154 ms (the old build alone 146–193 at 270): the same everywhere; +4 to +8 draw calls by the table.
+- **Full smoke test:** SMOKE_RESULT
+- Not measured on an iPhone.
+
 ## Checkpoint: build 214 — BUMPER CARS on floor 3 of the Mercury funhouse (ATTRACTIONS row 4: DONE)
 - The funhouse had three floors and 17 rooms to climb, jump, choose and collect in, but nothing to STEER. Now floor 3, in
   front of the endless corridor (240–256), is a bumper car floor: three little cars with poles to an electric net. Tap the
