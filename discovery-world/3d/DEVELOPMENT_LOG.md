@@ -22,7 +22,8 @@ are in `PERFORMANCE_LOG.md`.
   All of these are hidden copies of a few triangles; nothing on screen changes.
 - **Tested** (desktop, software rendering): `tests/perf/planet-shaders.cjs` passes in full for the first time: all nine
   places add no shader, coming home waits for none, no errors, no ring texture leak (163 → 163).
-- **Speed**: see `PERFORMANCE_LOG.md` (Lab Gardens and Saturn against build 217).
+- **Speed** (against build 217): Lab Gardens and Saturn the same at every spot; loading 30.7 → 31.4 s median of 6 (within
+  the noise). Details in `PERFORMANCE_LOG.md`.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 217 — THE RING RUN on Uranus (ATTRACTIONS row 5's third pass: Uranus's rings made hands-on)

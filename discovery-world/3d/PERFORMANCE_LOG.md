@@ -4,6 +4,17 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 218, shaders prepared for every planet and for coming home (desktop, software rendering; not iPhone numbers)
+- `tests/perf/planet-shaders.cjs`: before (build 217) Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each made a new shader
+  while being built (Mars: a 1218 ms wait), and coming home waited five times (30–200 ms each). Now: no new shader on any of
+  the nine places, no wait coming home: the test passes in full.
+- `tests/perf/compare.cjs labgarden` (beside the rocket pad, where the resident copies matter), against build 217, 4 rounds:
+  700 534 → 558, 724 521 → 573, 745 518 → 416, 765 490 → 486 ms (calls the same; this spot measures ±20% between rounds):
+  the same. `compare.cjs saturn`, 3 rounds: 32 163 → 156, 62 161 → 162, 95 151 → 148, 150 152 → 164, 240 139 → 151,
+  320 141 → 146 ms (calls the same): the same.
+- Loading (6 loads each, alternating, to the end of the loading screen): build 217 40.0 30.3 28.0 32.6 29.6 31.1 s
+  (median 30.7), build 218 32.7 33.2 30.5 31.6 31.2 29.9 s (median 31.4): within the noise (one extra shadow pass).
+
 ## Build 217, the Ring Run on Uranus (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 216; not iPhone numbers)
 - 60 153 → 156 (calls 63 → 64), 80 150 → 155 (62 → 63), 95 156 → 138 (59 → 60), 185 186 → 187, 270 171 → 170,
   320 138 → 130 ms (2 rounds): the same everywhere.
