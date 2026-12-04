@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 224, the smoke ring jump at the little crater (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 223; not iPhone numbers)
+- Two runs, one in each order (1–2 rounds each); mean (223 → 224): 20 125 → 124, 32 131 → 126, 135 134 → 130,
+  184 121 → 119, 248 122 → 125, 285 131 → 127 ms; draw calls the same: the same. The ring is hidden until 💨 starts the game;
+  no new shader when it comes (`tests/volcano-smokering.cjs` checks it).
+
 ## Build 223, the parrot's treasure hunt in Treasure Cove (desktop, software rendering; `tests/perf/compare.cjs cove`, against build 222; not iPhone numbers)
 - Two runs, one in each order, on the final code; mean (222 → 223): 20 110 → 106, 30 108 → 103, 130 104 → 103,
   235 98 → 100 ms: the same. Draw calls the same (at 130 they were 34 or 38 in both builds: creatures walking past). A

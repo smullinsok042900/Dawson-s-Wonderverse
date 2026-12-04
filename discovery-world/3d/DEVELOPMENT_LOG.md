@@ -17,7 +17,8 @@ are in `PERFORMANCE_LOG.md`.
   the rim starts it, a ring comes up under the first stone, standing still it floats away and puffs up again, a real JUMP
   through it catches it, the next ring under the next stone, all three and the fact, no new shader, no errors (screenshot
   `screenshots/volcano-smokering.jpg`). `tests/volcano-crater.cjs` (crossing, the lava bounce, the puff) still passes.
-- **Speed** (`tests/perf/compare.cjs volcano`, against build 223): SPEED_RESULT
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 223, both orders): mean 20 125 → 124, 32 131 → 126,
+  135 134 → 130, 184 121 → 119, 248 122 → 125, 285 131 → 127 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
 - **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
 - Not measured on an iPhone.
 
