@@ -19,7 +19,7 @@ are in `PERFORMANCE_LOG.md`.
   `screenshots/volcano-smokering.jpg`). `tests/volcano-crater.cjs` (crossing, the lava bounce, the puff) still passes.
 - **Speed** (`tests/perf/compare.cjs volcano`, against build 223, both orders): mean 20 125 → 124, 32 131 → 126,
   135 134 → 130, 184 121 → 119, 248 122 → 125, 285 131 → 127 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 223 — THE PARROT'S TREASURE HUNT in Treasure Cove (ATTRACTIONS row 5)
