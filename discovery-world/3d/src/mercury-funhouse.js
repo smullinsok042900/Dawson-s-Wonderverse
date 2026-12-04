@@ -296,3 +296,23 @@ export function mercuryRotatingWalls(k) {
       if (closed && P.layer === 'space' && P.y < 2 && Math.abs(P.x - (w.wx - .8)) < .6 && t - hinted > 8) { hinted = t; k.say('🪞 The mirror is turning... wait for the gap, then walk through!', true); } } });
   G.mazeRot = walls;
 }
+
+// =================== (build 213) MERCURY MIRROR MAZE: SIX MIRROR SPARKLES to collect, on both routes ===================
+// ATTRACTIONS row 3: something to COLLECT, and a reason to JUMP and to take BOTH routes. Three sparkles float along the
+// ground route (between the mirror doors and the turning walls) and three high over the upper gallery, between the
+// light-beam mirrors: up there she must JUMP to catch them. Each one counts out loud ("4 of 6!"); all six fill the hall
+// with a rainbow of reflections. One mesh per sparkle in the shared unlit glow paint (their shading painted in).
+export function mercuryMirrorSparkles(k) {
+  const P = k.P, G = k.G, S = k.Sound, X = k.X, x0 = X + 124, GY = 4.6;
+  const gb = makeBatch(); gb.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, (x, y, z, nx, ny, nz, out) => { out.copy(col('#ffffff')).lerp(col('#9fd4ff'), Math.max(0, .55 - ny * .45 - y * .3)); }, [.38, .58, .38]); const geo = gb.geometry();
+  const SP = [[10, 1.1, 'ground'], [44, 1.1, 'ground'], [71, 1.1, 'ground'], [33, GY + 2.3, 'high'], [43, GY + 2.3, 'high'], [53, GY + 2.3, 'high']]
+    .map(([dx, y, road], i) => { const m = new THREE.Mesh(geo, glowMat()); m.position.set(x0 + dx, y, -.5); m.userData.dynamic = true; k.add(m); return { x: x0 + dx, y, road, m, i }; });
+  let got = 0, hintHigh = false;
+  k.U.push((dt, t) => { if (P.layer !== 'space') return;
+    for (const s of SP) { if (!s.m.visible) continue; s.m.rotation.y = t * 2 + s.i; s.m.position.y = s.y + Math.sin(t * 2.5 + s.i) * .12;
+      if (s.road === 'high' && !hintHigh && Math.abs(P.y - GY) < .3 && Math.abs(P.x - s.x) < 3) { hintHigh = true; k.say('✨ A mirror sparkle up high! JUMP to catch it!', true); }
+      if (Math.abs(P.x - s.x) < .9 && Math.abs(P.y + .6 - s.y) < 1) { s.m.visible = false; got++; S.tone ? S.tone(620 + got * 110, .16, 'sine', .05, 1.5) : S.chime(); k.api.burst && k.api.burst(s.x, s.y, -.5, ['#ffffff', '#b8e4ff', '#ff9fd2'], 12, 1.8);
+        if (got < SP.length) k.say(`✨ A mirror sparkle! ${got} of ${SP.length}!${got === 3 && SP.some(q => q.m.visible && q.road !== s.road) ? (s.road === 'ground' ? ' More up on the mirror gallery!' : ' More down on the ground!') : ''}`, true);
+        else { S.twinkle ? S.twinkle() : S.chime(); for (let j = 0; j < 7; j++) k.api.burst && k.api.burst(x0 + 8 + j * 10, 3, -2, [RB[j % 7], '#ffffff'], 16, 2.4); k.fact('🌈 All six mirror sparkles! Mirrors bounce light, so the whole hall shines with rainbows!', 'mercurysparkles'); } } } });
+  G.mazeSparkles = { get got() { return got; }, list: () => SP.map(s => ({ x: s.x, y: s.y, road: s.road, on: s.m.visible })) };
+}
