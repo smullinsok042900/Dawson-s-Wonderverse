@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 220 — THE TELESCOPE on Volcano Island's lookout, made hands-on (ATTRACTIONS row 5)
+- The telescope was tap-and-watch (tap: the volcano puffs rainbow smoke). It still puffs, and now she LOOKS THROUGH IT: the
+  view zooms (a real zoom, a 16° view from the telescope's eye, with a round dark edge), ◀ ▶ ▲ ▼ aim it, and three things
+  are hidden out on the island to spot: a lava lizard sunning on the volcano's slope, a rainbow fish leaping high out of the
+  lagoon, and a cloud shaped like a whale. A soft tick gets faster as the view comes close; holding the view on one finds it
+  (a twinkle, a sparkle, the voice names it); all three: a fact (a telescope makes faraway things look big and close).
+  JUMP stops looking. (`islands2.js`, `telescope`; `main.js`: a ride camera may now set a zoom, `G.camOverride.fov`, and
+  the normal view comes back after.)
+- Found on the way: through the first version (the camera slid forwards, no zoom) the fish was a speck and hidden behind the
+  far shore, since the lagoon is dug into the ground: now a real zoom, aiming slower to suit it, and the fish twice as big,
+  leaping higher over a fountain of drops. The three things were first in the lookout's batch and measured a few per cent
+  slower in places (within the noise, but steady): they are now their own small mesh, drawn only while she looks.
+- **Tested** (desktop, software rendering): `tests/volcano-scope.cjs` 14/14 drawn (12/12 with drawing off): real 🐾 at the
+  telescope, the round edge and the zoom, real arrow keys aiming at each of the three in turn, all three and the fact, no
+  new shader while looking round, JUMP brings the camera, its zoom and the screen back, a new look hides all three again.
+  `tests/islands.cjs` passes (its telescope check now also stops looking with JUMP). Screenshot
+  `screenshots/volcano-scope.jpg`: the rainbow fish through the telescope.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 219, 3 rounds each, both orders): 20 138 → 135, 32 130 → 130,
+  135 138 → 134, 184 125 → 123, 248 129 → 130, 285 141 → 130 ms: the same everywhere (calls the same).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 219 — THE CRATER RIM WALK on Volcano Island (ATTRACTIONS row 5: "a walk round the crater rim")
 - On the lookout, beside the telescope, a little yellow cable car now waits (tap it, or 🐾 🚡). It carries her up the long
   cable to the top of the big volcano (55 m). Up there she WALKS ROUND THE RIM with ◀ ▶ on a stone path, while the camera

@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 220: the telescope on Volcano Island
+- Look through the lookout's telescope, aim it with ◀ ▶ ▲ ▼, and spot a lava lizard, a leaping rainbow fish and a cloud whale.
+
 ## 3D build 219: the crater rim walk on Volcano Island
 - A cable car on the lookout carries Dawson up to the top of the big volcano. Walk round the crater rim with ◀ ▶, collect six fire crystals (jump for the high ones), and the volcano puffs rainbow smoke.
 

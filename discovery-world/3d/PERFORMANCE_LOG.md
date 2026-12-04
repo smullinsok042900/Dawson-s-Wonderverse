@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 220, the telescope on Volcano Island (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 219; not iPhone numbers)
+- With the three hidden things in the lookout's batch (always drawn): over 4 alternating runs 220 leaned 3–7% slower at
+  20, 32, 248 and 285 (the lookout itself, 135, the same: 128 both). Within the noise, but steady, so they became their own
+  mesh, drawn only while she looks through the telescope.
+- After that, 3 rounds each in both orders (mean, 219 → 220): 20 138 → 135, 32 130 → 130, 135 138 → 134, 184 125 → 123,
+  248 129 → 130, 285 141 → 130 ms; draw calls the same: the same everywhere. Through the telescope the view is 16° wide,
+  so it draws less than the normal view.
+
 ## Build 219, the crater rim walk on Volcano Island (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 218; not iPhone numbers)
 - 20 135 → 139 (calls 43 → 44), 32 137 → 139, 135 138 → 144, 184 131 → 131, 248 153 → 149, 285 148 → 149 ms (2 rounds):
   the same everywhere (+1 draw call: the cable car). The new view on the rim: 76 / 105 / 104 ms (median of 12 frames;
