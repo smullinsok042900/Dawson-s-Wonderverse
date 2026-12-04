@@ -17,7 +17,8 @@ are in `PERFORMANCE_LOG.md`.
   fills the bucket, real ▶ carries it, no pat without a jump, real JUMP pats a part on, the empty bucket goes back, a
   jump with no sand does nothing, five trips and the fact, no refill once finished, no new shader, no errors (screenshot
   `screenshots/turtle-sandcastle.jpg`). `tests/islands.cjs` passes (its sandcastle check now carries five buckets).
-- **Speed** (`tests/perf/compare.cjs turtle`, against build 221): SPEED_RESULT
+- **Speed** (`tests/perf/compare.cjs turtle`, against build 221, both orders): the same everywhere (mean 112 → 116,
+  117 → 115, 117 → 114, 102 → 103 ms; +1 draw call by the sandcastle: the bucket); see `PERFORMANCE_LOG.md`.
 - **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
 - Not measured on an iPhone.
 

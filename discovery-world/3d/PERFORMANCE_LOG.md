@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 222, carry the sand to the sandcastle (desktop, software rendering; `tests/perf/compare.cjs turtle`, against build 221; not iPhone numbers)
+- Two runs, one in each order (1–2 rounds each); mean (221 → 222): 20 112 → 116, 44 117 → 115, 130 117 → 114,
+  225 102 → 103 ms: the same. Draw calls the same except 37 → 38 at 225, by the sandcastle (the bucket; the old sand pile is
+  now the wet-sand patch). No new shader while building it (`tests/turtle-sandcastle.cjs` checks it).
+
 ## Build 221, shoo the seagull on Turtle Beach (desktop, software rendering; `tests/perf/compare.cjs turtle`, against build 220; not iPhone numbers)
 - Four runs, two in each order (2–4 rounds each); the mean over the four (220 → 221): 20 130 → 126, 44 131 → 130,
   130 125 → 130, 225 113 → 112 ms; draw calls the same everywhere (44 / 43 / 45 / 37): the same. Single runs swung either
