@@ -808,13 +808,32 @@ export function initSpace(G, api) {
           const v = 210 + n * 40 + fine * 8; c.fillStyle = `rgba(${v | 0},${(v * .99) | 0},${(v * .97) | 0},${a.toFixed(3)})`; c.fillRect(x, 0, 1, 8); }
         const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
       (g.userData.ownedTextures ||= []).push(ringTex);
-      let ringEps = null;
+      let ringEps = null; const ringMs = []; /* (build 217) */
       for (const [r0, r1, op] of [[171.2, 171.8, .34], [173.4, 173.9, .3], [175.6, 176.4, .42], [179, 180.2, .52], [182.6, 184.2, .72], [187.6, 188.2, .46], [190.5, 191.6, .58], [197, 204, .92]]) {
         const rq = new THREE.RingGeometry(r0, r1, 200, 1);                                                            // (each ring maps the grain across its own width)
         const rm = inSky(new THREE.Mesh(rq, new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, fog: false })), MID - 4, -40, -330);
-        rm.rotation.set(0, .98, .12); rm.renderOrder = -5; if (r0 === 197) ringEps = rm;
+        rm.rotation.set(0, .98, .12); rm.renderOrder = -5; if (r0 === 197) ringEps = rm; ringMs.push(rm);
       }
       tapIt(ringEps, () => fact('💍 Uranus has 13 narrow rings, and it spins tipped over on its side!', 'uranusrings'), X + 34, 'uranusrings');
+      // (build 217) THE RING RUN: thirteen glowing rings stand upright over the bowling lane (Uranus has 13 rings, and they
+      // stand up because it is tipped on its side). The low ones she walks through, the high ones she JUMPS through; each
+      // one she goes through lights up gold and is counted; all thirteen: the real rings in the sky shine bright and a fact.
+      // ONE mesh for all thirteen (each ring's vertices are recoloured when lit), in the shared glow paint: no new shader.
+      { const HX = Array.from({ length: 13 }, (_, i) => X + 33 + i * 4.6), HY = [1, 1, 2.7, 1, 3.1, 1.1, 2.6, 3.3, 1, 2.9, 1.1, 3.2, 1], HR = .95;
+        const tor = new THREE.TorusGeometry(HR, .12, 8, 28), hb = K.makeBatch(), M4 = new THREE.Matrix4(), DIM = new THREE.Color('#2fb8ff'), LIT = new THREE.Color('#ffd23f');
+        HX.forEach((hx, i) => hb.add(tor, M4.makeRotationY(.95).setPosition(hx, HY[i], 0), DIM));
+        const hoops = hb.mesh(K.glowMat()); add(hoops); const per = tor.attributes.position.count, cAttr = hoops.geometry.attributes.color, passed = HX.map(() => false); let n = 0, glowT = 0, px = null, said = false;
+        const paint = (i, c) => { for (let v = i * per; v < (i + 1) * per; v++) cAttr.setXYZ(v, c.r, c.g, c.b); cAttr.needsUpdate = true; };
+        G.ringRun = { get n() { return n; }, hoops: () => HX.map((x, i) => ({ x: +x.toFixed(2), y: HY[i], lit: passed[i] })) };
+        U.push((dt, t) => { const near = P.layer === 'space' && P.x > X + 20 && P.x < X + 104; hoops.visible = near; if (!near) { px = null; return; }
+          if (!said && P.x > X + 30 && P.x < X + 36) { said = true; say('💍 Uranus has thirteen rings! Go through all thirteen: jump for the high ones!', true); }
+          if (px !== null && !P.ride) HX.forEach((hx, i) => { if (passed[i] || (px - hx) * (P.x - hx) > 0 || px === P.x) return; if (Math.abs(P.y + .8 - HY[i]) > HR * .85) return;
+            passed[i] = true; n++; paint(i, LIT); Sound.tone(440 + n * 45, .18, 'triangle', .07, 1.5); api.burst(hx, HY[i], 0, ['#ffd23f', '#9ff4ff', '#ffffff'], 10, 1.6);
+            if (n < 13) say('💍 Ring ' + n + '!', true);
+            else { glowT = 12; Sound.giggle && Sound.giggle(); api.burst(P.x, P.y + 2, 0, ['#ffd23f', '#7fdce4', '#ffffff', '#b8f4f4'], 30, 2.8); fact('💍 All thirteen rings! Look up: Uranus\'s rings are shining! Uranus rolls round the Sun on its side, so its rings stand up!', 'uranusringrun'); } });
+          px = P.x;
+          if (glowT > 0) { glowT = Math.max(0, glowT - dt); const k = glowT > 0 ? 1 + .6 * Math.sin(t * 4) ** 2 : 1; for (const rm of ringMs) rm.material.color.setRGB(k, k, k * 1.05);
+            if (!glowT) { n = 0; passed.fill(false); HX.forEach((_, i) => paint(i, DIM)); } } }); }
       inSky((yield* K.skyBodySteps('miranda', 2.6, { size: 128 })), MID + 44, 14, -160); inSky((yield* K.skyBodySteps('grey', 1.6, { size: 128 })), MID - 52, 18, -160);
       // the rolling planet toy: a striped ball with its own ring, tipped on its side
       const roll = new THREE.Group(); roll.position.set(X + 44, .75, -2); add(roll); roll.add(model(b => { b.put(K.geo.sph(), 0, 0, 0, (px, py, pz, nx, ny, nz, o) => { K.ramp(['#6fd8e0', '#b8f4f4', '#8fe4ea', '#d8fcfc', '#7fdce4'], pz * .65 + .5, o); }, .75); const rg = new THREE.RingGeometry(.95, 1.3, 40, 1); b.add(rg, null, '#ffffff'); const rg2 = rg.clone(); rg2.rotateY(Math.PI); b.add(rg2, null, '#e6ffff'); for (const s of [-1, 1]) b.put(K.geo.sph(1), 0, 0, s * .76, '#ffd23f', .09); })); let rv2 = 0;
