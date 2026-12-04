@@ -33,6 +33,7 @@ import { jellyLanding } from './jelly.js';
 import { wackyLanding } from './wacky.js';
 
 export const SPACE = { ox: 5000, gap: 400, w: 110 };
+const SOFT_UNLIT = { jupiter: 1 }; // (build 211) places whose soft cloud batch draws unlit, and how much brighter (1: compared in screenshots, it looks the same)
 let venusCloudMat = null, venusCloudFar = null; // (stage 23/24) Venus's shared cloud material, and a coarser ball for its far sheets
 let marsHazeMat = null, marsHazeGeo = null;       // (stage 24) Mars's shared dust-haze material and ball // (build 50: places are up to 330 m long now (planets.js): 400 m apart)
 // [id, picture colours for the menu, gravity m/s², gas giant?, what the voice says when you arrive]
@@ -1069,7 +1070,9 @@ export function initSpace(G, api) {
     // ---------- put it together: three still meshes (matte ground, shiny things, soft clouds) ----------
     const ground = matte.mesh(K.paintMat()); ground.name = 'ground'; add(ground); yield;
     if (props.count()) { const m = props.mesh(K.shinyMat()); m.castShadow = true; add(m); } yield;
-    if (soft.count()) add(soft.mesh(K.softMat()));
+    if (soft.count()) { const unlit = SOFT_UNLIT[id]; /* (build 211) Jupiter's cloud banks and storm towers: 23 000 triangles across the whole sky behind the path; their light and shade are
+      painted in already, so they draw unlit (the cheapest on a software renderer: they were most of the +20% at Jupiter's +205) */
+      const sm = soft.mesh(unlit ? K.glowMat() : K.softMat()); if (unlit) { const c = sm.geometry.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, Math.min(1, c.getX(i) * unlit), Math.min(1, c.getY(i) * unlit), Math.min(1, c.getZ(i) * unlit)); } add(sm); }
     g.traverse(o => { o.userData.dynamic = true; });
     g.userData.tris = matte.count() + props.count() + soft.count();
     // (build 50) the toolkit the new areas use (planets.js), and anything that spans the whole planet (Moon footprints)

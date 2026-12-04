@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { makeBatch, shinyMat } from './spacekit.js';
 import { toy } from './creatures.js';
+import { CAVE, UG } from './underground.js';
 
 const LEAFG = new THREE.SphereGeometry(1, 8, 6), BOX = new THREE.BoxGeometry(1, 1, 1), SPH = new THREE.SphereGeometry(1, 12, 9), CYL = new THREE.CylinderGeometry(1, 1, 1, 16), CONE = new THREE.ConeGeometry(1, 1, 10);
 const FRONT = 1.6; // the open front of every room (z); the back wall is at FRONT - depth
@@ -166,16 +167,15 @@ export function initRooms(k) {
   //   dig down, ▲ to dig up, tap a bit of earth, or 🐾): every bit she digs is gone, so her tunnels are real tunnels she
   //   walks, falls and climbs through, with gems hidden in the earth. Her tunnels are kept (saved) for next time.
   function buildCaves(g) {
-    const W = 120, H = 8, D = 6.4, zb = FRONT - D, zc = (FRONT + zb) / 2, b = makeBatch(), plats = [], X0 = cur0;
+    const W = 120, H = 8, D = 6.4, zb = FRONT - D, zc = (FRONT + zb) / 2, b = makeBatch(), plats = [], X0 = cur0, Y0 = cur0Y; /* (build 212: the caves are really under the underground now: Y0 is how deep their floor is) */
     const DIG0 = 92, NC = 26, NR = 12, YB = -8, RIV = [34, 50];
     // the cave's shell: back wall, ceiling, ends, the floor (not under the river or the digging wall), a frame round the front
-    b.put(BOX, W / 2, (H + YB) / 2, zb - .15, '#2a2440', [W + .6, H - YB + .4, .3]); b.put(BOX, W / 2, H + .15, zc, '#2a2440', [W + .6, .3, D]);
-    for (const x of [-.15, W + .15]) b.put(BOX, x, (H + YB) / 2, zc, '#2a2440', [.3, H - YB + .4, D]);
+    b.put(BOX, W / 2, (H + YB) / 2, zb - .15, '#3a2d5c', [W + .6, H - YB + .4, .3]); b.put(BOX, W / 2, H + .15, zc, '#2a2440', [W + .6, .3, D]);
+    b.put(BOX, W + .15, (H + YB) / 2, zc, '#2a2440', [.3, H - YB + .4, D]); b.put(BOX, -.15, (H + YB) / 2, (zb - 5.9) / 2, '#2a2440', [.3, H - YB + .4, zb + 5.9]); /* (build 212: no wall at the near end, the cave stairs come in there; only the corner where the underground's deeper back wall meets the cave's) */
     for (const [a, c2] of [[0, RIV[0]], [RIV[1], DIG0]]) { b.put(BOX, (a + c2) / 2, -.6, zc, '#5a4a6a', [c2 - a, 1.2, D]); plats.push({ a, b: c2, y: 0, z: 0, layer: 'room' }); }
     b.put(BOX, (RIV[0] + RIV[1]) / 2, -1.7, zc, '#3a3050', [RIV[1] - RIV[0], 1, D]); // the river bed
-    const z = FRONT + .25; b.put(BOX, -20.3, H / 2, z, '#1a1528', [40, 80, .3]); b.put(BOX, W + 20.3, H / 2, z, '#1a1528', [40, 80, .3]); b.put(BOX, W / 2, H + 20.3, z, '#1a1528', [W + 1, 40, .3]); b.put(BOX, W / 2, YB - 20.3, z, '#1a1528', [W + 1, 40, .3]);
-    b.put(BOX, (DIG0 - 20.3) / 2, -5, z - .1, '#1a1528', [DIG0 + 20.3, 9, .3]); // (under the cave floor: rock, not the void) (build 195, the family's picture: it ran on to x 109, in FRONT of the digging wall, so digging down past the floor there hid her in darkness; it now stops where the digging wall starts)
-    b.put(BOX, 1.3, 1.2, zb + .05, '#ffd27a', [1.6, 2.4, .1]); // the way back to the underground (warm light)
+    const z = FRONT + .25; b.put(BOX, W + 20.3, H / 2, z, '#1a1528', [40, 80, .3]); b.put(BOX, W / 2, H + 20.3, z, '#1a1528', [W + 1, 40, .3]); b.put(BOX, W / 2, YB - 20.3, z, '#1a1528', [W + 1, 40, .3]);
+    b.put(BOX, (DIG0 - 1.6) / 2, -5, z - .1, '#1a1528', [DIG0 + 1.6, 9, .3]); /* (build 212: from the foot of the cave stairs) */ // (under the cave floor: rock, not the void) (build 195, the family's picture: it ran on to x 109, in FRONT of the digging wall, so digging down past the floor there hid her in darkness; it now stops where the digging wall starts)
     // 1) THE GLOW-WORM CAVE (x 4-30): stalactites, glowing mushrooms, a bounce mushroom up to a ledge
     for (let i = 0; i < 16; i++) { const x = 4 + i * 1.7, l = .6 + (i % 4) * .4; b.put(CONE, x, H - l / 2, -2.5 - (i % 3), '#4a4060', [.35, l, .35], [Math.PI, 0, 0]); }
     for (const [x, c2] of [[8, '#7fe0ff'], [12, '#ff8fd8'], [16, '#b0ff7f']]) { b.put(CYL, x, .3, -2.6, '#fff3e0', [.18, .6, .18]); b.put(SPH, x, .65, -2.6, c2, [.6, .3, .6]); }
@@ -194,7 +194,7 @@ export function initRooms(k) {
     // 5) THE DIGGING WALL: a rock with the shovel; the earth wall (x 92-118, y -8 to 4)
     b.put(SPH, 90, .3, -1.2, '#6a6080', [.8, .5, .7]);
     b.put(BOX, DIG0 + NC / 2, (YB + 4) / 2, -3.05, '#3a2618', [NC, 4 - YB, .1]); // the back of the tunnels she digs
-    g.add(b.mesh(shinyMat())); for (const p of plats) { p.a += X0; p.b += X0; G.platforms.push(p); }
+    g.add(b.mesh(shinyMat())); for (const p of plats) { p.a += X0; p.b += X0; p.y += Y0; G.platforms.push(p); }
     // glowing things (no light sources: bright paint), a ceiling of glow-worm lights
     const glowG = new THREE.SphereGeometry(.06, 6, 4), gl = new THREE.InstancedMesh(glowG, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), 160), m4 = new THREE.Matrix4(), cc = new THREE.Color();
     for (let i = 0; i < 160; i++) { m4.makeTranslation(1 + (i * 7.37) % 88, H - .3 - (i * 1.7) % 2.6, zb + .2 + (i * .53) % 3); gl.setMatrixAt(i, m4); gl.setColorAt(i, cc.set(['#9fe6ff', '#b0ff7f', '#ffffff', '#c9a6ff'][i % 4])); } g.add(gl);
@@ -207,7 +207,7 @@ export function initRooms(k) {
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.35, 0), new THREE.MeshBasicMaterial({ color: '#ff4f8a', toneMapped: false })); gem.position.set(24.8, 5.4, -1); g.add(gem); let gemGot = false;
     // ---------- THE DIGGING WALL ----------
     const X = k.world && (k.world.exp = k.world.exp || {}); const dug = new Set((X && X.digs) || []);
-    const idx = (c2, r) => r * NC + c2, filled = (c2, r) => c2 >= 0 && c2 < NC && r >= 0 && r < NR && !dug.has(idx(c2, r)), cellOf = (x, y) => [Math.floor(x - X0 - DIG0), Math.floor(y - YB)];
+    const idx = (c2, r) => r * NC + c2, filled = (c2, r) => c2 >= 0 && c2 < NC && r >= 0 && r < NR && !dug.has(idx(c2, r)), cellOf = (x, y) => [Math.floor(x - X0 - DIG0), Math.floor(y - Y0 - YB)];
     const dirtM = toy('#ffffff', { r: .9 }), dirt = new THREE.InstancedMesh(BOX, dirtM, NC * NR); dirt.frustumCulled = false; g.add(dirt);
     const EARTH = ['#8a5a3a', '#7a4e32', '#9a6a44', '#6e4630'];
     const S1 = new THREE.Matrix4(), SV = new THREE.Vector3(), SQ = new THREE.Quaternion(), SS = new THREE.Vector3();
@@ -216,42 +216,50 @@ export function initRooms(k) {
     const GEMS = [[3, 7], [6, 5], [9, 9], [12, 3], [15, 6], [18, 2], [20, 8], [23, 4], [8, 1], [24, 9]].map(([c2, r], i) => { const m = new THREE.Mesh(new THREE.OctahedronGeometry(.28, 0), new THREE.MeshBasicMaterial({ color: ['#ff4f8a', '#4fb0ff', '#ffd23f', '#7dffb0', '#c9a6ff'][i % 5], toneMapped: false })); m.position.set(DIG0 + c2 + .5, YB + r + .5, .2); g.add(m); return { m, c2, r, got: ((X && X.digGems) || []).includes(i), i }; });
     let walk = [], solidsL = [];
     const physics = () => { for (const p of walk) { const i = G.platforms.indexOf(p); if (i >= 0) G.platforms.splice(i, 1); } for (const s2 of solidsL) { const i = G.solids.indexOf(s2); if (i >= 0) G.solids.splice(i, 1); } walk = []; solidsL = [];
-      for (let c2 = 0; c2 < NC; c2++) for (let r = 0; r < NR; r++) if (filled(c2, r)) { const x = X0 + DIG0 + c2, y = YB + r; if (!filled(c2, r + 1)) walk.push({ a: x, b: x + 1, y: y + 1, z: 0, layer: 'room', key: 'dig' }); solidsL.push({ a: x + .02, b: x + .98, top: y + 1, bottom: y, layer: 'room', key: 'dig', hopMax: filled(c2, r + 1) ? .01 : 1.1 }); } // (a single step she hops up by herself; a wall of earth stops her, to be dug)
-      walk.push({ a: X0 + DIG0, b: X0 + DIG0 + NC, y: YB, z: 0, layer: 'room', key: 'dig' }); for (const p of walk) G.platforms.push(p); for (const s2 of solidsL) G.solids.push(s2); };
+      for (let c2 = 0; c2 < NC; c2++) for (let r = 0; r < NR; r++) if (filled(c2, r)) { const x = X0 + DIG0 + c2, y = Y0 + YB + r; if (!filled(c2, r + 1)) walk.push({ a: x, b: x + 1, y: y + 1, z: 0, layer: 'room', key: 'dig' }); solidsL.push({ a: x + .02, b: x + .98, top: y + 1, bottom: y, layer: 'room', key: 'dig', hopMax: filled(c2, r + 1) ? .01 : 1.1 }); } // (a single step she hops up by herself; a wall of earth stops her, to be dug)
+      walk.push({ a: X0 + DIG0, b: X0 + DIG0 + NC, y: Y0 + YB, z: 0, layer: 'room', key: 'dig' }); for (const p of walk) G.platforms.push(p); for (const s2 of solidsL) G.solids.push(s2); };
     draw(); physics();
     const shovel = new THREE.Group(); { const sb = makeBatch(); sb.put(CYL, 0, .55, 0, '#a8743a', [.04, 1.1, .04]); sb.put(BOX, 0, 1.12, 0, '#a8743a', [.3, .06, .06]); sb.put(BOX, 0, -.08, 0, '#9aa3b0', [.28, .36, .04]); shovel.add(sb.mesh(shinyMat())); }
-    const restShovel = () => { shovel.position.set(90, .9, -1.2); shovel.rotation.set(0, 0, .5); g.add(shovel); }; restShovel(); const hand = new THREE.Group(); let holding = false, digT = 0, found = 0;
+    const restShovel = () => { shovel.position.set(90, .9, -1.2); shovel.rotation.set(0, 0, .5); g.add(shovel); }; restShovel(); const hand = new THREE.Group(); let holding = false, digT = 0, found = 0, climbing = false;
     const take = () => { if (holding) { holding = false; restShovel(); if (G.holding === hand) G.hold(null); say('⛏️ The shovel goes back on its rock.'); return; } holding = true; hand.add(shovel); shovel.position.set(.05, -.1, 0); shovel.rotation.set(0, 0, -.6); G.hold && G.hold(hand); Sound.click && Sound.click();
       say('⛏️ You have the shovel! Walk into the earth to dig a tunnel! ▼ digs down, ▲ digs up. Find the hidden gems!'); disc('cavesshovel'); };
     const save = () => { if (!X) return; X.digs = [...dug]; X.digGems = GEMS.filter(q => q.got).map(q => q.i); k.saveSoon && k.saveSoon(); };
     const digCells = list => { let n = 0; for (const [c2, r] of list) if (filled(c2, r) && r < NR - 0) { dug.add(idx(c2, r)); n++; } if (!n) return false; draw(); physics(); save();
-      Sound.tone ? Sound.tone(160 + Math.random() * 60, .12, 'square', .03, .7) : Sound.click(); const [c2, r] = list[0]; k.burst && k.burst(X0 + DIG0 + c2 + .5, YB + r + .5, .4, ['#8a5a3a', '#c8925a', '#6e4630'], 8, 1.6); disc('cavesdig'); return true; };
+      Sound.tone ? Sound.tone(160 + Math.random() * 60, .12, 'square', .03, .7) : Sound.click(); const [c2, r] = list[0]; k.burst && k.burst(X0 + DIG0 + c2 + .5, Y0 + YB + r + .5, .4, ['#8a5a3a', '#c8925a', '#6e4630'], 8, 1.6); disc('cavesdig'); return true; };
     const here = () => cellOf(P.x, P.y + .05);
     const digForward = () => { const [c2, r] = here(), f = P.facing || 1, cf = Math.floor(P.x + f * .75 - X0 - DIG0); return digCells([[cf, r], [cf, r + 1]]); };
     const digDown = () => { const [c2, r] = here(); return digCells([[c2, r - 1]]); };
     const digUp = () => { const [c2, r] = here(); return digCells([[c2, r + 2], [c2, r + 3]]); };
-    tapObj(dirt, h => { if (!holding) { say('⛏️ Take the shovel first! It is on the rock by the earth wall.'); return; } const i = h && h.instanceId; if (i == null) return; const c2 = i % NC, r = Math.floor(i / NC), x = X0 + DIG0 + c2 + .5, y = YB + r + .5; if (Math.hypot(x - P.x, y - (P.y + .7)) > 3) { say('⛏️ Walk closer to dig there!'); return; } digCells([[c2, r]]); });
+    tapObj(dirt, h => { if (!holding) { say('⛏️ Take the shovel first! It is on the rock by the earth wall.'); return; } const i = h && h.instanceId; if (i == null) return; const c2 = i % NC, r = Math.floor(i / NC), x = X0 + DIG0 + c2 + .5, y = Y0 + YB + r + .5; if (Math.hypot(x - P.x, y - (P.y + .7)) > 3) { say('⛏️ Walk closer to dig there!'); return; } digCells([[c2, r]]); });
     tapObj(shovel, () => { if (!holding) take(); });
     const inZone = () => P.layer === 'room' && P.x > X0 + DIG0 - 2.5;
+    // (build 212, the family's words: "when you dig down you're just stuck and can't get out") NEVER STUCK IN HER TUNNELS: holding
+    //  ▲ climbs up any tunnel she has dug, like a ladder (with the shovel, ▲ into earth still digs up), and down below the cave
+    //  floor without the shovel, 🐾 "Climb out!" pulls her up and out of her tunnels to the shovel's rock.
+    const deepIn = () => P.layer === 'room' && P.x > X0 + DIG0 && P.y < Y0 - .3;
+    const climbOut = () => { Sound.whoosh && Sound.whoosh(); k.burst && k.burst(P.x, P.y + .6, .4, ['#8a5a3a', '#ffd23f', '#ffffff'], 12, 2); P.x = X0 + DIG0 - 1.6; P.y = Y0; P.vx = P.vy = 0; P.grounded = true; P.facing = -1; k.snap && k.snap(); say('🪜 Up you come! Out of your tunnels!'); disc('cavesclimbout'); };
     return { W, H, D, yMin: YB, viewH: 7.5, door: 1.3, icon: '⛏️', name: 'the deep caves', out: 'the underground', hello: '⛏️ The Deep Caves! Glowing caves, an underground river, dinosaur bones, crystals... and a shovel to dig your own tunnels!', plats,
       inter: [{ x: 21, icon: '🍄', action: 'Bounce mushroom', run: () => { P.x = X0 + 21; P.vy = 15; P.grounded = false; P.drift = 3; P.driftT = 1.2; Sound.boing && Sound.boing(); } }, { x: 63, icon: '🦖', action: 'Dinosaur bones', run: rawr }, { x: 81, icon: '💎', action: 'Crystals', run: () => { for (const q of cry) q.lit = 1; Sound.chime(); disc('cavecrystals'); } }, { x: 90, icon: '⛏️', action: 'Take the shovel', run: take, need: () => !holding },
-        { x: -1e9, icon: '⛏️', action: 'Dig!', run: () => { if (!digForward()) digDown(); }, dynamic: { get x() { return holding && inZone() ? P.x : -1e9; }, get y() { return P.y; } } }],
+        { x: -1e9, icon: '⛏️', action: 'Dig!', run: () => { if (!digForward()) digDown(); }, dynamic: { get x() { return holding && inZone() ? P.x : -1e9; }, get y() { return P.y; } } },
+        { x: -1e9, icon: '🪜', action: 'Climb out!', run: () => climbOut(), dynamic: { get x() { return !holding && deepIn() ? P.x : -1e9; }, get y() { return P.y; } } }],
       onLeave: () => { if (holding) { holding = false; restShovel(); if (G.holding === hand) G.hold(null); } },
-      exit: r0 => { P.layer = ''; P.ride = null; P.x = r0.back; P.y = G.ugFloor ?? -6; P.z = 0; P.groundZ = 0; P.vx = P.vy = 0; P.grounded = true; G.roomCam = null; k.world && (k.world.flash = 1); say('🕳️ Back in the underground!'); k.snap && k.snap(); },
-      ground: x => { const lx = x - X0; if (lx > RIV[0] && lx < RIV[1]) return -1.2; if (lx >= DIG0 - .01) return YB; return 0; },
+      exit: r0 => { P.layer = ''; P.ride = null; P.x = r0.back; P.y = UG.floor; P.z = 0; P.groundZ = 0; P.vx = P.vy = 0; P.grounded = true; G.roomCam = null; k.world && (k.world.flash = 1); say('🕳️ Back in the underground!'); k.snap && k.snap(); },
+      ground: x => { const lx = x - X0; if (lx > RIV[0] && lx < RIV[1]) return Y0 - 1.2; if (lx >= DIG0 - .01) return Y0 + YB; return Y0; },
       update: (dt, t) => { gl.rotation.y = 0; fallM.opacity = .42 + Math.sin(t * 8) * .08; for (const q of cry) { q.lit = Math.max(0, q.lit - dt); q.m.scale.set(.5 + q.lit * .25, q.h / 2 * (1 + q.lit * .15), .5 + q.lit * .25); q.m.rotation.y = t * .3 + q.i;
           if (!q.lit && P.grounded && Math.abs(P.x - X0 - q.x) < .4 && Math.abs(P.vx) > 1) { q.lit = 1; Sound.bell && Sound.bell([523, 587, 659, 784, 880, 988][q.i], .04); } }
-        if (!gemGot) { gem.rotation.y = t * 2; if (Math.abs(P.x - X0 - 24.8) < 2.2 && P.y > 4) { gemGot = true; gem.visible = false; Sound.chime(); say('💎 A glowing cave gem, way up on the ledge!'); disc('cavegem'); } }
-        if (P.y < -1 && P.x - X0 > RIV[0] && P.x - X0 < RIV[1]) { Sound.whoosh && Sound.whoosh(); k.burst && k.burst(P.x, -.3, .4, ['#bfe8ff', '#ffffff'], 14, 2); P.x = X0 + RIV[0] - .6; P.y = 0; P.vy = 0; say('💦 Splash! Back to the bank. Hop across on the stepping stones!'); }
-        for (const q of GEMS) { const open = !filled(q.c2, q.r); q.m.visible = open && !q.got; if (open && !q.got) { q.m.rotation.y = t * 2; if (Math.abs(P.x - q.m.position.x - X0) < .8 && Math.abs(P.y + .6 - q.m.position.y) < 1) { q.got = true; found++; Sound.chime(); k.burst && k.burst(q.m.position.x + X0, q.m.position.y, .4, ['#ffd23f', '#ffffff'], 12, 2); say(`💎 You dug up a hidden gem! ${GEMS.filter(z2 => z2.got).length} of ${GEMS.length}!`); disc('cavesgem'); save(); } } }
+        if (!gemGot) { gem.rotation.y = t * 2; if (Math.abs(P.x - X0 - 24.8) < 2.2 && P.y - Y0 > 4) { gemGot = true; gem.visible = false; Sound.chime(); say('💎 A glowing cave gem, way up on the ledge!'); disc('cavegem'); } }
+        if (P.y - Y0 < -1 && P.x - X0 > RIV[0] && P.x - X0 < RIV[1]) { Sound.whoosh && Sound.whoosh(); k.burst && k.burst(P.x, Y0 - .3, .4, ['#bfe8ff', '#ffffff'], 14, 2); P.x = X0 + RIV[0] - .6; P.y = Y0; P.vy = 0; say('💦 Splash! Back to the bank. Hop across on the stepping stones!'); }
+        for (const q of GEMS) { const open = !filled(q.c2, q.r); q.m.visible = open && !q.got; if (open && !q.got) { q.m.rotation.y = t * 2; if (Math.abs(P.x - q.m.position.x - X0) < .8 && Math.abs(P.y - Y0 + .6 - q.m.position.y) < 1) { q.got = true; found++; Sound.chime(); k.burst && k.burst(q.m.position.x + X0, q.m.position.y + Y0, .4, ['#ffd23f', '#ffffff'], 12, 2); say(`💎 You dug up a hidden gem! ${GEMS.filter(z2 => z2.got).length} of ${GEMS.length}!`); disc('cavesgem'); save(); } } }
+        if (P.layer === 'room' && P.x > X0 + DIG0 && P.y < Y0 + YB + NR - .3 && !P.ride) { const st = k.stick ? k.stick() : { x: 0, y: 0 }, [c2, r] = cellOf(P.x, P.y + 1.6);
+          if (st.y > .5 && !filled(c2, r)) { P.vy = 3.6; P.grounded = false; if (!climbing) { climbing = true; disc('cavesclimb'); } } else climbing = false; } /* (▲ climbs her tunnels) */
         if (holding && inZone() && P.layer === 'room') {
           // the ceiling of her tunnel: she cannot jump up through the earth
-          if (P.vy > 0) { const [c2, r] = cellOf(P.x, P.y + 1.45); if (filled(c2, r)) { P.y = YB + r - 1.45; P.vy = 0; } }
+          if (P.vy > 0) { const [c2, r] = cellOf(P.x, P.y + 1.45); if (filled(c2, r)) { P.y = Y0 + YB + r - 1.45; P.vy = 0; } }
           const st = k.stick ? k.stick() : { x: 0, y: 0 }; let want = null;
           if (P.grounded && Math.abs(st.x) > .3) { const f = Math.sign(st.x), cf = Math.floor(P.x + f * .75 - X0 - DIG0), [, r] = here(); if (filled(cf, r) || filled(cf, r + 1)) want = digForward; }
           else if (P.grounded && st.y < -.5) want = digDown; else if (P.grounded && st.y > .5) want = digUp;
           if (want) { digT += dt; if (digT > .3) { digT = 0; want(); } } else digT = 0; }
-        else if (P.layer === 'room' && P.vy > 0 && P.x > X0 + DIG0) { const [c2, r] = cellOf(P.x, P.y + 1.45); if (filled(c2, r)) { P.y = YB + r - 1.45; P.vy = 0; } } } };
+        else if (P.layer === 'room' && P.vy > 0 && P.x > X0 + DIG0) { const [c2, r] = cellOf(P.x, P.y + 1.45); if (filled(c2, r)) { P.y = Y0 + YB + r - 1.45; P.vy = 0; } } } };
   }
 
   // ---------- 🛰️ INSIDE STAR STATION (build 196, ATTRACTIONS row 19: "a second station with rooms") ----------
@@ -335,32 +343,49 @@ export function initRooms(k) {
           zs.forEach((z, i) => { const a = (nap * .6 + i / 3) % 1; z.visible = nap > .8 && nap < 5.2; z.position.set(53.6 + a * .8, 1.4 + a * 2, -1.6); z.scale.setScalar(.6 + a); });
           if (nap > 5.8) { nap = 0; lid.scale.y = .1; dim.material.opacity = 0; for (const z of zs) z.visible = false; Sound.chime(); say('🌞 Good morning, astronaut! What a lovely nap in space!'); } } } };
   }
-  let cur0 = 0; // (the x of the room being built)
-  const DEF = { igloo: { x: -5400, build: buildIgloo }, lighthouse: { x: -5600, build: buildLighthouse }, greenhouse: { x: -5800, build: buildGreenhouse }, caves: { x: -6400, build: buildCaves }, station: { x: -6900, build: buildStation } };
+  let cur0 = 0, cur0Y = 0; // (the x of the room being built, and how deep it is: the deep caves are under the underground)
+  const DEF = { igloo: { x: -5400, build: buildIgloo }, lighthouse: { x: -5600, build: buildLighthouse }, greenhouse: { x: -5800, build: buildGreenhouse }, caves: { x: CAVE.x, y: CAVE.y, seam: true, build: buildCaves } /* (build 212: right at the foot of the cave stairs, one underground) */, station: { x: -6900, build: buildStation } };
 
   function get(id) {
     if (R[id]) return R[id];
-    const d = DEF[id], g = new THREE.Group(); g.position.set(d.x, 0, 0); g.visible = false; scene.add(g); cur0 = d.x;
-    const r = d.build(g); r.g = g; r.x0 = d.x; r.items = [];
-    const doorIt = { x: d.x + r.door, y: 0, layer: 'room', icon: '🚪', action: 'Go outside', hintY: 2.4, run: () => leave() }; G.interact.push(doorIt);
-    for (const it of r.inter) { if (it.dynamic) { const dyn = it.dynamic, o = { hintY: 2.4, layer: 'room', icon: it.icon, action: it.action, run: it.run }; Object.defineProperty(o, 'x', { get: () => dyn.x }); Object.defineProperty(o, 'y', { get: () => dyn.y }); G.interact.push(o); continue; } G.interact.push({ hintY: 2.4, layer: 'room', ...it, x: d.x + it.x, y: it.y || 0 }); }
+    const d = DEF[id], g = new THREE.Group(); g.position.set(d.x, d.y || 0, 0); g.visible = false; scene.add(g); cur0 = d.x; cur0Y = d.y || 0;
+    const r = d.build(g); r.g = g; r.x0 = d.x; r.y0 = d.y || 0; r.seam = !!d.seam; r.id = id; r.items = [];
+    if (!r.seam) { const doorIt = { x: d.x + r.door, y: 0, layer: 'room', icon: '🚪', action: 'Go outside', hintY: 2.4, run: () => leave() }; G.interact.push(doorIt); } /* (build 212: the caves have no door: she walks back up the stairs) */
+    for (const it of r.inter) { if (it.dynamic) { const dyn = it.dynamic, o = { hintY: 2.4, layer: 'room', icon: it.icon, action: it.action, run: it.run }; Object.defineProperty(o, 'x', { get: () => dyn.x }); Object.defineProperty(o, 'y', { get: () => dyn.y }); G.interact.push(o); continue; } G.interact.push({ hintY: 2.4, layer: 'room', ...it, x: d.x + it.x, y: (it.y || 0) + r.y0 }); }
     k.compile && k.compile(g);
     return (R[id] = r);
   }
+  // (build 212) A ROOM THAT GOES ON FROM THE WORLD (the deep caves at the foot of the cave stairs): she walks into it and
+  //  out of it where she is, with no flash, no jump and the same camera following her; only what she stands on changes.
+  function slipIn(r) {
+    cur = r; r.back = CAVE.x - 7.5; G.outsideX = r.back; r.g.visible = true;
+    P.layer = 'room'; G.roomCam = null; G.seamCam = r.x0 + r.W; G.tunnelBounds = [r.x0 - 1.4, r.x0 + r.W - .5];
+    G.roomGround = r.ground ? x => r.ground(x) : null; G.roomGrav = r.grav ? x => r.grav(x - r.x0) : null;
+    const now = performance.now(); if (!r.hi || now - r.hi > 90000) { r.hi = now; Sound.chime && Sound.chime(); say(r.hello); } disc(r.id + 'in');
+  }
+  function slipOut() { const r = cur; cur = null; r.onLeave && r.onLeave(); P.layer = ''; G.seamCam = null; G.roomGround = null; G.roomGrav = null; }
   /** into a room; back: the x outside its door (she comes out there) */
   function enter(id, back) {
-    const r = get(id); if (cur) cur.g.visible = false; cur = r; r.back = back; r.g.visible = true; G.outsideX = back;
-    P.ride = null; P.stair = null; P.layer = 'room'; P.x = r.x0 + r.door + .9; P.y = 0; P.z = 0; P.groundZ = 0; P.vx = P.vy = 0; P.grounded = true; P.facing = 1;
+    const r = get(id); if (cur) cur.g.visible = false;
+    if (r.seam) { cur = null; P.ride = null; P.stair = null; P.x = r.x0 + 1.5; P.y = r.y0; P.z = 0; P.groundZ = 0; P.vx = P.vy = 0; P.grounded = true; P.facing = 1; slipIn(r); k.snap && k.snap(); return; }
+    cur = r; r.back = back; r.g.visible = true; G.outsideX = back; G.seamCam = null;
+    P.ride = null; P.stair = null; P.layer = 'room'; P.x = r.x0 + r.door + .9; P.y = r.y0; P.z = 0; P.groundZ = 0; P.vx = P.vy = 0; P.grounded = true; P.facing = 1;
     G.tunnelBounds = [r.x0 - .3, r.x0 + r.W - .5];
-    G.roomCam = { x0: r.x0 - .1, x1: r.x0 + r.W + .1, y0: r.yMin ?? -.15, y1: r.H + .1, z: FRONT + .1, viewH: r.viewH }; G.roomGround = r.ground ? x => r.ground(x) : null; G.roomGrav = r.grav ? x => r.grav(x - r.x0) : null; /* (build 196: the station's floating room) */
+    G.roomCam = { x0: r.x0 - .1, x1: r.x0 + r.W + .1, y0: (r.yMin ?? -.15) + r.y0, y1: r.H + .1 + r.y0, z: FRONT + .1, viewH: r.viewH }; G.roomGround = r.ground ? x => r.ground(x) : null; G.roomGrav = r.grav ? x => r.grav(x - r.x0) : null; /* (build 196: the station's floating room) */
     k.world && (k.world.flash = 1); Sound.click && Sound.click(); Sound.chime && Sound.chime(); say(r.hello); disc(id + 'in'); k.snap && k.snap();
   }
-  function leave() { if (!cur) return; const r = cur; cur = null; r.onLeave && r.onLeave(); r.g.visible = false; G.roomCam = null; G.roomGround = null; G.roomGrav = null; if (r.exit) r.exit(r); else k.travelTo(r.back, '🚪', r.out); }
+  function leave() { if (!cur) return; const r = cur; cur = null; r.onLeave && r.onLeave(); r.g.visible = false; G.roomCam = null; G.seamCam = null; G.roomGround = null; G.roomGrav = null; if (r.exit) r.exit(r); else k.travelTo(r.back, '🚪', r.out); }
   function update(dt, t) {
-    if (!cur) return;
-    if (P.layer !== 'room') { cur.onLeave && cur.onLeave(); cur.g.visible = false; cur = null; G.roomCam = null; G.roomGround = null; G.roomGrav = null; return; } // (she left another way: the map, 🏠...)
-    if (P.x < cur.x0 + .05) { leave(); return; } // walked out of the door
-    cur.onTop && cur.onTop(); cur.update(dt, t);
+    // (build 212) down in the underground the deep caves are ready (built the first time she comes down) and shown when she
+    //  is near the cave stairs; walking on past the foot of the stairs she is in them
+    const C = R.caves, under = P.layer === '' && P.y < UG.ceil - .1 && !P.ride;
+    if (under && !C) get('caves'); else if (under && P.x > C.x0 + .5 && !cur) slipIn(C);
+    if (cur) {
+      if (P.layer !== 'room') { cur.onLeave && cur.onLeave(); if (cur !== R.caves) cur.g.visible = false; cur = null; G.roomCam = null; G.seamCam = null; G.roomGround = null; G.roomGrav = null; } // (she left another way: the map, 🏠...)
+      else if (cur.seam ? P.x < cur.x0 - .5 : P.x < cur.x0 + .05) { if (cur.seam) slipOut(); else leave(); } // walked out of the door (or back up the cave stairs)
+      else { cur.onTop && cur.onTop(); cur.update(dt, t); }
+    }
+    if (R.caves) { const v = cur === R.caves || (P.layer === '' && P.y < UG.ceil - .1 && P.x > 54); if (R.caves.g.visible !== v) R.caves.g.visible = v; }
   }
   return { enter, leave, update, active: () => cur, rooms: R };
 }

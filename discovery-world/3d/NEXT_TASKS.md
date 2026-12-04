@@ -4,6 +4,21 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: the one smooth underground (build 212)
+The family asked for one continuous underground. On the iPhone: walk right past the glass lift, down the six steps and on
+into the Deep Caves (no flash, no wall); walk back up; the pet workshop on the floor; in a dug hole, ▲ climbs and 🐾 🪜 "Climb
+out!". The caves are built the first time she comes down into the underground (a one-time cost while she drops down the
+ball pit or rides the lift): watch for a hitch there in the in-game Performance Test.
+
+## TEST FIX: space-lifecycle.test.mjs (5 of 7 fail, found in build 212, the same in build 211)
+`node --test tests/space-lifecycle.test.mjs`: `document.getElementById is not a function` in `populate` (a planet's build now
+reads the page while the test's fake document has no getElementById). Give the test's fake document a `getElementById`
+returning null (or guard the call in the game), keeping what the tests check.
+
+## SPEED IDEA: Saturn, Uranus and Neptune's soft clouds (found in build 211)
+Jupiter's soft batch drawn unlit (`SOFT_UNLIT` in `space.js`) made every Jupiter view 7–14% faster. The same soft batch is
+used on other planets: try adding them to `SOFT_UNLIT` one at a time, with a screenshot and `compare.cjs` each.
+
 ## TEST FIX: android-rendering.cjs, the optional full-game part (`FULL_GAME_CHECK=1`)
 Fixed in build 178: the source matching (`renderPortraits(kinds = ...)`, build 101) and the `freeObject` helper the portrait
 code uses (build 107); the default checks pass again (portraits, the resize flash). The optional `FULL_GAME_CHECK=1` part still

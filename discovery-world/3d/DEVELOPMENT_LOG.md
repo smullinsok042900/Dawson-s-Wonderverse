@@ -6,6 +6,54 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 212 — ONE SMOOTH UNDERGROUND: the cave stairs walk straight on into the Deep Caves; never stuck in her tunnels
+- The family's words (with two iPhone pictures): "When you dig down in the underground you're just stuck and can't get out
+  and the pet creator is now just hovering over stairs and when I said have stairs going down to the digging area and
+  underground cave I meant I want it all to be one smooth underground not walk down stairs into a wall and then it
+  teleports you".
+- **One underground.** The Deep Caves (build 158) were a room far away from the world: at the foot of build 195's stairs she
+  was moved there. Now they are really there, under the ground at the far right end of the underground: past the glass
+  lift, six glowing steps go down 3 m (a glowing arch over the top), and at the foot of the stairs the caves simply go on:
+  the glow-worm cave, the river, the dinosaur, the crystals and the digging wall, one long walk. No wall, no flash, no jump
+  anywhere else, the same camera following her all the way; walking back left, she climbs the same stairs up into the
+  underground. Inside, only what she stands on changes (the caves' own floor, river and digging wall), at a spot where both
+  are the same flat floor (`rooms.js`: `slipIn` / `slipOut`, the caves' `seam`; `CAVE` and `STAIRS` in `underground.js`).
+  The underground floor is now one block in a plain paint (see Speed). Nine lamps light the caves (they join the underground's pool of three nearest lamps: no extra lights, no new shaders).
+  The caves are built the first time she comes down into the underground, and shown only near the stairs or inside.
+- **The pet workshop stands on the floor again.** Build 195's stairs were at the left end, right under the pet machine (that
+  is why it floated over them); that end has its whole floor back.
+- **Never stuck in her tunnels.** Down in a hole she dug, without the shovel she could not dig or jump out. Now holding ▲
+  climbs up any tunnel she has dug, like a ladder (with the shovel, ▲ into earth still digs up), and down below the cave
+  floor without the shovel, 🐾 shows 🪜 "Climb out!": "Up you come! Out of your tunnels!", back up on the cave floor by the
+  shovel's rock. Her tunnels, gems and saves are kept as before (the save keeps the place at the top of the stairs).
+- **Tested** (desktop, software rendering): `tests/caves.cjs` rewritten for the one underground, 26 checks: the pet workshop
+  on the floor; no button at the wall; real ▶ walking from the underground down the steps (-6 … -6.5 … -8.5 … -9) and on into
+  the caves with no jump, no room camera and the caves already shown; everything in the caves as before (the mushroom, the
+  river, the stepping stones, the dinosaur, the crystals, the shovel, digging forward and down, seen in her tunnel, the
+  tunnel ceiling, the saved tunnels, 🐾 Dig!); NEW: the shovel put back, a hole three bits deep, ▲ climbs up it, 🐾 "Climb
+  out!" there and it brings her up by the digging wall; real ◀ walking back up the stairs into the underground; the old way
+  out (`rooms.leave`) still at the top of the stairs; no errors. 26/26 with drawing off and drawn.
+- **Speed:** the first try measured SLOWER (underground 5 +16%, 9.4 +24%; caves +13% to +59%, draw calls
+  41–48 → 94–124): under the park, the camera drew the park above behind the cave rock, and the old floor sheet lay on the
+  floor block again over the left end. Fixed: in the caves the camera draws only what is underground (`caveLayers` in
+  `main.js`: layer 7, every light on it too, so no shader is rebuilt), sees no further than 34 m and the sun's shadows are
+  not redrawn; the underground floor is one block in a plain (not clear-coated) paint; the caves are shown only from x 54.
+  Final (`compare.cjs underground` and the new `caves` place, vs build 211): all the same (underground 5 318 → 354, 9.4 351
+  → 350, 20 414 → 397, 40 353 → 393, 52 306 → 326 ms; caves 6 180 → 186, 21 178 → 171, 42 170 → 163, 63 173 → 171, 81
+  173 → 189, 95 213 → 222 ms, draw calls the same). Details in `PERFORMANCE_LOG.md`.
+- **Full smoke test:** 345/345, run alone (this run covers build 211's Jupiter change too). `node --test tests/*.test.mjs`: 137 pass, 5 fail in `space-lifecycle.test.mjs`, the same 5 on build 211 (a test fake, see NEXT_TASKS); learning contracts and world regressions pass.
+- Not measured on an iPhone.
+
+## Checkpoint: build 211 — Jupiter's cloud banks draw unlit (ATTRACTIONS row 2: DONE)
+- Jupiter's soft cloud banks and storm towers (one batched mesh) were drawn with the lit soft paint, which costs per pixel
+  on the software renderer, and they fill much of the screen at +205 (the one spot still slower than build 69). They now use
+  the shared unlit glow paint with their shading painted into the vertex colours (`space.js`, `SOFT_UNLIT`): the same look.
+- **Speed** (`tests/perf/compare.cjs jupiter`, desktop, software rendering): 210 → 211 faster everywhere: 30 159 → 137,
+  52 165 → 148, 60 168 → 148, 90 160 → 141, 150 164 → 141, 205 167 → 148, 320 136 → 127 ms. Against build 69 (the row's
+  baseline, 4 rounds each): 30 156 → 136, 52 168 → 149, 60 175 → 155, 90 159 → 132, 150 156 → 139, 205 138 → 149 (+8%, within
+  the noise: "same"), 320 141 → 131 ms. No spot is slower than build 69 any more: ATTRACTIONS row 2 is DONE.
+- Its full smoke test ran together with build 212's (the same html plus the underground change).
+
 ## Checkpoint: build 210 — THE CORONA PATH high over the Sun (ATTRACTIONS row 20)
 - At the top of the Sun's launch tower (gentle or BLAST mode), the voice now adds "Press ▶ to step out onto the Corona Path!"
   (and the gentle ride waits 5 s at the top instead of 2). ▶ steps her out onto a golden balcony 25 m up: "The CORONA PATH!

@@ -23,11 +23,17 @@ export const UG = {
   lift: 53.4, liftZ: -2.4,
 };
 export const inShaftX = x => x > UG.shaft[0] && x < UG.shaft[1];
-// (build 195, the family's request: "walk down some stairs to go into the deeper cave", not a button at the wall) THE CAVE
-// STAIRS: at the far end of the underground the floor steps down, five steps of half a metre, into a glowing archway; at the
-// bottom she walks straight into the Deep Caves. ugDrop(x): how far below the underground floor the ground is at x.
-export const STAIRS = { top: 8.6, w: 1.1, h: .5, n: 5 };
-export const ugDrop = x => { if (x >= STAIRS.top) return 0; const i = Math.min(STAIRS.n - 1, Math.floor((STAIRS.top - x) / STAIRS.w)); return STAIRS.h * (i + 1); };
+// (build 212, the family's words: "I want it all to be one smooth underground, not walk down stairs into a wall and then it
+// teleports you") THE CAVE STAIRS now go down at the FAR RIGHT end of the underground, past the glass lift, and the Deep
+// Caves are really there, right at the bottom of the stairs (CAVE: where the caves begin, and how deep their floor is): she
+// walks down the six steps and keeps walking, on into the glow-worm cave, the river, the dinosaur, the crystals and the
+// digging wall, with no wall, no flash and no jump to somewhere else. (Build 195's stairs at the left end ran under the pet
+// workshop, so the machine floated over them: that end has its floor back.) ugDrop(x): how far below the underground floor
+// the ground is at x.
+export const STAIRS = { top: 57.4, w: 1, h: .5, n: 6 };
+export const CAVE = { x: 64, y: UG.floor - STAIRS.h * STAIRS.n };
+UG.xEnd = CAVE.x + 1.5; // (walking on, she is in the caves; the underground's own walls end here)
+export const ugDrop = x => { if (x <= STAIRS.top) return 0; const i = Math.min(STAIRS.n - 1, Math.floor((x - STAIRS.top) / STAIRS.w)); return STAIRS.h * (i + 1); };
 
 export function buildUnderground(G) {
   const { scene } = G;
@@ -48,18 +54,19 @@ export function buildUnderground(G) {
   const earth = M('#8a4f9e', { r: .9, cc: 0 }), earthTop = M('#6b3a80', { r: .9, cc: 0 });
   const [s0, s1] = UG.shaft, L = UG.lift;
   const slab = (x0, x1, z0, z1) => box(x0, x1, UG.ceil, -.02, z0, z1, '', { mat: earth });
-  slab(-2, s0, -6.5, UG.shaftZ); slab(s1, L - .8, -6.5, UG.shaftZ); slab(L + .8, 58, -6.5, UG.shaftZ);
+  slab(-2, s0, -6.5, UG.shaftZ); slab(s1, L - .8, -6.5, UG.shaftZ); slab(L + .8, CAVE.x + .3, -6.5, UG.shaftZ); /* (build 212: over the cave stairs too) */
   slab(s0, s1, -6.5, -UG.shaftZ); slab(L - .8, L + .8, -6.5, -3.2); slab(L - .8, L + .8, -1.6, UG.shaftZ);
   // a band of soil along the front edge, so the ground has thickness (stripes of rock)
-  for (let i = 0; i < 4; i++) box(-2, 58, UG.ceil + i * .4, UG.ceil + i * .4 + .2, UG.shaftZ - .02, UG.shaftZ, '', { mat: M(['#a8669e', '#9a5a92', '#b57aa8', '#8f4f88'][i], { r: .9, cc: 0 }) });
+  for (let i = 0; i < 4; i++) box(-2, CAVE.x + .3, UG.ceil + i * .4, UG.ceil + i * .4 + .2, UG.shaftZ - .02, UG.shaftZ, '', { mat: M(['#a8669e', '#9a5a92', '#b57aa8', '#8f4f88'][i], { r: .9, cc: 0 }) });
   // floor, back wall, end walls
-  box(STAIRS.top, UG.x1 + 1, UG.floor - .6, UG.floor, -6.5, 4, '', { mat: M('#6a3f8f', { r: .6, cc: .4 }) }); /* (build 195: from the top of the cave stairs) */
-  const fl = new THREE.Mesh(new THREE.PlaneGeometry(UG.x1 + 1 - STAIRS.top, 10.5), new THREE.MeshPhysicalMaterial({ color: '#8d62c4', roughness: .45, clearcoat: .6 }));
-  fl.rotation.x = -Math.PI / 2; fl.position.set((STAIRS.top + UG.x1 + 1) / 2, UG.floor + .005, -1.25); fl.receiveShadow = true; add(fl);
-  box(UG.x0 - 1, UG.x1 + 1, UG.floor, UG.ceil, -6.5, -5.9, '', { mat: M('#4a2a70', { r: .9, cc: .1 }) });
-  // thick earth at both ends (so you never see out of the caves)
-  box(UG.x0 - 12, UG.x0, UG.floor - .6, -.02, -6.5, UG.shaftZ, '', { mat: earth }); box(UG.x1, UG.x1 + 12, UG.floor - .6, -.02, -6.5, UG.shaftZ, '', { mat: earth });
-  box(UG.x0 - 12, UG.x0 - 1, UG.floor - 3, UG.floor - .6, -6.5, 4, '', { mat: earth }); box(STAIRS.top, UG.x1 + 12, UG.floor - 3, UG.floor - .6, -6.5, 4, '', { mat: earth }); /* (build 195: the cave stairs fill the gap) */
+  // (build 212) the floor is ONE surface: the shiny floor paint on the floor block itself (it was a shiny sheet lying on a
+  //  painted block, two layers of drawing over the whole floor), up to the top of the cave stairs
+  const floorM = new THREE.MeshStandardMaterial({ color: '#8d62c4', roughness: .4 }); /* (no clear coat: a flat floor of shiny clear-coat paint is the dearest thing to draw down here) */
+  { const fb = box(UG.x0 - 1, STAIRS.top, UG.floor - .6, UG.floor, -6.5, 4, '', { mat: floorM }); fb.name = 'ug-floor'; }
+  box(UG.x0 - 1, CAVE.x + .2, CAVE.y, UG.ceil, -6.5, -5.9, '', { mat: M('#4a2a70', { r: .9, cc: .1 }) }); /* (down beside the cave stairs too) */
+  // thick earth at the near end (so you never see out of the caves); the far end opens onto the cave stairs
+  box(UG.x0 - 12, UG.x0, UG.floor - .6, -.02, -6.5, UG.shaftZ, '', { mat: earth });
+  box(UG.x0 - 12, STAIRS.top, UG.floor - 3, UG.floor - .6, -6.5, 4, '', { mat: earth });
   // glowing pebbles and dots on the back wall
   const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(.09, 8, 6), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 1.2 }), 140);
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
@@ -83,20 +90,20 @@ export function buildUnderground(G) {
   G.diveRing = ring;
   // ---------- (build 158) THE WAY INTO THE DEEP CAVES: a big glowing cave mouth at the far end of the underground ----------
   G.ugFloor = UG.floor;
-  { const mz = -5.7, by = UG.floor - STAIRS.h * STAIRS.n, ax = UG.x0 + 1.1; /* (build 195) THE CAVE STAIRS down to the Deep Caves */
+  { const by = CAVE.y; /* (build 212) THE CAVE STAIRS at the far end, past the glass lift: six steps down, and the Deep Caves go on from the bottom */
     const stepM = M('#7a5aa8', { r: .7, cc: .2 }), edgeM = M('#9fe6ff', { em: '#9fe6ff', ei: .8 });
     const sg = [], eg = [], bx = (x0, x1, y0, y1, z0, z1) => new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-    for (let i = 0; i < STAIRS.n; i++) { const x1 = STAIRS.top - STAIRS.w * i, x0 = i === STAIRS.n - 1 ? UG.x0 - 1 : x1 - STAIRS.w, top = UG.floor - STAIRS.h * (i + 1);
-      sg.push(bx(x0, x1, UG.floor - 3, top, -6.5, 4)); eg.push(bx(x1 - .12, x1, top, top + .04, -4, 1.2)); } /* (a glowing edge on every step, so she sees each one) */
+    for (let i = 0; i < STAIRS.n; i++) { const x0 = STAIRS.top + STAIRS.w * i, x1 = i === STAIRS.n - 1 ? CAVE.x + .2 : x0 + STAIRS.w, top = UG.floor - STAIRS.h * (i + 1);
+      sg.push(bx(x0, x1, by - 9, top, -6.5, 4)); eg.push(bx(x0, x0 + .12, top, top + .04, -4, 1.2)); } /* (a glowing edge on every step, so she sees each one) */
+    sg.push(bx(UG.x0 - 12, STAIRS.top, by - 9, UG.floor - 3, -6.5, 4)); /* (the earth under the floor, as deep as the stairs) */
     for (const [list, mat] of [[sg, stepM], [eg, edgeM]]) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.receiveShadow = true; add(m); for (const g of list) g.dispose(); } /* (all the steps in one mesh, all the edges in another: 2 draw calls) */
-    box(UG.x0 - 1, UG.x0, by, UG.floor, -6.5, 4, '', { mat: earth }); /* (the earth beside the bottom step) */
-    const rock = sph(ax, by + 1.3, mz, 2.1, '#3a2a50', { m: { r: .9, cc: 0 } }); rock.scale.set(1.25, 1, .35);
-    const mouth = new THREE.Mesh(new THREE.CircleGeometry(1.35, 28), new THREE.MeshBasicMaterial({ color: '#1a1030' })); mouth.position.set(ax, by + 1.25, mz + .78); add(mouth);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.4, .09, 8, 32), new THREE.MeshBasicMaterial({ color: '#9fe6ff', toneMapped: false })); ring.position.copy(mouth.position); ring.position.z += .02; add(ring);
-    for (let i = 0; i < 7; i++) sph(ax - .9 + i * .3, by + 1 + (i % 3) * .4, mz + .82, .06, ['#9fe6ff', '#b0ff7f', '#ffffff'][i % 3], { m: { em: '#ffffff', ei: 1 } });
-    // at the foot of the stairs she walks straight in (she comes back out at the top of the stairs)
-    G.ugStairs = { top: STAIRS.top, bottomY: by, check: P => { if (G.rooms && P.layer === '' && !P.ride && P.y < UG.ceil && P.x < UG.x0 + 1.4 && P.y < by + .3 && P.grounded) G.rooms.enter('caves', STAIRS.top + .8); } };
-    const hint = () => { G.toast && G.toast('🕳️ Walk down the stairs into the deep caves!'); }; tap(mouth, hint); tap(rock, hint);
+    // a glowing arch over the top of the stairs: the way down into the deep caves
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.3, .1, 8, 32, Math.PI), new THREE.MeshBasicMaterial({ color: '#9fe6ff', toneMapped: false })); ring.position.set(STAIRS.top + 1.4, UG.floor - .4, -5.8); add(ring);
+    for (let i = 0; i < 7; i++) sph(STAIRS.top + .2 + i * .4, UG.floor + 1.6 + (i % 3) * .3, -5.75, .07, ['#9fe6ff', '#b0ff7f', '#ffffff'][i % 3], { m: { em: '#ffffff', ei: 1 } });
+    const hint = () => { G.toast && G.toast('🕳️ Walk down the stairs into the deep caves!'); }; tap(ring, hint);
+    // lamps down in the caves (the underground's pool of lamps moves to the nearest ones, so they cost nothing up here)
+    for (const [x, c] of [[1.5, '#ffd9a0'], [12, '#b0ff7f'], [30, '#9fe6ff'], [42, '#bfe8ff'], [56, '#ffe2a0'], [66, '#ffd9a0'], [80, '#c9a6ff'], [94, '#ffd9a0'], [108, '#ffb87a']]) {
+      const l = new THREE.PointLight(c, 26, 16, 1.4); l.userData.zone = 'under'; l.position.set(CAVE.x + x, by + 4.2, .6); add(l); }
     G.ugCaveRing = ring; }
   // ---------- CAVE HALL: a pile of spilled balls and the bounce mushroom back up ----------
   const sx = (s0 + s1) / 2;

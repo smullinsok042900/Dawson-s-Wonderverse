@@ -181,7 +181,7 @@ let creature = null;
 // soft contact shadow on the ground under the creature (shrinks and fades as it jumps)
 const shadowMat = new THREE.MeshBasicMaterial({ map: G.aoTex, transparent: true, depthWrite: false, opacity: 1, polygonOffset: true, polygonOffsetFactor: -4 });
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), shadowMat); blob.rotation.x = -Math.PI / 2; blob.renderOrder = 3; blob.userData.dynamic = true; /* (build 33: it follows you; never part of a scenery slice) */ scene.add(blob);
-function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g = y > UG.ceil + .05 && !inShaftX(x) ? 0 : player.layer === 'in' ? 0 : UG.floor; if (player.layer === 'in' && y >= IN.f2 - .05) g = IN.f2; for (const z of platformIndex.query(G.platforms, x, player.layer, frameNow)) if (z.layer === player.layer && x >= z.a && x <= z.b && z.y <= y + .01 && z.y > g) g = z.y; return g; }
+function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g = player.layer === 'room' && G.roomGround ? G.roomGround(x) : y > UG.ceil + .05 && !inShaftX(x) ? 0 : player.layer === 'in' ? 0 : UG.floor - ugDrop(x); if (player.layer === 'in' && y >= IN.f2 - .05) g = IN.f2; for (const z of platformIndex.query(G.platforms, x, player.layer, frameNow)) if (z.layer === player.layer && x >= z.a && x <= z.b && z.y <= y + .01 && z.y > g) g = z.y; return g; }
 // (build 144) SOMETHING IN HER HAND: G.hold(obj) puts a fishing rod, a snowball... at her side, moving with her (whichever
 //  friend she plays); G.hold(null) puts it down. The object is the activity's own (it is not freed here).
 const handG = new THREE.Group(); scene.add(handG);
@@ -1108,9 +1108,9 @@ const GRAV = 24;
 const solidIndex = makeIntervalIndex(), platformIndex = makeIntervalIndex();
 G.spatial = { solids: solidIndex, platforms: platformIndex };
 let frameNow = 0; // one clock reading per frame, shared by the collision queries
-function bounds() { const P = player; return (P.layer === 'tunnel' || P.layer === 'room') && G.tunnelBounds ? /* (build 149: and inside a room) */ G.tunnelBounds /* (build 146) inside a secret tunnel */ : P.layer === 'space' && G.spaceBounds ? G.spaceBounds : P.layer === 'sea' ? [SEA.ox + .6, SEA.ox + SEA.w - .6] : P.layer === 'in' ? [IN.ox + .8, IN.ox + IN.w - .8] : P.layer === 'castle' ? [G.castleIn.ox + .8, G.castleIn.ox + G.castleIn.w - .8] : P.y < UG.ceil - .1 ? [UG.x0 + .6, UG.x1 - .6] : [EXP.xMin, EXP.x1]; }
+function bounds() { const P = player; return (P.layer === 'tunnel' || P.layer === 'room') && G.tunnelBounds ? /* (build 149: and inside a room) */ G.tunnelBounds /* (build 146) inside a secret tunnel */ : P.layer === 'space' && G.spaceBounds ? G.spaceBounds : P.layer === 'sea' ? [SEA.ox + .6, SEA.ox + SEA.w - .6] : P.layer === 'in' ? [IN.ox + .8, IN.ox + IN.w - .8] : P.layer === 'castle' ? [G.castleIn.ox + .8, G.castleIn.ox + G.castleIn.w - .8] : P.y < UG.ceil - .1 ? [UG.x0 + .6, UG.xEnd] /* (build 212: on down the cave stairs) */ : [EXP.xMin, EXP.x1]; }
 function updatePlayer(dt) {
-  const P = player; if (G.ugStairs) G.ugStairs.check(P); /* (build 195: at the foot of the cave stairs she walks into the deep caves) */
+  const P = player;
   if (P.stair) { updateStairs(dt); P.z += (IN.stair.z - P.z) * Math.min(1, dt * 8); return; }
   if (P.ride) { updateRide(dt); return; }
   let h = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -1197,6 +1197,7 @@ const CAM_UP = 2.9, CAM_LOOK = 1.95; // (build 63: a little higher (2.15 → 2.9
 function camTargetX() {
   const P = player, hw = viewHalfW(CAM_DIST) * .92;
   const x = P.x + camT.look;
+  if (P.layer === 'room' && G.seamCam) return Math.min(x, G.seamCam - hw); /* (build 212: the deep caves go on from the underground: the camera just follows her, up to the caves' far wall) */
   if ((P.layer === 'tunnel' || P.layer === 'room') && G.tunnelBounds) { const [a, b] = G.tunnelBounds; return clamp(x, a, b); } // (build 149, the family's picture: in the tunnel the camera stayed at the end of the world)
   if (P.layer === 'space' && G.spaceBounds) { const [a, b] = G.spaceBounds; return b - a < 2 * hw ? (a + b) / 2 : clamp(x, a + hw, b - hw); }
   return P.layer === 'sea' ? clamp(x, SEA.ox + Math.min(hw, SEA.w / 2), SEA.ox + SEA.w - Math.min(hw, SEA.w / 2)) : P.layer === 'in' ? clamp(x, IN.ox + hw, IN.ox + IN.w - hw) : P.layer === 'castle' ? clamp(x, G.castleIn.ox + Math.min(hw, G.castleIn.w / 2), G.castleIn.ox + G.castleIn.w - Math.min(hw, G.castleIn.w / 2)) : clamp(x, EXP.xMin - 4 + hw, EXP.x1 + 4 - hw);
@@ -1535,7 +1536,13 @@ function frame() {
   if (saveTimer > 0) { saveTimer -= dt; if (saveTimer <= 0) save(); }
   if (world.comfort?.calm) world.flash = 0;
   if (world.flash > 0) { world.flash -= dt * 2.5; $('flash').style.opacity = Math.max(0, world.flash); }
-  renderer.shadowMap.needsUpdate = (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
+  // (build 212) DOWN IN THE DEEP CAVES (under the real world now): nothing beyond the caves' back wall is drawn (the camera
+  //  sees no further than 34 m, so the world up above is not drawn behind the rock) and the sun's shadows are not redrawn
+  //  (nothing down there casts or needs them): the caves cost what they cost as a room far away
+  const deepCave = player.layer === 'room' && G.seamCam != null, wantFar = deepCave ? 34 : G.camFar0 ?? (G.camFar0 = camera.far);
+  if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
+  caveLayers(deepCave); if (caveLayerOn && (G.caveTick = (G.caveTick || 0) + 1) % 30 === 0 && G.me) G.me().root.traverse(o => o.layers.enable(CAVE_LAYER)); /* (her look can change down there) */
+  renderer.shadowMap.needsUpdate = !deepCave && (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
   if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
@@ -1561,6 +1568,19 @@ const zoneLights = [], lightPool = [];
 { const P0 = new THREE.Vector3(); const found = []; scene.traverse(o => { if (o.isPointLight && o.userData.zone) found.push(o); });
   for (const o of found) { o.updateWorldMatrix(true, false); o.getWorldPosition(P0); zoneLights.push({ zone: o.userData.zone, pos: P0.clone(), color: o.color.clone(), intensity: o.intensity, distance: o.distance, decay: o.decay }); o.parent.remove(o); }
   for (let i = 0; i < 3; i++) { const l = new THREE.PointLight('#ffffff', 0, 10, 1.6); l.userData.src = null; l.userData.k = 0; scene.add(l); lightPool.push(l); } }
+// (build 212) IN THE DEEP CAVES the camera draws only what is underground: on the way in, every top-level thing of the scene
+//  that reaches below the ground (the underground, the caves, her and her friends down there, the sky) and every light (the
+//  light count never changes, so no shader is rebuilt), every sparkle and bubble, is put on layer 7 too, and the camera
+//  looks at layer 7 only; the park above (its hills, rides, ground and districts) stays on layer 0 and is not drawn.
+const CAVE_LAYER = 7; /* (layer 1 is the trees' shadow-only copies, 5 the warm-up camera) */ let caveLayerOn = false; const caveBox = new THREE.Box3();
+function caveLayers(on) {
+  if (on === caveLayerOn) return; caveLayerOn = on;
+  if (!on) { camera.layers.set(0); return; }
+  for (const c of scene.children) { const keep = c.isLight || c.isPoints || c.isSprite || !(caveBox.setFromObject(c).min.y > -.5); if (keep) c.traverse(o => o.layers.enable(CAVE_LAYER)); }
+  scene.traverse(o => { if (o.isLight) o.layers.enable(CAVE_LAYER); });
+  camera.layers.set(CAVE_LAYER);
+}
+G.caveLayers = () => caveLayerOn;
 function updateLightPool(dt) {
   const P = player, z = P.layer === 'in' ? 'in' : P.y < -1.5 ? 'under' : '';
   const want = zoneLights.filter(L => L.zone === z).sort((a, b) => Math.abs(a.pos.x - P.x) - Math.abs(b.pos.x - P.x)).slice(0, lightPool.length);
@@ -1808,7 +1828,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '210'; G.build = GAME_BUILD;
+const GAME_BUILD = '212'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
