@@ -11,7 +11,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const ev = (f, a) => page.evaluate(f, a), until = (fn, a, ms = 30000) => page.waitForFunction(fn, a, { timeout: ms, polling: 50 }).then(() => true, () => false);
   await page.goto('file://' + file + '?test' + (process.env.DDW_FLAGS || ''), { timeout: 600000 }); await page.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await page.locator('#playBtn').click(); await sleep(2500);
   await ev(() => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(p => p[0] === 'cove'))); await until(() => __DDW3.player.layer === 'space' && !__DDW3.player.ride, null, 240000);
-  const dn = async () => { await page.keyboard.down('ArrowDown'); await sleep(300); await page.keyboard.up('ArrowDown'); }; // (▼ held a moment, like a finger on the pad)
+  const dn = () => page.keyboard.press('ArrowDown'); // (a quick ▼ tap, down and up at once: the game counts presses, so even at 1 frame a second none is missed)
   const B = await ev(() => __DDW3.G.spaceBounds), go = x => ev(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.vx = P.vy = 0; P.grounded = true; }, x);
   for (let x = B[0] + 20; x < B[1] && !(await ev(() => !!__DDW3.G.coveHunt)); x += 25) { await go(x); await sleep(1500); }
   check('the three treasure spots are on the cove, their crosses hidden, no parrot yet', await until(() => !!__DDW3.G.coveHunt, null, 60000) && await ev(() => { const H = __DDW3.G.coveHunt; return H.spots().length === 3 && H.spots().every(q => !q.cross) && !H.parrot.visible; }));

@@ -427,7 +427,7 @@ function digs(k) { // area 2: DIG AT THE THREE CROSSES; (build 223) THE PARROT'S
   // she is far away). She digs there with ▼ (or 🐾), three digs: a chest pops up, and the parrot flies on to the next spot.
   // Digging anywhere else: "Not here! Follow the parrot!". The third is the big treasure; the parrot lands on it, happy.
   const s = k.s0, P = k.P, chestM = new THREE.MeshStandardMaterial({ color: '#b8742e', roughness: .6 }), goldM = new THREE.MeshBasicMaterial({ color: '#ffd23f' }), crossM = new THREE.MeshBasicMaterial({ color: '#d8202a' });
-  let found = 0, cur = 0, out = false, wasDown = false, squawk = 0; const spots = [s + 20, s + 45, s + 70].map((x, i) => {
+  let found = 0, cur = 0, out = false, wasDown = k.G.downTaps || 0, squawk = 0; const spots = [s + 20, s + 45, s + 70].map((x, i) => {
     const mound = new THREE.Mesh(SPH, new THREE.MeshStandardMaterial({ color: '#e8d4a0', roughness: .95 })); mound.scale.set(.8, .3, .6); mound.position.set(x, 0, -2.2); k.add(mound);
     const c1 = new THREE.Mesh(BOX, crossM); c1.scale.set(1, .04, .18); c1.position.set(x, .31, -2.2); c1.rotation.y = .8; k.add(c1); const c2 = c1.clone(); c2.rotation.y = -.8; k.add(c2); c1.visible = c2.visible = false; // (hidden until the parrot shows the way)
     const chest = new THREE.Group(); chest.position.set(x, -1, -2.2); k.add(chest); const cb = new THREE.Mesh(BOX, chestM); cb.scale.set(1, .6, .7); cb.position.y = .3; chest.add(cb); const lid = new THREE.Mesh(BOX, goldM); lid.scale.set(1.04, .12, .74); lid.position.y = .66; chest.add(lid); chest.visible = false;
@@ -454,8 +454,8 @@ function digs(k) { // area 2: DIG AT THE THREE CROSSES; (build 223) THE PARROT'S
     parrot.position.x += (tx - parrot.position.x) * Math.min(1, dt * 1.5); parrot.position.y += (ty - parrot.position.y) * Math.min(1, dt * 1.5); parrot.position.z = tz; parrot.rotation.y = tx < parrot.position.x - .3 ? Math.PI : 0;
     const flap = done ? .15 : .55; for (const [n, w] of parrot.wings.entries()) w.rotation.x = (n ? -1 : 1) * Math.sin(t * (done ? 4 : 12)) * flap;
     if (!done && Math.abs(P.x - q.x) > 10 && (squawk -= dt) < 0) { squawk = 4; k.Sound.tone(1300, .07, 'square', .025, .5); }
-    const down = (k.api.stick ? k.api.stick() : { y: 0 }).y < -.5; // (▼ digs: one dig each time it is pressed, standing on the cross)
-    if (down && !wasDown && !done && P.grounded && !P.ride && Math.abs(P.x - q.x) < 1.4) dig(q); wasDown = down; });
+    const taps = k.G.downTaps || 0; // (▼ digs: one dig for each press, standing on the cross; presses are counted as they happen, so none is missed)
+    if (taps > wasDown && !done && P.grounded && !P.ride && Math.abs(P.x - q.x) < 1.4) { wasDown++; dig(q); } else wasDown = taps; }); // (quick presses between two frames: one dig per frame until all are done)
   k.G.coveHunt = { spots: () => spots.map(q => ({ x: q.x, n: q.n, open: q.open, cross: q.c1.visible })), parrot, get cur() { return cur; }, get out() { return out; } };
 }
 function tidepools(k) { // area 3: tide-pool stepping stones and a lookout rock with a star on top

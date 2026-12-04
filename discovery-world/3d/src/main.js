@@ -911,6 +911,7 @@ function upAction() {
   jump();
 }
 function downAction() {
+  G.downTaps = (G.downTaps || 0) + 1; // (build 223) every ▼ press counted, so a quick tap is never missed between two frames (Treasure Cove's digging reads it)
   const P = player; if (P.ride && P.ride.type === 'whale') return; // (▼ flies lower) if (P.ride && P.ride.type === 'kart') { parkKart(); return; }
   if (P.ride && P.ride.type === 'train') { train.hopOff(); return; }
   if (!started || P.stair || P.ride) return;
