@@ -34,7 +34,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     if (i === 0) { check('three ▼ digs: a treasure chest pops up', opened === 1 && await ev(() => __DDW3.world.disc.has('covechest')));
       check('the next cross shows and the parrot flies on to it', await until(x => __DDW3.G.coveHunt.spots()[1].cross && Math.abs(__DDW3.G.coveHunt.parrot.position.x - x) < 1.5, spots[1].x, 30000)); } }
   check('all three: the BIG treasure, and the parrot lands on it', opened === 3 && await ev(() => __DDW3.world.disc.has('covetreasure')) && await until(x => Math.abs(__DDW3.G.coveHunt.parrot.position.x - x) < .6 && __DDW3.G.coveHunt.parrot.position.y < 1.3, spots[2].x, 30000), `opened ${opened}`);
-  if (drawn) { await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'cove-parrot.jpg'), type: 'jpeg', quality: 85 });
+  if (drawn) { await go(spots[2].x - 2.6); await sleep(2500); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'cove-parrot.jpg'), type: 'jpeg', quality: 85 });
     const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the parrot and the hunt make no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

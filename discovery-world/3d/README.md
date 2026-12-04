@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 223: the parrot's treasure hunt
+- In Treasure Cove the red crosses are hidden now. After Dawson reads the treasure map, a parrot flies to each hidden treasure spot in turn; Dawson digs there with ▼ (or 🐾). Three chests, and the parrot lands on the big treasure.
+
 ## 3D build 222: carry the sand to the sandcastle
 - On Turtle Beach Dawson fills a bucket at the wet sand, carries it to the sandcastle and jumps to pat it on. Five trips build the walls, the towers and the flag, and the voice explains why wet sand sticks together.
 
