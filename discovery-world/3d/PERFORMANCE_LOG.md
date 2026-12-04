@@ -4,6 +4,23 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 212 vs build 211, one smooth underground (desktop, software rendering; `tests/perf/compare.cjs underground` and the new `caves` place; not iPhone numbers)
+- First try (the caves moved under the real world, the old floor sheet back over the left end): underground 5 342 → 395
+  (+16%), 9.4 333 → 412 (+24%); caves (4 rounds) 6 171 → 212, 21 177 → 200, 42 161 → 200, 63 170 → 243, 81 173 → 274,
+  95 223 → 325 ms, draw calls 41–48 → 94–124: SLOWER. Under the park, the camera drew the park above (its hills, carousel,
+  ground tiles and details) behind the cave rock, and the underground floor was a shiny sheet on a painted block.
+- Fixes: in the caves the camera draws only what is underground (layer 7; every light is on it too, so no shader is rebuilt),
+  sees no further than 34 m, and the sun's shadows are not redrawn; the underground floor is one block in a plain (not
+  clear-coated) paint; the caves are shown only from x 54.
+- Final: underground (1 round, all within ±12%) 5 318 → 354, 9.4 351 → 350, 20 414 → 397, 40 353 → 393, 52 306 → 326 ms;
+  caves (3 rounds) 6 180 → 186, 21 178 → 171, 42 170 → 163, 63 173 → 171, 81 173 → 189, 95 213 → 222 ms, draw calls the same
+  (41–48; 62 at 6, by the stairs, where the underground shows). Verdict: the same everywhere.
+
+## Build 211, Jupiter's soft clouds unlit (desktop, software rendering; `tests/perf/compare.cjs jupiter`; not iPhone numbers)
+- 210 → 211: 30 159 → 137, 52 165 → 148, 60 168 → 148, 90 160 → 141, 150 164 → 141, 205 167 → 148, 320 136 → 127 ms (faster).
+- 69 → 211 (the row's baseline, 4 rounds): 30 156 → 136, 52 168 → 149, 60 175 → 155, 90 159 → 132, 150 156 → 139,
+  205 138 → 149 (+8%, same), 320 141 → 131 ms. No spot slower than build 69: ATTRACTIONS row 2 DONE.
+
 ## Build 210 vs build 209, the Sun with the Corona Path (desktop, software rendering; `tests/perf/compare.cjs sun`; not iPhone numbers)
 - New spots 270 and 300 (under the path). Order 1 (209 then 210): 20 138 → 146, 44 124 → 124, 60 132 → 143, 100 139 → 128,
   140 139 → 129, 165 132 → 129, 230 129 → 125, 270 131 → 122, 300 126 → 121, 320 118 → 124 ms. Order 2 (210 then 209): 20 127 vs
