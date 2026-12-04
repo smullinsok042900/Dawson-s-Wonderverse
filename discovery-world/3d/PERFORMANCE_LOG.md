@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 223, the parrot's treasure hunt in Treasure Cove (desktop, software rendering; `tests/perf/compare.cjs cove`, against build 222; not iPhone numbers)
+- Two runs, one in each order, on the final code; mean (222 → 223): 20 110 → 106, 30 108 → 103, 130 104 → 103,
+  235 98 → 100 ms: the same. Draw calls the same (at 130 they were 34 or 38 in both builds: creatures walking past). A
+  first pair before the ▼ fix also measured the same. The parrot is hidden until the map is read; no new shader when it
+  comes (`tests/cove-parrot.cjs` checks it).
+
 ## Build 222, carry the sand to the sandcastle (desktop, software rendering; `tests/perf/compare.cjs turtle`, against build 221; not iPhone numbers)
 - Two runs, one in each order (1–2 rounds each); mean (221 → 222): 20 112 → 116, 44 117 → 115, 130 117 → 114,
   225 102 → 103 ms: the same. Draw calls the same except 37 → 38 at 225, by the sandcastle (the bucket; the old sand pile is

@@ -15,12 +15,18 @@ are in `PERFORMANCE_LOG.md`.
   (`islands2.js`, `digs`.)
 - Found on the way: the first version of the change replaced the tide-pool area next to it by mistake (the test caught it
   as a page error at once); it was put back, and the source is checked to differ only in `digs`.
-- **Tested** (desktop, software rendering): `tests/cove-parrot.cjs` 11/11 drawn (10/10 with drawing off): crosses hidden and
+- **Tested** (desktop, software rendering): `tests/cove-parrot.cjs` 11/11 drawn with quick taps (10/10 with drawing off): crosses hidden and
   no parrot before the map, ▼ digs nothing before the map, real 🐾 at the map brings the parrot and the first cross only, ▼
   at the wrong spot does nothing, the parrot over the first spot, three real ▼ digs open a chest, the next cross shows and
   the parrot flies on, all three and the big treasure with the parrot on it, no new shader, no errors (screenshot
   `screenshots/cove-parrot.jpg`). `tests/islands.cjs` passes.
-- **Speed** (`tests/perf/compare.cjs cove`, against build 222): SPEED_RESULT
+- Found on the way (drawn, at 1–2 frames a second): a quick ▼ tap could fall between two frames and be missed, because
+  the dig looked at whether ▼ was held. Now every ▼ press (pad button, swipe down or key) is counted as it happens
+  (`main.js`, `downAction`: `G.downTaps`), and each press digs once, even several between two frames. The test now uses
+  instant taps.
+- **Speed** (`tests/perf/compare.cjs cove`, against build 222, both orders, after that fix): mean 20 110 → 106,
+  30 108 → 103, 130 104 → 103, 235 98 → 100 ms, draw calls the same (130 swings 34/38 in both builds: creatures walking
+  past): the same; see `PERFORMANCE_LOG.md`.
 - **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
 - Not measured on an iPhone.
 
