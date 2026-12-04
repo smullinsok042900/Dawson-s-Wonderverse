@@ -118,7 +118,7 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
 }
 // (build 220) THE TELESCOPE, made hands-on (it used to only puff the smoke). Tapping it (or 🐾 🔭) still makes the volcano
 // puff its rainbow smoke, and now she LOOKS THROUGH IT: the view zooms out over the island, ◀ ▶ ▲ ▼ aim it, and three
-// things are hidden out there to spot: a lava lizard sunning on the volcano's slope, a rainbow fish leaping in the lagoon,
+// things are hidden out there to spot (a real zoom: the view narrows to 16°): a lava lizard sunning on the volcano's slope, a rainbow fish leaping in the lagoon,
 // and a cloud shaped like a whale. Holding the view on one finds it (a twinkle, a sparkle, its name); a soft tick gets
 // faster as the view comes close. All three: a fact. JUMP stops looking. The three are in the lookout's batch (no extra
 // mesh); a round dark edge (one page element) makes it look like a telescope.
@@ -130,7 +130,7 @@ function telescope(k, b, ex, TOP) {
     SCOPE.E = new THREE.Vector3(ex, TOP + 1.5, -1.6);
     SCOPE.things = [
       { id: 'lizard', name: '🦎 A lava lizard, sunning itself on the warm volcano!', p: new THREE.Vector3(VX - 20, 25.8, VZ + 33.2) },
-      { id: 'fish', name: '🐟 A rainbow fish, leaping out of the lagoon!', p: new THREE.Vector3(LX - 12, 4.5, LZ + 14) },
+      { id: 'fish', name: '🐟 A rainbow fish, leaping out of the lagoon!', p: new THREE.Vector3(LX - 12, 9, LZ + 14) },
       { id: 'whale', name: '🐳 A cloud shaped like a whale, floating in the sky!', p: new THREE.Vector3(VX - 70, 62, VZ - 40) }];
     const [lz, fi, wh] = SCOPE.things.map(t => t.p);
     // the lava lizard (3.4 m: big enough to see from the lookout through the telescope)
@@ -138,10 +138,13 @@ function telescope(k, b, ex, TOP) {
     for (const [dx, c] of [[-.8, '#ffd23f'], [0, '#ffd23f'], [.8, '#ffd23f']]) b.put(SPH, lz.x + dx, lz.y + .45, lz.z, c, [.25, .12, .25]);
     for (const dx of [-1, 1]) for (const dz of [-1, 1]) b.put(SPH, lz.x + dx * .9, lz.y - .45, lz.z + dz * .6, '#d84a1a', [.25, .2, .25]);
     b.put(SPH, lz.x + 2.05, lz.y + .45, lz.z + .3, '#ffffff', [.16, .16, .16]); b.put(SPH, lz.x + 2.12, lz.y + .45, lz.z + .38, '#1a1a2a', [.08, .08, .08]);
-    // the rainbow fish, mid-leap over a splash ring
-    for (const [i, c] of ['#ff4f6a', '#ffb23f', '#ffd23f', '#3fc65a', '#4fb0ff', '#b07cff'].entries()) b.put(SPH, fi.x - 1.25 + i * .5, fi.y + Math.sin(i / 5 * Math.PI) * .5, fi.z, c, [.42, .55 - Math.abs(i - 2.5) * .06, .35]);
-    b.put(CONE, fi.x - 2, fi.y + .1, fi.z, '#b07cff', [.55, .9, .2], [0, 0, Math.PI / 2]); b.put(SPH, fi.x + 1.4, fi.y + .25, fi.z + .25, '#1a1a2a', [.1, .1, .1]);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.put(SPH, fi.x + Math.cos(a) * 1.6 - 1, .3, fi.z + Math.sin(a) * .8, '#e8f8ff', [.35, .25, .35]); }
+    // the rainbow fish, mid-leap high over the lagoon (twice life-size for a leaping fish: it is far away), with a splash
+    // ring and a fountain of drops under it
+    const F = 2;
+    for (const [i, c] of ['#ff4f6a', '#ffb23f', '#ffd23f', '#3fc65a', '#4fb0ff', '#b07cff'].entries()) b.put(SPH, fi.x + (-1.25 + i * .5) * F, fi.y + Math.sin(i / 5 * Math.PI) * .5 * F, fi.z, c, [.42 * F, (.55 - Math.abs(i - 2.5) * .06) * F, .35 * F]);
+    b.put(CONE, fi.x - 2 * F, fi.y + .1 * F, fi.z, '#b07cff', [.55 * F, .9 * F, .2 * F], [0, 0, Math.PI / 2]); b.put(SPH, fi.x + 1.4 * F, fi.y + .25 * F, fi.z + .25 * F, '#1a1a2a', [.1 * F, .1 * F, .1 * F]);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.put(SPH, fi.x + Math.cos(a) * 3 - 2, .3, fi.z + Math.sin(a) * 1.6, '#e8f8ff', [.6, .4, .6]); }
+    for (let i = 0; i < 7; i++) b.put(SPH, fi.x - 2.6 + Math.sin(i) * .5, 1.2 + i * 1.05, fi.z, '#bfe8ff', [.35 - i * .02, .35, .35]);
     // the cloud whale
     for (const [dx, dy, r] of [[0, 0, 4.2], [-4, -.5, 3.4], [-7.5, -.2, 2.4], [4, -.3, 3.2], [1.5, 2.2, 3]]) b.put(SPH, wh.x + dx, wh.y + dy, wh.z, '#ffffff', [r, r * .8, r * .8]);
     b.put(SPH, wh.x - 10, wh.y + 1.2, wh.z, '#ffffff', [1.6, 1, .8]); b.put(SPH, wh.x - 10, wh.y - .8, wh.z, '#ffffff', [1.6, 1, .8]); b.put(SPH, wh.x + 5.2, wh.y + .4, wh.z + 2.6, '#3a4a6a', [.45, .45, .45]);
@@ -158,9 +161,9 @@ function telescope(k, b, ex, TOP) {
   R.onJump = () => { stop(); k.say('🔭 Tap the telescope to look again!', true); };
   const step = dt => { if (SCOPE.on !== R) return true; if (P.ride !== R || Math.abs(P.x - E.x) > 2) { stop(); return true; } dt = Math.min(dt, .1); R.t += dt;
     const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 };
-    R.yaw = Math.max(yaw0 - .9, Math.min(yaw0 + .9, R.yaw + st.x * .55 * dt)); R.pitch = Math.max(-.25, Math.min(.6, R.pitch + st.y * .4 * dt));
+    R.yaw = Math.max(yaw0 - .9, Math.min(yaw0 + .9, R.yaw + st.x * .3 * dt)); R.pitch = Math.max(-.25, Math.min(.6, R.pitch + st.y * .22 * dt)); // (slow: the view is zoomed in)
     dir.set(Math.sin(R.yaw) * Math.cos(R.pitch), Math.sin(R.pitch), -Math.cos(R.yaw) * Math.cos(R.pitch));
-    G.camOverride = { scope: true, pos: [E.x + dir.x * 55, E.y + dir.y * 55, E.z + dir.z * 55], look: [E.x + dir.x * 200, E.y + dir.y * 200, E.z + dir.z * 200] };
+    G.camOverride = { scope: true, fov: 16, pos: [E.x, E.y, E.z], look: [E.x + dir.x * 200, E.y + dir.y * 200, E.z + dir.z * 200] }; // (a real zoom: a narrow view from the telescope's eye)
     let near = 9, on = null; for (const t of SCOPE.things) { if (t.got) continue; const a = dir.angleTo(to.copy(t.p).sub(E)); if (a < near) { near = a; on = t; } }
     if (on && near < .3 && (R.tick -= dt) < 0) { R.tick = .15 + near * 2.5; S.tone(600 + (.3 - near) * 1200, .05, 'sine', .025, 1); } // (a soft tick, faster as she comes close)
     if (on && near < .075) { R.hold += dt; if (R.hold > .45) { on.got = true; R.hold = 0; S.twinkle ? S.twinkle() : S.chime(); k.api.burst(on.p.x, on.p.y + 1, on.p.z, ['#ffd23f', '#ffffff', '#4fb0ff'], 20, 3); k.disc('scope' + on.id);
