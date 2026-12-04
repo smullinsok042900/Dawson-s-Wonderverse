@@ -4,6 +4,9 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 216, Catch the sunbeams on Mercury (desktop, software rendering; `tests/perf/compare.cjs mercury`, against build 215; not iPhone numbers)
+- 60 166 → 158 (calls 48 → 50), 100 156 → 145, 150 199 → 189, 180 168 → 172 ms (2 rounds): the same everywhere.
+
 ## Build 215, What melts on Venus? (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 214; not iPhone numbers)
 - First run (4 rounds): 40 193 → 189, 60 189 → 191, 100 180 → 183, 160 207 → 219, 270 173 → 198 (+15%, "SLOWER", calls 46 → 46:
   the new table is hidden there).

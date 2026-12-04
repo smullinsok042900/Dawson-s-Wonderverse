@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 216: catch the sunbeams on Mercury
+- Tap Mercury's giant Sun and eight golden sunbeams drift down: run and jump to catch them all and wake up the sleepy solar robot.
+
 ## 3D build 215: what melts on Venus?
 - By the Venus thermometer: carry an ice cube, a chocolate bar, a crayon, a tin soldier and a rock to the glowing hot rock (🐾 picks up, 🐾 puts down). Four melt and the thermometer climbs; the rock stays hard.
 

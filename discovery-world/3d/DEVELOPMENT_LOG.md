@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 216 — CATCH THE SUNBEAMS on Mercury (ATTRACTIONS row 5's third pass: Mercury's giant Sun made hands-on)
+- Mercury's giant Sun was tap-and-watch (tap: it sizzles and swells, a fact). Now a sleepy solar robot stands beside the
+  path (x 64), and tapping the Sun (or 🐾 under it, x 58) also sends eight golden sunbeams drifting down over the path: they
+  stop at different heights and wait there (no timer); the high ones (3.6–4.4 m) need a JUMP. She runs into them to catch
+  them ("A sunbeam! 3 of 8!"; at four: "Some are up high: JUMP for them!"); each fills the robot's battery bar; all eight: the
+  robot wakes up (its eyes light, it hops and spins) and a fact (solar panels turn sunshine into power, and Mercury gets more
+  sunshine than any other planet). 20 s later it naps again and the Sun can send more. Tap the robot: it says what it needs.
+  (`space.js`, Mercury: one instanced mesh for the eight beams, the robot in two small meshes, all in the shared paints;
+  shown only near the robot: no new shader.)
+- The first screenshot showed pale white sunbeams against Mercury's bright sky; now they are golden.
+- **Tested** (desktop, software rendering): `tests/mercury-sunbeams.cjs` 7/7, with drawing off and drawn (the real 🐾 under
+  the Sun, real ◀ ▶ walking and JUMP to every sunbeam, five of them high enough to need a jump; the robot wakes; it naps
+  again and the Sun sends more). Screenshot: the robot with its solar panel, golden sunbeams coming down.
+- **Speed** (`tests/perf/compare.cjs mercury`, against build 215, 2 rounds): 60 166 → 158, 100 156 → 145, 150 199 → 189,
+  180 168 → 172 ms: the same everywhere (+2 draw calls at 60, by the robot).
+- **Full smoke test:** SMOKE_RESULT
+- Not measured on an iPhone.
+
 ## Checkpoint: build 215 — WHAT MELTS ON VENUS? (ATTRACTIONS row 5's third pass: the Venus thermometer made hands-on)
 - The Venus thermometer was tap-and-watch (tap: the red climbs, a fact). Now beside it stands a little stone table with an
   ice cube, a chocolate bar, a crayon, a tin soldier and a rock, and a glowing hot rock past the thermometer. 🐾 by a thing
