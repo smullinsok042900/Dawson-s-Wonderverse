@@ -10,6 +10,12 @@ into the Deep Caves (no flash, no wall); walk back up; the pet workshop on the f
 out!". The caves are built the first time she comes down into the underground (a one-time cost while she drops down the
 ball pit or rides the lift): watch for a hitch there in the in-game Performance Test.
 
+## SPEED: the Mercury maze hall (found in build 213)
+Every Mercury maze spot (60, 100, 150, 180) measures 16–20% slower than build 66 (before the maze) on desktop, with fewer
+draw calls. Hiding meshes at spot 100: the maze hall's lit batch (`hall` in `mercuryMirrorMaze`, `planets.js`: the 76 m back wall
+and chequered floor in the shiny paint, covering about 1.6 screens) costs ~40 ms. Try its big flat parts in the unlit glow paint with shading painted in (as `SOFT_UNLIT` did for Jupiter), with a
+screenshot and `compare.cjs mercury` against build 66 (`backups/3D_build67_index.html`). ATTRACTIONS row 3 waits on it.
+
 ## TEST FIX: space-lifecycle.test.mjs (5 of 7 fail, found in build 212, the same in build 211)
 `node --test tests/space-lifecycle.test.mjs`: `document.getElementById is not a function` in `populate` (a planet's build now
 reads the page while the test's fake document has no getElementById). Give the test's fake document a `getElementById`

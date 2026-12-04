@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 213: mirror sparkles in the Mercury maze
+- Six mirror sparkles to find in the Mercury mirror maze: three on the ground route, three high in the upper gallery to jump for. The voice counts them, and all six make a rainbow.
+
 ## 3D build 212: one smooth underground
 - The cave stairs now go down at the far end of the underground (past the glass lift), and at the bottom she just keeps walking into the Deep Caves: no wall, no jump, the same camera. The pet workshop stands on the floor again. In her dug tunnels ▲ climbs up like a ladder, and 🐾 🪜 "Climb out!" takes her up and out: never stuck.
 

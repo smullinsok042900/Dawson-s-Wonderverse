@@ -6,6 +6,22 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 213 — the Mercury mirror maze's SIX MIRROR SPARKLES (ATTRACTIONS row 3)
+- The maze had two routes (the ground with its rotating mirror walls, and the upper mirror gallery) but nothing to collect
+  along them. Now six mirror sparkles shine in it: three on the ground route (by the entrance, between the rotating walls,
+  and near the treasure) and three high in the upper gallery, where she JUMPS to catch them. The voice counts each one
+  ("A mirror sparkle! 3 of 6!"), at three it hints at the other route, and all six give a rainbow burst and a spoken fact
+  (`mercuryMirrorSparkles` in `mercury-funhouse.js`; one batched mesh in the shared glow paint: no new shader).
+- **Tested** (desktop, software rendering): `tests/mercury-maze.cjs` 11/11 (5 new checks: six sparkles, the ground ones
+  caught by walking, the high ones only by jumping, the count, all six).
+- **Speed** (`tests/perf/compare.cjs mercury`, 4 rounds): 212 → 213 the same everywhere (60 214 → 188, 100 160 → 163,
+  150 212 → 229, 180 192 → 208 ms). Against build 66 (before the maze) every spot is 16–20% slower, with FEWER draw calls.
+  Hiding meshes one by one finds the cost: the maze's own big hall (since build 67: its 76 m back wall and chequered floor
+  in the lit shiny paint, in view from all four spots) is ~40 ms of it. Not the sparkles. Row 3 stays PLAYABLE until the
+  hall is made cheaper (NEXT_TASKS "SPEED: the Mercury maze hall").
+- **Full smoke test:** SMOKE_RESULT
+- Not measured on an iPhone.
+
 ## Checkpoint: build 212 — ONE SMOOTH UNDERGROUND: the cave stairs walk straight on into the Deep Caves; never stuck in her tunnels
 - The family's words (with two iPhone pictures): "When you dig down in the underground you're just stuck and can't get out
   and the pet creator is now just hovering over stairs and when I said have stairs going down to the digging area and
