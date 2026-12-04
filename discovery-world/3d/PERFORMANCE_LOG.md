@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 225, call Earth with the Moon's radio dish (desktop, software rendering; `tests/perf/compare.cjs moon`, against build 224; not iPhone numbers)
+- Two runs, one in each order (2–3 rounds each); mean (224 → 225): 20 156 → 150, 30 132 → 127, 50 131 → 128,
+  66 132 → 127, 79 133 → 128 ms; draw calls the same: the same. The dish only does work while she aims it; no new shader
+  (`tests/moon-dish.cjs` checks it).
+
 ## Build 224, the smoke ring jump at the little crater (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 223; not iPhone numbers)
 - Two runs, one in each order (1–2 rounds each); mean (223 → 224): 20 125 → 124, 32 131 → 126, 135 134 → 130,
   184 121 → 119, 248 122 → 125, 285 131 → 127 ms; draw calls the same: the same. The ring is hidden until 💨 starts the game;

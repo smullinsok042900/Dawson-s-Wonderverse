@@ -19,7 +19,8 @@ are in `PERFORMANCE_LOG.md`.
 - **Tested** (desktop, software rendering): `tests/moon-dish.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 takes the dish,
   real ◀ turns it, ▼ tilts it, aiming at Earth with the real arrow keys and holding puts the call through, she lets go by
   herself after it, JUMP lets go, no new shader, no errors (screenshot `screenshots/moon-dish.jpg`).
-- **Speed** (`tests/perf/compare.cjs moon`, against build 224): SPEED_RESULT
+- **Speed** (`tests/perf/compare.cjs moon`, against build 224, both orders): mean 20 156 → 150, 30 132 → 127,
+  50 131 → 128, 66 132 → 127, 79 133 → 128 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
 - **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
 - Not measured on an iPhone.
 
