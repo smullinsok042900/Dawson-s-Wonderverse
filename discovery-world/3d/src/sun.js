@@ -95,17 +95,19 @@ function launchTower(k, X0) {
   const btn = k.sball(TX + 3, .5, -1.4, .55, .45, .55, '#ff2a2a', { em: '#ff2a2a', ei: .4 });
   const ride = blast => { if (P.ride || !near(k, TX, 7)) return; k.Sound.chime(); k.disc('suntower');
     k.say(blast ? '🚀 BLAST mode! 3... 2... 1... ZOOM!' : '🗼 Up we go, gently! Hold ▲ to go faster, ▼ to come down.', true);
-    let y = .4, v = 0, top = 0, bounces = 0;
+    let y = .4, v = 0, top = 0, bounces = 0, out = false; const OUT = k.G.coronaOut; /* (build 210) ▶ at the top steps out onto the Corona Path */
     sunRide(k, 'suntower', (R, dt) => { const st = stick(k);
-      if (blast) { if (R.t < 1.2) v = 0; else if (!top) { v = Math.min(30, v + 60 * dt); y += v * dt; if (y >= TOP - 1) { y = TOP - 1; top = R.t; k.say('🌞 WOW! Look how big the Sun is!', true); } }
+      if (blast) { if (R.t < 1.2) v = 0; else if (!top) { v = Math.min(30, v + 60 * dt); y += v * dt; if (y >= TOP - 1) { y = TOP - 1; top = R.t; k.say('🌞 WOW! Look how big the Sun is!' + (OUT ? ' Press ▶ to step out onto the Corona Path!' : ''), true); } }
         else if (R.t - top < 2.5) { y = TOP - 1 - Math.abs(Math.sin((R.t - top) * 4)) * (2.5 - (R.t - top)) * .8; } else { y -= 4.5 * dt; } }
-      else { if (!top) { y += (4 + Math.max(0, st.y) * 6) * dt; if (y >= TOP - 1) { y = TOP - 1; top = R.t; k.say('🌞 Look! You can see the whole Sun station from up here!', true); } if (st.y < -.3) top = R.t - 99; }
-        else { y -= (R.t - top < 2 && st.y > -.3 ? 0 : 3 + Math.max(0, -st.y) * 4) * dt; } }
+      else { if (!top) { y += (4 + Math.max(0, st.y) * 6) * dt; if (y >= TOP - 1) { y = TOP - 1; top = R.t; k.say('🌞 Look! You can see the whole Sun station from up here!' + (OUT ? ' Press ▶ to step out onto the Corona Path!' : ''), true); } if (st.y < -.3) top = R.t - 99; }
+        else { y -= (R.t - top < (OUT ? 5 : 2) && st.y > -.3 ? 0 : 3 + Math.max(0, -st.y) * 4) * dt; } }
+      if (OUT && top && y > TOP - 3 && st.x > .5) out = true; /* (build 210) (blast mode too, while still near the top) */
       y = Math.max(.4, y); seat.position.y = y; P.x = TX; P.y = y + .35; P.z = -1.2; P.facing = 1;
-      return top && y <= .41; }, () => { seat.position.y = .4; P.x = TX + 2.5; P.y = 0; P.z = 0; k.say('🗼 What a ride! Again? Tap the seat, or the red button for BLAST mode!', true); });
+      return out || (top && y <= .41); }, () => { seat.position.y = .4; if (out) { OUT(); return; } P.x = TX + 2.5; P.y = 0; P.z = 0; k.say('🗼 What a ride! Again? Tap the seat, or the red button for BLAST mode!', true); });
   };
   k.tapIt(seat, () => ride(false), TX, 'suntower'); k.tapIt(tower, () => ride(false)); k.tapIt(btn, () => ride(true));
   k.G.interact.push({ x: TX + 3, y: 0, layer: 'space', disc: 'suntowerblast', run: () => ride(true), hintY: 1.4 });
+  k.G.sunTowerRide = ride; /* (build 210, tests: the same as tapping the seat (gentle) or the red button (blast)) */
 }
 
 function windSurf(k, X0) {
@@ -139,6 +141,51 @@ function windSurf(k, X0) {
   };
   k.tapIt(board, go, A - 2, 'sunsurf'); k.tapIt(dock, go);
   k.U.push((dt, t) => { if (!P.ride || P.ride.type !== 'sunsurf') board.position.y = 1.25 + Math.sin(t * 2) * .08; for (const r of rings) r.rotation.x = t; for (const s of stars) s.rotation.y = t * 2; });
+}
+
+// (build 210) THE CORONA PATH, high in the Sun's sky over the wind-surf streams. At the top of the launch tower, ▶ steps her
+//  out onto a golden balcony; from there glowing corona rings (the corona is the Sun's glowing outer air) lead on, 20 to 26
+//  m up. After a few rings the path SPLITS: jump up to the HIGH road or drop to the LOW road; each has three sun gems of its
+//  own. The roads join again at the last ring, where a long corkscrew slide (behind the wind streams) takes her down by the
+//  Light Lab. Taking both roads (on two trips) is a discovery. Fall off and she floats gently down: nothing is lost.
+//  One mesh of rings, one slide, six gems: all in the shared paint (the rings and gems unlit with painted shading).
+function coronaPath(k, X0) {
+  const X = k.X, P = k.P, G = k.G, TX = X0 + 8, TOP = 26, RR = 1.6, BAL = [TX + 1.3, TX + 4.9, TOP - .65];
+  const lit = hex => { const c = new THREE.Color(hex); return (x, y, z, nx, ny, nz, o) => { o.copy(c).multiplyScalar(Math.min(1.08, .58 + .38 * Math.max(0, ny) + .24 * Math.max(0, nz) + .08 * Math.abs(nx))); }; };
+  const RX = i => X0 + 24.5 + i * 4.5, N = 12;
+  const rings = [{ x: X0 + 15.5, y: 24.2, road: 'both' }, { x: X0 + 20, y: 23, road: 'split' }];
+  for (let i = 0; i < N; i++) rings.push({ x: RX(i), y: 24.6 + (i % 2), road: 'high', i }, { x: RX(i) - 2.5, y: 20.6 + (i % 2) * .8, road: 'low', i } /* (the low road starts right under the split ring's edge: walk off to drop down onto it) */);
+  const J = { x: X0 + 78.5, y: 22.4, road: 'join' }; rings.push(J);
+  const b = makeBatch();
+  b.put(BOX, (BAL[0] + BAL[1]) / 2, BAL[2] - .12, -.6, lit(GOLD), [BAL[1] - BAL[0], .24, 2.4]); b.put(BOX, (BAL[0] + BAL[1]) / 2, BAL[2] - .12, -2.1, lit(GOLD2), [BAL[1] - BAL[0], .5, .6]);
+  for (const r of rings) { const c = r.road === 'high' ? '#ffcf7a' : r.road === 'low' ? '#ff9a5a' : '#ffe08a';
+    b.put(CYL, r.x, r.y - .1, -.6, lit(c), [RR, .2, RR * .85]); b.put(new THREE.TorusGeometry(1, .08, 4, 28), r.x, r.y - .02, -.6, lit('#fff3c0'), [RR * 1.02, RR * .87, 1], [Math.PI / 2, 0, 0]); }
+  k.add(b.mesh(glowMat()));
+  // the corkscrew slide down, behind the wind streams, to the ground by the Light Lab
+  const HC = [X0 + 82, -6], HR = 2.6, sp = [[J.x + .4, J.y + .6, -1.2], [HC[0] - HR, J.y - .4, -4.2]];
+  for (let a = 0; a <= Math.PI * 6; a += Math.PI / 6) sp.push([HC[0] - Math.cos(a) * HR, J.y - .8 - (J.y - 3) * a / (Math.PI * 6), HC[1] + Math.sin(a) * HR]);
+  sp.push([X0 + 88.5, 1.5, -4.6], [X0 + 91, .9, -2.6], [X0 + 92.8, .6, 0]);
+  const slide = new THREE.CatmullRomCurve3(sp.map(q => new THREE.Vector3(...q)));
+  const sg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(slide.points.map(q => q.clone().add(new THREE.Vector3(0, -.75, 0)))), 160, .55, 8, false);
+  const sb = makeBatch(); sb.put(sg, 0, 0, 0, lit('#ff8a3a')); sg.dispose(); k.add(sb.mesh(glowMat()));
+  // six sun gems, three on each road
+  const gemG = (() => { const gb = makeBatch(); gb.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, lit('#fff06a'), [.38, .55, .38]); return gb.geometry(); })();
+  const gems = [...[2, 6, 10].map(i => ({ road: 'high', i })), ...[1, 5, 9].map(i => ({ road: 'low', i }))].map(g => { const r = rings.find(q => q.road === g.road && q.i === g.i), m = new THREE.Mesh(gemG, glowMat()); m.position.set(r.x, r.y + 1.4, -.6); m.userData.dynamic = true; k.add(m); return { ...g, x: r.x, y: r.y + 1.4, m }; });
+  const trip = { high: 0, low: 0, road: '' }, roads = new Set(); let walks = 0;
+  const reset = () => { gems.forEach(g => { g.m.visible = true; }); trip.high = trip.low = 0; trip.road = ''; };
+  const sayN = road => { const n = trip[road]; k.say(`💎 A sun gem! ${n} of 3 on the ${road.toUpperCase()} road!`, true); };
+  const land = r => { if (r.road === 'high' || r.road === 'low') { if (trip.road !== r.road) { trip.road = r.road; k.say(r.road === 'high' ? '⬆️ The HIGH road! Three sun gems up here.' : '⬇️ The LOW road! Three sun gems down here.', true); } }
+    else if (r.road === 'split') k.say('🔀 The path splits! Jump UP to the high road, or drop DOWN to the low road!', true);
+    else if (r === J) { const road = trip.road; if (road) { roads.add(road); k.disc('corona' + road); }
+      k.Sound.chime(); k.say(road ? `🌞 You took the ${road.toUpperCase()} road and found ${trip[road]} sun gem${trip[road] === 1 ? '' : 's'}! ${roads.size === 2 ? 'You walked BOTH roads!' : 'Next time, try the other road!'} Wheee, down the slide!` : '🌞 Down the corona slide! Wheee!', true);
+      if (roads.size === 2) k.disc('coronaboth'); setTimeout(() => { if (!P.ride && P.layer === 'space') { G.startSlide(slide, { vmax: 11, acc: 6 }); } }, 600); } };
+  rings.forEach(r => k.plat(r.x - RR, r.x + RR, r.y, { onLand: () => land(r), key: 'corona' }));
+  k.plat(BAL[0], BAL[1], BAL[2], { key: 'coronabalcony' });
+  G.coronaOut = () => { walks++; reset(); P.x = (BAL[0] + BAL[1]) / 2; P.y = BAL[2]; P.z = 0; P.vx = P.vy = 0; P.grounded = true; k.Sound.whoosh && k.Sound.whoosh(); k.disc('coronapath');
+    k.say('🌞 The CORONA PATH! The corona is the Sun\'s glowing outer air. Jump from ring to ring with ▶ and catch the sun gems!', true); };
+  k.U.push((dt, t) => { if (P.layer !== 'space') return; for (const g of gems) { if (!g.m.visible) continue; g.m.rotation.y = t * 2;
+      if (Math.abs(P.x - g.x) < 1 && Math.abs(P.y + .6 - g.y) < 1.3) { g.m.visible = false; trip[g.road]++; k.Sound.tone ? k.Sound.tone(700 + trip[g.road] * 120, .15, 'sine', .05, 1.4) : k.Sound.chime(); k.api.burst && k.api.burst(g.x, g.y, 0, ['#fff06a', '#ffffff', '#ff9a2e'], 12, 1.8); sayN(g.road); } } });
+  G.sunCorona = { rings, J, BAL, gems: () => gems.map(g => ({ road: g.road, x: g.x, y: g.y, on: g.m.visible })), get trip() { return { ...trip }; }, get roads() { return [...roads]; }, get walks() { return walks; }, slide };
 }
 
 function lightLab(k, X0) {
@@ -320,6 +367,6 @@ export const sun = {
   all(k) { buildSunCoaster(k); sunSparkles(k); sunMirrors(k); planetHop(k); /* (build 208) */ }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
   sections: [
     k => { bouncePark(k, k.s0); flareCoaster(k, k.s0); k.rocketSign(k.s0 + 2); },
-    k => { launchTower(k, k.s0); windSurf(k, k.s0); lightLab(k, k.s0); k.rocketSign(k.s0 + 108.6); },
+    k => { coronaPath(k, k.s0); /* (build 210, before the tower, which reads G.coronaOut) */ launchTower(k, k.s0); windSurf(k, k.s0); lightLab(k, k.s0); k.rocketSign(k.s0 + 108.6); },
   ],
 };
