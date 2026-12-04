@@ -6,6 +6,21 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 222 — CARRY THE SAND to the Turtle Beach sandcastle (ATTRACTIONS row 5)
+- The sandcastle was tap-and-watch (each tap of the sand pile grew it a part). Now 🐾 at a patch of dark wet sand by the
+  water (10 m from the castle, with a spade stuck in it) fills a red bucket; the bucket comes along beside her as she walks
+  (real ◀ ▶) to the castle, and a real JUMP there tips it out and pats it on: the castle grows a part. Walking up is not
+  enough, and a JUMP with no sand does nothing. Five trips: the walls, two towers, the big tower and the flag; finished: a
+  rainbow sparkle and a fact (wet sand sticks together because the water holds the little grains together; dry sand just
+  falls down). (`islands2.js`, `sandcastle`.)
+- **Tested** (desktop, software rendering): `tests/turtle-sandcastle.cjs` 11/11 drawn (10/10 with drawing off): real 🐾
+  fills the bucket, real ▶ carries it, no pat without a jump, real JUMP pats a part on, the empty bucket goes back, a
+  jump with no sand does nothing, five trips and the fact, no refill once finished, no new shader, no errors (screenshot
+  `screenshots/turtle-sandcastle.jpg`). `tests/islands.cjs` passes (its sandcastle check now carries five buckets).
+- **Speed** (`tests/perf/compare.cjs turtle`, against build 221): SPEED_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 221 — SHOO THE SEAGULL on Turtle Beach (ATTRACTIONS row 5)
 - The three turtle nests were tap-and-watch (tap: three babies hatch and waddle to the sea). Now, as they hatch, a hungry
   seagull swoops in and circles over the nest, flapping. The babies huddle by their nest (no timer: they wait as long as she
