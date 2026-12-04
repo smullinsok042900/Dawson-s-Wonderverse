@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 221 — SHOO THE SEAGULL on Turtle Beach (ATTRACTIONS row 5)
+- The three turtle nests were tap-and-watch (tap: three babies hatch and waddle to the sea). Now, as they hatch, a hungry
+  seagull swoops in and circles over the nest, flapping. The babies huddle by their nest (no timer: they wait as long as she
+  likes) until she JUMPS under the gull: it flaps away up into the sky (with a puff of feathers), and the babies waddle down to the sea.
+  Walking under it is not enough. One gull, so one nest hatches at a time. All three nests: the fact (baby sea turtles hatch
+  at night and crawl to the sea all by themselves). (`islands2.js`, `turtleLanding`.)
+- Found on the way: the test's "no new shader" check first failed, but the new shader was a sculpted creature arriving in the
+  background (its shaders are prepared then, on purpose), not the gull; the test now waits until that has settled. The gull
+  also receives shadows like the rest of the beach, so it uses a shader the beach already has.
+- **Tested** (desktop, software rendering): `tests/turtle-seagull.cjs` all passed drawn: real 🐾 at a nest, the gull
+  circles, the babies huddle with no timer, another nest waits, walking under it does not shoo it, a real JUMP does, the
+  babies reach the sea and the gull is gone, all three nests and the fact, no new shader, no errors (screenshot
+  `screenshots/turtle-seagull.jpg`). `tests/islands.cjs` passes (its nest check now shoos the gull at each nest).
+- **Speed** (`tests/perf/compare.cjs turtle`, against build 220, four runs, both orders): the same everywhere (calls the
+  same); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 220 — THE TELESCOPE on Volcano Island's lookout, made hands-on (ATTRACTIONS row 5)
 - The telescope was tap-and-watch (tap: the volcano puffs rainbow smoke). It still puffs, and now she LOOKS THROUGH IT: the
   view zooms (a real zoom, a 16° view from the telescope's eye, with a round dark edge), ◀ ▶ ▲ ▼ aim it, and three things

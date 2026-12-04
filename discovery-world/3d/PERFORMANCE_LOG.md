@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 221, shoo the seagull on Turtle Beach (desktop, software rendering; `tests/perf/compare.cjs turtle`, against build 220; not iPhone numbers)
+- Four runs, two in each order (2–4 rounds each); the mean over the four (220 → 221): 20 130 → 126, 44 131 → 130,
+  130 125 → 130, 225 113 → 112 ms; draw calls the same everywhere (44 / 43 / 45 / 37): the same. Single runs swung either
+  way by up to 14% (one run had build 220 "slower" at 44), the usual noise of this machine. While no nest is hatching the
+  gull is hidden and costs two checks a frame; no new shader when it appears (`tests/turtle-seagull.cjs` checks it).
+
 ## Build 220, the telescope on Volcano Island (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 219; not iPhone numbers)
 - With the three hidden things in the lookout's batch (always drawn): over 4 alternating runs 220 leaned 3–7% slower at
   20, 32, 248 and 285 (the lookout itself, 135, the same: 128 both). Within the noise, but steady, so they became their own
