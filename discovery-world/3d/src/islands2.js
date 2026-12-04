@@ -112,7 +112,7 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
     if (rumble > 0) { rumble -= dt; if (Math.random() < dt * 20) k.api.burst((k.G.volcanoX || s) + (Math.random() - .5) * 10, VOLCANO.h + 3, VOLCANO.cz, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 4); } });
   star(k, b, s + 18, 6.4, 'climbstar'); star(k, b, tx + 12, 4.6, 'slidestar');
   littleCrater(k, s + 74);
-  telescope(k, b, tx + 1, TOP); // (build 220: puts the three hidden things into this batch)
+  telescope(k, b, tx + 1, TOP); // (build 220: builds the three hidden things, in their own mesh)
   craterRim(k, b, s + 25.8, TOP);
   k.add(b.mesh(K.shinyMat()));
 }
@@ -120,8 +120,8 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
 // puff its rainbow smoke, and now she LOOKS THROUGH IT: the view zooms out over the island, ◀ ▶ ▲ ▼ aim it, and three
 // things are hidden out there to spot (a real zoom: the view narrows to 16°): a lava lizard sunning on the volcano's slope, a rainbow fish leaping in the lagoon,
 // and a cloud shaped like a whale. Holding the view on one finds it (a twinkle, a sparkle, its name); a soft tick gets
-// faster as the view comes close. All three: a fact. JUMP stops looking. The three are in the lookout's batch (no extra
-// mesh); a round dark edge (one page element) makes it look like a telescope.
+// faster as the view comes close. All three: a fact. JUMP stops looking. The three are one mesh in the shared paint, shown only while
+// she looks (normal views draw nothing more); a round dark edge (one page element) makes it look like a telescope.
 const SCOPE = { on: null };
 function telescope(k, b, ex, TOP) {
   const P = k.P, S = k.Sound, G = k.G;
@@ -132,6 +132,7 @@ function telescope(k, b, ex, TOP) {
       { id: 'lizard', name: '🦎 A lava lizard, sunning itself on the warm volcano!', p: new THREE.Vector3(VX - 20, 25.8, VZ + 33.2) },
       { id: 'fish', name: '🐟 A rainbow fish, leaping out of the lagoon!', p: new THREE.Vector3(LX - 12, 9, LZ + 14) },
       { id: 'whale', name: '🐳 A cloud shaped like a whale, floating in the sky!', p: new THREE.Vector3(VX - 70, 62, VZ - 40) }];
+    b = K.makeBatch(); // (their own mesh, shown only while she looks through the telescope: the island's views draw nothing more)
     const [lz, fi, wh] = SCOPE.things.map(t => t.p);
     const LO = new THREE.SphereGeometry(1, 8, 6), LOC = new THREE.ConeGeometry(1, 1, 8); // (low detail: they are only ever seen from far away; disposed below, once in the batch)
     // the lava lizard (3.4 m: big enough to see from the lookout through the telescope)
@@ -150,16 +151,17 @@ function telescope(k, b, ex, TOP) {
     for (const [dx, dy, r] of [[0, 0, 4.2], [-4, -.5, 3.4], [-7.5, -.2, 2.4], [4, -.3, 3.2], [1.5, 2.2, 3]]) b.put(LO, wh.x + dx, wh.y + dy, wh.z, '#ffffff', [r, r * .8, r * .8]);
     b.put(LO, wh.x - 10, wh.y + 1.2, wh.z, '#ffffff', [1.6, 1, .8]); b.put(LO, wh.x - 10, wh.y - .8, wh.z, '#ffffff', [1.6, 1, .8]); b.put(LO, wh.x + 5.2, wh.y + .4, wh.z + 2.6, '#3a4a6a', [.45, .45, .45]);
     LO.dispose(); LOC.dispose();
+    SCOPE.mesh = b.mesh(K.shinyMat()); SCOPE.mesh.visible = false; SCOPE.mesh.userData.dynamic = true; k.add(SCOPE.mesh);
     return; }
   if (SCOPE.on || P.ride || P.layer !== 'space') return;
   const E = SCOPE.E, d0 = new THREE.Vector3(k.X + VOLCANO.cx, 40, VOLCANO.cz).sub(E), yaw0 = Math.atan2(d0.x, -d0.z), pit0 = Math.atan2(d0.y, Math.hypot(d0.x, d0.z));
-  const R = { type: 'telescope', t: 0, noExit: true, stick: true, yaw: yaw0, pitch: pit0, hold: 0, tick: 0 }; P.ride = R; P.vx = P.vy = 0; SCOPE.on = R;
+  const R = { type: 'telescope', t: 0, noExit: true, stick: true, yaw: yaw0, pitch: pit0, hold: 0, tick: 0 }; P.ride = R; P.vx = P.vy = 0; SCOPE.on = R; SCOPE.mesh.visible = true;
   for (const t of SCOPE.things) t.got = false;
   let ring = document.getElementById('scopeRing'); if (!ring) { ring = document.createElement('div'); ring.id = 'scopeRing'; ring.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vmin, rgba(10,8,20,.9) 40vmin)'; document.body.appendChild(ring); }
   ring.style.display = 'block';
   k.say('🔭 Look through the telescope! Move it with ◀ ▶ ▲ ▼. Can you find a lizard, a fish and a cloud whale? JUMP to stop looking.', true);
   const dir = new THREE.Vector3(), to = new THREE.Vector3();
-  const stop = () => { if (G.camOverride && G.camOverride.scope) G.camOverride = null; ring.style.display = 'none'; SCOPE.on = null; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } };
+  const stop = () => { SCOPE.mesh.visible = false; if (G.camOverride && G.camOverride.scope) G.camOverride = null; ring.style.display = 'none'; SCOPE.on = null; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } };
   R.onJump = () => { stop(); k.say('🔭 Tap the telescope to look again!', true); };
   const step = dt => { if (SCOPE.on !== R) return true; if (P.ride !== R || Math.abs(P.x - E.x) > 2) { stop(); return true; } dt = Math.min(dt, .1); R.t += dt;
     const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 };

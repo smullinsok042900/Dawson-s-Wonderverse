@@ -19,6 +19,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await page.keyboard.press('e');
   check('🐾 by the telescope: she looks through it (and the volcano still puffs)', await until(() => !!__DDW3.G.scope.on && __DDW3.player.ride && __DDW3.player.ride.type === 'telescope' && __DDW3.G.camOverride && __DDW3.G.camOverride.scope, null, 10000) && await ev(() => __DDW3.world.disc.has('volcanolook')));
   check('the round telescope edge shows', await ev(() => document.getElementById('scopeRing').style.display === 'block'));
+  check('the three hidden things show only while she looks', await ev(() => __DDW3.G.scope.mesh.visible));
   const y0 = await ev(() => __DDW3.G.scope.on.yaw); await page.keyboard.down('ArrowRight'); await sleep(800); await page.keyboard.up('ArrowRight');
   check('▶ turns the telescope', (await ev(() => __DDW3.G.scope.on.yaw)) > y0 + .01);
   check('the view zooms in (a narrow 16° view)', await ev(() => Math.abs(__DDW3.camera.fov - 16) < .01), 'fov ' + (await ev(() => __DDW3.camera.fov)));
@@ -41,7 +42,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('all three found: the telescope fact', await ev(() => __DDW3.world.disc.has('scopeall')));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('looking round the island makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   await page.keyboard.press(' ');
-  check('JUMP stops looking: the camera, its zoom and the screen are back to normal', await until(() => !__DDW3.player.ride && !__DDW3.G.camOverride && !__DDW3.G.scope.on && document.getElementById('scopeRing').style.display === 'none' && __DDW3.camera.fov > 30, null, 10000), 'fov ' + (await ev(() => __DDW3.camera.fov)));
+  check('JUMP stops looking: the camera, its zoom and the screen are back to normal (the hidden things hidden again)', await until(() => !__DDW3.player.ride && !__DDW3.G.camOverride && !__DDW3.G.scope.on && document.getElementById('scopeRing').style.display === 'none' && __DDW3.camera.fov > 30 && !__DDW3.G.scope.mesh.visible, null, 10000), 'fov ' + (await ev(() => __DDW3.camera.fov)));
   await page.keyboard.press('e');
   check('looking again: all three are hidden again to find', await until(() => !!__DDW3.G.scope.on, null, 10000) && await ev(() => __DDW3.G.scope.things.every(t => !t.got)));
   await page.keyboard.press(' '); await until(() => !__DDW3.player.ride, null, 10000);
