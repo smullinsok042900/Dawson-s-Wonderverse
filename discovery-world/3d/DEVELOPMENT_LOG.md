@@ -6,6 +6,66 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 215 — WHAT MELTS ON VENUS? (ATTRACTIONS row 5's third pass: the Venus thermometer made hands-on)
+- The Venus thermometer was tap-and-watch (tap: the red climbs, a fact). Now beside it stands a little stone table with an
+  ice cube, a chocolate bar, a crayon, a tin soldier and a rock, and a glowing hot rock past the thermometer. 🐾 by a thing
+  picks it up (she carries it over her head: "What melts on Venus? Carry it to the glowing hot rock, then 🐾 to put it
+  down!"); she walks it over and 🐾 puts it on the hot rock: the ice melts to water and steams away, the chocolate goes
+  gooey, the crayon turns to blue wax, even the tin soldier melts ("Venus is hot enough to melt metal!"); the rock does NOT
+  ("Rocks stay hard, even on Venus."). The thermometer climbs a step for each thing that melts; all four: a party and a fact
+  (465 degrees, hotter than a pizza oven). 15 s later everything is back on the table. 🐾 away from the hot rock puts the
+  thing back on the table; while she holds something, 🐾 always puts it down (so it never pumps the volcano next door).
+  (`space.js`, Venus; six small meshes in the shared paints, shown only near the table: no new shader.)
+- Found while testing: 🐾 near the volcano (x 40) pumped the volcano instead of putting the thing down; the first screenshot
+  showed the carried things too small (now 1.6× bigger) and the full thermometer gone again before you could see it (9 s →
+  15 s).
+- **Tested** (desktop, software rendering): `tests/venus-melt.cjs` 12/12, with drawing off and drawn (real ◀ ▶ walking to
+  the hot rock and 🐾 for each thing; the rock stays a rock; the thermometer; the party; everything comes back; putting
+  down away from the hot rock); `tests/venus-volcano.cjs` still passes. A drawn screenshot: the chocolate bar over her head,
+  the tin soldier, the rock and the crayon on the table.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 214): a first run flagged 270 (+15%, 46 → 46 draw calls, where
+  the table is hidden 220 m away); measured again (3 rounds): 40 177 → 190, 60 180 → 186, 100 172 → 168, 160 206 → 198,
+  270 166 → 154 ms (the old build alone 146–193 at 270): the same everywhere; +4 to +8 draw calls by the table.
+- **Full smoke test:** SMOKE_RESULT
+- Not measured on an iPhone.
+
+## Checkpoint: build 214 — BUMPER CARS on floor 3 of the Mercury funhouse (ATTRACTIONS row 4: DONE)
+- The funhouse had three floors and 17 rooms to climb, jump, choose and collect in, but nothing to STEER. Now floor 3, in
+  front of the endless corridor (240–256), is a bumper car floor: three little cars with poles to an electric net. Tap the
+  yellow car (or 🐾 beside it) to get in ("Bumper cars! ◀ ▶ to drive, and BUMP the other cars! JUMP to hop out."); ◀ ▶ drive,
+  the pink and the blue car drive about too; bump into one and BOING, it bounces away, she bounces back, sparks and a
+  squish; the voice counts the bumps, and five is a party with a Mercury fact (a year there is only 88 days). JUMP hops out
+  on floor 3. The cars only move while she drives and never bump her while she walks (`mercuryBumperCars` in
+  `mercury-funhouse.js`; one batched mesh per car in the shared paints: no new shader; shown only near floor 3).
+- **Tested** (desktop, software rendering): `tests/mercury-funhouse.cjs` 23/23 (5 new: 🐾 gets her in, real ▶ driving into
+  a car is a BUMP, five bumps is a party, JUMP hops out on floor 3, the cars stay still while she walks). A drawn screenshot:
+  she sits in the yellow car, "BUMP! Two!".
+- **Speed** (`tests/perf/compare.cjs mercury3`, a new place: the funhouse's floor 3 at y 13): 242 152 → 150, 248 160 → 146,
+  254 155 → 158, 270 157 → 169 ms (all "same"), +5 draw calls where the cars are in view. Off floor 3 the cars are hidden.
+  Row 4's old "+15 to +28%" (against build 69): hiding the WHOLE funhouse (6 alternating rounds each) makes its spots
+  SLOWER (240 ~124 → ~157, 270 ~135 → ~172, 300 ~128 → ~169 ms: its walls cover the planet's ground and sky), so the
+  funhouse itself costs nothing in its own views; the difference is the planet-wide one (NEXT_TASKS "SPEED: Mercury
+  against build 66"). ATTRACTIONS row 4: DONE.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 213 — the Mercury mirror maze's SIX MIRROR SPARKLES (ATTRACTIONS row 3: DONE)
+- The maze had two routes (the ground with its rotating mirror walls, and the upper mirror gallery) but nothing to collect
+  along them. Now six mirror sparkles shine in it: three on the ground route (by the entrance, between the rotating walls,
+  and near the treasure) and three high in the upper gallery, where she JUMPS to catch them. The voice counts each one
+  ("A mirror sparkle! 3 of 6!"), at three it hints at the other route, and all six give a rainbow burst and a spoken fact
+  (`mercuryMirrorSparkles` in `mercury-funhouse.js`; one batched mesh in the shared glow paint: no new shader).
+- **Tested** (desktop, software rendering): `tests/mercury-maze.cjs` 11/11 (5 new checks: six sparkles, the ground ones
+  caught by walking, the high ones only by jumping, the count, all six).
+- **Speed** (`tests/perf/compare.cjs mercury`, 4 rounds): 212 → 213 the same everywhere (60 214 → 188, 100 160 → 163,
+  150 212 → 229, 180 192 → 208 ms). Against build 66 (before the maze) every spot is 16–20% slower, with FEWER draw calls.
+  Is it the maze? Hiding the WHOLE maze (every mesh of its area, 6 alternating rounds each) makes those spots SLOWER, not
+  faster: 150 ~178 → ~210, 180 ~132 → ~146 ms (its walls cover the planet's ground and sky behind them); its big hall alone:
+  100 the same, 150 ~10 ms (~5%). So the maze costs nothing in its own views, and the +16–20% (also at 60 and 100, where no
+  maze is in view) is planet-wide, since build 66 (NEXT_TASKS "SPEED: Mercury against build 66"). ATTRACTIONS row 3: DONE.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 212 — ONE SMOOTH UNDERGROUND: the cave stairs walk straight on into the Deep Caves; never stuck in her tunnels
 - The family's words (with two iPhone pictures): "When you dig down in the underground you're just stuck and can't get out
   and the pet creator is now just hovering over stairs and when I said have stairs going down to the digging area and

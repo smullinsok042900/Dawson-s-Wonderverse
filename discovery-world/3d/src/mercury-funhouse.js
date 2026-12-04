@@ -296,3 +296,63 @@ export function mercuryRotatingWalls(k) {
       if (closed && P.layer === 'space' && P.y < 2 && Math.abs(P.x - (w.wx - .8)) < .6 && t - hinted > 8) { hinted = t; k.say('🪞 The mirror is turning... wait for the gap, then walk through!', true); } } });
   G.mazeRot = walls;
 }
+
+// =================== (build 213) MERCURY MIRROR MAZE: SIX MIRROR SPARKLES to collect, on both routes ===================
+// ATTRACTIONS row 3: something to COLLECT, and a reason to JUMP and to take BOTH routes. Three sparkles float along the
+// ground route (between the mirror doors and the turning walls) and three high over the upper gallery, between the
+// light-beam mirrors: up there she must JUMP to catch them. Each one counts out loud ("4 of 6!"); all six fill the hall
+// with a rainbow of reflections. One mesh per sparkle in the shared unlit glow paint (their shading painted in).
+export function mercuryMirrorSparkles(k) {
+  const P = k.P, G = k.G, S = k.Sound, X = k.X, x0 = X + 124, GY = 4.6;
+  const gb = makeBatch(); gb.put(new THREE.OctahedronGeometry(1, 0), 0, 0, 0, (x, y, z, nx, ny, nz, out) => { out.copy(col('#ffffff')).lerp(col('#9fd4ff'), Math.max(0, .55 - ny * .45 - y * .3)); }, [.38, .58, .38]); const geo = gb.geometry();
+  const SP = [[10, 1.1, 'ground'], [44, 1.1, 'ground'], [71, 1.1, 'ground'], [33, GY + 2.3, 'high'], [43, GY + 2.3, 'high'], [53, GY + 2.3, 'high']]
+    .map(([dx, y, road], i) => { const m = new THREE.Mesh(geo, glowMat()); m.position.set(x0 + dx, y, -.5); m.userData.dynamic = true; k.add(m); return { x: x0 + dx, y, road, m, i }; });
+  let got = 0, hintHigh = false;
+  k.U.push((dt, t) => { if (P.layer !== 'space') return;
+    for (const s of SP) { if (!s.m.visible) continue; s.m.rotation.y = t * 2 + s.i; s.m.position.y = s.y + Math.sin(t * 2.5 + s.i) * .12;
+      if (s.road === 'high' && !hintHigh && Math.abs(P.y - GY) < .3 && Math.abs(P.x - s.x) < 3) { hintHigh = true; k.say('✨ A mirror sparkle up high! JUMP to catch it!', true); }
+      if (Math.abs(P.x - s.x) < .9 && Math.abs(P.y + .6 - s.y) < 1) { s.m.visible = false; got++; S.tone ? S.tone(620 + got * 110, .16, 'sine', .05, 1.5) : S.chime(); k.api.burst && k.api.burst(s.x, s.y, -.5, ['#ffffff', '#b8e4ff', '#ff9fd2'], 12, 1.8);
+        if (got < SP.length) k.say(`✨ A mirror sparkle! ${got} of ${SP.length}!${got === 3 && SP.some(q => q.m.visible && q.road !== s.road) ? (s.road === 'ground' ? ' More up on the mirror gallery!' : ' More down on the ground!') : ''}`, true);
+        else { S.twinkle ? S.twinkle() : S.chime(); for (let j = 0; j < 7; j++) k.api.burst && k.api.burst(x0 + 8 + j * 10, 3, -2, [RB[j % 7], '#ffffff'], 16, 2.4); k.fact('🌈 All six mirror sparkles! Mirrors bounce light, so the whole hall shines with rainbows!', 'mercurysparkles'); } } } });
+  G.mazeSparkles = { get got() { return got; }, list: () => SP.map(s => ({ x: s.x, y: s.y, road: s.road, on: s.m.visible })) };
+}
+
+// ---------------- (build 214) THE BUMPER CARS on floor 3 (240–256, in front of the endless corridor) ----------------
+// Her own car (the yellow one, parked at the left end): tap it or 🐾 beside it to get in; ◀ ▶ drive, and the pink and the
+// blue car drive about too. Bump into them: BOING, they bounce away and she bounces back. Five bumps: a party. JUMP hops
+// out. The cars only move while she drives, and never bump her while she walks (no losing, nothing to fear). Each car is
+// one batched mesh in the shared shiny paint plus a glowing spark on its pole: no new shader; shown only near floor 3.
+export function mercuryBumperCars(k) {
+  const P = k.P, G = k.G, S = k.Sound, X = k.X, x = v => X + v, G0 = GEO(), A = x(240.6), B = x(255.4), Y = F3, Z = -1.2, LEN = 1.75;
+  const arena = makeBatch(), ag = makeBatch();
+  ag.put(G0.box, (A + B) / 2, Y + .02, -.25, '#ffd23f', [B - A + 1, .05, .12]); ag.put(G0.box, (A + B) / 2, Y + 3.6, -2.4, '#62f0ff', [B - A + 1, .06, .06]); /* (the floor edge and the electric ceiling net) */
+  for (const ex of [A - .55, B + .55]) arena.put(G0.cyl, ex, Y + .35, Z, '#ff4f9a', [.25, .7, .9]); /* (soft bumpers at both ends) */
+  const am = arena.mesh(shinyMat()), agm = ag.mesh(glowMat()); k.add(am); k.add(agm);
+  const car = (hex, x0) => { const g = new THREE.Group(), b = makeBatch(), gb = makeBatch();
+    b.put(G0.box, 0, .38, 0, hex, [1.3, .45, .95]); b.put(G0.box, -.2, .78, 0, hex, [.55, .5, .8]); b.put(G0.cyl, .25, .72, 0, '#222233', [.05, .28, .05], [0, 0, -.5]);
+    b.put(G0.ball, .38, .86, 0, '#222233', [.16, .16, .04]); b.put(G0.box, 0, .2, 0, '#2a1f4a', [1.75, .22, 1.15]); /* (the black rubber bumper all round) */
+    b.put(G0.cyl, -.55, 2.1, 0, '#cccccc', [.035, 2.6, .035]); gb.put(G0.lo, -.55, 3.45, 0, '#9fe6ff', .16);
+    const body = b.mesh(shinyMat()), spark = gb.mesh(glowMat()); g.add(body); g.add(spark); g.position.set(x0, Y, Z); k.add(g); return { g, body, spark, x: x0, v: 0, cool: 0 }; };
+  const me = car('#ffd23f', A + 1), pals = [car('#ff6fae', A + 7), car('#5aa8ff', B - 1.5)]; pals[0].v = 1.4; pals[1].v = -1.2; let R = null, bumps = 0, said = 0;
+  const all = [me, ...pals], shown = v => { for (const c of all) c.g.visible = v; am.visible = agm.visible = v; };
+  const boing = (a, c, hard) => { S.tone(hard ? 180 : 240, .18, 'square', .05, 2.2); S.tone(520, .12, 'triangle', .05, 1.6); k.api.burst((a.x + c.x) / 2, Y + .9, Z + .3, RB, hard ? 14 : 6, 1.6); a.squish = c.squish = 1; };
+  const hop = () => { if (P.ride || !onPlanet(P) || Math.abs(P.y - Y) > 1.5 || Math.abs(P.x - me.x) > 3) return;
+    k.fact('🚗 Bumper cars! ◀ ▶ to drive, and BUMP the other cars! JUMP to hop out.', 'mercurybumperin'); S.tone(392, .2, 'triangle', .06, 1.3);
+    R = { type: 'bumper', t: 0, noExit: true }; P.ride = R; P.vx = P.vy = 0; R.onJump = () => { R.off = true; }; };
+  const getOut = () => { const r = R; R = null; if (P.ride === r) { P.ride = null; P.y = Y; P.z = 0; P.x = Math.max(A, Math.min(B, me.x + (me.x > B - 2 ? -1.3 : 1.3))); P.vy = 0; P.grounded = true; } };
+  k.tapIt(me.body, hop, me.x, null); G.interact.push({ get x() { return me.x; }, y: Y, layer: 'space', disc: 'mercurybumperin', run: hop, hintY: 2.4 });
+  k.U.push((dt, t) => { const nearby = onPlanet(P) && Math.abs(P.x - x(248)) < 34 && P.y > F2 + 1; shown(nearby); if (!nearby && !R) return; dt = Math.min(dt, .1);
+    if (R) { if (P.ride !== R || R.off) getOut(); else { R.t += dt; const sx = k.api.stick ? k.api.stick().x : 0; me.v += (sx * 5.2 - me.v) * Math.min(1, dt * 3.5); } }
+    else me.v *= Math.max(0, 1 - dt * 4);
+    for (const c of all) { if (c !== me) { if (!R) c.v *= Math.max(0, 1 - dt * 5); else if (Math.abs(c.v) < 1.1) c.v = (Math.sign(c.v) || 1) * 1.1; }
+      c.x += c.v * dt; if (c.x < A) { c.x = A; c.v = Math.abs(c.v) * (c === me ? .4 : 1); } if (c.x > B) { c.x = B; c.v = -Math.abs(c.v) * (c === me ? .4 : 1); } c.cool = Math.max(0, c.cool - dt); }
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], c = all[j], d = c.x - a.x; if (Math.abs(d) >= LEN) continue;
+      const s = Math.sign(d) || 1, push = (LEN - Math.abs(d)) / 2; a.x -= s * push; c.x += s * push; const rel = a.v - c.v;
+      if (a === me && R && rel * s > .4) { c.v = s * Math.max(2.6, Math.abs(me.v) + 1.2); me.v = -s * 1.6; if (c.cool <= 0) { c.cool = .6; bumps++; boing(a, c, true);
+          if (bumps < 5) k.say(['💥 BUMP! One!', '💥 BUMP! Two!', '💥 BUMP! Three!', '💥 BUMP! Four! One more!'][bumps - 1], true);
+          else { k.api.burst(me.x, Y + 2, Z, RB, 40, 3); S.giggle && S.giggle(); k.fact('🎉 Five big bumps! You are the bumper car champion! Mercury zooms round the Sun faster than any other planet: a year there is only 88 days!', 'mercurybumper5'); bumps = 0; } } }
+      else { const va = a.v; a.v = c.v; c.v = va; if (R && Math.abs(a.v - c.v) < .2) { a.v -= s * .8; c.v += s * .8; } if (R && a.cool <= 0 && c.cool <= 0) { a.cool = c.cool = .4; boing(a, c, false); } } }
+    for (const c of all) { c.g.position.x = c.x; c.g.rotation.y = c.v < -.05 ? Math.PI : c.v > .05 ? 0 : c.g.rotation.y; c.squish = Math.max(0, (c.squish || 0) - dt * 4); c.body.scale.set(1 - c.squish * .15, 1 + c.squish * .12, 1); c.spark.visible = !!R && Math.sin(t * 25 + c.x) > 0; }
+    if (R) { P.x = me.x; P.y = Y + .42; P.z = Z; P.vx = P.vy = 0; P.grounded = true; if (Math.abs(me.v) > .15) P.facing = me.v > 0 ? 1 : -1; if (!said && R.t > 6 && bumps === 0) { said = 1; k.say('🚗 Drive into the pink car or the blue car: BUMP!', true); } } });
+  G.bumper = { get bumps() { return bumps; }, get riding() { return !!R; }, cars: () => all.map(c => +c.x.toFixed(2)), hop };
+}

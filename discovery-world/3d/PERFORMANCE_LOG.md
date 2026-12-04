@@ -4,6 +4,30 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 215, What melts on Venus? (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 214; not iPhone numbers)
+- First run (4 rounds): 40 193 → 189, 60 189 → 191, 100 180 → 183, 160 207 → 219, 270 173 → 198 (+15%, "SLOWER", calls 46 → 46:
+  the new table is hidden there).
+- Measured again (3 rounds): 40 177 → 190 (calls 55 → 62), 60 180 → 186 (57 → 61), 100 172 → 168, 160 206 → 198,
+  270 166 → 154 ms: the same everywhere (the old build alone gave 146–193 at 270 across rounds: noise).
+
+## Build 214, Mercury funhouse bumper cars (desktop, software rendering; not iPhone numbers)
+- `tests/perf/compare.cjs mercury3` (new place: the funhouse's floor 3, y 13), 213 → 214: 242 152 → 150 (calls 56 → 61),
+  248 160 → 146 (53 → 58), 254 155 → 158 (48 → 53), 270 157 → 169 (54 → 54) ms: the same everywhere.
+- Is the funhouse slow? 6 alternating rounds each (median ms, shown | the whole funhouse area hidden): 240 125 127 122 124
+  120 127 | 155 157 156 155 163 161; 270 119 122 149 138 157 132 | 170 162 154 174 190 179; 300 129 126 128 130 124 131 |
+  164 160 197 173 166 173. Slower without it: it costs nothing in its own views.
+
+## Build 213, Mercury mirror sparkles (desktop, software rendering; `tests/perf/compare.cjs mercury`, 4 rounds; not iPhone numbers)
+- 212 → 213: 60 214 → 188, 100 160 → 163, 150 212 → 229 (+8%), 180 192 → 208 (+8%) ms: the same (within ±12%).
+- Against build 66 (backup 3D_build67, before the maze, ATTRACTIONS row 3's baseline): 60 144 → 167 (+16%), 100 130 → 154
+  (+19%), 150 171 → 205 (+20%), 180 155 → 183 (+18%) ms, SLOWER, with fewer draw calls (66 → 48, 62 → 47, 114 → 58, 73 → 54).
+  Spots 60 and 100 have no maze in view and are slower by the same amount.
+- Is it the maze? 6 alternating rounds each (median ms per frame, shown | hidden): the WHOLE maze area hidden: 150 175 184
+  177 177 178 188 | 217 198 200 210 229 212; 180 128 137 133 132 133 131 | 145 147 143 154 146 145: SLOWER without it (its
+  walls cover the planet's ground and sky). Its big hall alone: 100 142 137 158 141 138 167 | 146 137 157 149 158 156 (the
+  same), 150 210 198 236 220 243 233 | 215 208 199 210 216 215 (~10 ms). An earlier single hide of the hall at 100 (104 ms)
+  was noise. So the maze costs nothing in its own views; the +16–20% against build 66 is elsewhere on the planet.
+
 ## Build 212 vs build 211, one smooth underground (desktop, software rendering; `tests/perf/compare.cjs underground` and the new `caves` place; not iPhone numbers)
 - First try (the caves moved under the real world, the old floor sheet back over the left end): underground 5 342 → 395
   (+16%), 9.4 333 → 412 (+24%); caves (4 rounds) 6 171 → 212, 21 177 → 200, 42 161 → 200, 63 170 → 243, 81 173 → 274,

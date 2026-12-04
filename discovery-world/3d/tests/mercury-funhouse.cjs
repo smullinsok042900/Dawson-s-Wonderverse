@@ -56,6 +56,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await put(X + 242, 6.5); await sleep(300); await run('mercurystairsup'); const st = await rideEnd(); check('one tap: up the rainbow stairs to floor 3', st.seen && Math.abs(st.y - 13) < .3, JSON.stringify(st));
   // the hidden mirror door
   await put(X + 288, 13); await sleep(300); await run('mercurysecretdoor'); check('the sparkly mirror is a secret door to a hidden room', await has('mercurysecret'));
+  // (build 214) the bumper cars on floor 3: get in, drive with ▶ ◀, bump the pink and blue cars, five bumps, JUMP out
+  await put(X + 242, 13); await page.waitForFunction(() => __DDW3.G.bumper, null, { timeout: 30000 }); await sleep(300);
+  await run('mercurybumperin'); check('bumper cars: 🐾 by the yellow car gets her in', await ev(() => __DDW3.G.bumper.riding && __DDW3.player.ride && __DDW3.player.ride.type === 'bumper'));
+  const bx0 = await ev(() => __DDW3.player.x); await page.keyboard.down('ArrowRight');
+  const b1 = await page.waitForFunction(() => __DDW3.G.bumper.bumps >= 1 || __DDW3.world.disc.has('mercurybumper5'), null, { timeout: 120000 }).then(() => true, () => false);
+  check('bumper cars: ▶ drives her car into another car: BUMP', b1, `x ${bx0.toFixed(1)} → ${(await ev(() => __DDW3.player.x)).toFixed(1)}, cars ${JSON.stringify(await ev(() => __DDW3.G.bumper.cars()))}`);
+  let b5 = false; for (let n = 0; n < 12 && !b5; n++) { const key = n % 2 ? 'ArrowLeft' : 'ArrowRight'; await page.keyboard.down(key); b5 = await page.waitForFunction(() => __DDW3.world.disc.has('mercurybumper5'), null, { timeout: 15000 }).then(() => true, () => false); await page.keyboard.up(key); }
+  await page.keyboard.up('ArrowRight'); check('bumper cars: five bumps is a party (and the count starts again)', b5 && (await ev(() => __DDW3.G.bumper.bumps)) < 5, 'bumps now ' + (await ev(() => __DDW3.G.bumper.bumps)));
+  await page.keyboard.press(' '); const out = await page.waitForFunction(() => !__DDW3.player.ride && !__DDW3.G.bumper.riding, null, { timeout: 20000 }).then(() => true, () => false);
+  const py = await ev(() => __DDW3.player.y); check('bumper cars: JUMP hops out, still on floor 3', out && py > 12, 'y ' + py.toFixed(2));
+  await sleep(2000); const c0 = await ev(() => __DDW3.G.bumper.cars()); await sleep(2500); const c1 = await ev(() => __DDW3.G.bumper.cars());
+  check('bumper cars: the cars stay still while she walks (nothing bumps her)', c0.every((v, j) => Math.abs(v - c1[j]) < .3), JSON.stringify([c0, c1]));
   // the Big Top Slide all the way down
   await put(X + 310, 13); await sleep(300); await run('mercurybigtopgo'); const sl = await rideEnd(90000); check('the Big Top Slide spirals from floor 3 down to the ground', sl.seen && sl.y < 1 && sl.maxY > 12, JSON.stringify({ ...sl, x: sl.x - X }));
   // lift B to floor 3

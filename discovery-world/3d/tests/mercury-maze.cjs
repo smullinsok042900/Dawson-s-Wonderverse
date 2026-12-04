@@ -1,4 +1,4 @@
-// (build 74) The Mercury mirror maze: the gallery, the light-beam puzzle and the hidden mirror door (desktop, software rendering).
+// (build 74) The Mercury mirror maze: the gallery, the light-beam puzzle and the hidden mirror door (build 99: the rotating walls; build 213: six mirror sparkles) (desktop, software rendering).
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -27,6 +27,19 @@ const { chromium } = require('playwright'); const path = require('node:path'); c
   const rw = await ev(x0 => new Promise(res => { const P = __DDW3.player, W = __DDW3.G.mazeRot, t0 = performance.now(); let blocked = 0, lastX = P.x; const f = () => { const w = W.find(w => Math.abs(P.x - w.wx) < 1.2); if (w && w.closed && Math.abs(P.x - lastX) < .01) blocked++; lastX = P.x;
     if (P.x > x0 + 52 || performance.now() - t0 > 90000) { __DDW3.keys.right = false; return res({ x: P.x - x0, blocked, passed: W.map(w => w.passed), disc: __DDW3.world.disc.has('mercuryrotwalls') }); } requestAnimationFrame(f); }; f(); }), x0);
   check('the rotating mirror walls: they block you while they face you, then turn and let you through', rw.x > 52 && rw.passed.every(Boolean) && rw.disc, JSON.stringify(rw));
+  // (build 213) SIX MIRROR SPARKLES: three along the ground route (walk into them), three high over the upper gallery (JUMP)
+  const SPK = await ev(() => __DDW3.G.mazeSparkles && __DDW3.G.mazeSparkles.list());
+  check('six mirror sparkles: three on the ground route, three high over the gallery', SPK && SPK.length === 6 && SPK.filter(s => s.road === 'ground').length === 3 && SPK.filter(s => s.y > 6).length === 3, JSON.stringify(SPK));
+  const g0 = await ev(() => __DDW3.G.mazeSparkles.got); /* (the walk through the turning walls already caught the one at +44) */
+  await put(x0 + 7); await sleep(600); await page.keyboard.down('ArrowRight'); const g1 = await page.waitForFunction(([x0, g0]) => __DDW3.G.mazeSparkles.got > g0 || __DDW3.player.x > x0 + 13, [x0, g0], { timeout: 30000, polling: 100 }).then(() => true, () => false); await page.keyboard.up('ArrowRight');
+  check('walking along the ground route she catches a mirror sparkle (counted out loud)', g1 && await ev(g0 => __DDW3.G.mazeSparkles.got === g0 + 1 && !__DDW3.G.mazeSparkles.list()[0].on, g0));
+  await put(x0 + 41, 4.6); await sleep(800); await page.keyboard.down('ArrowRight'); await page.waitForFunction(x0 => __DDW3.player.x > x0 + 45, x0, { timeout: 30000, polling: 100 }).catch(() => {}); await page.keyboard.up('ArrowRight'); await sleep(300);
+  check('walking under a high sparkle on the gallery does not catch it (it needs a jump)', await ev(g0 => __DDW3.G.mazeSparkles.got === g0 + 1 && __DDW3.G.mazeSparkles.list()[4].on, g0));
+  await put(x0 + 41.6, 4.6); await sleep(800); await page.keyboard.down('ArrowRight'); await sleep(150); await page.keyboard.press(' ');
+  const j = await page.waitForFunction(g0 => __DDW3.G.mazeSparkles.got >= g0 + 2 && !__DDW3.G.mazeSparkles.list()[4].on, g0, { timeout: 15000, polling: 50 }).then(() => true, () => false); await page.keyboard.up('ArrowRight');
+  check('a real JUMP on the gallery catches the high sparkle', j, JSON.stringify(await ev(() => [__DDW3.G.mazeSparkles.got, __DDW3.player.x - __DDW3.G.spaceBounds[0], __DDW3.player.y])));
+  for (const s of await ev(() => __DDW3.G.mazeSparkles.list().filter(s => s.on))) { await put(s.x, s.y - .6); await sleep(700); }
+  check('all six: the hall shines with rainbows (a discovery)', await ev(() => __DDW3.G.mazeSparkles.got === 6) && await has('mercurysparkles'));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

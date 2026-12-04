@@ -352,6 +352,42 @@ export function initSpace(G, api) {
       const redG = new THREE.CylinderGeometry(.085, .085, 1, 12); redG.translate(0, .5, 0); const red = new THREE.Mesh(redG, toy('#ff2a2a', { em: '#ff2a2a', ei: .7 })); red.position.y = .7; red.scale.y = .3; tg.add(red); let heat = 0;
       tapIt(tg, () => { heat = .001; Sound.tone(300, .6, 'sine', .04, 3); fact('🌡️ Venus is the hottest planet: even hotter than an oven!', 'venusheat'); }, X + 52, 'venusheat');
       U.push((dt, t) => { if (heat) { heat = Math.min(1, heat + dt * .5); red.scale.y = .3 + heat * 2.2; if (heat >= 1 && Math.random() < dt * 6) api.burst(X + 52, 3.4, -2.2, ['#ff6a2a', '#ffd23f'], 1, .8); } });
+      // (build 215) WHAT MELTS ON VENUS? Five things on a little stone table (an ice cube, a chocolate bar, a crayon, a tin
+      // soldier and a rock). 🐾 picks one up and she carries it over her head; 🐾 at the glowing hot rock puts it down there:
+      // it melts into a puddle (the rock does not: rocks stay hard), and the thermometer climbs a step for each. All four
+      // melted: a party and a fact; a little later everything is back on the table. Six small meshes, shown only near here.
+      { const TX = [44, 45.4, 46.8, 48.2, 49.6].map(v => X + v), PX = X + 55, TZ = -.9, things = [], hold = { it: null };
+        const table = model(b => { b.put(K.geo.box(), X + 46.8, .14, TZ, '#7a5a4a', [7.2, .28, .9]); for (const lx of [X + 43.6, X + 50]) b.put(K.geo.box(), lx, .07, TZ, '#5e463a', [.3, .14, .8]); }); add(table);
+        const plate = model(b => { b.put(K.geo.box(), PX, .12, TZ, '#ff5a1f', [1.6, .24, 1]); b.put(K.geo.box(), PX, .26, TZ, '#ffd23f', [1.2, .04, .7]); }, K.glowMat(), false); add(plate);
+        const kinds = [
+          ['ice', b => b.put(K.geo.box(), 0, .22, 0, '#cfefff', .44), '🧊 The ice cube melted into water... and the water is boiling away into steam!'],
+          ['choc', b => { b.put(K.geo.box(), 0, .1, 0, '#6b3a1e', [.75, .16, .36]); for (let i = 0; i < 3; i++) b.put(K.geo.box(), -.25 + i * .25, .19, 0, '#7d4626', [.2, .04, .3]); }, '🍫 The chocolate melted into a gooey puddle!'],
+          ['crayon', b => { b.put(K.geo.box(), 0, .1, 0, '#3a7bff', [.7, .16, .16]); b.put(K.geo.box(), .42, .1, 0, '#2a5bd0', [.16, .11, .11]); }, '🖍️ The crayon melted into blue wax!'],
+          ['tin', b => { b.put(K.geo.box(), 0, .22, 0, '#b9c0cc', [.22, .36, .16]); b.put(K.geo.sph(), 0, .5, 0, '#d8dde6', .11); b.put(K.geo.box(), 0, .66, 0, '#8a93a6', [.16, .12, .14]); }, '💂 Even the tin soldier melted! Venus is hot enough to melt metal!'],
+          ['rock', b => b.put(K.geo.sph(), 0, .18, 0, '#7a6a5e', [.32, .2, .28]), '🪨 The rock did not melt! Rocks stay hard, even on Venus.'] ];
+        kinds.forEach(([id, fn, said], i) => { const m = model(fn, K.shinyMat(), false); add(m); const t = { id, m, said, home: TX[i], x: TX[i], melt: 0, done: false, back: 0 }; m.position.set(t.x, .28, TZ); m.scale.setScalar(1.6); things.push(t);
+          const pick = () => { if (hold.it || t.done || t.melt || P.ride || P.layer !== 'space' || Math.abs(P.x - t.x) > 2.2) return; hold.it = t; Sound.tone(520, .12, 'triangle', .05, 1.4);
+            fact('🌡️ What melts on Venus? Carry it to the glowing hot rock, then 🐾 to put it down!', 'venusmeltpick'); };
+          tapIt(m, pick, t.x, null); G.interact.push({ get x() { return t.x; }, y: 0, layer: 'space', run: pick, hintY: 1.4, need: () => !hold.it && !t.done && !t.melt }); });
+        let heatN = 0, party = 0;
+        const putDown = () => { const t = hold.it; if (!t) return; hold.it = null;
+          if (Math.abs(P.x - PX) < 3.2) { t.x = PX; t.melt = .001; Sound.tone(220, .5, 'sine', .05, .6); api.burst(PX, .6, TZ, ['#ff6a2a', '#ffd23f'], 8, 1.2); disc('venusmelt' + t.id); }
+          else { t.x = t.home; Sound.tone(400, .1, 'triangle', .04, 1); say('🔥 The hot rock is the glowing one, over there!', true); } };
+        G.interact.push({ get x() { return PX; }, y: 0, layer: 'space', run: putDown, hintY: 1.4, need: () => !!hold.it });
+        G.interact.push({ get x() { return P.x; }, get y() { return P.y; }, layer: 'space', run: putDown, hintY: -9, need: () => !!hold.it && Math.abs(P.x - PX) >= 3.2 });
+        G.venusMelt = { things: () => things.map(t => ({ id: t.id, x: +t.x.toFixed(2), melt: +t.melt.toFixed(2), done: t.done })), get holding() { return hold.it && hold.it.id; }, get heat() { return heatN; } };
+        U.push((dt, t) => { const nearby = P.layer === 'space' && Math.abs(P.x - (X + 50)) < 34; table.visible = plate.visible = nearby; for (const o of things) o.m.visible = nearby && !(o.done && o.id !== 'rock'); if (!nearby) return;
+          if (hold.it && (P.ride || P.layer !== 'space')) { hold.it.x = hold.it.home; hold.it = null; }
+          for (const o of things) { const m = o.m;
+            if (o === hold.it) { m.position.set(P.x, P.y + 2.35 + Math.sin(t * 6) * .04, .25); m.scale.setScalar(1.6); continue; }
+            if (o.melt && !o.done) { o.melt = Math.min(1, o.melt + dt * .45); const f = o.melt;
+              if (o.id === 'rock') { m.position.set(PX + Math.sin(t * 40) * .02 * (1 - f), .26, TZ); if (f >= 1) { o.done = true; say(o.said, true); Sound.tone(150, .2, 'square', .04, 1); } }
+              else { m.position.set(PX, .26, TZ); m.scale.set(1.6 * (1 + f * 1.1), 1.6 * Math.max(.08, 1 - f * .92), 1.6 * (1 + f * .8)); if (Math.random() < dt * (o.id === 'ice' ? 14 : 5)) api.burst(PX + (Math.random() - .5) * .6, .5, TZ, o.id === 'ice' ? ['#ffffff', '#cfefff'] : ['#ff9a2e', '#ffd23f'], 1, .9);
+                if (f >= 1) { o.done = true; heatN++; say(o.said, true); Sound.chime && Sound.chime();
+                  if (heatN === 4) { party = 15; fact('🌋 Four things melted on Venus! It is 465 degrees there: hotter than a pizza oven, hot enough to melt metal!', 'venusmeltall'); api.burst(PX, 2, TZ, ['#ff4f2a', '#ffd23f', '#ff9a2e', '#ffffff'], 30, 2.6); Sound.giggle && Sound.giggle(); } } } }
+            else if (!o.melt) { m.position.set(o.x, .28, TZ); m.scale.setScalar(1.6); } }
+          if (heatN) red.scale.y += (.3 + heatN / 4 * 2.2 - red.scale.y) * Math.min(1, dt * 3);
+          if (party) { party -= dt; if (party <= 0) { party = 0; heatN = 0; red.scale.y = heat ? .3 + heat * 2.2 : .3; for (const o of things) { o.done = false; o.melt = 0; o.x = o.home; } } } }); }
       // far lightning inside the thick clouds (not in calm mode)
       let nextZap = 5; U.push((dt, t) => { nextZap -= dt; if (nextZap < 0) { nextZap = 6 + Math.random() * 8; if (!calm()) boost = .5; } });
     }

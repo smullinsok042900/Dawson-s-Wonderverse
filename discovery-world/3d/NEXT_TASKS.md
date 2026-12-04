@@ -10,6 +10,13 @@ into the Deep Caves (no flash, no wall); walk back up; the pet workshop on the f
 out!". The caves are built the first time she comes down into the underground (a one-time cost while she drops down the
 ball pit or rides the lift): watch for a hitch there in the in-game Performance Test.
 
+## SPEED: Mercury against build 66 (found in build 213)
+Every Mercury spot (60, 100, 150, 180) measures 16–20% slower than build 66 on desktop, with fewer draw calls. It is NOT
+the mirror maze: hiding the whole maze makes its spots slower (its walls cover the ground and sky). Spots 60 and 100 have
+no maze in view. Look at what every Mercury view draws: the terrain (`ground`, 51 000 triangles), the sky shader, the
+craters batch, her character; compare `tests/perf/compare.cjs mercury` against `backups/3D_build67_index.html`, and check
+another planet against build 66 to see whether it is Mercury or the whole game. The funhouse is not it either (build 214: hiding it is slower).
+
 ## TEST FIX: space-lifecycle.test.mjs (5 of 7 fail, found in build 212, the same in build 211)
 `node --test tests/space-lifecycle.test.mjs`: `document.getElementById is not a function` in `populate` (a planet's build now
 reads the page while the test's fake document has no getElementById). Give the test's fake document a `getElementById`
