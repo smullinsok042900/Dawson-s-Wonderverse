@@ -376,17 +376,33 @@ function turtleRide(k) { // area 2: THE BIG SEA TURTLE: she rides on its back al
   for (const [i, x] of [tx + 15, tx + 32, tx + 50].entries()) star(k, b, x, 2.5, 'starfish' + i);
   k.add(b.mesh(K.shinyMat()));
 }
-function sandcastle(k) { // area 3: THE SANDCASTLE: tap it and it grows, tower by tower
-  const s = k.s0, b = K.makeBatch(), cx = s + 30, parts = [];
-  const add = (geo, x, y, z, col, sc) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: .9 })); m.position.set(x, y, z); m.scale.set(...sc); m.visible = false; k.add(m); parts.push(m); };
+function sandcastle(k) { // area 3: THE SANDCASTLE, (build 222) CARRY THE SAND: fill the bucket at the wet sand, carry it to the castle, JUMP to pat it on
+  // (ATTRACTIONS row 5: the sandcastle was tap-and-watch, a tap made it grow.) Now 🐾 at the wet sand by the water fills her
+  // bucket; she carries it (it rides along beside her) to the castle, and a real JUMP there tips it out and pats it down: the
+  // castle grows a part. Five trips: the walls, two towers, the big tower and the flag. Finished: a fact about wet sand.
+  const s = k.s0, b = K.makeBatch(), P = k.P, cx = s + 30, wx = cx - 10, parts = [], sandM = new THREE.MeshStandardMaterial({ color: '#e8cc90', roughness: .9 });
+  const add = (geo, x, y, z, col, sc) => { const m = new THREE.Mesh(geo, col === '#e8cc90' ? sandM : new THREE.MeshStandardMaterial({ color: col, roughness: .9 })); m.position.set(x, y, z); m.scale.set(...sc); m.visible = false; k.add(m); parts.push(m); };
   add(BOX, cx, .4, -2.6, '#e8cc90', [3, .8, 1.6]); for (const dx of [-1.4, 1.4]) { add(CYL, cx + dx, 1.1, -2.6, '#e8cc90', [.45, 1.4, .45]); } add(CYL, cx, 1.5, -2.6, '#e8cc90', [.6, 1.4, .6]); add(CONE, cx, 2.6, -2.6, '#ff4f6a', [.4, .7, .4]);
-  let n = 0; const build = () => { if (n >= parts.length) { k.say('🏰 Your sandcastle is finished! A flag on top!', true); return; } parts[n++].visible = true; k.Sound.tone ? k.Sound.tone(392 + n * 60, .15, 'triangle', .05, 1.2) : k.Sound.click(); k.api.burst(cx, 1, -2.6, ['#f0d8a0', '#ffffff'], 8, 1.4);
-    k.say(n < parts.length ? `🏰 Pat pat! The sandcastle grows! ${NUM[n]}!` : '🏰 Your sandcastle is finished! A flag on top!', true); if (n === parts.length) k.disc && k.disc('sandcastle'); };
-  k.G.interact.push({ x: cx, y: 0, layer: 'space', icon: '🏰', action: 'Build the sandcastle', hintY: 3, run: build });
-  const pile = new THREE.Mesh(SPH, new THREE.MeshStandardMaterial({ color: '#e8cc90', roughness: .9 })); pile.scale.set(1.2, .4, .8); pile.position.set(cx - 3, 0, -2.4); k.add(pile); k.tapIt(pile, build);
-  b.put(CYL, cx - 3.4, .3, -2.2, '#ff4f6a', [.3, .5, .3]); b.put(CYL, cx - 3.4, .62, -2.2, '#ffd23f', [.04, .3, .04]); // a little bucket and spade
+  const wet = new THREE.Mesh(SPH, new THREE.MeshStandardMaterial({ color: '#b8996a', roughness: .9 })); wet.scale.set(1.6, .25, .9); wet.position.set(wx, 0, -2.4); k.add(wet); // the dark wet sand by the water
+  const bucket = new THREE.Group(), bm = new THREE.Mesh(CYL, new THREE.MeshStandardMaterial({ color: '#ff4f6a', roughness: .9 })); bm.scale.set(.32, .5, .32); bucket.add(bm);
+  const full = new THREE.Mesh(CYL, sandM); full.scale.set(.28, .08, .28); full.position.y = .26; full.visible = false; bucket.add(full); bucket.userData.dynamic = true; k.add(bucket);
+  const home = () => bucket.position.set(wx + 1.6, .25, -2.2); home();
+  b.put(CYL, wx + 2.1, .3, -2.2, '#ffd23f', [.04, .6, .04]); // the spade, stuck in the sand
+  let n = 0, carrying = false, air = false;
+  const fill = () => { if (carrying || n >= parts.length) return; carrying = true; full.visible = true; k.Sound.tone ? k.Sound.tone(330, .12, 'triangle', .05, 1.1) : k.Sound.click(); k.api.burst(wx, .4, -2.2, ['#b8996a', '#e8cc90'], 8, 1.4);
+    k.say(n === 0 ? '🪣 Scoop! A bucket of wet sand! Carry it to the sandcastle and JUMP to pat it on!' : '🪣 Scoop! Carry it to the castle and JUMP!', true); k.disc && k.disc('sandbucket'); };
+  const pat = () => { carrying = false; full.visible = false; parts[n++].visible = true; k.Sound.tone ? k.Sound.tone(392 + n * 60, .15, 'triangle', .05, 1.2) : k.Sound.click(); k.api.burst(cx, 1, -2.6, ['#f0d8a0', '#ffffff'], 8, 1.4);
+    if (n < parts.length) { k.say(`🏰 Pat pat! The sandcastle grows! ${NUM[n]}! Fill your bucket again!`, true); return; }
+    k.api.burst(cx, 3, -2.6, ['#ff4f6a', '#ffd23f', '#3fc65a', '#4fb8ff', '#ffffff'], 26, 2.6); k.Sound.chime();
+    k.say('🏰 Your sandcastle is finished! A flag on top! Wet sand sticks together because the water holds the little grains together. Dry sand just falls down!', true); k.disc && k.disc('sandcastle'); };
+  k.G.interact.push({ x: wx, y: 0, layer: 'space', icon: '🪣', action: 'Fill the bucket', hintY: 1.8, need: () => !carrying && n < parts.length, run: fill }); k.tapIt(wet, fill, wx);
+  k.U.push(() => { if (P.layer !== 'space') return;
+    if (carrying) { bucket.position.set(P.x + .55, P.y + .55, (P.z || 0) + .35); const at = Math.abs(P.x - cx) < 2.6 && !P.ride;
+      if (at && !P.grounded) air = true; else if (!at) air = false;
+      if (at && air && P.grounded) { air = false; pat(); home(); } } }); // (a JUMP at the castle: she lands, and pats the sand on)
   for (const [i, x] of [s + 50, s + 64, s + 80].entries()) star(k, b, x, 1.4, 'shellstar' + i);
   k.add(b.mesh(K.shinyMat())); k.rocketSign(s + 100);
+  k.G.sandcastle = { cx, wx, bucket, get n() { return n; }, get carrying() { return carrying; }, total: parts.length, parts };
 }
 export const turtleworld = { sections: [k => turtleRide(k), k => sandcastle(k)] };
 

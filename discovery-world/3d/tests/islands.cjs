@@ -1,7 +1,7 @@
 // (build 156, the family's request: "create more islands") THREE MORE ISLANDS of the open ocean: Volcano Island, Turtle Beach and
 // Treasure Cove. She sails to one with the 🗺️ map and lands (⚓); on each she plays its hands-on things:
 //   🌋 the hot spring, the lookout's telescope (the volcano puffs rainbow smoke), the rock slide, the geyser that shoots her up
-//   🐢 the three turtle nests (babies hatch and waddle to the sea), the big sea turtle ride, the sandcastle tower by tower
+//   🐢 the three turtle nests (babies hatch and waddle to the sea), the big sea turtle ride, the sandcastle (carry the sand, JUMP to pat it on)
 //   💎 the treasure map, and digging at the three red crosses (three taps each; the third is the big treasure)
 // usage: NODE_PATH=$(npm root -g) node tests/islands.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -31,8 +31,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('🐢 three turtle nests: babies hatch, she shoos the seagull (JUMP), they waddle to the sea', shooed === 3 && await until(() => __DDW3.world.disc.has('turtlehatch'), null, 15000), `shooed ${shooed}`);
   await go(X + 112); await until(() => !!__DDW3.G.interact.find(i => i.action === 'Ride the turtle!'), null, 60000); await go(X + 120); await run('Ride the turtle!');
   check('🐢 she rides the big sea turtle along the shore, past the starfish stars', await until(() => __DDW3.world.disc.has('turtleride'), null, 90000) && await has('starfish0'));
-  await go(X + 225); await until(() => !!__DDW3.G.interact.find(i => i.action === 'Build the sandcastle'), null, 60000); await run('Build the sandcastle', 6);
-  check('🏰 she builds the sandcastle, tower by tower, a flag on top', await has('sandcastle'));
+  // (build 222) the sandcastle: fill the bucket at the wet sand (🐾), carry it to the castle, a real JUMP pats it on; five trips
+  await go(X + 225); await until(() => !!__DDW3.G.sandcastle, null, 60000); const SC = await ev(() => ({ cx: __DDW3.G.sandcastle.cx, wx: __DDW3.G.sandcastle.wx, total: __DDW3.G.sandcastle.total }));
+  for (let i = 0; i < SC.total; i++) { await go(SC.wx); await sleep(300); await page.keyboard.press('e'); if (!await until(() => __DDW3.G.sandcastle.carrying, null, 10000)) break;
+    await go(SC.cx); await until(() => __DDW3.player.grounded, null, 5000); await sleep(300); await page.keyboard.press(' '); if (!await until(n => __DDW3.G.sandcastle.n === n, i + 1, 15000)) break; }
+  check('🏰 she carries five buckets of wet sand to the sandcastle and JUMPS to pat each on, a flag on top', await has('sandcastle'), 'parts ' + await ev(() => __DDW3.G.sandcastle.n));
   // Volcano Island and Treasure Cove: the same way in (the places engine), and their things to do
   for (const id of ['volcano', 'cove']) { await ev(id => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(q => q[0] === id)), id); await until(id => __DDW3.player.layer === 'space' && __DDW3.G.space.here() === id && !__DDW3.player.ride, id, 240000); await sleep(1500);
     X = await ev(() => __DDW3.G.spaceBounds[0] - 1); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', id + '-island.jpg'), type: 'jpeg', quality: 85 });
