@@ -17,6 +17,13 @@ no maze in view. Look at what every Mercury view draws: the terrain (`ground`, 5
 craters batch, her character; compare `tests/perf/compare.cjs mercury` against `backups/3D_build67_index.html`, and check
 another planet against build 66 to see whether it is Mercury or the whole game. The funhouse is not it either (build 214: hiding it is slower).
 
+## SHADERS: planet-shaders.cjs fails from Mars on (found in build 216, the same in build 212)
+`node tests/perf/planet-shaders.cjs` (desktop, software rendering): the Moon, Mercury and Venus build with no new shaders,
+but Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each add one "physical" (MeshPhysicalMaterial, STANDARD) shader variant
+while building, 9 in all ("all planet shader variants must be prepared before play"). Build 212's html fails the same way,
+so it predates builds 213–216. Find which physical material those planets add (compare its key with the ones warmed at
+start, `warmAreas`/`compileAll`) and warm it, or give it a shared material; keep the test's gate as it is.
+
 ## TEST FIX: space-lifecycle.test.mjs (5 of 7 fail, found in build 212, the same in build 211)
 `node --test tests/space-lifecycle.test.mjs`: `document.getElementById is not a function` in `populate` (a planet's build now
 reads the page while the test's fake document has no getElementById). Give the test's fake document a `getElementById`

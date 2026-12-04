@@ -13,9 +13,13 @@ are in `PERFORMANCE_LOG.md`.
   them ("A sunbeam! 3 of 8!"; at four: "Some are up high: JUMP for them!"); each fills the robot's battery bar; all eight: the
   robot wakes up (its eyes light, it hops and spins) and a fact (solar panels turn sunshine into power, and Mercury gets more
   sunshine than any other planet). 20 s later it naps again and the Sun can send more. Tap the robot: it says what it needs.
-  (`space.js`, Mercury: one instanced mesh for the eight beams, the robot in two small meshes, all in the shared paints;
+  (`space.js`, Mercury: eight small beam meshes sharing one geometry (an instanced mesh would have needed a new shader), the robot in two small meshes, all in the shared paints;
   shown only near the robot: no new shader.)
 - The first screenshot showed pale white sunbeams against Mercury's bright sky; now they are golden.
+- The sunbeams were first one instanced mesh in the glow paint; nothing else draws that paint instanced, so it could need a
+  new shader on Mercury: now eight plain meshes sharing one geometry. `tests/perf/planet-shaders.cjs`: Mercury and Venus
+  build with no new shaders; the test still fails from Mars on (one physical shader per planet), exactly as on build 212
+  (NEXT_TASKS "SHADERS").
 - **Tested** (desktop, software rendering): `tests/mercury-sunbeams.cjs` 7/7, with drawing off and drawn (the real 🐾 under
   the Sun, real ◀ ▶ walking and JUMP to every sunbeam, five of them high enough to need a jump; the robot wakes; it naps
   again and the Sun sends more). Screenshot: the robot with its solar panel, golden sunbeams coming down.
