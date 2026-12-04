@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 221: shoo the seagull on Turtle Beach
+- When the baby turtles hatch, a hungry seagull circles over them. They huddle by their nest until Dawson jumps under the gull to shoo it away, then they waddle safely to the sea. All three nests: a turtle fact.
+
 ## 3D build 220: the telescope on Volcano Island
 - Look through the lookout's telescope, aim it with ◀ ▶ ▲ ▼, and spot a lava lizard, a leaping rainbow fish and a cloud whale.
 
