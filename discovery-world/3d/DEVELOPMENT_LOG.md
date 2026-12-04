@@ -19,7 +19,7 @@ are in `PERFORMANCE_LOG.md`.
   Hiding meshes one by one finds the cost: the maze's own big hall (since build 67: its 76 m back wall and chequered floor
   in the lit shiny paint, in view from all four spots) is ~40 ms of it. Not the sparkles. Row 3 stays PLAYABLE until the
   hall is made cheaper (NEXT_TASKS "SPEED: the Mercury maze hall").
-- **Full smoke test:** SMOKE_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 212 — ONE SMOOTH UNDERGROUND: the cave stairs walk straight on into the Deep Caves; never stuck in her tunnels
