@@ -6,7 +6,7 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
-## Checkpoint: build 213 — the Mercury mirror maze's SIX MIRROR SPARKLES (ATTRACTIONS row 3)
+## Checkpoint: build 213 — the Mercury mirror maze's SIX MIRROR SPARKLES (ATTRACTIONS row 3: DONE)
 - The maze had two routes (the ground with its rotating mirror walls, and the upper mirror gallery) but nothing to collect
   along them. Now six mirror sparkles shine in it: three on the ground route (by the entrance, between the rotating walls,
   and near the treasure) and three high in the upper gallery, where she JUMPS to catch them. The voice counts each one
@@ -16,9 +16,10 @@ are in `PERFORMANCE_LOG.md`.
   caught by walking, the high ones only by jumping, the count, all six).
 - **Speed** (`tests/perf/compare.cjs mercury`, 4 rounds): 212 → 213 the same everywhere (60 214 → 188, 100 160 → 163,
   150 212 → 229, 180 192 → 208 ms). Against build 66 (before the maze) every spot is 16–20% slower, with FEWER draw calls.
-  Hiding meshes one by one finds the cost: the maze's own big hall (since build 67: its 76 m back wall and chequered floor
-  in the lit shiny paint, in view from all four spots) is ~40 ms of it. Not the sparkles. Row 3 stays PLAYABLE until the
-  hall is made cheaper (NEXT_TASKS "SPEED: the Mercury maze hall").
+  Is it the maze? Hiding the WHOLE maze (every mesh of its area, 6 alternating rounds each) makes those spots SLOWER, not
+  faster: 150 ~178 → ~210, 180 ~132 → ~146 ms (its walls cover the planet's ground and sky behind them); its big hall alone:
+  100 the same, 150 ~10 ms (~5%). So the maze costs nothing in its own views, and the +16–20% (also at 60 and 100, where no
+  maze is in view) is planet-wide, since build 66 (NEXT_TASKS "SPEED: Mercury against build 66"). ATTRACTIONS row 3: DONE.
 - **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 

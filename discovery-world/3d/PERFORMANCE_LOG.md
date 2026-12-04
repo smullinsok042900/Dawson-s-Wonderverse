@@ -8,11 +8,12 @@ real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPh
 - 212 → 213: 60 214 → 188, 100 160 → 163, 150 212 → 229 (+8%), 180 192 → 208 (+8%) ms: the same (within ±12%).
 - Against build 66 (backup 3D_build67, before the maze, ATTRACTIONS row 3's baseline): 60 144 → 167 (+16%), 100 130 → 154
   (+19%), 150 171 → 205 (+20%), 180 155 → 183 (+18%) ms, SLOWER, with fewer draw calls (66 → 48, 62 → 47, 114 → 58, 73 → 54).
-  The maze hall (build 67) is in view from all four spots.
-- Lead (hiding each mesh in view at spot 100, base 144–164 ms): hiding the maze hall's lit batched mesh (`mercuryMirrorMaze`'s
-  `hall`: the 76 m back wall, chequered floor, arch and posts in the shiny paint, MeshStandard, 4 284 triangles, covering
-  about 1.6 screens) gives 104 ms; nothing else in view saves more than ~20 ms. So the slowdown is the hall itself. Try
-  drawing its large flat parts unlit with the shading painted in, as Jupiter's clouds in build 211.
+  Spots 60 and 100 have no maze in view and are slower by the same amount.
+- Is it the maze? 6 alternating rounds each (median ms per frame, shown | hidden): the WHOLE maze area hidden: 150 175 184
+  177 177 178 188 | 217 198 200 210 229 212; 180 128 137 133 132 133 131 | 145 147 143 154 146 145: SLOWER without it (its
+  walls cover the planet's ground and sky). Its big hall alone: 100 142 137 158 141 138 167 | 146 137 157 149 158 156 (the
+  same), 150 210 198 236 220 243 233 | 215 208 199 210 216 215 (~10 ms). An earlier single hide of the hall at 100 (104 ms)
+  was noise. So the maze costs nothing in its own views; the +16–20% against build 66 is elsewhere on the planet.
 
 ## Build 212 vs build 211, one smooth underground (desktop, software rendering; `tests/perf/compare.cjs underground` and the new `caves` place; not iPhone numbers)
 - First try (the caves moved under the real world, the old floor sheet back over the left end): underground 5 342 → 395
