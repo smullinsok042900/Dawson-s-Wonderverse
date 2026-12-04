@@ -25,6 +25,7 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs volcano`, against build 218, 2 rounds): 20 135 → 139, 32 137 → 139, 135 138 → 144,
   184 131 → 131, 248 153 → 149, 285 148 → 149 ms: the same everywhere (+1 draw call, the cable car). Up on the rim: 76, 105
   and 104 ms (front, left and back of the rim; 43–46 draw calls), lighter than the island's ground.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 218 — no more waits arriving on planets or coming home (freeze prevention)
