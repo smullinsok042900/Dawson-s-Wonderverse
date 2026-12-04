@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 225 — CALL EARTH with the Moon station's radio dish (ATTRACTIONS row 5)
+- With build 224 every island spot had had its hands-on pass, so this build audited the planets for taps that only talk.
+  Most are signs for things that are already hands-on; the Moon's explorer station had the watch-only ones. Its radio dish
+  was tap-and-watch (a tap made it wobble and beep). Now 🐾 at the dish (or a tap) takes its controls: ◀ ▶ turn it, ▲ ▼ tilt
+  it, and the dish really turns to point where she aims. A beep gets faster as it points closer to the little blue Earth in
+  the black sky; held on Earth a moment, the call goes through: beep beep, a sparkle, "Hello, little explorer on the Moon!"
+  and the radio fact. Afterwards she lets go by herself; JUMP lets go at any time. (`planets.js`, the Moon's station;
+  `space.js` hands the Moon's Earth to it as `G.moonEarth`.)
+- Found on the way: the first version used the player before it was named in that part of the code (the test caught the
+  error at once).
+- **Tested** (desktop, software rendering): `tests/moon-dish.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 takes the dish,
+  real ◀ turns it, ▼ tilts it, aiming at Earth with the real arrow keys and holding puts the call through, she lets go by
+  herself after it, JUMP lets go, no new shader, no errors (screenshot `screenshots/moon-dish.jpg`).
+- **Speed** (`tests/perf/compare.cjs moon`, against build 224): SPEED_RESULT
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 224 — THE SMOKE RING JUMP at Volcano Island's little crater (ATTRACTIONS row 5)
 - 💨 on the little crater's rim was tap-and-watch (the crater puffs a smoke ring of sparkles). It still puffs, and now it
   starts a game: a smoke ring (twelve white puffs in a circle) comes up out of the lava under one stepping stone at a time

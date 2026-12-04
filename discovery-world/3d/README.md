@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 225: call Earth from the Moon
+- On the Moon's explorer station, Dawson takes the radio dish and turns it with ◀ ▶ ▲ ▼ towards the little blue Earth in the sky. The beeps get faster as it gets close; held on Earth, the call goes through: "Hello, little explorer on the Moon!"
+
 ## 3D build 224: the smoke ring jump
 - At Volcano Island's little crater, the 💨 puff now sends smoke rings up out of the lava, one under each stepping stone. Dawson stands on the stone and jumps when the ring rises around them. Three rings, and a fact: real volcanoes like Mount Etna blow giant smoke rings.
 
