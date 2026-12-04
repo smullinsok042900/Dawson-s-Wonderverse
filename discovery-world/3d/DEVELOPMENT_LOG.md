@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 219 — THE CRATER RIM WALK on Volcano Island (ATTRACTIONS row 5: "a walk round the crater rim")
+- On the lookout, beside the telescope, a little yellow cable car now waits (tap it, or 🐾 🚡). It carries her up the long
+  cable to the top of the big volcano (55 m). Up there she WALKS ROUND THE RIM with ◀ ▶ on a stone path, while the camera
+  stands outside the rim and looks across the glowing crater with her. Six fire crystals sit round the rim: three she walks
+  into, three float higher and need a JUMP (walking under one does not count). All six: the volcano puffs its rainbow smoke
+  and a fact (a volcano's crater is the bowl at its top, where the hot lava comes up). Walking back to the cable car then
+  takes her down to the lookout; ▼ beside the car takes her down any time. Nothing to read, no timer.
+  (`islands2.js`, `craterRim`: the path, the stations and the cable are in the lookout's batch; the cabin and the six
+  crystals are small meshes in the shared shiny paint, the crystals shown only while she is up there.)
+- The first run found the high crystals out of reach (the jump peaked at 1.04 m, the catch needed 1.1 m): the rim jump is a
+  little higher now (about 1.5 m) and a catch counts from 0.6 m.
+- **Tested** (desktop, software rendering): `tests/volcano-rim.cjs` 14/14, drawn (and 12/12 with drawing off): real 🐾 on
+  the lookout, real ◀ ▶ round the rim, real JUMP for the high crystals, walking under a high one does not count, all six and
+  the fact, down by the cable car by itself and with ▼, the crystals back for the next trip, the camera back to normal, and
+  no new shader on the way up or round the rim. Screenshot `screenshots/volcano-rim.jpg`: the stone path round the glowing
+  crater, the cable-car station behind.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 218, 2 rounds): 20 135 → 139, 32 137 → 139, 135 138 → 144,
+  184 131 → 131, 248 153 → 149, 285 148 → 149 ms: the same everywhere (+1 draw call, the cable car). Up on the rim: 76, 105
+  and 104 ms (front, left and back of the rim; 43–46 draw calls), lighter than the island's ground.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 218 — no more waits arriving on planets or coming home (freeze prevention)
 - `tests/perf/planet-shaders.cjs` (the gate that every planet reuses shaders prepared before play) had been failing since at
   least build 212: Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each made a shader while being built (Mars waited 1.2 s on

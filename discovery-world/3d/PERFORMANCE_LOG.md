@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 219, the crater rim walk on Volcano Island (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 218; not iPhone numbers)
+- 20 135 → 139 (calls 43 → 44), 32 137 → 139, 135 138 → 144, 184 131 → 131, 248 153 → 149, 285 148 → 149 ms (2 rounds):
+  the same everywhere (+1 draw call: the cable car). The new view on the rim: 76 / 105 / 104 ms (median of 12 frames;
+  43 / 46 / 44 draw calls). No new shader on the way up or round the rim (`tests/volcano-rim.cjs` checks it).
+
 ## Build 218, shaders prepared for every planet and for coming home (desktop, software rendering; not iPhone numbers)
 - `tests/perf/planet-shaders.cjs`: before (build 217) Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each made a new shader
   while being built (Mars: a 1218 ms wait), and coming home waited five times (30–200 ms each). Now: no new shader on any of

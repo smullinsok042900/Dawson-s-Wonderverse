@@ -110,7 +110,7 @@ others' screens). Earth's woods frames spread ±50 ms between runs on desktop: p
 
 ## The attraction checklist
 `ATTRACTIONS.md` is the permanent list (the family's request, 2026-11-18). Work through it from the first row that is not DONE.
-- (build 200) Volcano Island's coaster fork is done (🌊/🔥). The hot spring's bubbles (build 201) and the lava raft (build 202) are done. Next on that row: a walk round the crater rim.
+- (build 200) Volcano Island's coaster fork is done (🌊/🔥). The hot spring's bubbles (build 201) and the lava raft (build 202) are done. The walk round the crater rim is done too (build 219, a cable car up from the lookout). Next on row 5: look for any district or island spot that is still only tap-and-watch (the lookout's 🔭 telescope is one: it only puffs smoke).
   When riding together, the fork is not offered yet: sending the chosen way to friends would let them take it too.
 - (build 205) Row 5's third pass reached the planets' fact spots: Saturn's rings (203), Olympus Mons (204) and the Sun's Earths (205) are hands-on now. The little crater (206) and Fix-It Station (207, row 19's second station) are done too. The Planet Hop (208), the solar sail at its top (209) and the Corona Path from the launch tower (210) are this pass's new Sun districts. Next: row 20, more Sun districts (the ground is full: use the sky, as the sail does).
 - Pluto's rainbow tower (`plutoRainbowTower`, build 92) is switched off: make it lighter (it was 7–15 % slower in view), then turn it on.
