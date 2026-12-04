@@ -6,6 +6,26 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 214 — BUMPER CARS on floor 3 of the Mercury funhouse (ATTRACTIONS row 4: DONE)
+- The funhouse had three floors and 17 rooms to climb, jump, choose and collect in, but nothing to STEER. Now floor 3, in
+  front of the endless corridor (240–256), is a bumper car floor: three little cars with poles to an electric net. Tap the
+  yellow car (or 🐾 beside it) to get in ("Bumper cars! ◀ ▶ to drive, and BUMP the other cars! JUMP to hop out."); ◀ ▶ drive,
+  the pink and the blue car drive about too; bump into one and BOING, it bounces away, she bounces back, sparks and a
+  squish; the voice counts the bumps, and five is a party with a Mercury fact (a year there is only 88 days). JUMP hops out
+  on floor 3. The cars only move while she drives and never bump her while she walks (`mercuryBumperCars` in
+  `mercury-funhouse.js`; one batched mesh per car in the shared paints: no new shader; shown only near floor 3).
+- **Tested** (desktop, software rendering): `tests/mercury-funhouse.cjs` 23/23 (5 new: 🐾 gets her in, real ▶ driving into
+  a car is a BUMP, five bumps is a party, JUMP hops out on floor 3, the cars stay still while she walks). A drawn screenshot:
+  she sits in the yellow car, "BUMP! Two!".
+- **Speed** (`tests/perf/compare.cjs mercury3`, a new place: the funhouse's floor 3 at y 13): 242 152 → 150, 248 160 → 146,
+  254 155 → 158, 270 157 → 169 ms (all "same"), +5 draw calls where the cars are in view. Off floor 3 the cars are hidden.
+  Row 4's old "+15 to +28%" (against build 69): hiding the WHOLE funhouse (6 alternating rounds each) makes its spots
+  SLOWER (240 ~124 → ~157, 270 ~135 → ~172, 300 ~128 → ~169 ms: its walls cover the planet's ground and sky), so the
+  funhouse itself costs nothing in its own views; the difference is the planet-wide one (NEXT_TASKS "SPEED: Mercury
+  against build 66"). ATTRACTIONS row 4: DONE.
+- **Full smoke test:** SMOKE_RESULT
+- Not measured on an iPhone.
+
 ## Checkpoint: build 213 — the Mercury mirror maze's SIX MIRROR SPARKLES (ATTRACTIONS row 3: DONE)
 - The maze had two routes (the ground with its rotating mirror walls, and the upper mirror gallery) but nothing to collect
   along them. Now six mirror sparkles shine in it: three on the ground route (by the entrance, between the rotating walls,

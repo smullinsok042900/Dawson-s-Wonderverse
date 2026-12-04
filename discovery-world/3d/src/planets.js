@@ -24,7 +24,7 @@ import { toy } from './creatures.js';
 import { makeBatch, shinyMat, glowMat } from './spacekit.js';
 import { buildMoonCoaster } from './moon-coaster.js';
 import { jupiterSkyArea2, jupiterSkyArea3, halfPipe, glass as seeThrough, painted } from './jupiter-world.js';
-import { mercuryFunhouse, mercuryMazePlus, mercuryRotatingWalls, mercuryMirrorSparkles } from './mercury-funhouse.js';
+import { mercuryFunhouse, mercuryMazePlus, mercuryRotatingWalls, mercuryMirrorSparkles, mercuryBumperCars } from './mercury-funhouse.js';
 import { neptuneBungee2, neptuneSkyDive, marsClimbPark, starField, marsCanyonTramp, marsBounceRace, marsZipWall } from './control-rides.js';
 import { plutoInflatablePark, uranusIcePalace, uranusRinkFun, plutoMatchGame, uranusPalaceUpstairs, plutoRainbowTower, uranusIceTrail, uranusIceTunnels, plutoSquishMaze } from './big-parks.js';
 
@@ -434,7 +434,7 @@ const mercury = {
   all(k) { populate(k, [['cinderpuff', 14, -2.8], ['mirrormo', 28, -2.4], ['quartzkit', 44, -3], ['sunny', 58, -3.6], ['glowpebble', 74, -2.8], ['pebblefolk', 88, -3], ['flicker', 102, -2.6], ['sparkmouse', 200, -3], ['lanternowl', 210, -3.4]]); /* (spread out: at most two or three in view at once) */ }, // (build 109) Mercury friends and pets (planet-life.js)
   sections: [
     k => { mercuryMirrorMaze(k, k.s0); mercuryMazePlus(k); mercuryRotatingWalls(k); /* (build 99) */ mercuryMirrorSparkles(k); /* (build 213) */ k.rocketSign(k.s0 + 4); },     // area 2: the funhouse mirror maze + (build 74) the gallery, light-beam puzzle, hidden door
-    k => { mercuryFunhouse(k); k.rocketSign(k.s0 + 108); }, // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)
+    k => { mercuryFunhouse(k); mercuryBumperCars(k); /* (build 214) */ k.rocketSign(k.s0 + 108); }, // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)
   ],
 };
 

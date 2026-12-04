@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 214, Mercury funhouse bumper cars (desktop, software rendering; not iPhone numbers)
+- `tests/perf/compare.cjs mercury3` (new place: the funhouse's floor 3, y 13), 213 → 214: 242 152 → 150 (calls 56 → 61),
+  248 160 → 146 (53 → 58), 254 155 → 158 (48 → 53), 270 157 → 169 (54 → 54) ms: the same everywhere.
+- Is the funhouse slow? 6 alternating rounds each (median ms, shown | the whole funhouse area hidden): 240 125 127 122 124
+  120 127 | 155 157 156 155 163 161; 270 119 122 149 138 157 132 | 170 162 154 174 190 179; 300 129 126 128 130 124 131 |
+  164 160 197 173 166 173. Slower without it: it costs nothing in its own views.
+
 ## Build 213, Mercury mirror sparkles (desktop, software rendering; `tests/perf/compare.cjs mercury`, 4 rounds; not iPhone numbers)
 - 212 → 213: 60 214 → 188, 100 160 → 163, 150 212 → 229 (+8%), 180 192 → 208 (+8%) ms: the same (within ±12%).
 - Against build 66 (backup 3D_build67, before the maze, ATTRACTIONS row 3's baseline): 60 144 → 167 (+16%), 100 130 → 154
