@@ -24,7 +24,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(() => __DDW3.G.ocean.land()); check('⚓ lands her on Turtle Beach', await until(() => __DDW3.player.layer === 'space' && __DDW3.G.space.here() === 'turtle', null, 120000));
   await sleep(2000); await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'turtle-beach.jpg'), type: 'jpeg', quality: 85 });
   let X = await ev(() => __DDW3.G.spaceBounds[0] - 1); const go = x => ev(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.vx = 0; P.grounded = true; }, x);
-  check('🐢 three turtle nests: babies hatch and waddle to the sea', await runAll('Turtle nest') === 3 && await until(() => __DDW3.world.disc.has('turtlehatch'), null, 15000));
+  // (build 221) each nest: hatch it, the seagull comes, she JUMPS under it (real key) to shoo it, and the babies waddle to the sea
+  let shooed = 0; for (const q of await ev(() => __DDW3.G.turtleNests.nests())) { await go(q.x); await sleep(300); await page.keyboard.press('e');
+    if (!await until(() => __DDW3.G.turtleNests.waiting, null, 10000)) continue; await sleep(500); await page.keyboard.press(' ');
+    if (await until(x => !__DDW3.G.turtleNests.waiting && __DDW3.G.turtleNests.nests().find(n => n.x === x).t >= 0, q.x, 10000)) shooed++; }
+  check('🐢 three turtle nests: babies hatch, she shoos the seagull (JUMP), they waddle to the sea', shooed === 3 && await until(() => __DDW3.world.disc.has('turtlehatch'), null, 15000), `shooed ${shooed}`);
   await go(X + 112); await until(() => !!__DDW3.G.interact.find(i => i.action === 'Ride the turtle!'), null, 60000); await go(X + 120); await run('Ride the turtle!');
   check('🐢 she rides the big sea turtle along the shore, past the starfish stars', await until(() => __DDW3.world.disc.has('turtleride'), null, 90000) && await has('starfish0'));
   await go(X + 225); await until(() => !!__DDW3.G.interact.find(i => i.action === 'Build the sandcastle'), null, 60000); await run('Build the sandcastle', 6);

@@ -328,14 +328,38 @@ export function* turtleLanding(c) {
     const waves = [0, 1, 2].map(n => { const w = new THREE.Mesh(new THREE.PlaneGeometry(460, .22), new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: .55 })); w.rotation.x = -Math.PI / 2; w.position.set(X + 180, .13, -9 - n * 5); add(w); return w; });
     U.push((dt, t) => { foam.position.z = -4.6 + Math.sin(t * 1.1) * .25; for (const [n, w] of waves.entries()) { const k2 = ((t * .15 + n / 3) % 1); w.position.z = -16 + k2 * 11; w.material.opacity = .55 * Math.sin(k2 * Math.PI); } }); }
   for (const [x, z] of [[X + 2, -3.6], [X + 14, -3.8], [X + 40, -3.9], [X + 70, -3.7]]) palm(props, x, z, 5 + (x % 3));
-  // THE TURTLE NESTS (x +28, +44, +60): tap one and three baby turtles hatch and waddle down to the sea
+  // THE TURTLE NESTS (x +28, +44, +60): tap one and three baby turtles hatch; (build 221) she shoos the seagull, and they waddle down to the sea
   const babyM = new THREE.MeshStandardMaterial({ color: '#3f8f4a', roughness: .6 }), nests = [X + 28, X + 44, X + 60].map((x, i) => {
     props.put(SPH, x, 0, -2.2, '#e8cc90', [.9, .3, .7]); for (let j = 0; j < 3; j++) props.put(SPH, x - .3 + j * .3, .22, -2.2, '#ffffff', .14);
     const babies = [0, 1, 2].map(j => { const m = turtleModel(.32, '#3f7a3a', '#6aa84a', '#9fdf7a'); m.visible = false; m.userData.dynamic = true; add(m); return m; }); void babyM; /* (build 165: real little turtles) */
     return { x, i, babies, t: -1 }; });
-  let hatched = 0; const hatch = q => { if (q.t >= 0) return; q.t = 0; Sound.twinkle ? Sound.twinkle() : Sound.chime(); say('🐢 Crack crack! Baby turtles! One, two, three! Off they go to the sea!'); k.disc('turtlenest'); if (++hatched === 3) { k.disc('turtlehatch'); setTimeout(() => say('🐢 All the baby turtles are safe in the sea! Hooray!'), 2500); } };
-  for (const q of nests) c.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: '🥚', action: 'Turtle nest', hintY: 1.6, need: () => q.t < 0, run: () => hatch(q) });
-  U.push(dt => { for (const q of nests) { if (q.t < 0) continue; q.t += dt; for (const [j, m] of q.babies.entries()) { const u = Math.max(0, Math.min(1, (q.t - j * .4) / 4)); m.visible = u > 0 && u < 1; m.position.set(q.x - .3 + j * .3 + Math.sin(q.t * 8 + j) * .08, u > .3 ? Math.max(-.08, .02 - (u - .3) * .3) : .02, -2.2 - u * 9); m.rotation.set(0, Math.PI / 2, Math.sin(q.t * 9 + j) * .12); m.userData.paddle(q.t * 1.6 + j); } } }); /* (heading down the sand to the sea, paddling, and into the water) */
+  // (build 221) SHOO THE SEAGULL (ATTRACTIONS row 5: the nests were tap-and-watch). Now a hungry seagull swoops in as the
+  // babies hatch and circles over them: they huddle by the nest until she JUMPS right under it, and off it flaps, squawking;
+  // then the babies waddle down to the sea. All three nests: a fact. One gull, so one nest hatches at a time.
+  const gull = (() => { const gb = K.makeBatch(); gb.put(SPH, 0, 0, 0, '#ffffff', [.42, .26, .26]); gb.put(SPH, .38, .14, 0, '#ffffff', [.2, .18, .18]); gb.put(CONE, .62, .12, 0, '#ffa23f', [.07, .22, .07], [0, 0, -Math.PI / 2]);
+    gb.put(SPH, .5, .2, .1, '#1a1a2a', [.04, .04, .04]); gb.put(SPH, .5, .2, -.1, '#1a1a2a', [.04, .04, .04]); gb.put(CONE, -.5, .02, 0, '#e8e8f0', [.14, .3, .1], [0, 0, Math.PI / 2]);
+    const g = new THREE.Group(), body = new THREE.Mesh(gb.geometry(), K.shinyMat()); body.receiveShadow = true; g.add(body); // (receiving shadows like every shiny-paint mesh: the same shader, no wait)
+    const wb = K.makeBatch(); wb.put(SPH, 0, 0, .55, '#c8ccd8', [.24, .05, .55]); wb.put(SPH, 0, .01, .95, '#5a5e6a', [.14, .04, .2]); const wg = wb.geometry();
+    g.wings = [1, -1].map(sd => { const w = new THREE.Mesh(wg, K.shinyMat()); w.receiveShadow = true; w.scale.z = sd; g.add(w); return w; });
+    g.visible = false; g.userData.dynamic = true; add(g); return g; })();
+  let hatched = 0, waiting = null, shoo = -1;
+  const hatch = q => { if (q.t >= 0 || waiting) return; q.t = -.5; q.wait = true; waiting = q; Sound.twinkle ? Sound.twinkle() : Sound.chime(); say('🐢 Crack crack! Baby turtles! Oh no, a hungry seagull! JUMP under it to shoo it away!'); k.disc('turtlenest');
+    gull.visible = true; gull.position.set(q.x + 8, 7, -2.2); };
+  for (const q of nests) c.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: '🥚', action: 'Turtle nest', hintY: 1.6, need: () => q.t === -1 && !waiting, run: () => hatch(q) });
+  const P = c.P;
+  U.push((dt, t) => {
+    if (waiting) { const q = waiting, a = t * 1.6, tx = q.x + Math.cos(a) * 1.4, ty = 3 + Math.sin(t * 2.3) * .25, tz = -2.2 + Math.sin(a) * .6;
+      gull.position.x += (tx - gull.position.x) * Math.min(1, dt * 2.5); gull.position.y += (ty - gull.position.y) * Math.min(1, dt * 2.5); gull.position.z = tz; gull.rotation.y = -a - Math.PI / 2;
+      for (const [n, w] of gull.wings.entries()) w.rotation.x = (n ? -1 : 1) * Math.sin(t * 10) * .5;
+      for (const [j, m] of q.babies.entries()) { m.visible = true; m.position.set(q.x - .35 + j * .35, .02 + Math.abs(Math.sin(t * 6 + j)) * .05, -2.2 + .5); m.rotation.set(0, Math.PI / 2, 0); } // (huddled by the nest)
+      if (P.layer === 'space' && Math.abs(P.x - q.x) < 2.4 && P.y > 1) { // she jumped right under it: SHOO!
+        waiting = null; q.wait = false; q.t = 0; shoo = 0; Sound.tone(900, .12, 'square', .03, .5); Sound.whoosh && Sound.whoosh(); api.burst(gull.position.x, gull.position.y, -2.2, ['#ffffff', '#e8e8f0'], 10, 2);
+        k.disc('turtleshoo'); const n = ++hatched;
+        if (n < 3) say(`🐦 Shoo, seagull! Go, little turtles, go! ${n === 1 ? 'Two more nests!' : 'One more nest!'}`);
+        else { say('🐦 Shoo! All the baby turtles are safe in the sea! Baby sea turtles hatch at night and crawl to the sea all by themselves!'); k.disc('turtlehatch'); } } }
+    if (shoo >= 0) { shoo += dt; gull.position.x += dt * 9; gull.position.y += dt * 6; for (const [n, w] of gull.wings.entries()) w.rotation.x = (n ? -1 : 1) * Math.sin(t * 16) * .7; gull.rotation.y = 0; if (shoo > 2.5) { shoo = -1; gull.visible = false; } }
+    for (const q of nests) { if (q.t < 0) continue; q.t += dt; for (const [j, m] of q.babies.entries()) { const u = Math.max(0, Math.min(1, (q.t - j * .4) / 4)); m.visible = u < 1; m.position.set(q.x - .3 + j * .3 + Math.sin(q.t * 8 + j) * .08, u > .3 ? Math.max(-.08, .02 - (u - .3) * .3) : .02, -2.2 - u * 9); m.rotation.set(0, Math.PI / 2, Math.sin(q.t * 9 + j) * .12); m.userData.paddle(q.t * 1.6 + j); } } }); /* (heading down the sand to the sea, paddling, and into the water) */
+  c.G.turtleNests = { nests: () => nests.map(q => ({ x: q.x, t: q.t, wait: !!q.wait })), gull, get waiting() { return !!waiting; }, get hatched() { return hatched; } };
   return H;
 }
 function turtleRide(k) { // area 2: THE BIG SEA TURTLE: she rides on its back along the shore, past starfish stars
