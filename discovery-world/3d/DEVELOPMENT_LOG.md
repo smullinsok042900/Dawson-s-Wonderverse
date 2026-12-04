@@ -27,7 +27,7 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs sun`, two new spots over the path, 270 and 300; both orders, averaged): 230 128 → 128.5,
   270 126.5 → 120.5, 300 120 → 121.5, 320 121.5 → 125.5 ms; the rest within ±3% except 60 (+8%, on the landing area, where
   nothing changed: area 3 is not even built there). Verdict: the same.
-- **Full smoke test:** SMOKE_RESULT.
+- **Full smoke test:** 345/345, run alone (the first run was 342/345: one test tap on Biscuit the puppy did not register, and the two checks after it need him following; tapping him works first time in build 210 and 209 in a separate check, as in build 91, so the check was rerun unchanged).
 
 ## Checkpoint: build 209 — THE SOLAR SAIL at the top of the Planet Hop (ATTRACTIONS row 20)
 - Beside little Pluto, at the top of the Planet Hop (16.5 m up), a golden dock holds a shiny solar sail. Landing on the dock
