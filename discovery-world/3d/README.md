@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 210: the Corona Path
+- At the top of the Sun's launch tower, ▶ steps out onto glowing rings high in the sky: choose the HIGH or the LOW road (three sun gems each), then a corkscrew slide down.
+
 ## 3D build 209: the solar sail
 - At the top of the Planet Hop, a solar sail (pushed by sunlight) carries her high over the Sun's parks; ▲ ▼ steer it to catch eight sun sparkles, then it glides her down.
 
