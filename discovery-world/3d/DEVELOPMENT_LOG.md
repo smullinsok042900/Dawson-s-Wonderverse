@@ -19,7 +19,7 @@ are in `PERFORMANCE_LOG.md`.
   `screenshots/turtle-sandcastle.jpg`). `tests/islands.cjs` passes (its sandcastle check now carries five buckets).
 - **Speed** (`tests/perf/compare.cjs turtle`, against build 221, both orders): the same everywhere (mean 112 → 116,
   117 → 115, 117 → 114, 102 → 103 ms; +1 draw call by the sandcastle: the bucket); see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 221 — SHOO THE SEAGULL on Turtle Beach (ATTRACTIONS row 5)
