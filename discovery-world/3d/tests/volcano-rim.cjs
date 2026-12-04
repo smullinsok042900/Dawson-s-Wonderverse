@@ -17,12 +17,16 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the cable car waits on the lookout', await until(() => !!__DDW3.G.craterRim, null, 60000));
   const C = await ev(() => { const c = __DDW3.G.craterRim; return { sx: c.sx, TOP: c.TOP, A0: c.A0, VX: c.VX, VZ: c.VZ }; });
   const put = () => ev(C => { const P = __DDW3.player; P.ride = null; P.x = C.sx + .3; P.y = C.TOP; P.z = 0; P.vx = P.vy = 0; P.grounded = true; }, C);
-  await put(); await sleep(500); await page.keyboard.press('e');
+  await put(); await sleep(1500); const progs0 = await ev(() => __DDW3.renderer.info.programs.map(p => p.cacheKey)); await page.keyboard.press('e');
   check('🐾 on the lookout: the cable car carries her up', await until(() => __DDW3.player.ride && __DDW3.player.ride.type === 'craterrim' && __DDW3.player.y > 20, null, 30000), JSON.stringify(await ev(() => ({ y: __DDW3.player.y, ride: __DDW3.player.ride && __DDW3.player.ride.type }))));
   check('she arrives on the crater rim', await until(() => { const R = __DDW3.G.craterRim.ride; return R && R.ph === 'walk'; }, null, 40000), JSON.stringify(await ev(() => ({ x: __DDW3.player.x, y: __DDW3.player.y, z: __DDW3.player.z }))));
   check('up there the camera looks across the crater with her', await ev(() => !!(__DDW3.G.camOverride && __DDW3.G.camOverride.craterRim)));
   const a0 = await ev(() => __DDW3.G.craterRim.ride.a); await page.keyboard.down('ArrowRight'); await sleep(1500); await page.keyboard.up('ArrowRight');
   const a1 = await ev(() => __DDW3.G.craterRim.ride.a); check('▶ walks her round the rim', Math.abs(a1 - a0) > .05, `angle ${a0.toFixed(2)} → ${a1.toFixed(2)}`);
+  // walking UNDER a high crystal without jumping does not catch it
+  const hiA = await ev(() => { const c = __DDW3.G.craterRim, g = c.gems.find(g => g.hi); c.ride.a = g.a + .25; return g.a; });
+  await page.keyboard.down('ArrowRight'); await until(a => __DDW3.G.craterRim.ride.a < a - .2, hiA, 30000); await page.keyboard.up('ArrowRight');
+  check('walking under a high crystal does not catch it (JUMP!)', await ev(a => !__DDW3.G.craterRim.gems.find(g => g.a === a).got, hiA));
   // walk round with ▶, jumping when a high crystal is just ahead; up to three laps
   let jumps = 0, walkedHigh = false; await page.keyboard.down('ArrowRight'); const t0 = Date.now();
   while (Date.now() - t0 < 240000) {
@@ -37,6 +41,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const got = await ev(() => __DDW3.G.craterRim.gems.filter(g => g.got).length);
   check('walking into the low crystals and jumping for the high ones collects all six', got === 6 || (await ev(() => __DDW3.world.disc.has('craterrimall'))), `got ${got}, jumps ${jumps}`);
   check('all six: the rainbow puff and the crater fact', await ev(() => __DDW3.world.disc.has('craterrimall')));
+  if (!/norender/.test(process.env.DDW_FLAGS || '')) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the trip up and round the rim makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'volcano-rim.jpg'), type: 'jpeg', quality: 85 });
   // back round to the cable car: it takes her down by itself
   await page.keyboard.down('ArrowRight'); const down = await until(() => { const R = __DDW3.G.craterRim.ride; return !R || R.ph === 'down'; }, null, 120000); await page.keyboard.up('ArrowRight');

@@ -143,7 +143,7 @@ function craterRim(k, b, sx, TOP) {
     R = { type: 'craterrim', t: 0, noExit: true, stick: true, ph: 'up', u: 0, a: A0, hop: 0, hv: 0, walked: 0, all: false }; P.ride = R; P.vx = P.vy = 0;
     for (const g of gems) { g.got = false; g.m.visible = true; }
     S.chime(); k.say('🚡 Up, up, up to the top of the volcano!', true); k.disc('craterrimcar');
-    R.onJump = () => { if (R.ph === 'walk' && R.hop === 0) { R.hv = 5.4; S.boing && S.boing(); } }; };
+    R.onJump = () => { if (R.ph === 'walk' && R.hop === 0) { R.hv = 6.5; S.boing && S.boing(); } }; };
   k.U.push((dt, t) => { if (!R) return; if (P.ride !== R) { end(); return; } dt = Math.min(dt, .1); R.t += dt;
     const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 };
     if (R.ph === 'up' || R.ph === 'down') { R.u = Math.min(1, R.u + dt / 9); const e = R.u * R.u * (3 - 2 * R.u), f = R.ph === 'up' ? e : 1 - e;
@@ -159,7 +159,7 @@ function craterRim(k, b, sx, TOP) {
     const c = Math.cos(R.a), s2 = Math.sin(R.a); camAt([VX + c * (RW + 15), HY + 8, VZ + s2 * (RW + 15)], [VX + c * RW * .35, HY - 1, VZ + s2 * RW * .35]);
     cabin.position.copy(top);
     for (const g of gems) { if (g.got) continue; g.m.rotation.y += dt * 2;
-      if (Math.hypot(P.x - g.m.position.x, P.z - g.m.position.z) < 1.1 && (!g.hi || R.hop > 1.1)) { g.got = true; g.m.visible = false; S.chime(); k.api.burst(g.m.position.x, g.m.position.y, g.m.position.z, ['#ff6a1a', '#ffd23f', '#ffffff'], 16, 2.2);
+      if (Math.hypot(P.x - g.m.position.x, P.z - g.m.position.z) < 1.1 && (!g.hi || R.hop > .6)) { g.got = true; g.m.visible = false; S.chime(); k.api.burst(g.m.position.x, g.m.position.y, g.m.position.z, ['#ff6a1a', '#ffd23f', '#ffffff'], 16, 2.2);
         const n = gems.filter(q => q.got).length; k.disc('craterrimgem');
         if (n < 6) k.say(`🔥 A fire crystal! ${NUM[n][0].toUpperCase() + NUM[n].slice(1)}!`, true);
         else { R.all = true; best = 6; k.say('🌋 All six fire crystals! RUMBLE... PUFF! A volcano\'s crater is the bowl at its top, where the hot lava comes up from deep inside the Earth!', true); k.disc('craterrimall');
