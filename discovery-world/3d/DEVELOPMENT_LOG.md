@@ -21,7 +21,7 @@ are in `PERFORMANCE_LOG.md`.
   `screenshots/turtle-seagull.jpg`). `tests/islands.cjs` passes (its nest check now shoos the gull at each nest).
 - **Speed** (`tests/perf/compare.cjs turtle`, against build 220, four runs, both orders): the same everywhere (calls the
   same); see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 220 — THE TELESCOPE on Volcano Island's lookout, made hands-on (ATTRACTIONS row 5)
