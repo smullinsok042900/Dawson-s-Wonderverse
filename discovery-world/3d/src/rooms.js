@@ -385,7 +385,7 @@ export function initRooms(k) {
       else if (cur.seam ? P.x < cur.x0 - .5 : P.x < cur.x0 + .05) { if (cur.seam) slipOut(); else leave(); } // walked out of the door (or back up the cave stairs)
       else { cur.onTop && cur.onTop(); cur.update(dt, t); }
     }
-    if (R.caves) { const v = cur === R.caves || (P.layer === '' && P.y < UG.ceil - .1 && P.x > 45); if (R.caves.g.visible !== v) R.caves.g.visible = v; }
+    if (R.caves) { const v = cur === R.caves || (P.layer === '' && P.y < UG.ceil - .1 && P.x > 54); if (R.caves.g.visible !== v) R.caves.g.visible = v; }
   }
   return { enter, leave, update, active: () => cur, rooms: R };
 }

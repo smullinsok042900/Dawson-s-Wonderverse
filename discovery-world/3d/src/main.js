@@ -1541,6 +1541,7 @@ function frame() {
   //  (nothing down there casts or needs them): the caves cost what they cost as a room far away
   const deepCave = player.layer === 'room' && G.seamCam != null, wantFar = deepCave ? 34 : G.camFar0 ?? (G.camFar0 = camera.far);
   if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
+  caveLayers(deepCave); if (caveLayerOn && (G.caveTick = (G.caveTick || 0) + 1) % 30 === 0 && G.me) G.me().root.traverse(o => o.layers.enable(CAVE_LAYER)); /* (her look can change down there) */
   renderer.shadowMap.needsUpdate = !deepCave && (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
@@ -1567,6 +1568,19 @@ const zoneLights = [], lightPool = [];
 { const P0 = new THREE.Vector3(); const found = []; scene.traverse(o => { if (o.isPointLight && o.userData.zone) found.push(o); });
   for (const o of found) { o.updateWorldMatrix(true, false); o.getWorldPosition(P0); zoneLights.push({ zone: o.userData.zone, pos: P0.clone(), color: o.color.clone(), intensity: o.intensity, distance: o.distance, decay: o.decay }); o.parent.remove(o); }
   for (let i = 0; i < 3; i++) { const l = new THREE.PointLight('#ffffff', 0, 10, 1.6); l.userData.src = null; l.userData.k = 0; scene.add(l); lightPool.push(l); } }
+// (build 212) IN THE DEEP CAVES the camera draws only what is underground: on the way in, every top-level thing of the scene
+//  that reaches below the ground (the underground, the caves, her and her friends down there, the sky) and every light (the
+//  light count never changes, so no shader is rebuilt), every sparkle and bubble, is put on layer 7 too, and the camera
+//  looks at layer 7 only; the park above (its hills, rides, ground and districts) stays on layer 0 and is not drawn.
+const CAVE_LAYER = 7; /* (layer 1 is the trees' shadow-only copies, 5 the warm-up camera) */ let caveLayerOn = false; const caveBox = new THREE.Box3();
+function caveLayers(on) {
+  if (on === caveLayerOn) return; caveLayerOn = on;
+  if (!on) { camera.layers.set(0); return; }
+  for (const c of scene.children) { const keep = c.isLight || c.isPoints || c.isSprite || !(caveBox.setFromObject(c).min.y > -.5); if (keep) c.traverse(o => o.layers.enable(CAVE_LAYER)); }
+  scene.traverse(o => { if (o.isLight) o.layers.enable(CAVE_LAYER); });
+  camera.layers.set(CAVE_LAYER);
+}
+G.caveLayers = () => caveLayerOn;
 function updateLightPool(dt) {
   const P = player, z = P.layer === 'in' ? 'in' : P.y < -1.5 ? 'under' : '';
   const want = zoneLights.filter(L => L.zone === z).sort((a, b) => Math.abs(a.pos.x - P.x) - Math.abs(b.pos.x - P.x)).slice(0, lightPool.length);
