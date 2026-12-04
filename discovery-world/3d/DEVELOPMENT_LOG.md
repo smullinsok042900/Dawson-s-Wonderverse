@@ -25,6 +25,7 @@ are in `PERFORMANCE_LOG.md`.
   `screenshots/volcano-scope.jpg`: the rainbow fish through the telescope.
 - **Speed** (`tests/perf/compare.cjs volcano`, against build 219, 3 rounds each, both orders): 20 138 → 135, 32 130 → 130,
   135 138 → 134, 184 125 → 123, 248 129 → 130, 285 141 → 130 ms: the same everywhere (calls the same).
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 219 — THE CRATER RIM WALK on Volcano Island (ATTRACTIONS row 5: "a walk round the crater rim")
