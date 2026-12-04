@@ -2,7 +2,7 @@
 // Treasure Cove. She sails to one with the 🗺️ map and lands (⚓); on each she plays its hands-on things:
 //   🌋 the hot spring, the lookout's telescope (the volcano puffs rainbow smoke), the rock slide, the geyser that shoots her up
 //   🐢 the three turtle nests (babies hatch and waddle to the sea), the big sea turtle ride, the sandcastle (carry the sand, JUMP to pat it on)
-//   💎 the treasure map, and digging at the three red crosses (three taps each; the third is the big treasure)
+//   💎 the treasure map, then the parrot shows the three hidden crosses in turn (three digs each; the third is the big treasure)
 // usage: NODE_PATH=$(npm root -g) node tests/islands.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
@@ -49,7 +49,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     } else {
       await go(X + 30); await run('Treasure map'); check('🗺️ the treasure map (three red crosses)', await has('treasuremap'));
       await go(X + 130); await until(() => __DDW3.G.interact.filter(i => i.action === 'Dig here!').length === 3, null, 60000); const n = await runAll('Dig here!', 3);
-      check('⛏️ she digs at the three red crosses (three times each): treasure chests, then the BIG treasure', n === 3 && await has('covetreasure'));
+      check('⛏️ (build 223) the parrot shows each hidden cross in turn; she digs three times at each: treasure chests, then the BIG treasure', n === 3 && await has('covetreasure'));
     } }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

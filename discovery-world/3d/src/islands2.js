@@ -421,19 +421,42 @@ export function* coveLanding(c) {
   U.push((dt, t) => { map.rotation.y = Math.sin(t * 1.5) * .05; });
   return H;
 }
-function digs(k) { // area 2: DIG AT THE THREE CROSSES: tap a cross three times and a chest pops up; the third is the big treasure
+function digs(k) { // area 2: DIG AT THE THREE CROSSES; (build 223) THE PARROT'S TREASURE HUNT
+  // (ATTRACTIONS row 5: the digging was tap-and-watch, three taps on any cross.) Now the crosses are hidden: once she has read
+  // the treasure map, a parrot flies out and hovers over the first hidden spot (its red cross appears, the parrot squawks when
+  // she is far away). She digs there with ▼ (or 🐾), three digs: a chest pops up, and the parrot flies on to the next spot.
+  // Digging anywhere else: "Not here! Follow the parrot!". The third is the big treasure; the parrot lands on it, happy.
   const s = k.s0, P = k.P, chestM = new THREE.MeshStandardMaterial({ color: '#b8742e', roughness: .6 }), goldM = new THREE.MeshBasicMaterial({ color: '#ffd23f' }), crossM = new THREE.MeshBasicMaterial({ color: '#d8202a' });
-  let found = 0; const spots = [s + 20, s + 45, s + 70].map((x, i) => {
+  let found = 0, cur = 0, out = false, wasDown = false, squawk = 0; const spots = [s + 20, s + 45, s + 70].map((x, i) => {
     const mound = new THREE.Mesh(SPH, new THREE.MeshStandardMaterial({ color: '#e8d4a0', roughness: .95 })); mound.scale.set(.8, .3, .6); mound.position.set(x, 0, -2.2); k.add(mound);
-    const c1 = new THREE.Mesh(BOX, crossM); c1.scale.set(1, .04, .18); c1.position.set(x, .31, -2.2); c1.rotation.y = .8; k.add(c1); const c2 = c1.clone(); c2.rotation.y = -.8; k.add(c2);
+    const c1 = new THREE.Mesh(BOX, crossM); c1.scale.set(1, .04, .18); c1.position.set(x, .31, -2.2); c1.rotation.y = .8; k.add(c1); const c2 = c1.clone(); c2.rotation.y = -.8; k.add(c2); c1.visible = c2.visible = false; // (hidden until the parrot shows the way)
     const chest = new THREE.Group(); chest.position.set(x, -1, -2.2); k.add(chest); const cb = new THREE.Mesh(BOX, chestM); cb.scale.set(1, .6, .7); cb.position.y = .3; chest.add(cb); const lid = new THREE.Mesh(BOX, goldM); lid.scale.set(1.04, .12, .74); lid.position.y = .66; chest.add(lid); chest.visible = false;
     const q = { x, i, n: 0, open: false, chest, mound, c1, c2 }; return q; });
-  const dig = q => { if (q.open) { k.say('💰 Shiny treasure!', true); return; } q.n++; k.Sound.click(); k.api.burst(q.x, .4, -2.2, ['#e8d4a0', '#c8b080'], 8, 1.6); q.mound.scale.y = .3 - q.n * .08;
-    if (q.n < 3) { k.say(`⛏️ Dig, dig! ${NUM[q.n]}...`, true); return; } q.open = true; q.chest.visible = true; q.c1.visible = q.c2.visible = false; found++; k.Sound.chime(); k.api.burst(q.x, 1, -2.2, ['#ffd23f', '#ffffff', '#ff4f8a', '#9fe6ff'], 24, 2.6);
-    k.say(found < 3 ? `💰 A treasure chest! Gold coins! That is ${NUM[found]}. Find the next red cross!` : '💎 The BIG treasure! Gems and gold! You found all the treasure in the cove!', true); k.disc && k.disc(found < 3 ? 'covechest' : 'covetreasure'); };
-  for (const q of spots) { k.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: '⛏️', action: 'Dig here!', hintY: 1.8, run: () => dig(q) }); k.tapIt(q.mound, () => dig(q)); }
-  k.U.push(dt => { for (const q of spots) if (q.open && q.chest.position.y < 0) q.chest.position.y = Math.min(0, q.chest.position.y + dt * 2); });
-  void P;
+  const parrot = (() => { const pb = K.makeBatch(); pb.put(SPH, 0, 0, 0, '#2fbf5a', [.3, .36, .28]); pb.put(SPH, .1, .36, 0, '#ff3f4a', [.2, .2, .2]); pb.put(CONE, .3, .34, 0, '#ffd23f', [.07, .16, .07], [0, 0, -Math.PI / 2]);
+    pb.put(SPH, .2, .42, .12, '#1a1a2a', [.04, .04, .04]); pb.put(SPH, .2, .42, -.12, '#1a1a2a', [.04, .04, .04]); pb.put(CONE, -.32, -.3, 0, '#3f7fff', [.1, .4, .08], [0, 0, 2.5]);
+    const g = new THREE.Group(), body = new THREE.Mesh(pb.geometry(), K.shinyMat()); body.receiveShadow = true; g.add(body); // (shiny paint, receiving shadows like the rest: no new shader)
+    const wb = K.makeBatch(); wb.put(SPH, 0, 0, .4, '#3f7fff', [.2, .05, .42]); wb.put(SPH, 0, .01, .72, '#ffd23f', [.12, .04, .14]); const wg = wb.geometry();
+    g.wings = [1, -1].map(sd => { const w = new THREE.Mesh(wg, K.shinyMat()); w.receiveShadow = true; w.scale.z = sd; g.add(w); return w; });
+    g.visible = false; g.userData.dynamic = true; k.add(g); return g; })();
+  const show = q => { q.c1.visible = q.c2.visible = true; };
+  const dig = q => { if (q.open) { k.say('💰 Shiny treasure!', true); return; }
+    if (!out) { k.say('🗺️ Where is the treasure? Find the treasure map first, by the old boat!', true); return; }
+    if (q !== spots[cur]) { k.Sound.tone(300, .1, 'square', .03, .6); k.say('🦜 Squawk! Not here! Follow the parrot!', true); return; }
+    q.n++; k.Sound.click(); k.api.burst(q.x, .4, -2.2, ['#e8d4a0', '#c8b080'], 8, 1.6); q.mound.scale.y = .3 - q.n * .08;
+    if (q.n < 3) { k.say(`⛏️ Dig, dig! ${NUM[q.n]}...`, true); return; } q.open = true; q.chest.visible = true; q.c1.visible = q.c2.visible = false; found++; cur++; k.Sound.chime(); k.api.burst(q.x, 1, -2.2, ['#ffd23f', '#ffffff', '#ff4f8a', '#9fe6ff'], 24, 2.6);
+    if (cur < spots.length) show(spots[cur]);
+    k.say(found < 3 ? `💰 A treasure chest! Gold coins! That is ${NUM[found]}. 🦜 Squawk! Follow the parrot to the next one!` : '💎 The BIG treasure! Gems and gold! You found all the treasure in the cove! 🦜 Squawk! Hooray!', true); k.disc && k.disc(found < 3 ? 'covechest' : 'covetreasure'); };
+  for (const q of spots) { k.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: '⛏️', action: 'Dig here!', hintY: 1.8, need: () => out && q === spots[cur], run: () => dig(q) }); k.tapIt(q.mound, () => dig(q)); }
+  k.U.push((dt, t) => { for (const q of spots) if (q.open && q.chest.position.y < 0) q.chest.position.y = Math.min(0, q.chest.position.y + dt * 2);
+    if (!out && k.G.coveMap) { out = true; show(spots[0]); parrot.visible = true; parrot.position.set(Math.min(P.x, spots[0].x - 4), 4, -1.6); k.Sound.tone(1200, .08, 'square', .03, .5); k.disc && k.disc('coveparrot'); }
+    if (!out || P.layer !== 'space') return;
+    const q = spots[Math.min(cur, spots.length - 1)], done = cur >= spots.length, tx = done ? q.x + .1 : q.x, ty = done ? .95 + Math.abs(Math.sin(t * 3)) * .05 : 2.4 + Math.sin(t * 2) * .2, tz = done ? -2.2 : -2 + Math.sin(t * 1.3) * .3;
+    parrot.position.x += (tx - parrot.position.x) * Math.min(1, dt * 1.5); parrot.position.y += (ty - parrot.position.y) * Math.min(1, dt * 1.5); parrot.position.z = tz; parrot.rotation.y = tx < parrot.position.x - .3 ? Math.PI : 0;
+    const flap = done ? .15 : .55; for (const [n, w] of parrot.wings.entries()) w.rotation.x = (n ? -1 : 1) * Math.sin(t * (done ? 4 : 12)) * flap;
+    if (!done && Math.abs(P.x - q.x) > 10 && (squawk -= dt) < 0) { squawk = 4; k.Sound.tone(1300, .07, 'square', .025, .5); }
+    const down = (k.api.stick ? k.api.stick() : { y: 0 }).y < -.5; // (▼ digs: one dig each time it is pressed, standing on the cross)
+    if (down && !wasDown && !done && P.grounded && !P.ride && Math.abs(P.x - q.x) < 1.4) dig(q); wasDown = down; });
+  k.G.coveHunt = { spots: () => spots.map(q => ({ x: q.x, n: q.n, open: q.open, cross: q.c1.visible })), parrot, get cur() { return cur; }, get out() { return out; } };
 }
 function tidepools(k) { // area 3: tide-pool stepping stones and a lookout rock with a star on top
   const s = k.s0, b = K.makeBatch();
