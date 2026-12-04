@@ -133,21 +133,23 @@ function telescope(k, b, ex, TOP) {
       { id: 'fish', name: '🐟 A rainbow fish, leaping out of the lagoon!', p: new THREE.Vector3(LX - 12, 9, LZ + 14) },
       { id: 'whale', name: '🐳 A cloud shaped like a whale, floating in the sky!', p: new THREE.Vector3(VX - 70, 62, VZ - 40) }];
     const [lz, fi, wh] = SCOPE.things.map(t => t.p);
+    const LO = new THREE.SphereGeometry(1, 8, 6), LOC = new THREE.ConeGeometry(1, 1, 8); // (low detail: they are only ever seen from far away; disposed below, once in the batch)
     // the lava lizard (3.4 m: big enough to see from the lookout through the telescope)
-    b.put(SPH, lz.x, lz.y, lz.z, '#ff6a2a', [1.7, .55, .7]); b.put(SPH, lz.x + 1.7, lz.y + .25, lz.z, '#ff8a3a', [.6, .45, .5]); b.put(CONE, lz.x - 2.1, lz.y - .1, lz.z, '#ff6a2a', [.35, 1.6, .35], [0, 0, Math.PI / 2]);
-    for (const [dx, c] of [[-.8, '#ffd23f'], [0, '#ffd23f'], [.8, '#ffd23f']]) b.put(SPH, lz.x + dx, lz.y + .45, lz.z, c, [.25, .12, .25]);
-    for (const dx of [-1, 1]) for (const dz of [-1, 1]) b.put(SPH, lz.x + dx * .9, lz.y - .45, lz.z + dz * .6, '#d84a1a', [.25, .2, .25]);
-    b.put(SPH, lz.x + 2.05, lz.y + .45, lz.z + .3, '#ffffff', [.16, .16, .16]); b.put(SPH, lz.x + 2.12, lz.y + .45, lz.z + .38, '#1a1a2a', [.08, .08, .08]);
+    b.put(LO, lz.x, lz.y, lz.z, '#ff6a2a', [1.7, .55, .7]); b.put(LO, lz.x + 1.7, lz.y + .25, lz.z, '#ff8a3a', [.6, .45, .5]); b.put(LOC, lz.x - 2.1, lz.y - .1, lz.z, '#ff6a2a', [.35, 1.6, .35], [0, 0, Math.PI / 2]);
+    for (const [dx, c] of [[-.8, '#ffd23f'], [0, '#ffd23f'], [.8, '#ffd23f']]) b.put(LO, lz.x + dx, lz.y + .45, lz.z, c, [.25, .12, .25]);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) b.put(LO, lz.x + dx * .9, lz.y - .45, lz.z + dz * .6, '#d84a1a', [.25, .2, .25]);
+    b.put(LO, lz.x + 2.05, lz.y + .45, lz.z + .3, '#ffffff', [.16, .16, .16]); b.put(LO, lz.x + 2.12, lz.y + .45, lz.z + .38, '#1a1a2a', [.08, .08, .08]);
     // the rainbow fish, mid-leap high over the lagoon (twice life-size for a leaping fish: it is far away), with a splash
     // ring and a fountain of drops under it
     const F = 2;
-    for (const [i, c] of ['#ff4f6a', '#ffb23f', '#ffd23f', '#3fc65a', '#4fb0ff', '#b07cff'].entries()) b.put(SPH, fi.x + (-1.25 + i * .5) * F, fi.y + Math.sin(i / 5 * Math.PI) * .5 * F, fi.z, c, [.42 * F, (.55 - Math.abs(i - 2.5) * .06) * F, .35 * F]);
-    b.put(CONE, fi.x - 2 * F, fi.y + .1 * F, fi.z, '#b07cff', [.55 * F, .9 * F, .2 * F], [0, 0, Math.PI / 2]); b.put(SPH, fi.x + 1.4 * F, fi.y + .25 * F, fi.z + .25 * F, '#1a1a2a', [.1 * F, .1 * F, .1 * F]);
-    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.put(SPH, fi.x + Math.cos(a) * 3 - 2, .3, fi.z + Math.sin(a) * 1.6, '#e8f8ff', [.6, .4, .6]); }
-    for (let i = 0; i < 7; i++) b.put(SPH, fi.x - 2.6 + Math.sin(i) * .5, 1.2 + i * 1.05, fi.z, '#bfe8ff', [.35 - i * .02, .35, .35]);
+    for (const [i, c] of ['#ff4f6a', '#ffb23f', '#ffd23f', '#3fc65a', '#4fb0ff', '#b07cff'].entries()) b.put(LO, fi.x + (-1.25 + i * .5) * F, fi.y + Math.sin(i / 5 * Math.PI) * .5 * F, fi.z, c, [.42 * F, (.55 - Math.abs(i - 2.5) * .06) * F, .35 * F]);
+    b.put(LOC, fi.x - 2 * F, fi.y + .1 * F, fi.z, '#b07cff', [.55 * F, .9 * F, .2 * F], [0, 0, Math.PI / 2]); b.put(LO, fi.x + 1.4 * F, fi.y + .25 * F, fi.z + .25 * F, '#1a1a2a', [.1 * F, .1 * F, .1 * F]);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; b.put(LO, fi.x + Math.cos(a) * 3 - 2, .3, fi.z + Math.sin(a) * 1.6, '#e8f8ff', [.6, .4, .6]); }
+    for (let i = 0; i < 7; i++) b.put(LO, fi.x - 2.6 + Math.sin(i) * .5, 1.2 + i * 1.05, fi.z, '#bfe8ff', [.35 - i * .02, .35, .35]);
     // the cloud whale
-    for (const [dx, dy, r] of [[0, 0, 4.2], [-4, -.5, 3.4], [-7.5, -.2, 2.4], [4, -.3, 3.2], [1.5, 2.2, 3]]) b.put(SPH, wh.x + dx, wh.y + dy, wh.z, '#ffffff', [r, r * .8, r * .8]);
-    b.put(SPH, wh.x - 10, wh.y + 1.2, wh.z, '#ffffff', [1.6, 1, .8]); b.put(SPH, wh.x - 10, wh.y - .8, wh.z, '#ffffff', [1.6, 1, .8]); b.put(SPH, wh.x + 5.2, wh.y + .4, wh.z + 2.6, '#3a4a6a', [.45, .45, .45]);
+    for (const [dx, dy, r] of [[0, 0, 4.2], [-4, -.5, 3.4], [-7.5, -.2, 2.4], [4, -.3, 3.2], [1.5, 2.2, 3]]) b.put(LO, wh.x + dx, wh.y + dy, wh.z, '#ffffff', [r, r * .8, r * .8]);
+    b.put(LO, wh.x - 10, wh.y + 1.2, wh.z, '#ffffff', [1.6, 1, .8]); b.put(LO, wh.x - 10, wh.y - .8, wh.z, '#ffffff', [1.6, 1, .8]); b.put(LO, wh.x + 5.2, wh.y + .4, wh.z + 2.6, '#3a4a6a', [.45, .45, .45]);
+    LO.dispose(); LOC.dispose();
     return; }
   if (SCOPE.on || P.ride || P.layer !== 'space') return;
   const E = SCOPE.E, d0 = new THREE.Vector3(k.X + VOLCANO.cx, 40, VOLCANO.cz).sub(E), yaw0 = Math.atan2(d0.x, -d0.z), pit0 = Math.atan2(d0.y, Math.hypot(d0.x, d0.z));
