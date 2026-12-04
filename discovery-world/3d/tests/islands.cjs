@@ -35,6 +35,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     if (id === 'volcano') {
       await go(X + 32); check('♨️ the warm hot spring (she walks into it)', await until(() => __DDW3.world.disc.has('hotspring'), null, 15000));
       await go(X + 135); await until(() => !!__DDW3.G.interact.find(i => i.action === 'Look at the volcano'), null, 60000); await run('Look at the volcano'); check('🔭 the telescope: the volcano puffs rainbow smoke', await has('volcanolook'));
+      check('🔭 (build 220) she looks through the telescope; JUMP stops looking', !!(await ev(() => __DDW3.G.scope && __DDW3.G.scope.on)) && (await page.keyboard.press(' '), await until(() => !__DDW3.player.ride && !__DDW3.G.camOverride, null, 10000)));
       await ev(X => { const P = __DDW3.player; P.x = X + 140.5; P.y = 7; P.vx = 0; P.grounded = true; }, X); await run('Rock slide!'); check('🛝 the rock slide brings her down from the lookout', await until(() => __DDW3.world.disc.has('rockslide'), null, 30000));
       await go(X + 245); await until(() => !!__DDW3.G.interact.find(i => i.action === 'Geyser!'), null, 60000); await go(X + 248); await run('Geyser!');
       let top = 0; for (let n = 0; n < 40; n++) { top = Math.max(top, await ev(() => __DDW3.player.y)); await sleep(100); } check('💦 the geyser shoots her up high (to its star)', top > 8, 'top ' + top.toFixed(1));
