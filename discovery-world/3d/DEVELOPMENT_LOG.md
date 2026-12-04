@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 218 — no more waits arriving on planets or coming home (freeze prevention)
+- `tests/perf/planet-shaders.cjs` (the gate that every planet reuses shaders prepared before play) had been failing since at
+  least build 212: Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each made a shader while being built (Mars waited 1.2 s on
+  desktop), and coming home made five more (30–200 ms each). Found one by one (each new shader's key compared with the ones
+  prepared at start, and the materials that use it), and prepared while the loading screen shows (`main.js`, `warmPaint`):
+  - the shared shiny paint as INSTANCED copies with their own colours (the Mars rover's rocks): Mars, Uranus, Pluto;
+  - Jupiter's four big moons, which glow with their own picture (an emissive map);
+  - Saturn's wide see-through rings (a clear plastic with no shine coat), also seen first from Neptune;
+  - coming home: the Lab Gardens' and Art Plaza's own detail paints (the instanced leaves with their colours, the paint
+    splats on the plaza), which are freed while she is in space and built again by the rocket pad: one tiny resident copy
+    of each now keeps their shaders;
+  - and the SHADOW shader of instanced coloured pieces: the warm-up draws with the shadows paused and its copies sit below
+    the ground, so one shadow pass while loading now includes them (`warmShadows`).
+  All of these are hidden copies of a few triangles; nothing on screen changes.
+- **Tested** (desktop, software rendering): `tests/perf/planet-shaders.cjs` passes in full for the first time: all nine
+  places add no shader, coming home waits for none, no errors, no ring texture leak (163 → 163).
+- **Speed**: see `PERFORMANCE_LOG.md` (Lab Gardens and Saturn against build 217).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 217 — THE RING RUN on Uranus (ATTRACTIONS row 5's third pass: Uranus's rings made hands-on)
 - Uranus's rings were tap-and-watch (tap the big upright rings in the sky: a fact). Now thirteen glowing rings stand upright
   over the bowling lane (x 33–88; Uranus has 13 rings, and they stand up because it is tipped on its side): the low ones she

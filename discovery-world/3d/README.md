@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 218: smoother trips to the planets
+- No more little freezes the first time Dawson arrives on Mars, Jupiter, Saturn, Uranus, Neptune or Pluto, or when she comes home from space: the game now gets those paints ready while it loads.
+
 ## 3D build 217: the Ring Run on Uranus
 - Thirteen glowing rings stand up over the Uranus bowling lane: walk through the low ones, jump through the high ones. All thirteen make Uranus's real rings shine in the sky.
 

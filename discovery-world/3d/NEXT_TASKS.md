@@ -17,12 +17,11 @@ no maze in view. Look at what every Mercury view draws: the terrain (`ground`, 5
 craters batch, her character; compare `tests/perf/compare.cjs mercury` against `backups/3D_build67_index.html`, and check
 another planet against build 66 to see whether it is Mercury or the whole game. The funhouse is not it either (build 214: hiding it is slower).
 
-## SHADERS: planet-shaders.cjs fails from Mars on (found in build 216, the same in build 212)
-`node tests/perf/planet-shaders.cjs` (desktop, software rendering): the Moon, Mercury and Venus build with no new shaders,
-but Mars, Jupiter, Saturn, Uranus, Neptune and Pluto each add one "physical" (MeshPhysicalMaterial, STANDARD) shader variant
-while building, 9 in all ("all planet shader variants must be prepared before play"). Build 212's html fails the same way,
-so it predates builds 213–216. Find which physical material those planets add (compare its key with the ones warmed at
-start, `warmAreas`/`compileAll`) and warm it, or give it a shared material; keep the test's gate as it is.
+## CHECK ON THE IPHONE: arriving on planets and coming home (build 218)
+`tests/perf/planet-shaders.cjs` now passes in full on desktop (software rendering): no planet adds a shader while it is
+built, and coming home from space waits for none. On the iPhone, fly to Mars, Jupiter and Saturn and back home, and watch the
+in-game Performance Test for a hitch on arrival. If loading got noticeably longer, say so (build 218 adds one shadow pass
+while loading).
 
 ## TEST FIX: space-lifecycle.test.mjs (5 of 7 fail, found in build 212, the same in build 211)
 `node --test tests/space-lifecycle.test.mjs`: `document.getElementById is not a function` in `populate` (a planet's build now
