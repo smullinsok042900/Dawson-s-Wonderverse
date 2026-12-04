@@ -25,7 +25,7 @@ are in `PERFORMANCE_LOG.md`.
   again and the Sun sends more). Screenshot: the robot with its solar panel, golden sunbeams coming down.
 - **Speed** (`tests/perf/compare.cjs mercury`, against build 215, 2 rounds): 60 166 → 158, 100 156 → 145, 150 199 → 189,
   180 168 → 172 ms: the same everywhere (+2 draw calls at 60, by the robot).
-- **Full smoke test:** SMOKE_RESULT
+- **Full smoke test** (desktop, software rendering, run alone, on the final version with the plain beam meshes): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 215 — WHAT MELTS ON VENUS? (ATTRACTIONS row 5's third pass: the Venus thermometer made hands-on)
