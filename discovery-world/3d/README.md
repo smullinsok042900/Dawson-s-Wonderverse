@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 226: inside the Moon station
+- The Moon's pretend explorer station used to only talk. Now 🐾 at its dome opens the front like a doll's house and Dawson goes inside. ◀ ▶ walk about, and ▼ (or 🐾) helps: at the bunk (the shade comes down, sleepy stars float up, and the voice says a Moon day lasts about two weeks), at the air machine (pump its gauge full: there is no air on the Moon) and at the little garden (water it until a strawberry grows). All three: a cheer. JUMP goes back out.
+
 ## 3D build 225: call Earth from the Moon
 - On the Moon's explorer station, Dawson takes the radio dish and turns it with ◀ ▶ ▲ ▼ towards the little blue Earth in the sky. The beeps get faster as it gets close; held on Earth, the call goes through: "Hello, little explorer on the Moon!"
 
