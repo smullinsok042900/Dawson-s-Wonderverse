@@ -759,6 +759,7 @@ function saturnStarBlaster(k, X) {
   const rig = new THREE.Group(); rig.position.set(cx, 1.2, cz); k.add(rig); { const rb = makeBatch(); rb.put(new THREE.TorusGeometry(3.2, .18, 10, 40), 0, 0, 0, '#ffd23f', 1, [Math.PI / 2, 0, 0]);
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, x = Math.cos(a) * 3.2, z = Math.sin(a) * 3.2; rb.put(new THREE.BoxGeometry(1, 1, 1), x, .3, z, ['#ff4f6a', '#5aa8ff', '#7fe0a0', '#ff9a2e'][i % 4], [.8, .6, .8], [0, -a, 0]); rb.put(new THREE.BoxGeometry(1, 1, 1), x * 1.08, .8, z * 1.08, '#ffffff', [.12, .9, .7], [0, -a, 0]); }
     for (let i = 0; i < 4; i++) rb.put(new THREE.BoxGeometry(1, 1, 1), 0, 0, 0, '#c9a6ff', [6.4, .12, .2], [0, i * Math.PI / 4, 0]); rig.add(rb.mesh(shinyMat())); }
+  const SB = k.G.starBlaster = { ph: null, y: 0, vy: 0 };
   let idle = .4; k.U.push(dt => { if (!(P.ride && P.ride.type === 'blaster')) { rig.rotation.y += dt * idle; rig.position.y += (1.2 - rig.position.y) * Math.min(1, dt * 3); } });
   starField(k, [...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2; return [cx + Math.cos(a) * 3.2, 30 + (i % 3) * 11, cz - Math.sin(a) * 3.2]; }), () => { k.Sound.chime(); k.say('⭐ You caught all the Star Blaster stars!', true); k.disc('saturnblasterstars'); });
   const go = (mode = 'normal') => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 10) return; k.say(mode === 'gentle' ? '🐌 The gentle ride: a slow spin and a little hop up. Hold on!' : mode === 'wild' ? '🚀 The WILD ride! Super fast spin, then a giant blast!' : '🌀 Buckle up! Press JUMP to spin faster: the faster you spin, the higher you BLAST OFF! Push ▶ to see the whole tower.', true);
@@ -766,17 +767,20 @@ function saturnStarBlaster(k, X) {
     const RR = jupiterRide(k, 'blaster', (R, dt) => {
       if (ph === 'spin') { w = Math.min(wMax, w + dt * 2.2); if (R.t > 5.5) { ph = 'up'; vy = 14 + w * 3; R.wLaunch = w; k.Sound.whoosh && k.Sound.whoosh(); k.say('🚀 WHOOOOSH! Up we go!', true); } }
       else if (ph === 'up') { y += vy * dt; vy = vy - dt * 9; if (y >= T - 3 || vy <= 0) { y = Math.min(y, T - 3); ph = 'hang'; R.h = R.t; } }
-      else if (ph === 'hang') { w = Math.max(w, 3); if (R.t - R.h > 2.2) { ph = 'drop'; vy = 0; k.say('😮 Uh oh... DOWN!', true); } }
-      else if (ph === 'drop') { vy -= 22 * dt; y += vy * dt; if (y <= 2.2) { y = 2.2; ph = 'bounce'; vy = 6; k.Sound.boing && k.Sound.boing(); } }
+      // (build 229) YOU CHOOSE THE DROP: at the top she waits for JUMP (it drops by itself after 8 s), and on the way down each
+      //  JUMP puffs the air brake (about a second of gentle floating); slow enough at the bottom is a feather-soft landing (fast just bounces: no losing)
+      else if (ph === 'hang') { w = Math.max(w, 3); if (!R.told) { R.told = 1; k.say('🎯 So high! Press JUMP when you want to DROP!', true); } if (R.dropNow || R.t - R.h > 8) { ph = 'drop'; vy = 0; R.chose = !!R.dropNow; R.dropNow = false; k.Sound.whoosh && k.Sound.whoosh(); k.say(R.chose ? '😮 You let go! DOWN! Press JUMP to puff the brakes!' : '😮 Uh oh... DOWN! Press JUMP to puff the brakes!', true); } }
+      else if (ph === 'drop') { if (R.brake > 0) { R.brake -= dt; vy += (-7 - vy) * Math.min(1, dt * 6); } else vy -= 22 * dt; y += vy * dt; if (y <= 2.2) { y = 2.2; R.landV = vy; const soft = vy > -13; ph = 'bounce'; vy = soft ? 3 : 6; k.Sound.boing && k.Sound.boing();
+          if (soft) { R.soft = 1; k.Sound.chime && k.Sound.chime(); k.api.burst(P.x, 2.5, P.z, ['#ffffff', '#ffd23f', '#c9a6ff'], 18, 2); k.fact('🪶 A feather-soft landing! Saturn is huge, but it is made of light gas, so on Saturn you would weigh about the same as on Earth.', 'saturnblastersoft'); } else k.say('💥 BOING! Puff the brakes on the way down for a soft landing!', true); } }
       else if (ph === 'bounce') { vy -= 14 * dt; y += vy * dt; if (y <= 1.2) { y = 1.2; ph = 'slow'; } }
       else if (ph === 'slow') { w = Math.max(0, w - dt * 2.5); if (w <= .2) return true; }
-      rig.rotation.y += w * dt; rig.position.y = y; R.maxY = Math.max(R.maxY || 0, y); R.maxW = Math.max(R.maxW || 0, w);
+      SB.ph = ph; SB.y = y; SB.vy = vy; rig.rotation.y += w * dt; rig.position.y = y; R.maxY = Math.max(R.maxY || 0, y); R.maxW = Math.max(R.maxW || 0, w);
       { const sc = k.api.stick ? k.api.stick() : { x: 0 }; if (sc.x > .5 && !R.wide) { R.wide = true; R.views = (R.views || 0) + 1; } else if (sc.x < -.5 && R.wide) R.wide = false; /* (build 84: ▶ the WIDE view of the whole tower, ◀ back close) */
         if (R.wide) k.G.camOverride = { blaster: true, pos: [cx + 24, y + 6, cz + 36], look: [cx, y, cz] }; else if (k.G.camOverride && k.G.camOverride.blaster) k.G.camOverride = null; }
       const a = -rig.rotation.y; P.x = cx + Math.cos(a) * 3.2; P.z = cz + Math.sin(a) * 3.2; P.y = y + .3; P.facing = Math.sin(a) > 0 ? -1 : 1; R.roll = Math.min(.5, w * .07);
       if (w > 4 && Math.random() < .15) k.api.burst(P.x, P.y + .5, P.z, ['#ffffff', '#ffd23f', '#c9a6ff'], 2, 1.5); return false;
     }, () => { if (k.G.camOverride && k.G.camOverride.blaster) k.G.camOverride = null; P.x = cx + 4.6; P.y = 0; P.z = 0; k.say('🌀 Wow! Tap the Star Blaster to go again!', true); }, { noExit: true });
-    const RP = P.ride; if (RP) RP.onJump = () => { if (ph === 'spin') { wMax = Math.min(capW, wMax + 1.2); w = Math.min(wMax, w + .8); k.Sound.tone(300 + wMax * 40, .1, 'triangle', .05, 2); k.api.burst(P.x, P.y + .5, P.z, ['#ffd23f', '#c9a6ff'], 6, 1.4); } }; };
+    const RP = P.ride; if (RP) RP.onJump = () => { if (ph === 'hang') { RP.dropNow = true; return; } if (ph === 'drop') { if (y > 3) { RP.brake = 1; RP.puffs = (RP.puffs || 0) + 1; k.Sound.tone(220, .15, 'sine', .05, 1.5); k.api.burst(P.x, P.y + 1.2, P.z, ['#ffffff', '#e8e8f0'], 8, 1.6); } return; } if (ph === 'spin') { wMax = Math.min(capW, wMax + 1.2); w = Math.min(wMax, w + .8); k.Sound.tone(300 + wMax * 40, .1, 'triangle', .05, 2); k.api.burst(P.x, P.y + .5, P.z, ['#ffd23f', '#c9a6ff'], 6, 1.4); } }; };
   // (build 91) GENTLE or WILD: two picture pads beside the ride (a snail and a rocket)
   const gpad = k.sball(cx - 6.5, .1, -1, 1.4, .2, 1.2, '#7fe0a0', { em: '#7fe0a0', ei: .3 }), snail = k.sball(cx - 6.5, .8, -1, .45, .35, .3, '#ffd23f', { r: .4 });
   const wpad = k.sball(cx + 6.5, .1, -1, 1.4, .2, 1.2, '#ff4f6a', { em: '#ff4f6a', ei: .3 }), rkt = k.sball(cx + 6.5, 1, -1, .25, .7, .25, '#ffffff', { r: .3 });
