@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 226 — INSIDE THE MOON STATION (ATTRACTIONS row 5)
+- The Moon explorer station's pretend dome only talked ("A pretend moon station!"). Now 🐾 at the dome (or a tap on it or
+  its door) opens its front away like a doll's house and she stands inside: a floor, a curved back wall, a round window
+  with stars and the little Earth. ◀ ▶ walk about; ▼ (or 🐾) helps at the nearest of three things: the bunk (the window
+  shade comes down, sleepy stars float up, then "Good morning!" and the fact that a Moon day lasts about two weeks), the air
+  machine (four pumps fill its gauge and spin its fan: there is no air on the Moon, so a moon home makes its own) and the
+  little garden (three waterings grow a strawberry: plants need light, water and air, and astronauts have grown plants in
+  space). All three: a cheer and a sparkle. JUMP goes back out of the door. Going in again after all three starts a fresh
+  day. (`planets.js`, `moonHome`.)
+- Built on the planet itself (NEXT_TASKS' second plan), not as a `rooms.js` room, so the planet keeps its areas: the room's
+  meshes sit inside the dome and the dome, its door and its windows are hidden while she is in.
+- Found on the way: the Moon friend Lumi's 🐾 spot was exactly on the dome's door, so 🐾 there greeted Lumi instead. Her
+  home moved 3 m to the right (between the door and the radio dish); she still floats about there.
+- **Tested** (desktop, software rendering): `tests/moon-home.cjs` 13/13 drawn (12/12 with drawing off): real 🐾 goes in,
+  real ◀ ▶ walk to each thing, real ▼ presses do each job, the cheer, JUMP goes out (the dome closes), no new shader, no
+  errors (screenshot `screenshots/moon-home.jpg`). The smoke test has a new check that the room is there.
+- **Speed** (`tests/perf/compare.cjs moon`, against build 225, four runs, two in each order): mean 20 142 → 142,
+  30 126 → 125, 50 129 → 129, 66 127 → 125, 79 126 → 129 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 225 — CALL EARTH with the Moon station's radio dish (ATTRACTIONS row 5)
 - With build 224 every island spot had had its hands-on pass, so this build audited the planets for taps that only talk.
   Most are signs for things that are already hands-on; the Moon's explorer station had the watch-only ones. Its radio dish
