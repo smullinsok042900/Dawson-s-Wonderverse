@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 231 — SKATE A CIRCLE on Uranus's rink, and ▲ no longer jumps there (ATTRACTIONS row 9)
+- Inspected the rink: gliding ◀ ▶, steering ▲ ▼ across the oval, hoops, stars, musical ice and the winding trail all work.
+  Found a bug: on the rink ▲ steered AND jumped (the ▲ key is also JUMP outside rides), so she left the ice, the steering
+  (which only worked below 2 m) stopped and she dropped back to the middle line. Now ▲ on the rink ice only glides
+  (`main.js` upAction skips the jump while `G.onRinkIce`), and the steering works up to 4 m so a JUMP hop keeps her place.
+- New: a short trail of glowing sparkles follows her skates on the oval (24 dots in one mesh, moved in place; each fades
+  after 3 s). Skating one whole loop round the oval (the game adds up the angle she goes round; skating across the middle
+  does not count) gives a chime, a ring of sparkles and the fact: Uranus is the coldest planet, about minus 224 degrees. (`big-parks.js`,
+  `uranusRinkFun`.)
+- **Tested** (desktop, software rendering): `tests/uranus-rinkcircle.cjs` 7/7 drawn: the trail follows her, a loop skated
+  with the real ◀ ▶ ▲ ▼ keys gives the fact, holding ▲ glides without leaving the ice, no new shader, no errors (screenshot
+  `screenshots/uranus-rinkcircle.jpg`). `tests/parks.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 230, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on the build before it went on the branch; the same file
+  byte for byte): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 230 — COPY THE SNOW DANCE in Uranus's Ice Palace (ATTRACTIONS row 8)
 - Inspected the palace: the throne, the crystal hall, the stairs, the slide, upstairs and the tunnel doors are hands-on; the
   ballroom was tap-and-watch (a tap made the snow dancers spin faster). Now 🐾 (or a tap) in the ballroom: she stands in the

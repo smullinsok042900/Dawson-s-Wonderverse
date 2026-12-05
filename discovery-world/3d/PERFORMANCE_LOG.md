@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 231, skate a circle on Uranus's rink (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 230; not iPhone numbers)
+- Four runs, two in each order (1–4 rounds each). Mean of all four (230 → 231): 60 143 → 134, 80 141 → 133, 95 132 → 133,
+  185 166 → 166, 270 145 → 146, 320 119 → 120 ms; draw calls +1 everywhere (the trail, one mesh): the same. No new shader
+  (`tests/uranus-rinkcircle.cjs` checks it).
+
 ## Build 230, the snow dance in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 229; not iPhone numbers)
 - Four runs, two in each order (1–2 rounds each). Mean of all four (229 → 230): 60 138 → 140, 80 137 → 135, 95 126 → 128,
   185 164 → 169, 270 143 → 142, 320 122 → 121 ms; draw calls the same everywhere: the same. Spot 185 is inside the palace;

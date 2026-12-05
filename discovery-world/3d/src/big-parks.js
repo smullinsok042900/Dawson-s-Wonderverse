@@ -175,11 +175,27 @@ export function uranusRinkFun(k, cx, rx) {
   // (build 85) STEER ACROSS THE ICE: on the rink, ▲ glides you away across the ice and ▼ back (with a gentle glide), so you
   //  can skate round the whole oval, not only along it
   let vz = 0, onIce = false, gz = 0; const czc = -2.6, rzi = 4;
-  k.U.push(dt => { const now = P.layer === 'space' && !P.ride && P.y < 2 && Math.abs(P.x - cx) < rx - 1;
-    if (!now) { if (onIce) { k.G.iceZ = null; P.groundZ = 0; onIce = false; vz = 0; gz = 0; } return; } onIce = true;
+  k.U.push(dt => { const now = P.layer === 'space' && !P.ride && P.y < 4 && Math.abs(P.x - cx) < rx - 1; /* (build 231: a hop over a hoop no longer lets go of the ice: was P.y < 2) */
+    if (!now) { if (onIce) { k.G.iceZ = null; P.groundZ = 0; onIce = false; vz = 0; gz = 0; k.G.onRinkIce = false; } return; } onIce = true; k.G.onRinkIce = true;
     const st = k.api.stick ? k.api.stick() : { y: 0 }; vz += (-st.y * 3.2 - vz) * Math.min(1, dt * (Math.abs(st.y) > .2 ? 2.5 : .6));
     const half = rzi * Math.sqrt(Math.max(0, 1 - ((P.x - cx) / rx) ** 2)); const z0 = czc - half, z1 = Math.min(1, czc + half);
     gz = Math.max(z0, Math.min(z1, gz + vz * dt)); if (gz <= z0 || gz >= z1) vz *= -.3; k.G.iceZ = gz; P.groundZ = gz; k.G.rinkZ = gz; });
+  // (build 231) SKATE A BIG CIRCLE: skating leaves a short trail of glowing sparkles on the ice, and going all the way round
+  //  the oval (with ◀ ▶ ▲ ▼; not just across the middle) gives a chime, a sparkle ring and the coldest-planet fact
+  const DOTS = 24, db = makeBatch(), disc = new THREE.CircleGeometry(.14, 8); disc.rotateX(-Math.PI / 2); for (let i = 0; i < DOTS; i++) db.put(disc, 0, 0, 0, '#ffffff');
+  const trail = db.mesh(shinyMat()); trail.frustumCulled = false; trail.userData.dynamic = true; k.add(trail); // (one mesh for the whole trail: one draw call)
+  const tp = trail.geometry.attributes.position, per = tp.count / DOTS, base = Float32Array.from(tp.array.slice(0, per * 3)), dl = [...Array(DOTS)].map(() => ({ x: 0, z: 0, t: 0 }));
+  const putDot = (i, sc) => { const d = dl[i], o = i * per * 3; for (let v = 0; v < per; v++) { tp.array[o + v * 3] = d.x + base[v * 3] * sc; tp.array[o + v * 3 + 1] = sc > 0 ? .08 : -5; tp.array[o + v * 3 + 2] = d.z + base[v * 3 + 2] * sc; } };
+  for (let i = 0; i < DOTS; i++) putDot(i, 0); tp.needsUpdate = true;
+  const RC = { total: 0, laps: 0, last: null, lx: 0, lz: 0, n: 0 };
+  k.U.push(dt => { let ch = false; for (let i = 0; i < DOTS; i++) { const d = dl[i]; if (d.t > 0) { d.t -= dt; putDot(i, d.t > 0 ? d.t / 3 : 0); ch = true; } } if (ch) tp.needsUpdate = true;
+    if (!onIce) { RC.total = 0; RC.last = null; return; }
+    if (Math.hypot(P.x - RC.lx, gz - RC.lz) > .45) { RC.lx = P.x; RC.lz = gz; const i = RC.n++ % DOTS; dl[i].x = P.x; dl[i].z = gz; dl[i].t = 3; }
+    const dx = (P.x - cx) / rx, dz = (gz - czc) / rzi, r = Math.hypot(dx, dz); if (r < .45) { RC.last = null; return; } // (crossing the middle does not count)
+    const a = Math.atan2(dz, dx); if (RC.last !== null) { let d = a - RC.last; d = Math.atan2(Math.sin(d), Math.cos(d)); RC.total += d; } RC.last = a;
+    if (Math.abs(RC.total) >= Math.PI * 2) { RC.total = 0; RC.laps++; S.chime(); for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI * 2; k.api.burst(cx + Math.cos(q) * rx * .8, .4, czc + Math.sin(q) * rzi * .8, ['#ffffff', '#9fe6ff', '#ffd23f'], 3, 1.2); }
+      k.fact('⛸️ You skated a big circle all the way round! Uranus is the coldest planet of all: colder than any freezer, about minus 224 degrees.', 'uranusrinkcircle'); } });
+  k.G.rinkCircle = { RC, cx, rx, czc, rzi, trail, get lit() { return dl.filter(d => d.t > 0).length; } };
 }
 
 // =================== (build 97) URANUS: THE ICE TUNNEL DOORS (the palace, area 2) ===================
