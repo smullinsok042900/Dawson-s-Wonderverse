@@ -119,7 +119,31 @@ export function uranusIcePalace(k) {
   // ---- the BALLROOM (90–106): snow dancers twirl; tap them and they dance faster; the floor glows where you walk ----
   b.put(G0.box, x(98), .04, -2.5, '#dff1ff', [15, .08, 4.4]); const dancers = [0, 1, 2, 3].map(i => { const g = new THREE.Group(); const db = makeBatch(); db.put(G0.ball, 0, .5, 0, '#ffffff', .45); db.put(G0.ball, 0, 1.15, 0, '#ffffff', .3); db.put(G0.cone, 0, .25, 0, RB[i * 2 % 7], [.6, .5, .6]); g.add(db.mesh(shinyMat())); k.add(g); return g; });
   let dance = 1; const hall = new THREE.Mesh(new THREE.BoxGeometry(14, 3, 3), new THREE.MeshBasicMaterial({ visible: false })); hall.position.set(x(98), 1.5, -3); k.add(hall);
-  k.tapIt(hall, () => { dance = 4; S.chime(); k.fact('💃 The snow dancers dance faster in the ballroom!', 'uranusballroom'); }, x(98), 'uranusballroom');
+  // (build 230) COPY THE SNOW DANCE (ATTRACTIONS row 8: a tap only made the dancers spin faster). 🐾 (or a tap) in the
+  //  ballroom: she steps into the middle and a big glowing arrow above the dancers shows a move: ◀, ▶ or ⬆ (a jump). She
+  //  copies it with ◀, ▶ or JUMP and everyone twirls that way; a different move just shows it again (no losing). Four moves:
+  //  the snow dance is done, with the fact that Uranus spins tipped over on its side. 🐾 stops dancing.
+  const arrow = new THREE.Group(); { const ab = makeBatch(); ab.put(G0.box, -.35, 0, 0, '#9fe6ff', [1.1, .35, .25]); ab.put(G0.cone, .45, 0, 0, '#ffffff', [.45, .7, .3], [0, 0, -Math.PI / 2]); const am = ab.mesh(shinyMat()); am.userData.dynamic = true; arrow.add(am); }
+  arrow.position.set(x(98), 3.6, -3.4); arrow.visible = false; k.add(arrow);
+  const DM = ['left', 'right', 'up'], SD = { on: null, want: null, done: 0, flash: 0, spin: 0 };
+  const showMove = () => { let m; do m = DM[Math.floor(Math.random() * 3)]; while (m === SD.want && Math.random() < .7); SD.want = m; arrow.rotation.set(0, 0, m === 'up' ? Math.PI / 2 : m === 'left' ? Math.PI : 0); SD.flash = 1; S.tone(m === 'up' ? 784 : m === 'left' ? 523 : 659, .2, 'triangle', .05, 1.2); };
+  const danceStop = () => { const R = SD.on; SD.on = null; arrow.visible = false; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; P.y = 0; } P.z = 0; };
+  const move = m => { const R = SD.on; if (!R || R.wait > 0) return; if (m !== SD.want) { SD.flash = 1; S.tone(330, .12, 'sine', .04, 1.2); return; }
+    SD.done++; dance = 4; SD.spin = m === 'left' ? -1 : m === 'right' ? 1 : 0; if (m === 'up') R.hop = .001; S.tone(523 + SD.done * 131, .2, 'sine', .07, 1.4); k.api.burst(P.x, 2, -2.5, RB, 10, 1.8);
+    if (SD.done >= 4) { R.wait = 2.5; arrow.visible = false; S.chime(); k.api.burst(x(98), 2.5, -2.8, RB, 30, 2.6); k.fact('💃 You danced the snow dance! Uranus spins tipped over on its side, so it rolls round the Sun like a ball.', 'uranussnowdance'); }
+    else { R.wait = .7; } };
+  const danceGo = () => { if (SD.on || P.ride || P.layer !== 'space' || Math.abs(P.x - x(98)) > 9 || P.y > 1.5) return; k.disc('uranusballroom');
+    const R = { type: 'snowdance', noExit: true, stick: true, wait: 1.2, hop: 0, px: 0 }; SD.on = R; SD.done = 0; SD.want = null; P.ride = R; P.vx = P.vy = 0; arrow.visible = true;
+    R.onJump = () => move('up'); R.onPaw = () => { danceStop(); k.say('💃 Tap the ballroom to dance again!', true); };
+    S.chime(); k.say('💃 Copy the snow dance! Watch the big arrow: push ◀ or ▶, or press JUMP when it points up!', true); };
+  k.tapIt(hall, danceGo, x(98), 'uranusballroom');
+  k.U.push(dt => { const R = SD.on; if (!R) return; if (P.ride !== R || P.layer !== 'space') { danceStop(); return; } dt = Math.min(dt, .1);
+    P.x = x(98); P.z = -2.8; P.vx = P.vy = 0; if (R.hop) { R.hop += dt; P.y = Math.max(0, Math.sin(Math.min(1, R.hop / .6) * Math.PI) * 1.2); if (R.hop >= .6) { R.hop = 0; P.y = 0; } } else P.y = 0;
+    if (SD.spin) { R.roll = SD.spin * .5; P.facing = SD.spin; SD.spin *= Math.max(0, 1 - dt * 2); if (Math.abs(SD.spin) < .05) { SD.spin = 0; R.roll = 0; } }
+    SD.flash = Math.max(0, SD.flash - dt * 2); arrow.scale.setScalar(1 + SD.flash * .4); arrow.position.y = 3.6 + Math.sin(performance.now() / 300) * .1;
+    if (R.wait > 0) { R.wait -= dt; if (R.wait <= 0) { if (SD.done >= 4) danceStop(); else showMove(); } return; }
+    const st = k.api.stick ? k.api.stick() : { x: 0 }, px = st.x > .5 ? 1 : st.x < -.5 ? -1 : 0; if (px && px !== R.px) move(px > 0 ? 'right' : 'left'); R.px = px; });
+  G.snowDance = { SD, arrow, ballroomX: x(98) };
   k.U.push((dt, t) => { dance = Math.max(1, dance - dt * .5); dancers.forEach((g, i) => { const a = t * .6 * dance + i * Math.PI / 2; g.position.set(x(98) + Math.cos(a) * 4, 0, -2.8 + Math.sin(a) * 1.2); g.rotation.y = t * 3 * dance; });
     glowT = glowT.map(v => Math.max(0, v - dt * 2)); crys.forEach((m, i) => { m.material.emissiveIntensity = .3 + glowT[i] * 1.4 + (open ? .5 : 0); m.rotation.y = t * .5 + i; });
     if (open > 0 && open < 1) { open = Math.min(1, open + dt * .7); door.position.y = 2 + open * 4; }
