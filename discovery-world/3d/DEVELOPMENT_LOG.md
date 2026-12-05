@@ -19,7 +19,7 @@ are in `PERFORMANCE_LOG.md`.
   herself, JUMP stops, no new shader, no errors (screenshot `screenshots/pluto-charon.jpg`). The smoke test has a new check.
 - **Speed** (`tests/perf/compare.cjs pluto`, against build 226, both orders): mean 30 142 → 146, 44 145 → 143,
   60 152 → 153, 95 148 → 145, 199 170 → 165, 320 170 → 166 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 347/347 checks passed (one more than before: the new Charon check).
 - Not measured on an iPhone.
 
 ## Checkpoint: build 226 — INSIDE THE MOON STATION (ATTRACTIONS row 5)
