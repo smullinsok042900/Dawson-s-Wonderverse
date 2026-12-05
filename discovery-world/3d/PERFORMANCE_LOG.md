@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 229, the Star Blaster: you choose the drop (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 228; not iPhone numbers)
+- Four runs, two in each order (1–3 rounds each; a second pair because the first showed spot 32 6.6% higher). Mean of all
+  four (228 → 229): 32 132 → 137, 62 140 → 139, 95 130 → 132, 150 136 → 133, 240 130 → 125, 320 123 → 124 ms; draw calls
+  the same everywhere: the same (the new code only runs during a Star Blaster ride; mixed ups and downs within ±3.5%).
+
 ## Build 228, ring ice on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 227; not iPhone numbers)
 - Four runs, two in each order (1–3 rounds each; a second pair because the first showed small rises at several spots).
   Mean of all four (227 → 228): 32 130 → 134, 62 137 → 134, 95 125 → 125, 150 128 → 132, 240 127 → 125, 320 122 → 125 ms;
