@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 233, the Big Sky Dive: ▲ steers, the star shape (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 232; not iPhone numbers)
+- Eight runs, four in each order (1–4 rounds each). The first four were unclear (spot 64 +8% from one run at 213 ms;
+  186 and 320 +4%), so four more were run. Mean of all eight (232 → 233): 64 171 → 175, 95 178 → 177, 150 171 → 169,
+  186 157 → 161, 320 136 → 140 ms; draw calls the same: the same (within ±3.2%; in the second four, spot 64 was
+  faster: 172 → 165). The new code only runs during a sky dive (the speed test does not dive). The whole machine
+  measured 10–20 ms slower this hour than in the build 232 runs, for both builds.
+
 ## Build 232, the Neptune bungee: ▲ climbs, ride back down, somersaults (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 231; not iPhone numbers)
 - Four runs, two in each order (1–3 rounds each). Mean of all four (231 → 232): 64 155 → 154, 95 154 → 159, 150 160 → 151,
   186 145 → 147, 320 120 → 121 ms; draw calls the same: the same (mixed ups and downs within ±3%; the runs of spot 95 went

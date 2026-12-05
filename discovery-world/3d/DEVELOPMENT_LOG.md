@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 233 — THE BIG SKY DIVE: ▲ steers (it opened the parachute), the star shape (ATTRACTIONS row 11)
+- Inspected the dive: the balloon, the hoops, stars, cloud islands, wind gusts, the 📷 view and the target all work. Found
+  the same bug as the bungee's: the joystick's ▲ steers away in the dive, but a real ▲ press also counted as JUMP, so
+  steering ▲ while falling opened the parachute straight away, and on a cloud island ▲ (walking back) dived her off. The
+  old test set the stick in the game without pressing a key. Now the dive is an arrow-steered ride (`R.stick`): ▲ ▼ only
+  steer; JUMP dives and opens the parachute as before.
+- New: THE STAR SHAPE. 🐾 while falling: she spreads out like a star (a wobble and a trail of little white puffs) and
+  the air holds her up for about two seconds (fall speed about 5 m/s instead of about 9.5), time to steer for a star.
+  The first time: the fact (spread out like a star and the air holds you up: that is how sky divers slow down; the real
+  Neptune has no ground at all, it is a giant ball of gas and ice). 🐾 at the top or on an island still dives, as before.
+  (`control-rides.js`, `neptuneSkyDive`.) No new mesh.
+- **Tested** (desktop, software rendering): `tests/neptune-skydive-star.cjs` 9/9 drawn and with drawing off, with the real
+  keys: JUMP dives, ▲ steers away without opening the parachute, 🐾 makes the star shape (measured 9.7 → 4.9 m/s) and gives
+  the fact, JUMP opens the parachute and she lands, no new shader, no errors (screenshot
+  `screenshots/neptune-skydive-star.jpg`). The same test on build 232 fails the ▲ check (the parachute opened at 69 m).
+  `tests/control-rides.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 232, eight runs, four in each order: the first four were
+  unclear): the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 232 — NEPTUNE'S BUNGEE: ▲ climbs (it jumped), ride back down, somersaults (ATTRACTIONS row 10)
 - Inspected the bungee: the two boards, the giant tower, the stars and the balloon rebound game all work. Found a bug: a
   real ▲ press on the low board also counted as JUMP (outside rides ▲ is a jump), so instead of climbing to the giant
