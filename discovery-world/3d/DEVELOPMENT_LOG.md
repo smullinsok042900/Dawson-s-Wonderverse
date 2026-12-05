@@ -21,7 +21,7 @@ are in `PERFORMANCE_LOG.md`.
 - **Tested** (desktop, software rendering): `tests/saturn-ice.cjs` 9/9 drawn (8/8 with drawing off): the ice is there, one
   bump only slows the kart, five real JUMP presses hop five chunks and give the fact, the race still finishes, free drive
   JUMP hops and 🐾 stops it, no new shader, no errors (screenshot `screenshots/saturn-ice.jpg`); `tests/saturn-rides.cjs`
-  8/8. The smoke test has a new check.
+  all passed. The smoke test has a new check.
 - **Speed** (`tests/perf/compare.cjs saturn`, against build 227, four runs, two in each order): the same; see
   `PERFORMANCE_LOG.md`.
 - **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
