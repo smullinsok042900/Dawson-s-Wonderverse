@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 234: raise the flag on Mars
+- On Mars's climbing walls, ▲ now climbs (it used to make Dawson let go of the wall straight away). At the top of the big 30 m wall there is a flag pole: press the paw button four times to hoist the flag, and the voice says Mars's biggest mountain, Olympus Mons, is about three times taller than Mount Everest.
+
 ## 3D build 233: the star shape in Neptune's sky dive
 - In Neptune's Big Sky Dive, ▲ now steers away while falling (it used to open the parachute straight away). The paw button while falling makes a star shape: Dawson spreads out and floats more slowly for a moment, and the voice says the real Neptune has no ground at all.
 

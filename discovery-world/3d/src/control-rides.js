@@ -113,7 +113,7 @@ export function marsZipWall(k) {
       if (P.y >= H + .3) { R.end = 'top'; return true; } if (P.y <= 0 && st.y < -.2) { R.end = 'ground'; return true; } return !!R.end; },
       R => { P.z = 0; if (R.end === 'top') { P.y = H + .3; P.x = wx; P.grounded = true; ring = 2; k.Sound.chime(); k.api.burst(bell.position.x, bell.position.y, -1.6, ['#ffd23f', '#ffffff'], 20, 2.2); k.say('🔔 DING DONG! You rang the bell! Now the zip line!', true); k.disc('marszipbell'); setTimeout(() => { if (!P.ride && P.layer === 'space' && P.y > H - .5) zip(); }, 1600); }
         else if (R.end === 'let') { P.vy = 0; P.grounded = false; P.floatDown = true; } else P.y = 0; });
-    R.onJump = () => { R.end = 'let'; }; };
+    R.onJump = () => { R.end = 'let'; }; R.stick = true; /* (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall */ };
   k.tapIt(cliff, climb, wx, 'marszipwallgo');
   k.G.interact.push({ x: wx + W + .8, y: H + .3, layer: 'space', disc: 'marszipgo', run: () => { if (!P.ride && Math.abs(P.y - H - .3) < 1) zip(); }, hintY: 2.4 });
   k.U.push(dt => { if (!P.floatDown) return; if (P.ride || P.grounded) { P.floatDown = false; return; } P.vy = Math.max(P.vy, -3); });
@@ -193,7 +193,16 @@ export function marsClimbPark(k, X) {
   b.put(G0.box, wx - W - 1.2, 10, -1.4, '#c8653f', [2.6, .5, 2.4]); b.put(G0.box, wx - W - 1.2, 20, -1.4, '#c8653f', [2.6, .5, 2.4]);
   b.put(G0.ball, wx - W - .3, 11.4, -2.6, '#2a1410', [1.1, 1.3, .6]);
   for (const s of [-1, 1]) b.put(G0.cyl, wx + s * W * .6, (H + 1.2) / 2, -.3, '#ffffff', [.03, H + 1.2, .03]);
+  const FX = wx - 2; b.put(G0.cyl, FX, H + .3 + 2.1, -2.2, '#ffffff', [.06, 4.2, .06]); b.put(G0.ball, FX, H + .3 + 4.25, -2.2, '#ffd23f', .14); // (build 234) the summit flag pole
   const cliff = b.mesh(shinyMat()); cliff.castShadow = true; k.add(cliff);
+  // (build 234) RAISE THE FLAG at the top: each 🐾 by the pole hoists the flag higher; at the top it waves and the Olympus Mons fact
+  const fb = makeBatch(); fb.put(G0.box, .7, 0, 0, '#ff4f6a', [1.3, .8, .04]); fb.put(G0.oct, .7, 0, .03, '#ffd23f', [.22, .26, .05]); const flag = fb.mesh(shinyMat()); flag.position.set(FX, H + .3 + .7, -2.2); flag.userData.dynamic = true; k.add(flag);
+  const FLAG = { up: 0, max: 4, flap: 0, x: FX, top: H + .3 }; const hoist = () => { if (P.layer !== 'space' || P.ride || P.y < H - 1) return; if (FLAG.up < FLAG.max) { FLAG.up++; k.Sound.tone(330 + FLAG.up * 90, .16, 'triangle', .06, 1.4); k.api.burst(FX, H + .3 + .7 + FLAG.up * .85, -2, ['#ffffff', '#ff4f6a'], 6, 1.2);
+      if (FLAG.up === FLAG.max) { k.Sound.chime(); k.api.burst(FX + .7, H + 4.2, -2, ['#ff4f6a', '#ffd23f', '#ffffff'], 24, 2.4); k.fact('🚩 Your flag is flying on top! The biggest mountain on Mars, Olympus Mons, is about three times taller than Mount Everest!', 'marsclimbflag'); } else k.say('🚩 Pull! Up it goes!', false); }
+    else { k.Sound.tone(880, .1, 'sine', .04, 1.4); FLAG.flap = 1; } };
+  flag.userData.tap = hoist; k.G.taps.push(flag); k.G.interact.push({ x: FX, y: H + .3, layer: 'space', disc: 'marsclimbflagpole', run: hoist, hintY: 2.4 });
+  k.U.push((dt, t) => { const ty = H + .3 + .7 + FLAG.up * .85; if (Math.abs(flag.position.y - ty) > .01) flag.position.y += (ty - flag.position.y) * Math.min(1, dt * 6); if (FLAG.up === FLAG.max) { if (FLAG.flap > 0) FLAG.flap = Math.max(0, FLAG.flap - dt); flag.rotation.y = Math.sin(t * 3) * .25 + FLAG.flap * Math.sin(t * 20) * .2; } });
+  k.G.marsFlag = FLAG;
   k.plat(wx - W, wx + W, H + .3, { z: -1.2 }); k.plat(wx - W - 2.5, wx - W + .1, 10.25, { z: -1.2 }); k.plat(wx - W - 2.5, wx - W + .1, 20.25, { z: -1.2 });
   k.sbox(wx - W + .4, H + .3, -2.6, .06, 1.6, .06, '#ffffff'); k.sbox(wx - W + .7, H + 1.5, -2.6, .6, .38, .03, '#ffd23f');
   const crystal = new THREE.Mesh(G0.oct, toy('#9fe6ff', { em: '#9fe6ff', ei: .8 })); crystal.scale.set(.3, .45, .3); crystal.position.set(wx - W - .3, 10.8, -2.2); k.add(crystal);
@@ -212,7 +221,7 @@ export function marsClimbPark(k, X) {
       R => { P.z = 0; if (R.end === 'top') { P.y = H + .3; P.x = wx; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime(); k.say('🏔️ You made it to the top! Walk off the right side onto the trampolines!', true); k.disc('marsclimbtop'); }
         else if (R.end === 'let') { const onL = (P.x < wx - W + 1.6 && P.y > 9 && P.y < 13) ? 10.25 : (P.x < wx - W + 1.6 && P.y > 19 && P.y < 23) ? 20.25 : null; if (onL) { P.y = onL; P.x += P.x < wx ? -1.4 : 1.4; P.grounded = true; k.say('🧗 A ledge! Have a rest. Tap the wall to climb again.', true); } else { P.vy = 0; P.grounded = false; P.floatDown = true; } }
         else P.y = 0; });
-    R.onJump = () => { R.end = 'let'; };
+    R.onJump = () => { R.end = 'let'; }; R.stick = true; // (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall at once
     k.G.marsClimb = { R }; };
   // (build 83) THE CAVE TUNNEL: from the first ledge, tap the cave mouth and crawl right through the rock to a new ledge on
   //  the other side of the wall (a second way across, with a gem waiting inside)

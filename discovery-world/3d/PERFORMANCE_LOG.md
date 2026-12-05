@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 234, Mars's climbing walls: ▲ climbs, raise the flag (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 233; not iPhone numbers)
+- Eight runs, four in each order (2–4 rounds each; the first four showed about +5% at five spots, so four more were run).
+  Mean of all eight (233 → 234): 46 176 → 183, 64 164 → 172, 78 163 → 165, 90 163 → 165, 125 181 → 186, 140 185 → 188,
+  221 191 → 185, 276 169 → 163 ms; draw calls the same: the same. Spots 46 and 64 (+4%) are the farthest from the wall
+  (about 150 m, the flag off screen) and were up in both sets of four, but single runs there went from −12% to +12%; the
+  spots nearest the wall and flag (221, 276) were 3% faster. The flag's per-frame code does nothing until it is hoisted.
+  Worth watching at 46/64 in the next Mars measurement. The whole machine measured slower this hour for both builds.
+
 ## Build 233, the Big Sky Dive: ▲ steers, the star shape (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 232; not iPhone numbers)
 - Eight runs, four in each order (1–4 rounds each). The first four were unclear (spot 64 +8% from one run at 213 ms;
   186 and 320 +4%), so four more were run. Mean of all eight (232 → 233): 64 171 → 175, 95 178 → 177, 150 171 → 169,

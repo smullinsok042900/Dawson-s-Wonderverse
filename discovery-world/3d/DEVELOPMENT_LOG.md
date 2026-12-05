@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 234 — MARS'S CLIMBING WALLS: ▲ climbs (it let go), raise the flag at the top (ATTRACTIONS row 12)
+- Inspected the big wall (30 m), its ledges and cave tunnel, the gems and the rainbow wall with its zip line. Found the
+  same ▲-is-also-JUMP bug as the bungee and the sky dive, and here it was worse: on both walls JUMP means "let go", and
+  you climb with ▲, so a real ▲ press (the iPhone's ▲ button) let go of the wall at once (on build 233 she let go at
+  0.34 m). Only the slow climb-by-herself after 3 s still the wall got her up. The old tests set the stick in the game
+  without pressing a key. Now both walls are arrow-steered rides (`R.stick`): ▲ climbs, only JUMP lets go.
+- New: RAISE THE FLAG. At the top of the big wall stands a flag pole (part of the wall's mesh) with a red flag at the
+  bottom (one small mesh, the shared paint). Each 🐾 by the pole pulls the flag a step higher with a rising note; the
+  fourth: it flies at the top and waves, a chime, a burst of sparkles and the fact (the biggest mountain on Mars, Olympus
+  Mons, is about three times taller than Mount Everest). More 🐾 just make it flutter. (`control-rides.js`, `marsClimbPark`.)
+- **Tested** (desktop, software rendering): `tests/mars-climb-flag.cjs` 8/8 drawn (7/7 with drawing off), with the real
+  keys: 🐾 starts the climb, holding ▲ climbs without letting go, all the way to the top (30 m), four 🐾 hoist the flag
+  (1, 2, 3, 4) and give the fact, a fifth keeps it up, no new shader, no errors (screenshot `screenshots/mars-climb-flag.jpg`).
+  The climb part on build 233: let go at 0.34 m. `tests/control-rides.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 233, eight runs, four in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 233 — THE BIG SKY DIVE: ▲ steers (it opened the parachute), the star shape (ATTRACTIONS row 11)
 - Inspected the dive: the balloon, the hoops, stars, cloud islands, wind gusts, the 📷 view and the target all work. Found
   the same bug as the bungee's: the joystick's ▲ steers away in the dive, but a real ▲ press also counted as JUMP, so
