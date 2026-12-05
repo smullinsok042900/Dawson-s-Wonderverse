@@ -24,7 +24,7 @@ are in `PERFORMANCE_LOG.md`.
   all passed. The smoke test has a new check.
 - **Speed** (`tests/perf/compare.cjs saturn`, against build 227, four runs, two in each order): the same; see
   `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 348/348 checks passed (one more than before: the new ring ice check).
 - Not measured on an iPhone.
 
 ## Checkpoint: build 227 — THE PLUTO AND CHARON DANCE (ATTRACTIONS row 5)

@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-05T03:03:25.044Z",
+  "date": "2026-12-05T04:23:22.686Z",
   "environment": "Playwright Chromium headless, SwiftShader software WebGL, 844x390 touch viewport — NOT a physical iPhone",
-  "passed": 347,
-  "total": 347,
+  "passed": 348,
+  "total": 348,
   "results": [
     {
       "name": "3D title screen shows the three creatures and a play button",
@@ -27,7 +27,7 @@
     {
       "name": "slide a finger right to walk right",
       "ok": true,
-      "detail": "x 1.2 → 5.1"
+      "detail": "x 1.2 → 5.8"
     },
     {
       "name": "let go and the creature stops",
@@ -42,7 +42,7 @@
     {
       "name": "JUMP jumps",
       "ok": true,
-      "detail": "y=1.60"
+      "detail": "y=1.55"
     },
     {
       "name": "double jump (tap JUMP again in the air)",
@@ -57,12 +57,12 @@
     {
       "name": "multi-touch: walk and jump at the same time",
       "ok": true,
-      "detail": "x 1.0→7.5, y 1.71"
+      "detail": "x 0.0→4.2, y 1.55"
     },
     {
       "name": "tap ▲ to jump",
       "ok": true,
-      "detail": "rose to y=1.76"
+      "detail": "rose to y=1.73"
     },
     {
       "name": "holding ▶ walks at a normal speed (never too fast)",
@@ -92,12 +92,12 @@
     {
       "name": "Jelly squishes flat when it lands",
       "ok": true,
-      "detail": "body squashed to 62% height"
+      "detail": "body squashed to 70% height"
     },
     {
       "name": "tap your creature to tickle it",
       "ok": true,
-      "detail": "tap at 341,249 lands on: game [[\"SkinnedMesh\",\"12.51\",\"creature\",\"0.0\",\"creature\",\"Group@7.4\"]] P=7.35,0.00,0.00"
+      "detail": "tap at 341,249 lands on: game [[\"Mesh\",\"11.81\",\"tap\",\"0.0\",\"tap\",\"Mesh@0.0\"],[\"SkinnedMesh\",\"12.51\",\"creature\",\"0.0\",\"creature\",\"Group@8.8\"],[\"Mesh\",\"13.70\",\"tap\",\"0.0\",\"tap\",\"Mesh@0.0\"],[\"Mesh\",\"13.73\",\"tap\",\"0.0\",\"tap\",\"Mesh@0.0\"]] P=8.82,0.00,0.00"
     },
     {
       "name": "chalkgreen: the drawing is one visible world resident, not a selectable character",
@@ -647,22 +647,22 @@
     {
       "name": "walk onto the trampoline: big bounce",
       "ok": true,
-      "detail": "highest y=2.48"
+      "detail": "highest y=3.02"
     },
     {
       "name": "walk into the climbing blocks: you hop up onto them (not through them)",
       "ok": true,
-      "detail": "x=41.6 y=3.72"
+      "detail": "x=40.1 y=3.39"
     },
     {
       "name": "walk back left past the slide tower: nothing blocks the way",
       "ok": true,
-      "detail": "got to x=16.9 (ok)"
+      "detail": "got to x=16.6 (ok)"
     },
     {
       "name": "walk into the ball pit: hop over its edge into the balls",
       "ok": true,
-      "detail": "x=10.0"
+      "detail": "x=11.4"
     },
     {
       "name": "a picture bubble by the deep part of the ball pit",
@@ -692,12 +692,12 @@
     {
       "name": "the bounce mushroom pops you back up into the ball shaft",
       "ok": true,
-      "detail": "y=0.94"
+      "detail": "y=-0.31"
     },
     {
       "name": "swim up and climb out of the ball pit",
       "ok": true,
-      "detail": "x=5.8 y=0.00"
+      "detail": "x=9.4 y=0.00"
     },
     {
       "name": "walk past the singing crystals and they play",
@@ -712,7 +712,7 @@
     {
       "name": "crawl all the way through the tunnel",
       "ok": true,
-      "detail": "x=37.4"
+      "detail": "x=37.9"
     },
     {
       "name": "find the lost Fluffkin in the underground gem room",
@@ -817,7 +817,7 @@
     {
       "name": "walk off the clouds onto the giant rainbow slide, all the way down to the floor",
       "ok": true,
-      "detail": "slid=true landed x=72.9 y=0.22"
+      "detail": "slid=true landed x=72.9 y=0.00"
     },
     {
       "name": "one bounce on the second spring pad lands you on the purple shelf",
@@ -857,7 +857,7 @@
     {
       "name": "tap the unicorn: it talks in a picture speech bubble",
       "ok": true,
-      "detail": "2 bubbles"
+      "detail": "1 bubbles"
     },
     {
       "name": "the hedgehog plays a song",
@@ -887,7 +887,7 @@
     {
       "name": "the kart drives round the track",
       "ok": true,
-      "detail": "u 0.053 → 1.032, z=-4.1"
+      "detail": "u 0.051 → 1.032, z=-4.1"
     },
     {
       "name": "JUMP makes the kart hop",
@@ -917,7 +917,7 @@
     {
       "name": "hold ▶ to drive the train yourself",
       "ok": true,
-      "detail": "x 170.0 → 171.0"
+      "detail": "x 170.0 → 171.1"
     },
     {
       "name": "let go and the train stops",
@@ -1072,7 +1072,7 @@
     {
       "name": "spring pad bounces you up high",
       "ok": true,
-      "detail": "y=5.10"
+      "detail": "y=5.13"
     },
     {
       "name": "tap the carousel to ride",
@@ -1092,7 +1092,7 @@
     {
       "name": "the Ferris wheel lifts you up",
       "ok": true,
-      "detail": "y=1.55"
+      "detail": "y=1.81"
     },
     {
       "name": "JUMP low on the Ferris wheel steps her out of the car onto the ground",
@@ -1102,17 +1102,17 @@
     {
       "name": "the Ferris wheel brings a car down to the ground to board",
       "ok": true,
-      "detail": "{\"dx\":0,\"dy\":0.019999999999999796,\"dz\":0.10000000000000009,\"fy\":0.15026888700605068}"
+      "detail": "{\"dx\":0,\"dy\":0.019999999999999796,\"dz\":0.10000000000000009,\"fy\":0.1567210455267285}"
     },
     {
       "name": "she stands on the floor inside the car (not beside or above it)",
       "ok": true,
-      "detail": "{\"dx\":0,\"dy\":0.019999999999999796,\"dz\":0.10000000000000009,\"fy\":0.15026888700605068}"
+      "detail": "{\"dx\":0,\"dy\":0.019999999999999796,\"dz\":0.10000000000000009,\"fy\":0.1567210455267285}"
     },
     {
       "name": "walk through star bits to collect them",
       "ok": true,
-      "detail": "52 → 55"
+      "detail": "46 → 49"
     },
     {
       "name": "find a baby Fluffkin: it follows you",
@@ -1147,7 +1147,7 @@
     {
       "name": "hold ▶ to walk up part-way, let go to stop",
       "ok": true,
-      "detail": "k=0.5990996867218435"
+      "detail": "k=0.580377821511786"
     },
     {
       "name": "walk off the top onto the upstairs floor",
@@ -1157,7 +1157,7 @@
     {
       "name": "the ceiling stops you upstairs (no flying through the roof)",
       "ok": true,
-      "detail": "y=4.40"
+      "detail": "y=5.51"
     },
     {
       "name": "stair bubble at the top of the stairs",
@@ -1217,7 +1217,7 @@
     {
       "name": "reload keeps creature, star bits, Fluffkins and painting",
       "ok": true,
-      "detail": "{\"cr\":\"jelly\",\"bits\":55,\"fl\":3,\"p\":true}"
+      "detail": "{\"cr\":\"jelly\",\"bits\":49,\"fl\":3,\"p\":true}"
     },
     {
       "name": "🗺️ opens the picture map",
@@ -1337,7 +1337,7 @@
     {
       "name": "the rainbow stairs at the new far-left end still lead into the Sky Kingdom",
       "ok": true,
-      "detail": "x=42.0 y=9.6"
+      "detail": "x=42.0 y=9.5"
     },
     {
       "name": "befriend Clover the goat on the Adventure Trail (three taps): Clover follows you",
@@ -1352,7 +1352,7 @@
     {
       "name": "the Block Builder wall fits on screen, top row included",
       "ok": true,
-      "detail": "{\"top\":148,\"bot\":320,\"h\":390}"
+      "detail": "{\"top\":147,\"bot\":319,\"h\":390}"
     },
     {
       "name": "no floating learning spots are left in the world",
@@ -1362,7 +1362,7 @@
     {
       "name": "the seesaw rocks you up and down",
       "ok": true,
-      "detail": "highest y=1.91"
+      "detail": "highest y=1.90"
     },
     {
       "name": "the rainbow stairs at the end of the world lead up into the Sky Kingdom",
@@ -1377,12 +1377,12 @@
     {
       "name": "steer the sky whale: it flies where you point (and stays visible: never in a scenery section)",
       "ok": true,
-      "detail": "x 57.6 → 69.4, y 15.6, whale in the scene: true"
+      "detail": "x 56.8 → 66.8, y 17.1, whale in the scene: true"
     },
     {
       "name": "JUMP hops off the flying whale and you float gently down",
       "ok": true,
-      "detail": "[null,-2.200000000000002]"
+      "detail": "[null,-3.0000000000000018]"
     },
     {
       "name": "tap the Splash Pool: you dive into the deep pool and swim",
@@ -1392,7 +1392,7 @@
     {
       "name": "swim down and through the tunnel at the bottom into the underwater world",
       "ok": true,
-      "detail": "x=3012.5"
+      "detail": "x=3012.2"
     },
     {
       "name": "the sea creatures answer when tapped (coral, fish, turtle, octopus, jellyfish, treasure, clam, dolphins, sea floor)",
@@ -1422,7 +1422,7 @@
     {
       "name": "the red button: countdown, then the rocket lifts off the pad with her inside",
       "ok": true,
-      "detail": "phases in,count,lift,prepare, rose 1.4 m"
+      "detail": "phases in,count,lift,prepare, rose 1.5 m"
     },
     {
       "name": "on the Moon the rocket lands on its pad and she climbs out",
@@ -1497,7 +1497,7 @@
     {
       "name": "Mars: climb the 30 m rock wall to the top, then jump off onto the high trampoline and bounce, again and again",
       "ok": true,
-      "detail": "{\"top\":true,\"lands\":3,\"peaks\":[9.203261977573906,5.473289160720363,5.472494053686724]}"
+      "detail": "{\"top\":true,\"lands\":3,\"peaks\":[9.480598029221884,5.468511722731915,5.467186544342518]}"
     },
     {
       "name": "mars: the little rocket sign takes you back to your rocket",
@@ -1522,7 +1522,7 @@
     {
       "name": "Pluto: the giant bounce castle bounces you super high, again and again",
       "ok": true,
-      "detail": "{\"maxY\":18.469184505606634,\"lands\":2}"
+      "detail": "{\"maxY\":18.467682636765318,\"lands\":2}"
     },
     {
       "name": "pluto: the little rocket sign takes you back to your rocket",
@@ -1542,12 +1542,12 @@
     {
       "name": "Jupiter: ride a playground swing (higher and higher, then off)",
       "ok": true,
-      "detail": "{\"seen\":true,\"maxY\":1.3665836428120275,\"x\":6726.8,\"y\":0,\"done\":true}"
+      "detail": "{\"seen\":true,\"maxY\":1.366152009927771,\"x\":6726.8,\"y\":0,\"done\":true}"
     },
     {
       "name": "Jupiter: the glass lift goes up the 30 m tower and the super slide whooshes all the way down to the path",
       "ok": true,
-      "detail": "{\"seen\":true,\"maxY\":30.15,\"x\":6923.675,\"y\":0.19891946992864393,\"done\":true}"
+      "detail": "{\"seen\":true,\"maxY\":29.76999999999985,\"x\":6923.5,\"y\":0.1499999999999997,\"done\":true}"
     },
     {
       "name": "jupiter: the little rocket sign takes you back to your rocket",
@@ -1567,12 +1567,12 @@
     {
       "name": "Uranus: walk off the ice castle rampart and slide down the ice slide",
       "ok": true,
-      "detail": "{\"seen\":true,\"y\":0.23740061162079515}"
+      "detail": "{\"seen\":true,\"y\":0.23464492014950733}"
     },
     {
       "name": "Uranus: on the skating rink you keep gliding after you let go",
       "ok": true,
-      "detail": "glided 9.85 m"
+      "detail": "glided 9.79 m"
     },
     {
       "name": "uranus: the little rocket sign takes you back to your rocket",
@@ -1622,17 +1622,17 @@
     {
       "name": "Neptune: the wind pushes the swing higher and higher",
       "ok": true,
-      "detail": "{\"seen\":true,\"maxY\":2.6583005974419978,\"minLow\":99,\"flip\":false,\"maxA\":1.1538303826884293,\"end\":true,\"y\":3.528511977890829}"
+      "detail": "{\"seen\":true,\"maxY\":3.2186910374059425,\"minLow\":99,\"flip\":false,\"maxA\":1.2998756123252062,\"end\":true,\"y\":0}"
     },
     {
       "name": "Neptune: bungee jump from the 24 m tower, upside down on the cord, bounce, and back to the ground",
       "ok": true,
-      "detail": "{\"seen\":true,\"maxY\":24.67633620188759,\"minLow\":0.28030282942204515,\"flip\":true,\"end\":true,\"y\":0}"
+      "detail": "{\"seen\":true,\"maxY\":24.65708477126084,\"minLow\":0.18030282942204517,\"flip\":true,\"end\":true,\"y\":0}"
     },
     {
       "name": "Neptune: float in the skydiving chamber, then land gently",
       "ok": true,
-      "detail": "{\"seen\":true,\"maxY\":4.2380392718153015,\"minLow\":99,\"flip\":true,\"end\":true,\"y\":0}"
+      "detail": "{\"seen\":true,\"maxY\":4.238037464310401,\"minLow\":99,\"flip\":true,\"end\":true,\"y\":0}"
     },
     {
       "name": "neptune: the little rocket sign takes you back to your rocket",
@@ -1652,7 +1652,7 @@
     {
       "name": "Venus: the giant log ride floats up to 18 m and splashes down the big drop into the pool",
       "ok": true,
-      "detail": "{\"seen\":true,\"maxY\":30.4981458829399,\"splashed\":true,\"maxV\":17,\"x\":67,\"y\":0}"
+      "detail": "{\"seen\":true,\"maxY\":30.499275132993226,\"splashed\":true,\"maxV\":17,\"x\":67,\"y\":0}"
     },
     {
       "name": "venus: the little rocket sign takes you back to your rocket",
@@ -1670,6 +1670,11 @@
       "detail": "space:saturn"
     },
     {
+      "name": "saturn: ice chunks on the Ring Raceway to hop over (build 228; tests/saturn-ice.cjs hops them)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "Saturn: the Star Blaster spins you fast (press JUMP), shoots you up the 60 m tower, and drops you back down",
       "ok": true,
       "detail": "{\"seen\":true,\"maxY\":57.3,\"maxW\":10,\"end\":true,\"y\":0}"
@@ -1677,7 +1682,7 @@
     {
       "name": "Saturn: race two laps round the Ring Raceway on Saturn's rings and land back on the pad",
       "ok": true,
-      "detail": "{\"seen\":true,\"maxY\":43.469140820255575,\"laps\":3,\"end\":true,\"y\":0}"
+      "detail": "{\"seen\":true,\"maxY\":43.46943048368462,\"laps\":3,\"end\":true,\"y\":0}"
     },
     {
       "name": "saturn: the little rocket sign takes you back to your rocket",
