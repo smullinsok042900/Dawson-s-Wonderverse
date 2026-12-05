@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 229 — THE STAR BLASTER: YOU CHOOSE THE DROP (ATTRACTIONS row 7)
+- Inspected: the ride ran itself after the spin (the drop came by itself after 2.2 s at the top, and the fall had no
+  control). Now at the top it waits for JUMP ("So high! Press JUMP when you want to DROP!"; it still drops by itself after
+  8 s). On the way down each JUMP puffs the air brake: about a second of gentle floating (a puff of cloud). Slow at the
+  bottom (slower than 13 m/s) is a feather-soft landing with a chime, a sparkle and the fact (Saturn is huge but made of
+  light gas, so you would weigh about the same as on Earth); a fast landing just bounces ("Puff the brakes on the way down
+  for a soft landing!"): no losing. The numbers were tried first in a small simulation: one press about every second is
+  enough, pressing nothing is not.
+- Also: PR #153 was merged before build 228's smoke test had finished; it then passed (348/348), and the result went into
+  PR #154.
+- **Tested** (desktop, software rendering): `tests/saturn-blaster-drop.cjs` 11/11 drawn and with drawing off: it waits at the
+  top, real JUMP drops, real JUMP presses on the way down give the soft landing and the fact, the ride ends; a second ride
+  with no presses drops by itself and just bounces; no errors (screenshot `screenshots/saturn-blaster-drop.jpg`).
+  `tests/saturn-rides.cjs` all passed. The smoke test has a new check.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 228, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 228 — RING ICE on Saturn's Ring Raceway (ATTRACTIONS row 6; row 5 marked DONE)
 - Row 5 (every district's activities) is marked DONE: every Earth district, island spot and the planets' talk-only spots
   have had their hands-on pass (builds 118–227). On to row 6, the Ring Raceway, which was already full (race, lanes, boosts,
