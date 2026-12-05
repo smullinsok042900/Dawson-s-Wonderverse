@@ -1028,7 +1028,26 @@ export function initSpace(G, api) {
       G.interact.push({ x: X + 44, y: 0, layer: 'space', disc: 'plutoheart', run: sledGo, hintY: 1 });
       // Charon, Pluto's big moon with its dark red cap, and the Sun: only a very bright star from this far away
       const charon = inSky((yield* K.skyBodySteps('charon', 15, { size: 256 })), MID + 44, 14, -200); charon.rotation.z = -.5; U.push(dt => { charon.rotation.y += dt * .015; });
-      tapIt(charon, () => fact('🌑 That\'s Charon, Pluto\'s moon! They dance around each other.', 'charon'), X + 70, 'charon');
+      // (build 227) THE PLUTO AND CHARON DANCE (ATTRACTIONS row 5: a tap only said "they dance around each other"). 🐾 (or a
+      //  tap on Charon): a little Charon floats down and a star shines between them. ◀ ▶ swing them round the star, always
+      //  face to face, as Pluto and Charon really do; Pluto is heavier, so she goes round a small circle and Charon a big one.
+      //  Three times round: the dance fact. JUMP stops dancing.
+      const CC = [X + 70, -1.4], RP = .9, RC = 2.2, dnc = { on: null, a: 0, total: 0, laps: 0 };
+      const miniC = model(b => { b.put(K.geo.sph(2), 0, 0, 0, '#aaa6ae', .62); b.put(K.geo.sph(2), 0, .38, 0, '#7a3a30', [.42, .3, .42]); }, K.shinyMat(), false); miniC.visible = false; miniC.userData.dynamic = true; add(miniC);
+      const midStar = model(b => b.put(K.geo.sph(1), 0, 0, 0, '#ffd23f', .16), K.shinyMat(), false); midStar.visible = false; midStar.userData.dynamic = true; add(midStar);
+      const danceEnd = () => { const R = dnc.on; dnc.on = null; miniC.visible = midStar.visible = false; if (P.ride === R) { P.ride = null; P.y = 0; P.vy = 0; P.grounded = true; } P.z = 0; };
+      const dance = () => { if (dnc.on || P.ride || P.layer !== 'space' || Math.abs(P.x - CC[0]) > 8) return; disc('charon');
+        const R = { type: 'charondance', noExit: true, stick: true, done: 0 }; dnc.on = R; dnc.a = Math.PI; dnc.total = 0; dnc.laps = 0; P.ride = R; P.vx = P.vy = 0; miniC.visible = midStar.visible = true; R.onJump = () => { danceEnd(); say('🌑 Tap Charon to dance again!', true); };
+        Sound.chime(); say('🌑 Charon, Pluto\'s moon, wants to dance! ◀ ▶ swing round the star together, face to face!', true); };
+      tapIt(charon, dance, X + 70, 'charon'); G.charonDance = { dnc, miniC, midStar, CC };
+      U.push((dt, t) => { const R = dnc.on; if (!R) return; if (P.ride !== R || P.layer !== 'space') { danceEnd(); return; } dt = Math.min(dt, .1);
+        if (R.done) { if ((R.done -= dt) <= 0) danceEnd(); } else { const st = api.stick ? api.stick() : { x: 0, y: 0 }; const da = -st.x * 2.4 * dt; dnc.a += da; dnc.total += Math.abs(da);
+          if (dnc.total >= (dnc.laps + 1) * Math.PI * 2) { dnc.laps++; Sound.tone(523 + dnc.laps * 131, .2, 'sine', .06, 1.4); api.burst(CC[0], 1.4, CC[1], ['#ffd23f', '#ffffff', '#c9c6c8'], 12, 1.8);
+            if (dnc.laps >= 3) { R.done = 2.5; Sound.chime(); api.burst(CC[0], 1.6, CC[1], ['#ffd23f', '#ffffff', '#ff8fc8', '#9fe6ff'], 26, 2.4); fact('🌑 What a dance! Pluto and Charon really go round a point between them, always face to face. One dance takes them about six days!', 'charondance'); }
+            else say(dnc.laps === 1 ? '🌑 Once round! Keep dancing!' : '🌑 Twice round! One more!', true); } }
+        const c = Math.cos(dnc.a), s = Math.sin(dnc.a); P.x = CC[0] + c * RP; P.z = CC[1] + s * RP * .9; P.y = 0; P.vx = P.vy = 0;
+        miniC.position.set(CC[0] - c * RC, 1 + Math.sin(t * 2) * .08, CC[1] - s * RC * .9); miniC.rotation.y = -dnc.a; P.facing = miniC.position.x >= P.x ? 1 : -1;
+        midStar.position.set(CC[0], .9 + Math.sin(t * 3) * .1, CC[1]); midStar.rotation.y += dt * 2; midStar.scale.setScalar(1 + Math.sin(t * 6) * .15); });
       inSky(K.glow('#ffffff', 9, 1), MID - 86, 17, -180); inSky(K.glow('#bcd0ff', 34, .35), MID - 86, 17, -182);
     }
     if (id === 'jungle') H = yield* jungleLanding({ K, matte, props, soft, X, PW, MID, g, add, model, tapIt, U, fact, say, G, P, api, Sound, inSky }); // (build 145) Jungle Island
