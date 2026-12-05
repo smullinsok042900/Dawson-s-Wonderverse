@@ -908,6 +908,7 @@ function upAction() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
   if (P.ride && (P.ride.type === 'whale' || P.ride.stick)) return; // (build 43: on the whale, ▲ flies higher; only JUMP hops off) (build 118: a ride steered with the arrows, e.g. the zip line: ▲ steers, it does not jump)
   const d = nearDoor(); if (d && d.kind !== 'down') { d.go(); return; } // up at a door goes in/out; at the bottom of stairs or the lift goes up
+  if (G.onRinkIce && P.layer === 'space') return; // (build 231) on Uranus's rink ice, ▲ glides away across the ice (it used to jump too, and a high jump let go of the ice)
   jump();
 }
 function downAction() {
@@ -1856,7 +1857,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '229'; G.build = GAME_BUILD;
+const GAME_BUILD = '236'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

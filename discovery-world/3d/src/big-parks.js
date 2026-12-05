@@ -25,8 +25,20 @@ export function plutoInflatablePark(k) {
   const puff = (px, py, pz, c, sx, sy, sz) => b.put(G0.ball, px, py, pz, c, [sx, sy, sz]);       // a soft, inflated shape
   // ---- musical bounce pads (8–20): each sings a note and bounces you up ----
   const notes = [262, 294, 330, 392, 440, 523];
+  // (build 236) BOUNCE A SONG: 🐾 by the pads starts a tune (Twinkle Twinkle: C C G G A A G); a glowing ring floats over the pad
+  //  to bounce on next; the right pad moves the ring on (a wrong pad just sings its own note: no losing); all seven: the fact
+  const SONG = [0, 0, 3, 3, 4, 4, 3], SG = { on: false, i: 0, done: 0, pads: notes.map((f, i) => x(9 + i * 2)) };
+  const mk = makeBatch(); mk.put(G0.ring, 0, 0, 0, '#ffd23f', .75); const marker = mk.mesh(glowMat()); marker.visible = false; marker.userData.dynamic = true; k.add(marker);
+  const showNext = () => { marker.visible = SG.on; if (SG.on) marker.position.set(SG.pads[SONG[SG.i]], 2.4, -1.2); };
+  const songHit = i => { if (!SG.on) return; if (i !== SONG[SG.i]) return; SG.i++; k.api.burst(SG.pads[i], 1.6, -1.2, ['#ffd23f', '#ffffff'], 6, 1.2);
+    if (SG.i >= SONG.length) { SG.on = false; SG.done++; showNext(); setTimeout(() => { S.chime(); for (const px of SG.pads) k.api.burst(px, 2, -1.2, RB, 8, 1.8); k.fact('🎵 You bounced a whole song! Pluto is so far away that from there the Sun looks like a very bright star.', 'plutosongdone'); }, 350); }
+    else showNext(); };
+  const songGo = () => { if (P.layer !== 'space' || P.ride) return; SG.on = true; SG.i = 0; showNext(); S.tone(262, .2, 'triangle', .06, 1); k.say('🎵 Bounce a song! Hop onto the pad under the glowing ring!', true); k.disc('plutosong'); };
+  G.interact.push({ x: x(14), y: 0, layer: 'space', disc: 'plutosonggo', run: songGo, hintY: 2.4 });
+  k.U.push((dt, t) => { if (SG.on) marker.position.y = 2.4 + Math.sin(t * 4) * .15; });
+  G.plutoSong = SG;
   notes.forEach((f, i) => { const px = x(9 + i * 2); b.put(G0.cyl, px, .2, -1.2, RB[i], [.85, .4, .85]); puff(px, .42, -1.2, '#ffffff', .6, .12, .6);
-    launcher(k, px - .8, px + .8, 0, 3.6, 0, () => { S.tone(f, .25, 'triangle', .07, 1); k.disc('plutomusicpads', '🎵 Musical bounce pads! Each one sings a note.'); }); });
+    launcher(k, px - .8, px + .8, 0, 3.6, 0, () => { S.tone(f, .25, 'triangle', .07, 1); k.disc('plutomusicpads', '🎵 Musical bounce pads! Each one sings a note.'); songHit(i); }); });
   // ---- the inflatable obstacle course (22–40): soft pillars to hop along, and arches to go through ----
   [[23, .8], [25, 1.6], [27, 2.4], [29, 3.2], [31, 2.4], [33, 1.6], [35, .8]].forEach(([px, h], i) => { b.put(G0.cyl, x(px), h / 2, -1.85, RB[i % 7], [.85, h, .85]); puff(x(px), h, -1.85, '#ffffff', .75, .15, .75); k.plat(x(px - .85), x(px + .85), h, { z: -1.85, /* (build 126: just behind her path; she steps back onto them) */ step: true, stepMax: 1 }); });
   for (const ax of [21, 37.5, 40]) b.put(G0.torus, x(ax), 2.2, -1.2, RB[ax % 7], [2.2, 2.2, 1.3]);
@@ -119,7 +131,31 @@ export function uranusIcePalace(k) {
   // ---- the BALLROOM (90–106): snow dancers twirl; tap them and they dance faster; the floor glows where you walk ----
   b.put(G0.box, x(98), .04, -2.5, '#dff1ff', [15, .08, 4.4]); const dancers = [0, 1, 2, 3].map(i => { const g = new THREE.Group(); const db = makeBatch(); db.put(G0.ball, 0, .5, 0, '#ffffff', .45); db.put(G0.ball, 0, 1.15, 0, '#ffffff', .3); db.put(G0.cone, 0, .25, 0, RB[i * 2 % 7], [.6, .5, .6]); g.add(db.mesh(shinyMat())); k.add(g); return g; });
   let dance = 1; const hall = new THREE.Mesh(new THREE.BoxGeometry(14, 3, 3), new THREE.MeshBasicMaterial({ visible: false })); hall.position.set(x(98), 1.5, -3); k.add(hall);
-  k.tapIt(hall, () => { dance = 4; S.chime(); k.fact('💃 The snow dancers dance faster in the ballroom!', 'uranusballroom'); }, x(98), 'uranusballroom');
+  // (build 230) COPY THE SNOW DANCE (ATTRACTIONS row 8: a tap only made the dancers spin faster). 🐾 (or a tap) in the
+  //  ballroom: she steps into the middle and a big glowing arrow above the dancers shows a move: ◀, ▶ or ⬆ (a jump). She
+  //  copies it with ◀, ▶ or JUMP and everyone twirls that way; a different move just shows it again (no losing). Four moves:
+  //  the snow dance is done, with the fact that Uranus spins tipped over on its side. 🐾 stops dancing.
+  const arrow = new THREE.Group(); { const ab = makeBatch(); ab.put(G0.box, -.35, 0, 0, '#9fe6ff', [1.1, .35, .25]); ab.put(G0.cone, .45, 0, 0, '#ffffff', [.45, .7, .3], [0, 0, -Math.PI / 2]); const am = ab.mesh(shinyMat()); am.userData.dynamic = true; arrow.add(am); }
+  arrow.position.set(x(98), 3.6, -3.4); arrow.visible = false; k.add(arrow);
+  const DM = ['left', 'right', 'up'], SD = { on: null, want: null, done: 0, flash: 0, spin: 0 };
+  const showMove = () => { let m; do m = DM[Math.floor(Math.random() * 3)]; while (m === SD.want && Math.random() < .7); SD.want = m; arrow.rotation.set(0, 0, m === 'up' ? Math.PI / 2 : m === 'left' ? Math.PI : 0); SD.flash = 1; S.tone(m === 'up' ? 784 : m === 'left' ? 523 : 659, .2, 'triangle', .05, 1.2); };
+  const danceStop = () => { const R = SD.on; SD.on = null; arrow.visible = false; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; P.y = 0; } P.z = 0; };
+  const move = m => { const R = SD.on; if (!R || R.wait > 0) return; if (m !== SD.want) { SD.flash = 1; S.tone(330, .12, 'sine', .04, 1.2); return; }
+    SD.done++; dance = 4; SD.spin = m === 'left' ? -1 : m === 'right' ? 1 : 0; if (m === 'up') R.hop = .001; S.tone(523 + SD.done * 131, .2, 'sine', .07, 1.4); k.api.burst(P.x, 2, -2.5, RB, 10, 1.8);
+    if (SD.done >= 4) { R.wait = 2.5; arrow.visible = false; S.chime(); k.api.burst(x(98), 2.5, -2.8, RB, 30, 2.6); k.fact('💃 You danced the snow dance! Uranus spins tipped over on its side, so it rolls round the Sun like a ball.', 'uranussnowdance'); }
+    else { R.wait = .7; } };
+  const danceGo = () => { if (SD.on || P.ride || P.layer !== 'space' || Math.abs(P.x - x(98)) > 9 || P.y > 1.5) return; k.disc('uranusballroom');
+    const R = { type: 'snowdance', noExit: true, stick: true, wait: 1.2, hop: 0, px: 0 }; SD.on = R; SD.done = 0; SD.want = null; P.ride = R; P.vx = P.vy = 0; arrow.visible = true;
+    R.onJump = () => move('up'); R.onPaw = () => { danceStop(); k.say('💃 Tap the ballroom to dance again!', true); };
+    S.chime(); k.say('💃 Copy the snow dance! Watch the big arrow: push ◀ or ▶, or press JUMP when it points up!', true); };
+  k.tapIt(hall, danceGo, x(98), 'uranusballroom');
+  k.U.push(dt => { const R = SD.on; if (!R) return; if (P.ride !== R || P.layer !== 'space') { danceStop(); return; } dt = Math.min(dt, .1);
+    P.x = x(98); P.z = -2.8; P.vx = P.vy = 0; if (R.hop) { R.hop += dt; P.y = Math.max(0, Math.sin(Math.min(1, R.hop / .6) * Math.PI) * 1.2); if (R.hop >= .6) { R.hop = 0; P.y = 0; } } else P.y = 0;
+    if (SD.spin) { R.roll = SD.spin * .5; P.facing = SD.spin; SD.spin *= Math.max(0, 1 - dt * 2); if (Math.abs(SD.spin) < .05) { SD.spin = 0; R.roll = 0; } }
+    SD.flash = Math.max(0, SD.flash - dt * 2); arrow.scale.setScalar(1 + SD.flash * .4); arrow.position.y = 3.6 + Math.sin(performance.now() / 300) * .1;
+    if (R.wait > 0) { R.wait -= dt; if (R.wait <= 0) { if (SD.done >= 4) danceStop(); else showMove(); } return; }
+    const st = k.api.stick ? k.api.stick() : { x: 0 }, px = st.x > .5 ? 1 : st.x < -.5 ? -1 : 0; if (px && px !== R.px) move(px > 0 ? 'right' : 'left'); R.px = px; });
+  G.snowDance = { SD, arrow, ballroomX: x(98) };
   k.U.push((dt, t) => { dance = Math.max(1, dance - dt * .5); dancers.forEach((g, i) => { const a = t * .6 * dance + i * Math.PI / 2; g.position.set(x(98) + Math.cos(a) * 4, 0, -2.8 + Math.sin(a) * 1.2); g.rotation.y = t * 3 * dance; });
     glowT = glowT.map(v => Math.max(0, v - dt * 2)); crys.forEach((m, i) => { m.material.emissiveIntensity = .3 + glowT[i] * 1.4 + (open ? .5 : 0); m.rotation.y = t * .5 + i; });
     if (open > 0 && open < 1) { open = Math.min(1, open + dt * .7); door.position.y = 2 + open * 4; }
@@ -151,11 +187,27 @@ export function uranusRinkFun(k, cx, rx) {
   // (build 85) STEER ACROSS THE ICE: on the rink, ▲ glides you away across the ice and ▼ back (with a gentle glide), so you
   //  can skate round the whole oval, not only along it
   let vz = 0, onIce = false, gz = 0; const czc = -2.6, rzi = 4;
-  k.U.push(dt => { const now = P.layer === 'space' && !P.ride && P.y < 2 && Math.abs(P.x - cx) < rx - 1;
-    if (!now) { if (onIce) { k.G.iceZ = null; P.groundZ = 0; onIce = false; vz = 0; gz = 0; } return; } onIce = true;
+  k.U.push(dt => { const now = P.layer === 'space' && !P.ride && P.y < 4 && Math.abs(P.x - cx) < rx - 1; /* (build 231: a hop over a hoop no longer lets go of the ice: was P.y < 2) */
+    if (!now) { if (onIce) { k.G.iceZ = null; P.groundZ = 0; onIce = false; vz = 0; gz = 0; k.G.onRinkIce = false; } return; } onIce = true; k.G.onRinkIce = true;
     const st = k.api.stick ? k.api.stick() : { y: 0 }; vz += (-st.y * 3.2 - vz) * Math.min(1, dt * (Math.abs(st.y) > .2 ? 2.5 : .6));
     const half = rzi * Math.sqrt(Math.max(0, 1 - ((P.x - cx) / rx) ** 2)); const z0 = czc - half, z1 = Math.min(1, czc + half);
     gz = Math.max(z0, Math.min(z1, gz + vz * dt)); if (gz <= z0 || gz >= z1) vz *= -.3; k.G.iceZ = gz; P.groundZ = gz; k.G.rinkZ = gz; });
+  // (build 231) SKATE A BIG CIRCLE: skating leaves a short trail of glowing sparkles on the ice, and going all the way round
+  //  the oval (with ◀ ▶ ▲ ▼; not just across the middle) gives a chime, a sparkle ring and the coldest-planet fact
+  const DOTS = 24, db = makeBatch(), disc = new THREE.CircleGeometry(.14, 8); disc.rotateX(-Math.PI / 2); for (let i = 0; i < DOTS; i++) db.put(disc, 0, 0, 0, '#ffffff');
+  const trail = db.mesh(shinyMat()); trail.frustumCulled = false; trail.userData.dynamic = true; k.add(trail); // (one mesh for the whole trail: one draw call)
+  const tp = trail.geometry.attributes.position, per = tp.count / DOTS, base = Float32Array.from(tp.array.slice(0, per * 3)), dl = [...Array(DOTS)].map(() => ({ x: 0, z: 0, t: 0 }));
+  const putDot = (i, sc) => { const d = dl[i], o = i * per * 3; for (let v = 0; v < per; v++) { tp.array[o + v * 3] = d.x + base[v * 3] * sc; tp.array[o + v * 3 + 1] = sc > 0 ? .08 : -5; tp.array[o + v * 3 + 2] = d.z + base[v * 3 + 2] * sc; } };
+  for (let i = 0; i < DOTS; i++) putDot(i, 0); tp.needsUpdate = true;
+  const RC = { total: 0, laps: 0, last: null, lx: 0, lz: 0, n: 0 };
+  k.U.push(dt => { let ch = false; for (let i = 0; i < DOTS; i++) { const d = dl[i]; if (d.t > 0) { d.t -= dt; putDot(i, d.t > 0 ? d.t / 3 : 0); ch = true; } } if (ch) tp.needsUpdate = true;
+    if (!onIce) { RC.total = 0; RC.last = null; return; }
+    if (Math.hypot(P.x - RC.lx, gz - RC.lz) > .45) { RC.lx = P.x; RC.lz = gz; const i = RC.n++ % DOTS; dl[i].x = P.x; dl[i].z = gz; dl[i].t = 3; }
+    const dx = (P.x - cx) / rx, dz = (gz - czc) / rzi, r = Math.hypot(dx, dz); if (r < .45) { RC.last = null; return; } // (crossing the middle does not count)
+    const a = Math.atan2(dz, dx); if (RC.last !== null) { let d = a - RC.last; d = Math.atan2(Math.sin(d), Math.cos(d)); RC.total += d; } RC.last = a;
+    if (Math.abs(RC.total) >= Math.PI * 2) { RC.total = 0; RC.laps++; S.chime(); for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI * 2; k.api.burst(cx + Math.cos(q) * rx * .8, .4, czc + Math.sin(q) * rzi * .8, ['#ffffff', '#9fe6ff', '#ffd23f'], 3, 1.2); }
+      k.fact('⛸️ You skated a big circle all the way round! Uranus is the coldest planet of all: colder than any freezer, about minus 224 degrees.', 'uranusrinkcircle'); } });
+  k.G.rinkCircle = { RC, cx, rx, czc, rzi, trail, get lit() { return dl.filter(d => d.t > 0).length; } };
 }
 
 // =================== (build 97) URANUS: THE ICE TUNNEL DOORS (the palace, area 2) ===================

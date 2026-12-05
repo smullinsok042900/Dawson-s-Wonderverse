@@ -6,6 +6,138 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 236 — BOUNCE A SONG at Pluto's inflatable park (ATTRACTIONS row 14)
+- Inspected the park: the six musical bounce pads, the obstacle course, the 14 m tower with its bouncy ledges and soft
+  climbing wall, the giant slide, the bounce pit and hoops, the puffy tunnel and surprise room, the matching game and the
+  squish maze all work. The soft climbing wall reads ▲ too, but that ride has no JUMP of its own and cannot be left
+  mid-climb, so ▲ does no harm there (unlike builds 232–234).
+- New: BOUNCE A SONG. 🐾 by the musical pads starts Twinkle Twinkle (C C G G A A G, on the pads' own notes). A glowing
+  ring floats over the pad to bounce on next; bounce on it (steer ◀ ▶; the same pad twice just means bouncing again) and
+  the ring moves on. A wrong pad only sings its own note and the song waits: no losing. All seven: a chime, sparkles over
+  every pad and the fact (Pluto is so far away that from there the Sun looks like a very bright star).
+  (`big-parks.js`, `plutoInflatablePark`.)
+- **Tested** (desktop, software rendering): `tests/pluto-song.cjs` 6/6 drawn (5/5 with drawing off), with the real keys:
+  🐾 starts it, a wrong pad does not move the song on, steering with the real ◀ ▶ onto each ringed pad plays all seven
+  notes and gives the fact, no new shader, no errors (screenshot `screenshots/pluto-song.jpg`). `tests/parks.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs pluto`, against build 235, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
+## Checkpoint: build 235 — THE BOUNCE METER at Mars's trampoline park (ATTRACTIONS row 13)
+- Inspected the three trampolines by the climbing wall, the canyon trampoline, the bounce race and the feather/rocket
+  switch. No ▲ bug here: these are not rides, she walks on them, so ▲ is meant to jump, and holding it as she lands
+  bounces higher (as the voice says). Nothing else wrong found.
+- New: THE BOUNCE METER. A tall white pole with yellow marks every 4 m stands behind the right end of the big ground
+  trampoline, with a golden bell at the top (18 m), all part of the park's mesh. A red ball (one small mesh) slides up
+  the pole to the highest point of her bounces. Normal bounces stay below the bell (about 11.7 m); hold ▲ as she lands and
+  the big bounce reaches the bell: a ding, a chime, sparkles and the fact (on Mars you weigh only about a third of what you
+  weigh on Earth, so you bounce almost three times higher). Back on the ground for a moment, the meter starts again.
+  (`control-rides.js`, `marsClimbPark`.)
+- **Tested** (desktop, software rendering): `tests/mars-bounce-meter.cjs` 7/7 drawn (6/6 with drawing off): normal
+  bounces move the ball to her height but not to the bell, holding the real ▲ rings the bell and gives the fact, the meter
+  starts again on the ground, no new shader, no errors (screenshot `screenshots/mars-bounce-meter.jpg`).
+  `tests/control-rides.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 234, eight runs, four in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
+## Checkpoint: build 234 — MARS'S CLIMBING WALLS: ▲ climbs (it let go), raise the flag at the top (ATTRACTIONS row 12)
+- Inspected the big wall (30 m), its ledges and cave tunnel, the gems and the rainbow wall with its zip line. Found the
+  same ▲-is-also-JUMP bug as the bungee and the sky dive, and here it was worse: on both walls JUMP means "let go", and
+  you climb with ▲, so a real ▲ press (the iPhone's ▲ button) let go of the wall at once (on build 233 she let go at
+  0.34 m). Only her slow climbing by herself, after 3 s without a key, still got her up. The old tests set the stick in the game
+  without pressing a key. Now both walls are arrow-steered rides (`R.stick`): ▲ climbs, only JUMP lets go.
+- New: RAISE THE FLAG. At the top of the big wall stands a flag pole (part of the wall's mesh) with a red flag at the
+  bottom (one small mesh, the shared paint). Each 🐾 by the pole pulls the flag a step higher with a rising note; the
+  fourth: it flies at the top and waves, a chime, a burst of sparkles and the fact (the biggest mountain on Mars, Olympus
+  Mons, is about three times taller than Mount Everest). More 🐾 just make it flutter. (`control-rides.js`, `marsClimbPark`.)
+- **Tested** (desktop, software rendering): `tests/mars-climb-flag.cjs` 8/8 drawn (7/7 with drawing off), with the real
+  keys: 🐾 starts the climb, holding ▲ climbs without letting go, all the way to the top (30 m), four 🐾 hoist the flag
+  (1, 2, 3, 4) and give the fact, a fifth keeps it up, no new shader, no errors (screenshot `screenshots/mars-climb-flag.jpg`).
+  The climb part on build 233: let go at 0.34 m. `tests/control-rides.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 233, eight runs, four in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
+## Checkpoint: build 233 — THE BIG SKY DIVE: ▲ steers (it opened the parachute), the star shape (ATTRACTIONS row 11)
+- Inspected the dive: the balloon, the hoops, stars, cloud islands, wind gusts, the 📷 view and the target all work. Found
+  the same bug as the bungee's: the joystick's ▲ steers away in the dive, but a real ▲ press also counted as JUMP, so
+  steering ▲ while falling opened the parachute straight away, and on a cloud island ▲ (walking back) dived her off. The
+  old test set the stick in the game without pressing a key. Now the dive is an arrow-steered ride (`R.stick`): ▲ ▼ only
+  steer; JUMP dives and opens the parachute as before.
+- New: THE STAR SHAPE. 🐾 while falling: she spreads out like a star (a wobble and a trail of little white puffs) and
+  the air holds her up for about two seconds (fall speed about 5 m/s instead of about 9.5), time to steer for a star.
+  The first time: the fact (spread out like a star and the air holds you up: that is how sky divers slow down; the real
+  Neptune has no ground at all, it is a giant ball of gas and ice). 🐾 at the top or on an island still dives, as before.
+  (`control-rides.js`, `neptuneSkyDive`.) No new mesh.
+- **Tested** (desktop, software rendering): `tests/neptune-skydive-star.cjs` 9/9 drawn and with drawing off, with the real
+  keys: JUMP dives, ▲ steers away without opening the parachute, 🐾 makes the star shape (measured 9.7 → 4.9 m/s) and gives
+  the fact, JUMP opens the parachute and she lands, no new shader, no errors (screenshot
+  `screenshots/neptune-skydive-star.jpg`). The same test on build 232 fails the ▲ check (the parachute opened at 69 m).
+  `tests/control-rides.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 232, eight runs, four in each order: the first four were
+  unclear): the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
+## Checkpoint: build 232 — NEPTUNE'S BUNGEE: ▲ climbs (it jumped), ride back down, somersaults (ATTRACTIONS row 10)
+- Inspected the bungee: the two boards, the giant tower, the stars and the balloon rebound game all work. Found a bug: a
+  real ▲ press on the low board also counted as JUMP (outside rides ▲ is a jump), so instead of climbing to the giant
+  board she jumped off the low one. The old test set the key in the game without pressing it, so it never saw this. Now
+  the bungee is a ride steered with the arrows (`R.stick`): ▲ climbs, only JUMP jumps.
+- New: 🐾 on the board rides the lift back down without a jump ("Not today? The lift takes you back down."); the board
+  still jumps by itself after 12 s as before. On the cord, hold ▲ and she tucks and somersaults (a rising note and a
+  sparkle per flip); let go and she straightens up; three flips: a chime and the fact that Neptune has the fastest winds
+  of any planet. (`control-rides.js`, `neptuneBungee2`.) No new mesh: the flips only turn her.
+- **Tested** (desktop, software rendering): `tests/neptune-bungee-flips.cjs` 11/11 drawn and with drawing off, all with the
+  real keys (🐾 = e, JUMP = space, arrows): ▲ climbs to the giant board and does not jump, 🐾 rides back down, JUMP jumps,
+  ▲ flips (three: the fact), letting go straightens her, the ride ends on the ground, no new shader, no errors (screenshot
+  `screenshots/neptune-bungee-flips.jpg`). The same test on build 231 fails the ▲ and 🐾 checks. `tests/control-rides.cjs`
+  27/27.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 231, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
+## Checkpoint: build 231 — SKATE A CIRCLE on Uranus's rink, and ▲ no longer jumps there (ATTRACTIONS row 9)
+- Inspected the rink: gliding ◀ ▶, steering ▲ ▼ across the oval, hoops, stars, musical ice and the winding trail all work.
+  Found a bug: on the rink ▲ steered AND jumped (the ▲ key is also JUMP outside rides), so she left the ice, the steering
+  (which only worked below 2 m) stopped and she dropped back to the middle line. Now ▲ on the rink ice only glides
+  (`main.js` upAction skips the jump while `G.onRinkIce`), and the steering works up to 4 m so a JUMP hop keeps her place.
+- New: a short trail of glowing sparkles follows her skates on the oval (24 dots in one mesh, moved in place; each fades
+  after 3 s). Skating one whole loop round the oval (the game adds up the angle she goes round; skating across the middle
+  does not count) gives a chime, a ring of sparkles and the fact: Uranus is the coldest planet, about minus 224 degrees. (`big-parks.js`,
+  `uranusRinkFun`.)
+- **Tested** (desktop, software rendering): `tests/uranus-rinkcircle.cjs` 7/7 drawn: the trail follows her, a loop skated
+  with the real ◀ ▶ ▲ ▼ keys gives the fact, holding ▲ glides without leaving the ice, no new shader, no errors (screenshot
+  `screenshots/uranus-rinkcircle.jpg`). `tests/parks.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 230, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on the build before it went on the branch; the same file
+  byte for byte): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 230 — COPY THE SNOW DANCE in Uranus's Ice Palace (ATTRACTIONS row 8)
+- Inspected the palace: the throne, the crystal hall, the stairs, the slide, upstairs and the tunnel doors are hands-on; the
+  ballroom was tap-and-watch (a tap made the snow dancers spin faster). Now 🐾 (or a tap) in the ballroom: she stands in the
+  middle of the dancers and a big glowing arrow above them shows a move, ◀, ▶ or ⬆, with its own note. She copies it with ◀,
+  ▶ or JUMP (a hop) and everyone twirls that way; a different move only flashes the arrow again (no losing). Four moves: a
+  chime, a rainbow sparkle and the fact (Uranus spins tipped over on its side, so it rolls round the Sun like a ball); she
+  stops by herself. 🐾 stops at any time. (`big-parks.js`, `uranusIcePalace`.)
+- Also: PR #154 was merged before build 229's smoke test had finished; it then passed (349/349), and the result went into
+  PR #155.
+- **Tested** (desktop, software rendering): `tests/uranus-snowdance.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 starts it,
+  a wrong real key only shows the move again, four moves copied with the real ◀ ▶ and JUMP keys give the fact, she stops by
+  herself, 🐾 stops, no new shader, no errors (screenshot `screenshots/uranus-snowdance.jpg`). `tests/parks.cjs` (the whole
+  palace, Pluto's park and the rink) all passed. The smoke test has a new check.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 229, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): 350/350 checks passed (one more than before: the new snow dance check).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 229 — THE STAR BLASTER: YOU CHOOSE THE DROP (ATTRACTIONS row 7)
 - Inspected: the ride ran itself after the spin (the drop came by itself after 2.2 s at the top, and the fall had no
   control). Now at the top it waits for JUMP ("So high! Press JUMP when you want to DROP!"; it still drops by itself after
@@ -22,7 +154,7 @@ are in `PERFORMANCE_LOG.md`.
   `tests/saturn-rides.cjs` all passed. The smoke test has a new check.
 - **Speed** (`tests/perf/compare.cjs saturn`, against build 228, four runs, two in each order): the same; see
   `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 349/349 checks passed (one more than before: the new Star Blaster check).
 - Not measured on an iPhone.
 
 ## Checkpoint: build 228 — RING ICE on Saturn's Ring Raceway (ATTRACTIONS row 6; row 5 marked DONE)
