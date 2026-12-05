@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 236, bounce a song at Pluto's inflatable park (desktop, software rendering; `tests/perf/compare.cjs pluto`, against build 235; not iPhone numbers)
+- Four runs, two in each order (1–4 rounds each). Mean of all four (235 → 236): 30 176 → 167, 44 168 → 173, 60 168 → 172,
+  95 167 → 166, 199 192 → 192, 320 201 → 199 ms; draw calls the same: the same (within ±5%, ups and downs mixed). The ring
+  is hidden until the song starts; no new shader (`tests/pluto-song.cjs` checks it).
+
 ## Build 235, the bounce meter at Mars's trampoline park (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 234; not iPhone numbers)
 - Eight runs, four in each order (1–3 rounds each; the first four showed spot 276 +7%, from two runs at +8 and +13%, so
   four more were run, where 276 was −1, −10, −4 and +8%). Mean of all eight (234 → 235): 46 171 → 165, 64 161 → 162,

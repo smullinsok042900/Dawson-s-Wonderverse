@@ -25,8 +25,20 @@ export function plutoInflatablePark(k) {
   const puff = (px, py, pz, c, sx, sy, sz) => b.put(G0.ball, px, py, pz, c, [sx, sy, sz]);       // a soft, inflated shape
   // ---- musical bounce pads (8–20): each sings a note and bounces you up ----
   const notes = [262, 294, 330, 392, 440, 523];
+  // (build 236) BOUNCE A SONG: 🐾 by the pads starts a tune (Twinkle Twinkle: C C G G A A G); a glowing ring floats over the pad
+  //  to bounce on next; the right pad moves the ring on (a wrong pad just sings its own note: no losing); all seven: the fact
+  const SONG = [0, 0, 3, 3, 4, 4, 3], SG = { on: false, i: 0, done: 0, pads: notes.map((f, i) => x(9 + i * 2)) };
+  const mk = makeBatch(); mk.put(G0.ring, 0, 0, 0, '#ffd23f', .75); const marker = mk.mesh(glowMat()); marker.visible = false; marker.userData.dynamic = true; k.add(marker);
+  const showNext = () => { marker.visible = SG.on; if (SG.on) marker.position.set(SG.pads[SONG[SG.i]], 2.4, -1.2); };
+  const songHit = i => { if (!SG.on) return; if (i !== SONG[SG.i]) return; SG.i++; k.api.burst(SG.pads[i], 1.6, -1.2, ['#ffd23f', '#ffffff'], 6, 1.2);
+    if (SG.i >= SONG.length) { SG.on = false; SG.done++; showNext(); setTimeout(() => { S.chime(); for (const px of SG.pads) k.api.burst(px, 2, -1.2, RB, 8, 1.8); k.fact('🎵 You bounced a whole song! Pluto is so far away that from there the Sun looks like a very bright star.', 'plutosongdone'); }, 350); }
+    else showNext(); };
+  const songGo = () => { if (P.layer !== 'space' || P.ride) return; SG.on = true; SG.i = 0; showNext(); S.tone(262, .2, 'triangle', .06, 1); k.say('🎵 Bounce a song! Hop onto the pad under the glowing ring!', true); k.disc('plutosong'); };
+  G.interact.push({ x: x(14), y: 0, layer: 'space', disc: 'plutosonggo', run: songGo, hintY: 2.4 });
+  k.U.push((dt, t) => { if (SG.on) marker.position.y = 2.4 + Math.sin(t * 4) * .15; });
+  G.plutoSong = SG;
   notes.forEach((f, i) => { const px = x(9 + i * 2); b.put(G0.cyl, px, .2, -1.2, RB[i], [.85, .4, .85]); puff(px, .42, -1.2, '#ffffff', .6, .12, .6);
-    launcher(k, px - .8, px + .8, 0, 3.6, 0, () => { S.tone(f, .25, 'triangle', .07, 1); k.disc('plutomusicpads', '🎵 Musical bounce pads! Each one sings a note.'); }); });
+    launcher(k, px - .8, px + .8, 0, 3.6, 0, () => { S.tone(f, .25, 'triangle', .07, 1); k.disc('plutomusicpads', '🎵 Musical bounce pads! Each one sings a note.'); songHit(i); }); });
   // ---- the inflatable obstacle course (22–40): soft pillars to hop along, and arches to go through ----
   [[23, .8], [25, 1.6], [27, 2.4], [29, 3.2], [31, 2.4], [33, 1.6], [35, .8]].forEach(([px, h], i) => { b.put(G0.cyl, x(px), h / 2, -1.85, RB[i % 7], [.85, h, .85]); puff(x(px), h, -1.85, '#ffffff', .75, .15, .75); k.plat(x(px - .85), x(px + .85), h, { z: -1.85, /* (build 126: just behind her path; she steps back onto them) */ step: true, stepMax: 1 }); });
   for (const ax of [21, 37.5, 40]) b.put(G0.torus, x(ax), 2.2, -1.2, RB[ax % 7], [2.2, 2.2, 1.3]);

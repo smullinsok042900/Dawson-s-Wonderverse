@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 236: bounce a song on Pluto
+- At Pluto's inflatable park, the paw button by the musical bounce pads starts a song (Twinkle Twinkle). A glowing ring shows which pad to bounce on next; a wrong pad just sings its own note. Bounce all seven notes and the voice says that from Pluto the Sun looks like a very bright star.
+
 ## 3D build 235: the bounce meter on Mars
 - Beside the big trampoline on Mars there is now a tall bounce meter: a red ball slides up to show how high Dawson bounced. Hold ▲ as she lands to bounce all the way up to the golden bell: it rings, and the voice says that on Mars you weigh only about a third, so you bounce almost three times higher.
 

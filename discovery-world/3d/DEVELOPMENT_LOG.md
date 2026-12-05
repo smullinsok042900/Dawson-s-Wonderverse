@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 236 — BOUNCE A SONG at Pluto's inflatable park (ATTRACTIONS row 14)
+- Inspected the park: the six musical bounce pads, the obstacle course, the 14 m tower with its bouncy ledges and soft
+  climbing wall, the giant slide, the bounce pit and hoops, the puffy tunnel and surprise room, the matching game and the
+  squish maze all work. The soft climbing wall reads ▲ too, but that ride has no JUMP of its own and cannot be left
+  mid-climb, so ▲ does no harm there (unlike builds 232–234).
+- New: BOUNCE A SONG. 🐾 by the musical pads starts Twinkle Twinkle (C C G G A A G, on the pads' own notes). A glowing
+  ring floats over the pad to bounce on next; bounce on it (steer ◀ ▶; the same pad twice just means bouncing again) and
+  the ring moves on. A wrong pad only sings its own note and the song waits: no losing. All seven: a chime, sparkles over
+  every pad and the fact (Pluto is so far away that from there the Sun looks like a very bright star).
+  (`big-parks.js`, `plutoInflatablePark`.)
+- **Tested** (desktop, software rendering): `tests/pluto-song.cjs` 6/6 drawn (5/5 with drawing off), with the real keys:
+  🐾 starts it, a wrong pad does not move the song on, steering with the real ◀ ▶ onto each ringed pad plays all seven
+  notes and gives the fact, no new shader, no errors (screenshot `screenshots/pluto-song.jpg`). `tests/parks.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs pluto`, against build 235, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 235 — THE BOUNCE METER at Mars's trampoline park (ATTRACTIONS row 13)
 - Inspected the three trampolines by the climbing wall, the canyon trampoline, the bounce race and the feather/rocket
   switch. No ▲ bug here: these are not rides, she walks on them, so ▲ is meant to jump, and holding it as she lands
