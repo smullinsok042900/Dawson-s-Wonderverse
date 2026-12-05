@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 228 — RING ICE on Saturn's Ring Raceway (ATTRACTIONS row 6; row 5 marked DONE)
+- Row 5 (every district's activities) is marked DONE: every Earth district, island spot and the planets' talk-only spots
+  have had their hands-on pass (builds 118–227). On to row 6, the Ring Raceway, which was already full (race, lanes, boosts,
+  ramps, the outer route, the loop, free drive).
+- Inspected: JUMP did nothing in a race; and stars, boost pads and ramps were only found if the kart was inside a tiny
+  window on some frame, so on a slow frame (below about 16 fps) it could jump right past them. Fixed: passing each one is
+  now found from where the kart was to where it is.
+- New: six tumbling chunks of ring ice on the main track. JUMP hops the kart (about 1.5 m); hopping over a chunk sparkles,
+  and five hops give the fact (Saturn's rings are billions of chunks of ice and rock, from sand-sized to house-sized).
+  Bumping one only slows the kart and knocks the chunk away for a moment, with "Press JUMP to hop over the ice!" (no
+  losing). In free drive JUMP hops too, so 🐾 now drives back down (it was JUMP); the voice says so.
+- Found on the way: the first version dropped the race's top-speed and lane records; the old `saturn-rides` test caught it.
+- **Tested** (desktop, software rendering): `tests/saturn-ice.cjs` 9/9 drawn (8/8 with drawing off): the ice is there, one
+  bump only slows the kart, five real JUMP presses hop five chunks and give the fact, the race still finishes, free drive
+  JUMP hops and 🐾 stops it, no new shader, no errors (screenshot `screenshots/saturn-ice.jpg`); `tests/saturn-rides.cjs`
+  8/8. The smoke test has a new check.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 227, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 227 — THE PLUTO AND CHARON DANCE (ATTRACTIONS row 5)
 - Charon, Pluto's big moon in the sky, was tap-only ("They dance around each other."). Now 🐾 under it (or a tap on it)
   brings a little Charon down (grey with its dark red cap) and a star shines between them. ◀ ▶ swing them round the star,
