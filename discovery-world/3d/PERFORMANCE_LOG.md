@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 238, lean to pump and the wind stars on Neptune's swings (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 237; not iPhone numbers)
+- Four runs, two in each order (1–2 rounds each). Mean of all four (237 → 238): 64 160 → 153, 95 158 → 155, 150 154 → 152,
+  186 139 → 139, 320 120 → 119 ms; draw calls the same: the same or faster. The stars are hidden until she swings; no new
+  shader (`tests/neptune-swing-stars.cjs` checks it).
+
 ## Build 237, duck the branches on Venus's log flume (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 236; not iPhone numbers)
 - Four runs, two in each order (2–4 rounds each). Mean of all four (236 → 237): 40 178 → 178, 60 186 → 179, 100 175 → 162,
   160 202 → 203, 270 168 → 162 ms; draw calls the same: the same or faster (one run showed 100 and 270 faster by
