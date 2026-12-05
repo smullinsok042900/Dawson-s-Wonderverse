@@ -532,21 +532,37 @@ function neptuneWindSwings(k, X) {
     const bl = makeBatch(); for (let i = 0; i < 4; i++) bl.put(new THREE.BoxGeometry(1, 1, 1), 0, 0, 0, '#ffffff', [1.6, .3, .05], [0, 0, i * Math.PI / 4]); const blades = bl.mesh(shinyMat()); blades.position.set(0, 2.4, .2); fan.add(blades); fan.userData.blades = blades; }
   k.tapIt(fan, () => { if (P.layer !== 'space') return; blow = 5; k.Sound.whoosh(); k.fact('💨 WHOOSH! A big gust of Neptune wind! Look at the swings fly!', 'neptunewindbutton'); }, sx - 8, 'neptunewindbutton');
   let gust = 0; k.U.push((dt, t) => { blow = Math.max(0, blow - dt); fan.userData.blades.rotation.z += dt * (2 + blow * 6); gust = .5 + .5 * Math.sin(t * .6) + (blow > 0 ? 1.5 : 0); k.G.windBlow = blow; for (const m of streaks) { m.position.x += dt * (8 + gust * 10); if (m.position.x > X + 70) m.position.x = X + 4; } sock.children[0].rotation.y = Math.sin(t * 2) * .2 * gust; });
+  // (build 238) THREE WIND STARS float along the front of your swing's arc, each higher than the last; swing up to one and
+  //  you catch it (a note, sparkles). Catch all three in one ride: the fast-winds fact. They show only while you swing and
+  //  move to whichever swing you sit on. Each is its own small glowing mesh (the shared glow material: no new shader).
+  const SA = [.55, .85, 1.12], wsG = new THREE.Group(); wsG.visible = false; wsG.userData.dynamic = true; k.add(wsG);
+  const wsStars = SA.map(a => { const sb = makeBatch(); sb.put(new THREE.OctahedronGeometry(1), 0, 0, 0, '#ffe36e', [.32, .4, .2]); const m = sb.mesh(glowMat()); m.userData.dynamic = true;
+    m.position.set(Math.sin(a) * (L - .05), -Math.cos(a) * (L - .05) + .45, .35); wsG.add(m); return m; });
+  k.G.windStars = { SA, got: 0, done: 0 };
+  k.U.push((dt, t) => { if (wsG.visible) for (const m of wsStars) if (m.visible) m.rotation.y = t * 2.5; });
   [-2.6, 0, 2.6].forEach((dx, i) => { const piv = new THREE.Group(); piv.position.set(sx + dx, H, -3); k.add(piv); const pb = makeBatch();
     for (const z of [-.3, .3]) pb.put(cyl, 0, -L / 2, z, '#d8e0ea', [.025, L, .025]); pb.put(new THREE.BoxGeometry(1, 1, 1), 0, -L, 0, ['#ff6fae', '#7fe0a0', '#ffd23f'][i], [.85, .1, .66]); piv.add(pb.mesh(shinyMat()));
     let idle = 0; k.U.push((dt, t) => { if (!(P.ride && P.ride.swing === piv)) { idle += dt; piv.rotation.z = Math.sin(t * 1.6 + i) * (blow > 0 ? .7 : .12 * gust); } });
     const go = () => { if (!near(sx + dx)) return; k.fact('🌬️ Neptune has the fastest winds of all the planets! The wind pushes your swing!', 'neptunewind');
       // (build 82) YOU pump the swing: press JUMP and it goes higher (the wind helps a little). When it is really high,
       //  press JUMP at the top of a forward swing to LET GO and fly onto the soft cloud cushion.
-      let amp = .25, th = 0, flew = false, idleT = 0;
-      jupiterRide(k, 'wswing', (R, dt) => { th += dt * 1.9; idleT += dt; if (blow > 0) { amp = Math.min(1.3, amp + dt * .2); idleT = 0; R.blown = true; } amp = Math.max(.2, Math.min(1.3, amp + gust * .012 * dt * 60 * .1 - (idleT > 4 ? dt * .03 : 0)));
+      let amp = .25, th = 0, flew = false, idleT = 0; const WS = k.G.windStars; WS.got = 0; wsG.position.copy(piv.position); wsG.visible = true; for (const m of wsStars) m.visible = true;
+      jupiterRide(k, 'wswing', (R, dt) => { const th0 = th; th += dt * 1.9; idleT += dt; if (blow > 0) { amp = Math.min(1.3, amp + dt * .2); idleT = 0; R.blown = true; } amp = Math.max(.2, Math.min(1.3, amp + gust * .012 * dt * 60 * .1 - (idleT > 4 ? dt * .03 : 0)));
+        // (build 238) LEAN TO PUMP, like a real swing: hold ▶ as it swings forward and ◀ as it swings back (holding the
+        //  wrong way just does nothing); each lean in time pushes it a little higher
+        { const st = k.api.stick ? k.api.stick() : { x: 0 }, c = Math.cos(th); R.fwd = c > 0; if (st.x * c > .25) { amp = Math.min(1.3, amp + dt * .09); idleT = 0; R.leanT = (R.leanT || 0) + dt; } }
         const a = amp * Math.sin(th); piv.rotation.z = a; R.swing = piv; R.amp = amp;
+        // (build 238) the highest point this frame reached (a slow frame can jump right over the top of the swing)
+        { const TW = Math.PI * 2, top = Math.floor((th0 - Math.PI / 2) / TW) !== Math.floor((th - Math.PI / 2) / TW), hi = top ? amp : Math.max(amp * Math.sin(th0), a);
+          SA.forEach((sa, j) => { if (wsStars[j].visible && hi >= sa) { wsStars[j].visible = false; WS.got++; R.stars = WS.got; const sp = wsStars[j].position; k.api.burst(piv.position.x + sp.x, H + sp.y, -3 + sp.z, ['#ffe36e', '#ffffff', '#9fd8ff'], 12, 2); k.Sound.tone(523 * [1, 1.26, 1.5][j], .16, 'triangle', .07, 1.2);
+            if (WS.got === 1) k.say('⭐ You caught a wind star! Swing higher for the next one!', true);
+            if (WS.got === SA.length) { WS.done++; k.Sound.chime(); k.fact('⭐ You caught all three wind stars! Neptune has the fastest winds of all: faster than a jet plane, and far faster than any storm on Earth!', 'neptuneswingstars'); } } }); }
         P.x = piv.position.x + Math.sin(a) * (L - .05); P.y = H - Math.cos(a) * (L - .05) - .35; P.z = -3; P.facing = Math.cos(th) >= 0 ? 1 : -1; R.maxA = Math.max(R.maxA || 0, Math.abs(a));
         if (Math.random() < .08) k.api.burst(P.x - 1, P.y + .8, P.z, ['#ffffff', '#cfefff'], 2, 1.5);
         if (R.letGo) { flew = true; return true; } return idleT > 8; },
-        () => { piv.rotation.z = 0; P.z = 0; if (flew) { P.vy = 7; P.vx = 7; P.drift = 7; P.driftT = 1.2; P.grounded = false; k.Sound.whoosh(); k.say('🌬️ WHEEE! You let go and flew!', true); k.disc('neptuneswingfly'); } else P.y = 0; });
+        () => { piv.rotation.z = 0; P.z = 0; wsG.visible = false; if (flew) { P.vy = 7; P.vx = 7; P.drift = 7; P.driftT = 1.2; P.grounded = false; k.Sound.whoosh(); k.say('🌬️ WHEEE! You let go and flew!', true); k.disc('neptuneswingfly'); } else P.y = 0; });
       P.ride.onJump = () => { const R = P.ride; idleT = 0; if (amp > 1.1 && (R.maxA || 0) > 1.05 && Math.cos(th) > 0 && Math.abs(Math.sin(th)) > .8 && Math.sin(th) > 0) { R.letGo = true; return; } /* (only once it has really swung that high) */ amp = Math.min(1.3, amp + .14); k.Sound.tone(300 + amp * 300, .08, 'triangle', .05, 1.5); if (amp > 1.1) k.say('🌬️ So high! Press JUMP at the top to let go and fly!', false); };
-      k.say('🌬️ Press JUMP to swing higher and higher!', true); };
+      k.say('🌬️ Press JUMP, or lean ▶ forward and ◀ back, to swing higher and catch the stars!', true); };
     k.tapIt(piv, go, sx + dx, i === 1 ? 'neptuneswing' : null); });
   k.tapIt(sock, () => k.fact('🌬️ A windsock shows which way the wind blows. On Neptune the wind is super fast!', 'neptunewindsock'), X + 12, 'neptunewindsock');
 }

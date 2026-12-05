@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 238: lean to swing on Neptune
+- On Neptune's wind swings, Dawson can now pump like on a real swing: hold ▶ as it swings forward and ◀ as it swings back (JUMP still works too). Three glowing wind stars float in front of the swing, each a bit higher; swing up to catch them all and the voice says Neptune has the fastest winds of all, faster than a jet plane.
+
 ## 3D build 237: duck the branches on Venus
 - On Venus's log flume, three low leafy branches now hang over the water. Press ▼ as the log comes and Dawson leans back under the branch. Forget, and it is just a leafy bonk and the ride goes on. Duck all three in one ride and the voice says Venus is the hottest planet, hotter than an oven, even though Mercury is closer to the Sun.
 

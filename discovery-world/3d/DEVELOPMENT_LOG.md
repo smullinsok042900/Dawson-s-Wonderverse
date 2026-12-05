@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 238 — LEAN TO PUMP and THE WIND STARS on Neptune's wind swings (ATTRACTIONS row 17)
+- Inspected the swings: JUMP pumps (▲ is JUMP there too, as meant), letting go at the top flies her onto the cloud
+  cushion, the wind button's gust, the double swing with the Neptune friend and the windsock all work
+  (`tests/control-rides.cjs`'s three Neptune swing checks passed). Nothing wrong found.
+- New: LEAN TO PUMP, like a real swing: hold ▶ as the swing goes forward and ◀ as it comes back, and it goes higher
+  (leaning out of time gives no push; JUMP still pumps too). THREE WIND STARS float along the front of the arc, each
+  higher than the last, only while she swings (they move to whichever of the three swings she sits on); swing up to
+  each to catch it (a rising note and sparkles; a slow frame that jumps over the top of the swing still counts). All
+  three in one ride: the fact (Neptune has the fastest winds of all, faster than a jet plane, far faster than any storm
+  on Earth). Each star is a small mesh in the shared glow material (no new shader). (`planets.js`, `neptuneWindSwings`.)
+- **Tested** (desktop, software rendering): `tests/neptune-swing-stars.cjs` 7/7 drawn (6/6 with drawing off), with the
+  real keys and no JUMP at all: 🐾 sits on the swing, leaning out of time gives no push, leaning in time swings it high
+  and catches all three stars and gives the fact, with no more input it slows and she gets off, no new shader, no errors
+  (screenshot `screenshots/neptune-swing-stars.jpg`). The first drawn run failed its out-of-time check by one frame
+  (0.017 s of push as the test's keys caught up with a turn at 1–2 fps, against 7.3 s leaning in time); the check now
+  allows under 0.3 s, and the rerun measured 0.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 237, four runs, two in each order): the same or faster;
+  see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 237 — DUCK THE BRANCHES on Venus's log flume (ATTRACTIONS row 15)
 - Inspected the flume: the two lifts (up to 30 m), steering ◀ ▶ for stars, JUMP for a splash, the waterfall shortcut,
   the rapids splash game, the crystal-cave fork and the splash pool all work (`tests/venus-flume.cjs` all passed). No ▲
