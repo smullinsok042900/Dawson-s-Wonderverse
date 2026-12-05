@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 232: flips on Neptune's bungee
+- On Neptune's bungee tower, ▲ on the low board now climbs to the giant board (it used to make Dawson jump instead). The paw button on the board rides the lift back down, so she never has to jump. On the cord, hold ▲ to do somersaults: three flips and the voice says Neptune has the fastest winds of any planet.
+
 ## 3D build 231: skate a circle on Uranus
 - On Uranus's skating rink, a trail of glowing sparkles now follows Dawson's skates. Skate one whole loop round the oval for a chime and a ring of sparkles, and the voice says Uranus is the coldest planet of all. Also fixed: ▲ on the rink used to make her jump off the ice; now it only glides.
 

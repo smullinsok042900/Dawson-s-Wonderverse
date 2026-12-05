@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 232, the Neptune bungee: ▲ climbs, ride back down, somersaults (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 231; not iPhone numbers)
+- Four runs, two in each order (1–3 rounds each). Mean of all four (231 → 232): 64 155 → 154, 95 154 → 159, 150 160 → 151,
+  186 145 → 147, 320 120 → 121 ms; draw calls the same: the same (mixed ups and downs within ±3%; the runs of spot 95 went
+  −11, +2, +11 and −9%). No new mesh or shader (`tests/neptune-bungee-flips.cjs` checks the shaders).
+
 ## Build 231, skate a circle on Uranus's rink (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 230; not iPhone numbers)
 - Four runs, two in each order (1–4 rounds each). Mean of all four (230 → 231): 60 143 → 134, 80 141 → 133, 95 132 → 133,
   185 166 → 166, 270 145 → 146, 320 119 → 120 ms; draw calls +1 everywhere (the trail, one mesh): the same. No new shader

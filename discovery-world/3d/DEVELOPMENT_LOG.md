@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 232 — NEPTUNE'S BUNGEE: ▲ climbs (it jumped), ride back down, somersaults (ATTRACTIONS row 10)
+- Inspected the bungee: the two boards, the giant tower, the stars and the balloon rebound game all work. Found a bug: a
+  real ▲ press on the low board also counted as JUMP (outside rides ▲ is a jump), so instead of climbing to the giant
+  board she jumped off the low one. The old test set the key in the game without pressing it, so it never saw this. Now
+  the bungee is a ride steered with the arrows (`R.stick`): ▲ climbs, only JUMP jumps.
+- New: 🐾 on the board rides the lift back down without a jump ("Not today? The lift takes you back down."); the board
+  still jumps by itself after 12 s as before. On the cord, hold ▲ and she tucks and somersaults (a rising note and a
+  sparkle per flip); let go and she straightens up; three flips: a chime and the fact that Neptune has the fastest winds
+  of any planet. (`control-rides.js`, `neptuneBungee2`.) No new mesh: the flips only turn her.
+- **Tested** (desktop, software rendering): `tests/neptune-bungee-flips.cjs` 11/11 drawn and with drawing off, all with the
+  real keys (🐾 = e, JUMP = space, arrows): ▲ climbs to the giant board and does not jump, 🐾 rides back down, JUMP jumps,
+  ▲ flips (three: the fact), letting go straightens her, the ride ends on the ground, no new shader, no errors (screenshot
+  `screenshots/neptune-bungee-flips.jpg`). The same test on build 231 fails the ▲ and 🐾 checks. `tests/control-rides.cjs`
+  27/27.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 231, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 231 — SKATE A CIRCLE on Uranus's rink, and ▲ no longer jumps there (ATTRACTIONS row 9)
 - Inspected the rink: gliding ◀ ▶, steering ▲ ▼ across the oval, hoops, stars, musical ice and the winding trail all work.
   Found a bug: on the rink ▲ steered AND jumped (the ▲ key is also JUMP outside rides), so she left the ice, the steering
