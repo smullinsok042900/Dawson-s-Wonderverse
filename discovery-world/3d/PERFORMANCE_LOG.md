@@ -4,6 +4,29 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 233, the Big Sky Dive: ▲ steers, the star shape (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 232; not iPhone numbers)
+- Eight runs, four in each order (1–4 rounds each). The first four were unclear (spot 64 +8% from one run at 213 ms;
+  186 and 320 +4%), so four more were run. Mean of all eight (232 → 233): 64 171 → 175, 95 178 → 177, 150 171 → 169,
+  186 157 → 161, 320 136 → 140 ms; draw calls the same: the same (within ±3.2%; in the second four, spot 64 was
+  faster: 172 → 165). The new code only runs during a sky dive (the speed test does not dive). The whole machine
+  measured 10–20 ms slower this hour than in the build 232 runs, for both builds.
+
+## Build 232, the Neptune bungee: ▲ climbs, ride back down, somersaults (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 231; not iPhone numbers)
+- Four runs, two in each order (1–3 rounds each). Mean of all four (231 → 232): 64 155 → 154, 95 154 → 159, 150 160 → 151,
+  186 145 → 147, 320 120 → 121 ms; draw calls the same: the same (mixed ups and downs within ±3%; the runs of spot 95 went
+  −11, +2, +11 and −9%). No new mesh or shader (`tests/neptune-bungee-flips.cjs` checks the shaders).
+
+## Build 231, skate a circle on Uranus's rink (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 230; not iPhone numbers)
+- Four runs, two in each order (1–4 rounds each). Mean of all four (230 → 231): 60 143 → 134, 80 141 → 133, 95 132 → 133,
+  185 166 → 166, 270 145 → 146, 320 119 → 120 ms; draw calls +1 everywhere (the trail, one mesh): the same. No new shader
+  (`tests/uranus-rinkcircle.cjs` checks it).
+
+## Build 230, the snow dance in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 229; not iPhone numbers)
+- Four runs, two in each order (1–2 rounds each). Mean of all four (229 → 230): 60 138 → 140, 80 137 → 135, 95 126 → 128,
+  185 164 → 169, 270 143 → 142, 320 122 → 121 ms; draw calls the same everywhere: the same. Spot 185 is inside the palace;
+  its four runs went +4, +16, +6 and −4%, so the +3% mean is noise. The arrow is hidden until the dance starts and the new
+  per-frame code returns at once when nobody is dancing; no new shader (`tests/uranus-snowdance.cjs` checks it).
+
 ## Build 229, the Star Blaster: you choose the drop (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 228; not iPhone numbers)
 - Four runs, two in each order (1–3 rounds each; a second pair because the first showed spot 32 6.6% higher). Mean of all
   four (228 → 229): 32 132 → 137, 62 140 → 139, 95 130 → 132, 150 136 → 133, 240 130 → 125, 320 123 → 124 ms; draw calls

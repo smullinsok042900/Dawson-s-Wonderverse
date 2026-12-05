@@ -12,6 +12,18 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 233: the star shape in Neptune's sky dive
+- In Neptune's Big Sky Dive, ▲ now steers away while falling (it used to open the parachute straight away). The paw button while falling makes a star shape: Dawson spreads out and floats more slowly for a moment, and the voice says the real Neptune has no ground at all.
+
+## 3D build 232: flips on Neptune's bungee
+- On Neptune's bungee tower, ▲ on the low board now climbs to the giant board (it used to make Dawson jump instead). The paw button on the board rides the lift back down, so she never has to jump. On the cord, hold ▲ to do somersaults: three flips and the voice says Neptune has the fastest winds of any planet.
+
+## 3D build 231: skate a circle on Uranus
+- On Uranus's skating rink, a trail of glowing sparkles now follows Dawson's skates. Skate one whole loop round the oval for a chime and a ring of sparkles, and the voice says Uranus is the coldest planet of all. Also fixed: ▲ on the rink used to make her jump off the ice; now it only glides.
+
+## 3D build 230: copy the snow dance on Uranus
+- In Uranus's Ice Palace ballroom, the paw button starts the snow dance: a big glowing arrow above the snow dancers shows a move, and Dawson copies it with ◀, ▶ or JUMP while everyone twirls. Four moves, and the voice says Uranus spins tipped over on its side.
+
 ## 3D build 229: the Star Blaster, you choose the drop
 - On Saturn's Star Blaster, the ride waits at the very top until Dawson presses JUMP to drop. On the way down, each JUMP puffs an air brake; a slow landing is a feather-soft landing (on Saturn you would weigh about the same as on Earth). A fast landing just bounces.
 
