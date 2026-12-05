@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 230: copy the snow dance on Uranus
+- In Uranus's Ice Palace ballroom, the paw button starts the snow dance: a big glowing arrow above the snow dancers shows a move, and Dawson copies it with ◀, ▶ or JUMP while everyone twirls. Four moves, and the voice says Uranus spins tipped over on its side.
+
 ## 3D build 229: the Star Blaster, you choose the drop
 - On Saturn's Star Blaster, the ride waits at the very top until Dawson presses JUMP to drop. On the way down, each JUMP puffs an air brake; a slow landing is a feather-soft landing (on Saturn you would weigh about the same as on Earth). A fast landing just bounces.
 
