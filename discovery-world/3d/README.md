@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 239: aim the bowling ball on Uranus
+- At Uranus's upside-down bowling, tapping the ball now lets Dawson aim: a glowing arrow sweeps across the lane, ▲ ▼ move it, and JUMP rolls. Down the middle knocks all five pins (STRIKE!); at the edge only some fall, and another roll can clear the rest. Polar the polar cub moved a few steps away, so the paw button by the ball bowls instead of hugging the cub.
+
 ## 3D build 238: lean to swing on Neptune
 - On Neptune's wind swings, Dawson can now pump like on a real swing: hold ▶ as it swings forward and ◀ as it swings back (JUMP still works too). Three glowing wind stars float in front of the swing, each a bit higher; swing up to catch them all and the voice says Neptune has the fastest winds of all, faster than a jet plane.
 

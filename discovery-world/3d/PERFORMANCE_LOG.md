@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 239, aim the roll at Uranus's bowling (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 238; not iPhone numbers)
+- Eight runs, four in each order (1–2 rounds each). The first four showed +2 to +3.5% at four spots (spot 270 the most,
+  far from the bowling lane), so four more were run. Mean of all eight (238 → 239): 60 132 → 131, 80 129 → 132,
+  95 122 → 124, 185 162 → 161, 270 136 → 137, 320 114 → 116 ms; draw calls the same: the same (within ±2.5%, ups and
+  downs mixed; single runs went from −11% to +10%). The new code does nothing until she starts bowling (the arrow is
+  hidden, no new shader: `tests/uranus-bowl-aim.cjs` checks it).
+
 ## Build 238, lean to pump and the wind stars on Neptune's swings (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 237; not iPhone numbers)
 - Four runs, two in each order (1–2 rounds each). Mean of all four (237 → 238): 64 160 → 153, 95 158 → 155, 150 154 → 152,
   186 139 → 139, 320 120 → 119 ms; draw calls the same: the same or faster. The stars are hidden until she swings; no new

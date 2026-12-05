@@ -848,13 +848,32 @@ export function initSpace(G, api) {
       let bv = 0, told = false, rest = 0, home = 0;
       const kick = () => { if (Math.abs(bv) > .5 || home > 0) return; const dir = Math.sign(roll.position.x - P.x) || P.facing || 1; bv = 9 * dir; rest = 0; Sound.boing();
         if (!told) { told = true; fact('🎳 Uranus spins tipped over on its side, so it rolls like a ball! Knock down the ice pins!', 'uranusroll'); } else say('🎳 Roll!'); };
-      tapIt(roll, kick, X + 44, null); G.interact.push({ get x() { return roll.position.x; }, y: 0, layer: 'space', disc: 'uranusroll', run: kick, hintY: 2.4 });
+      // (build 239) AIM THE ROLL: tap the ball (or 🐾 beside it) and she crouches behind it; a glowing arrow sweeps slowly
+      //  across the lane; ▲ ▼ move it yourself (then it stays put), and JUMP or 🐾 rolls the ball along it. The ball now
+      //  rolls where it was aimed: it knocks the pins it really meets, and a falling pin knocks the pins right behind it; so
+      //  down the middle is a STRIKE and an edge roll gets two or three ("Roll again!"; no losing). Six seconds without a
+      //  press and she rolls it anyway. The arrow is one small mesh (the pins' kind of material: no new shader).
+      const arrow = new THREE.Group(); arrow.visible = false; arrow.userData.dynamic = true; add(arrow);
+      { const am = toy('#ffd23f', { r: .2, m: .3, cc: 1, em: '#ffb000', ei: .6 }); const sh = new THREE.Mesh(new THREE.BoxGeometry(3.2, .06, .14), am); sh.position.set(2.4, .05, 0); arrow.add(sh);
+        const hd = new THREE.Mesh(new THREE.ConeGeometry(.3, .7, 4), am); hd.rotation.z = -Math.PI / 2; hd.position.set(4.3, .05, 0); arrow.add(hd); }
+      const BW = { aim: 0, aimT: 0, rolls: 0, strikes: 0, last: -1 }; G.uranusBowl = BW;
+      const aimGo = () => { if (P.ride || P.layer !== 'space' || Math.abs(bv) > .5 || home > 0 || Math.abs(roll.position.x - (X + 44)) > .05) return;
+        const R = { type: 'bowlaim', t: 0, noExit: true, stick: true, sweep: true, idle: 0 }; P.ride = R; P.vx = P.vy = 0; BW.aim = 0; BW.aimT = 0; arrow.visible = true;
+        P.x = X + 42.4; P.y = 0; P.z = -2; P.facing = 1; R.go = () => { if (P.ride !== R) return; P.ride = null; P.z = 0; P.vy = 0; P.grounded = true; arrow.visible = false; roll.position.z = -2 + BW.aim; BW.rolls++; BW.start = pins.filter(o => !o.down).length; kick(); };
+        R.onJump = R.go; R.onPaw = R.go;
+        say('🎳 Aim the arrow with ▲ ▼, then press JUMP to roll!', true);
+        U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; arrow.visible = false; return; } dt = Math.min(dt, .1); R.t += dt; const sk = api.stick ? api.stick() : { y: 0 };
+          if (Math.abs(sk.y) > .2) { R.sweep = false; R.idle = 0; BW.aim = Math.max(-1.2, Math.min(1.2, BW.aim - sk.y * 1.4 * dt)); } else { R.idle += dt; if (R.sweep) { BW.aimT += dt; BW.aim = Math.sin(BW.aimT * 1.1) * 1.1; } }
+          arrow.position.set(roll.position.x, .02, -2 + BW.aim); arrow.rotation.y = 0; P.z = -2 + BW.aim; R.aim = BW.aim; if (R.t > 2 && R.idle > 6) R.go(); }); };
+      tapIt(roll, aimGo, X + 44, null); G.interact.push({ get x() { return roll.position.x; }, y: 0, layer: 'space', disc: 'uranusroll', run: aimGo, hintY: 2.4 });
+      const knock = p => { p.down = true; p.d = bv >= 0 ? -1 : 1; Sound.tone(300 + Math.random() * 200, .12, 'triangle', .05, 1.6); api.burst(p.x, .8, p.z, ['#ffffff', '#cfefff'], 6, 1.2);
+        for (const o of pins) if (!o.down && (o.x - p.x) * (bv >= 0 ? 1 : -1) > .1 && Math.abs(o.z - p.z) < .45) knock(o); }; /* (a falling pin topples the pins right behind it) */
       U.push((dt, t) => { dt = Math.min(dt, .1); const bx = roll.position.x;
         if (Math.abs(bv) > .05) { let nx2 = bx + bv * dt; if (nx2 > X + 92 || nx2 < X + 30) { bv = -bv * .4; nx2 = Math.max(X + 30, Math.min(X + 92, nx2)); } roll.position.x = nx2; roll.rotation.z -= (nx2 - bx) / .75; bv *= Math.max(0, 1 - .2 * dt); if (Math.abs(bv) < .25) bv = 0;
-          for (const p of pins) if (!p.down && Math.abs(nx2 - p.x) < .95 && Math.abs(p.z + 2) < 1) { p.down = true; p.d = bv >= 0 ? -1 : 1; Sound.tone(300 + Math.random() * 200, .12, 'triangle', .05, 1.6); api.burst(p.x, .8, p.z, ['#ffffff', '#cfefff'], 6, 1.2);
-            const n = pins.filter(o => o.down).length; if (n === PINS.length) { say('🎳 STRIKE! All five pins! Hooray!', true); disc('uranusstrike'); api.burst(PX, 2, -2, ['#6fd8e0', '#ffffff', '#ffd23f', '#ff8fc8'], 30, 2.6); Sound.giggle && Sound.giggle(); } } }
+          for (const p of pins) if (!p.down && Math.abs(nx2 - p.x) < .95 && Math.abs(p.z - roll.position.z) < .7) { knock(p); /* (build 239: only the pins the ball really meets, where it was aimed) */
+            const n = pins.filter(o => o.down).length; if (n === PINS.length && BW.last !== BW.rolls && BW.start < PINS.length) { BW.last = BW.rolls; BW.spares = (BW.spares || 0) + 1; say('🎳 All the pins down! Great rolling!', true); Sound.chime(); } else if (n === PINS.length && BW.last !== BW.rolls) { BW.last = BW.rolls; BW.strikes++; say('🎳 STRIKE! All five pins! Hooray!', true); disc('uranusstrike'); api.burst(PX, 2, -2, ['#6fd8e0', '#ffffff', '#ffd23f', '#ff8fc8'], 30, 2.6); Sound.giggle && Sound.giggle(); } } }
         else if (roll.position.x !== X + 44) { rest += dt; if (rest > 1.2) { if (rest - dt <= 1.2) { const n = pins.filter(o => o.down).length; if (n && n < PINS.length) say(`🎳 ${n} pin${n > 1 ? 's' : ''}! Roll again!`); }
-          home = 1; const d = Math.min(dt * 4, Math.abs(roll.position.x - (X + 44))) * Math.sign(X + 44 - roll.position.x); roll.position.x += d; roll.rotation.z -= d / .75; if (Math.abs(roll.position.x - (X + 44)) < .01) { roll.position.x = X + 44; home = 0; rest = 0; if (pins.every(o => o.down)) pins.forEach(o => { o.down = false; }); } } } // (it rolls back home, turning exactly as far as it travels; after a strike the pins stand up again)
+          home = 1; const d = Math.min(dt * 4, Math.abs(roll.position.x - (X + 44))) * Math.sign(X + 44 - roll.position.x); roll.position.x += d; roll.rotation.z -= d / .75; roll.position.z += (-2 - roll.position.z) * Math.min(1, dt * 3); if (Math.abs(roll.position.x - (X + 44)) < .01) { roll.position.x = X + 44; roll.position.z = -2; home = 0; rest = 0; if (pins.every(o => o.down)) pins.forEach(o => { o.down = false; }); } } } // (it rolls back home, turning exactly as far as it travels; after a strike the pins stand up again)
         let moving = false; for (const p of pins) { const want = p.down ? 1.45 : 0; if (Math.abs(p.a - want) > .001) { p.a += Math.sign(want - p.a) * Math.min(Math.abs(want - p.a), dt * (p.down ? 4 : 2)); moving = true; } if (p.down && p.a < 1.45) p.w = Math.min(1, p.w + dt * 3); else p.w = Math.max(0, p.w - dt * 2); if (p.w > 0) moving = true; }
         if (moving) drawPins(); });
       // the diamond cloud: tap it and sparkling diamonds rain down

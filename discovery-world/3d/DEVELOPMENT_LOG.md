@@ -6,6 +6,29 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 239 — AIM THE ROLL at Uranus's upside-down bowling (ATTRACTIONS row 18)
+- Inspected row 18's older activities. The ▲-is-also-JUMP check (from builds 232–234) over every ride that reads ▲:
+  all are marked (the dust devil, the icy geyser, the storm surf, Saturn's hexagon, the heart sled, the zip line, the
+  glider, the rocket rides, the bubble, the telescope...) or have no JUMP of their own; none is left.
+- Found two bugs at Uranus's bowling: every kick was a STRIKE (the pins checked only how far down the lane the ball was,
+  never where across it), so there was nothing to try; and Polar the polar cub lived 2 m from the ball, so 🐾 beside the
+  ball befriended the cub instead of bowling. Polar now lives at 50 (nothing else is there; `uranus-life` updated).
+- New: AIM THE ROLL. Tap the ball (or 🐾 beside it) and she crouches behind it; a glowing arrow sweeps slowly across the
+  lane; ▲ ▼ move it (then it stays put), JUMP or 🐾 rolls. The ball now knocks only the pins it really meets, and a
+  falling pin topples the pins right behind it: down the middle is a STRIKE, at the edge two or three fall ("Roll
+  again!"), and the next roll can clear the rest ("All the pins down!"). Six seconds without a press and she rolls it
+  anyway. The arrow is two small meshes in the pins' kind of material (no new shader). (`space.js`, Uranus.)
+- **Tested** (desktop, software rendering): `tests/uranus-bowl-aim.cjs` (new) with the real keys: 🐾 starts the aim and
+  the arrow sweeps, ▲ ▼ move it and it stays, rolled at the edge only some pins fall (not a strike), the next roll
+  clears the rest, down the middle is a STRIKE, left alone it rolls anyway, no new shader, no errors (screenshot
+  `screenshots/uranus-bowl-aim.jpg`). `tests/uranus-bowling.cjs` now aims down the middle with the real ▲ ▼ and rolls
+  with the real JUMP (it used to call the kick directly): all passed. `uranus-life`, `uranus-ringrun`,
+  `uranus-diamonds` all passed.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 238, four runs, two in each order): the same (eight runs: every spot within ±2.5%, ups and downs mixed); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 238 — LEAN TO PUMP and THE WIND STARS on Neptune's wind swings (ATTRACTIONS row 17)
 - Inspected the swings: JUMP pumps (▲ is JUMP there too, as meant), letting go at the top flies her onto the cloud
   cushion, the wind button's gust, the double swing with the Neptune friend and the windsock all work

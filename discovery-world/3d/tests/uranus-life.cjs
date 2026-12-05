@@ -20,7 +20,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await ev(x => { __DDW3.player.x = x; }, X + 85); await sleep(2000); const d0 = await find('skatey'); await ev(() => __DDW3.G.interact.find(i => i.disc === 'pal_skatey').run()); await sleep(900); const d1 = await find('skatey');
   check('tap Skatey: wheee! (Skatey twirls on the ice)', d0 && d1 && Math.abs(d1.ry - d0.ry) > .5, JSON.stringify({ d0: d0 && d0.ry, d1: d1 && d1.ry }));
   // Polar: 🤗 and she is a friend, following on Uranus and home
-  await ev(x => { __DDW3.player.x = x; }, X + 40); await sleep(2500); await ev(() => __DDW3.G.interact.find(i => i.disc === 'pet_polarcub').run()); await sleep(500);
+  await ev(x => { __DDW3.player.x = x; }, X + 48); /* (build 239: Polar lives at 50 now, away from the bowling ball) */ await sleep(2500); await ev(() => __DDW3.G.interact.find(i => i.disc === 'pet_polarcub').run()); await sleep(500);
   await page.locator('#befriend button[aria-label=hug]').tap(); await sleep(1800);
   const fr = await ev(() => ({ pal: __DDW3.G.expansion.isPal('polarcub'), follows: __DDW3.G.expansion._followers().includes('polarcub') }));
   await ev(x => { __DDW3.player.x = x; }, X + 60); await sleep(4000);
