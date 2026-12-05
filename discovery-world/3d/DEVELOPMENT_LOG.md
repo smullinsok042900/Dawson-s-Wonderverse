@@ -21,7 +21,7 @@ are in `PERFORMANCE_LOG.md`.
   palace, Pluto's park and the rink) all passed. The smoke test has a new check.
 - **Speed** (`tests/perf/compare.cjs uranus`, against build 229, four runs, two in each order): the same; see
   `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 350/350 checks passed (one more than before: the new snow dance check).
 - Not measured on an iPhone.
 
 ## Checkpoint: build 229 — THE STAR BLASTER: YOU CHOOSE THE DROP (ATTRACTIONS row 7)
