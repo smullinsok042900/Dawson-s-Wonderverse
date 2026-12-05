@@ -21,7 +21,7 @@ are in `PERFORMANCE_LOG.md`.
   herself after it, JUMP lets go, no new shader, no errors (screenshot `screenshots/moon-dish.jpg`).
 - **Speed** (`tests/perf/compare.cjs moon`, against build 224, both orders): mean 20 156 → 150, 30 132 → 127,
   50 131 → 128, 66 132 → 127, 79 133 → 128 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
 - Not measured on an iPhone.
 
 ## Checkpoint: build 224 — THE SMOKE RING JUMP at Volcano Island's little crater (ATTRACTIONS row 5)
