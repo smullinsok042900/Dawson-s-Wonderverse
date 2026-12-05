@@ -10,7 +10,7 @@ are in `PERFORMANCE_LOG.md`.
 - Inspected the big wall (30 m), its ledges and cave tunnel, the gems and the rainbow wall with its zip line. Found the
   same ▲-is-also-JUMP bug as the bungee and the sky dive, and here it was worse: on both walls JUMP means "let go", and
   you climb with ▲, so a real ▲ press (the iPhone's ▲ button) let go of the wall at once (on build 233 she let go at
-  0.34 m). Only the slow climb-by-herself after 3 s still the wall got her up. The old tests set the stick in the game
+  0.34 m). Only her slow climbing by herself, after 3 s without a key, still got her up. The old tests set the stick in the game
   without pressing a key. Now both walls are arrow-steered rides (`R.stick`): ▲ climbs, only JUMP lets go.
 - New: RAISE THE FLAG. At the top of the big wall stands a flag pole (part of the wall's mesh) with a red flag at the
   bottom (one small mesh, the shared paint). Each 🐾 by the pole pulls the flag a step higher with a rising note; the
