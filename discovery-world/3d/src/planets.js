@@ -686,12 +686,25 @@ function venusLogRide(k, X) {
   { const hp = new THREE.Mesh(halfPipe(pathC, 60, .95, ['#4fb8ff', '#cfefff'], 8), shinyMat()); k.add(hp); const cb = makeBatch(), oct = new THREE.OctahedronGeometry(1);
     for (let i = 0; i < 18; i++) { const q = pathC.getPointAt(.08 + i * .05), sd = i % 2 ? 1.6 : -1.6; cb.put(oct, q.x + (i % 3 - 1) * .4, q.y + 1.2 + (i % 3) * .5, q.z + sd, ['#b07bff', '#62f0ff', '#ff6fd8', '#7dffb0'][i % 4], [.28, .7, .28]); }
     cb.put(new THREE.TorusGeometry(1.8, .2, 6, 20, Math.PI), PF2.x, PF2.y, PF2.z, '#ff6fd8', 1, [0, Math.atan2(-(PJ2.z - PF2.z), PJ2.x - PF2.x) + Math.PI / 2, 0]); k.add(cb.mesh(glowMat())); }
+  // (build 237) DUCK THE BRANCHES: three low leafy branches hang across the channel on flat stretches that every route
+  //  passes (not on a part a fork skips); ▼ as the log passes and she leans right back under it (a ding); forget, and
+  //  it is a leafy BONK and a giggle (no losing); duck all three in one ride: the hottest-planet fact
+  const branches = []; { const flat = [], skip = u => (u > uF - .03 && u < uJ + .03) || (u > uF2 - .03 && u < uJ2 + .03) || (u > .41 && u < .5) || u < .06 || u > .9; /* (not on a part one route skips, nor among the splash targets) */
+    for (let u = .06; u < .9; u += .005) { path.getTangentAt(u, tg); if (Math.abs(tg.y) < .06 && !skip(u)) flat.push(u); }
+    const cand = []; for (const u of flat) if (!cand.length || u - cand[cand.length - 1] > .05) cand.push(u); /* (on today's track: about .16 on the high channel, .745 and .80 near the end) */
+    const bb = makeBatch(), bx = new THREE.BoxGeometry(1, 1, 1), lf = new THREE.SphereGeometry(1, 8, 6);
+    for (const u of cand.slice(0, 3)) { const p = path.getPointAt(u); path.getTangentAt(u, tg); side.set(-tg.z, 0, tg.x).normalize(); const ry = Math.atan2(-side.z, side.x);
+      for (const s of [-1, 1]) bb.put(bx, p.x + side.x * 2 * s, p.y + .9, p.z + side.z * 2 * s, '#6a4024', [.22, 1.9, .22]);
+      bb.put(bx, p.x, p.y + 1.75, p.z, '#7a4a2a', [4.2, .2, .2], [0, ry, 0]); for (let i = -2; i <= 2; i++) bb.put(lf, p.x + side.x * i * .8, p.y + 1.62, p.z + side.z * i * .8, i % 2 ? '#3cc46e' : '#7fe0a0', [.42, .3, .42]);
+      branches.push({ u, done: false }); }
+    if (branches.length) k.add(bb.mesh(shinyMat())); }
+  k.G.venusBranches = branches;
   const place = (u, pth = path) => { const p = pth.getPointAt(u); pth.getTangentAt(u, tg); log.position.copy(p); log.rotation.set(0, Math.atan2(-tg.z, tg.x), 0); log.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y)))); return p; };
   place(0);
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - st) > 8) return;
     if (TOG.busy) { if (TOG.tapJoin && TOG.tapJoin()) return; k.say('🪵 Your friend is riding the log! Wait here and hop in next time!', true); return; } /* (build 104: a friend's log is out) */
     k.say('🪵 All aboard the log! Hold on tight!', true);
-    let u = 0, v = 3, splashed = false, crest = .6, off = 0, onB = false, ub = 0, vb = 0, onC = false, uc = 0; for (const f of flumeStars) { f.got = false; f.m.visible = true; } for (const q of splashT) { q.hit = false; q.m.material.emissiveIntensity = .2; } let hits = 0;
+    let u = 0, v = 3, splashed = false, crest = .6, off = 0, onB = false, ub = 0, vb = 0, onC = false, uc = 0, taps0 = k.G.downTaps || 0, ducks = 0, bonks = 0; for (const f of flumeStars) { f.got = false; f.m.visible = true; } for (const q of splashT) { q.hit = false; q.m.material.emissiveIntensity = .2; } for (const br of branches) br.done = false; let hits = 0;
     k.say('🪵 Steer the log with ◀ ▶ to catch the stars! Press JUMP to SPLASH!', true);
     jupiterRide(k, 'logride', (R, dt) => {
       if (onB) { vb = Math.min(16, vb + dt * 9); ub = Math.min(1, ub + vb / lenB * dt); const pb = place(ub, pathB); P.x = pb.x; P.y = pb.y + .25; P.z = pb.z; R.roll = -.5; if (Math.random() < dt * 12) k.api.burst(pb.x, pb.y, pb.z, ['#ffffff', '#cfefff'], 2, 1.4);
@@ -711,6 +724,10 @@ function venusLogRide(k, X) {
       if (!splashed && u > .93 && p.y < 1 && v > 6) { splashed = true; R.splashed = true; for (let i = 0; i < 4; i++) k.api.burst(p.x + (Math.random() - .5) * 2, .6 + i * .5, p.z, ['#ffffff', '#cfefff', '#4fb8ff'], 30, 5); k.Sound.whoosh && k.Sound.whoosh(); k.say('💦 SPLAAASH!', true); }
       if (!R.whee && u > .6 && v > 10) { R.whee = 1; k.Sound.whoosh && k.Sound.whoosh(); }
       P.x = p.x; P.y = p.y + .25; P.z = p.z; P.facing = tg.x >= 0 ? 1 : -1; R.roll = Math.max(-.6, Math.min(.6, Math.asin(Math.max(-1, Math.min(1, tg.y))) * (tg.x >= 0 ? 1 : -1)));
+      { const tp = k.G.downTaps || 0, st2 = k.api.stick ? k.api.stick() : { y: 0 }; if (tp !== taps0 || st2.y < -.5) { R.duckT = .9; taps0 = tp; } R.duckT = Math.max(0, (R.duckT || 0) - dt); if (R.duckT > 0) R.roll = 1.05 * (tg.x >= 0 ? 1 : -1); /* (build 237) ▼: lean right back */
+        for (const br of branches) if (!br.done && (R.pu ?? 0) <= br.u && u >= br.u) { br.done = true; if (R.duckT > 0) { ducks++; R.ducks = ducks; k.Sound.tone(600 + ducks * 90, .15, 'triangle', .06, 1.4); k.api.burst(p.x, p.y + 1.7, p.z, ['#7fe0a0', '#ffffff'], 8, 1.4);
+            if (ducks === branches.length) { k.Sound.chime(); k.fact('🌿 You ducked under every branch! Venus is the hottest planet of all, hotter than an oven, even though Mercury is closer to the Sun!', 'venusduck'); } else if (ducks === 1) k.say('🌿 Duck! Great ducking!', false); }
+          else { bonks++; R.bonks = bonks; k.Sound.boing(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + 1.7, p.z, ['#3cc46e', '#7fe0a0', '#6a4024'], 12, 1.8); if (bonks === 1) k.say('🌿 BONK! Leaves everywhere! Press ▼ to duck under the branches!', true); } } }
       return u >= 1; }, () => { P.x = st + 66; P.y = 0; P.z = 0; place(0); k.say('🪵 What a ride! Tap the log to ride again!', true); }, { noExit: true });
     if (P.ride) P.ride.onJump = () => { k.api.burst(P.x, P.y + .6, P.z, ['#ffffff', '#cfefff', '#4fb8ff'], 18, 3); k.Sound.pop && k.Sound.pop(); P.ride.splashes = (P.ride.splashes || 0) + 1;
       /* (build 92) the splash game: a jet of water hits the nearest target on the side you steer toward */

@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 237 — DUCK THE BRANCHES on Venus's log flume (ATTRACTIONS row 15)
+- Inspected the flume: the two lifts (up to 30 m), steering ◀ ▶ for stars, JUMP for a splash, the waterfall shortcut,
+  the rapids splash game, the crystal-cave fork and the splash pool all work (`tests/venus-flume.cjs` all passed). No ▲
+  bug: on the log ▲ is JUMP, which is meant to splash; ▼ did nothing on the log before.
+- New: DUCK THE BRANCHES. Three low leafy branches (two posts and a bar with leaf puffs) hang across the channel on flat
+  stretches that every route passes (one on the high channel before the first fork, two near the end). Press or hold ▼
+  as the log comes and she leans back flat under the branch (a happy tone). Forgetting is only a leafy BONK (a boing and
+  a giggle; the first time the voice says to press ▼): the ride goes on, no losing. Ducking all three in one ride: the
+  fact (Venus is the hottest planet of all, hotter than an oven, even though Mercury is closer to the Sun). The branches
+  are one batched mesh in the shared material (no new shader). (`planets.js`, the Venus log flume.)
+- **Tested** (desktop, software rendering): `tests/venus-duck.cjs` 5/5 drawn (4/4 with drawing off), with the real keys:
+  three branches on routes every log passes, a ride without ▼ bonks all three and still reaches the end, a ride holding
+  the real ▼ ducks all three and gives the fact, no new shader, no errors (screenshot `screenshots/venus-duck.jpg`).
+  `tests/venus-flume.cjs` all passed (both forks, the rapids game, the long way).
+- **Speed** (`tests/perf/compare.cjs venus`, against build 236, four runs, two in each order): the same or faster; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 236 — BOUNCE A SONG at Pluto's inflatable park (ATTRACTIONS row 14)
 - Inspected the park: the six musical bounce pads, the obstacle course, the 14 m tower with its bouncy ledges and soft
   climbing wall, the giant slide, the bounce pit and hoops, the puffy tunnel and surprise room, the matching game and the

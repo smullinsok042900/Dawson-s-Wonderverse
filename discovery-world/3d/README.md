@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 237: duck the branches on Venus
+- On Venus's log flume, three low leafy branches now hang over the water. Press ▼ as the log comes and Dawson leans back under the branch. Forget, and it is just a leafy bonk and the ride goes on. Duck all three in one ride and the voice says Venus is the hottest planet, hotter than an oven, even though Mercury is closer to the Sun.
+
 ## 3D build 236: bounce a song on Pluto
 - At Pluto's inflatable park, the paw button by the musical bounce pads starts a song (Twinkle Twinkle). A glowing ring shows which pad to bounce on next; a wrong pad just sings its own note. Bounce all seven notes and the voice says that from Pluto the Sun looks like a very bright star.
 

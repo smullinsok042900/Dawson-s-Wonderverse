@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 237, duck the branches on Venus's log flume (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 236; not iPhone numbers)
+- Four runs, two in each order (2–4 rounds each). Mean of all four (236 → 237): 40 178 → 178, 60 186 → 179, 100 175 → 162,
+  160 202 → 203, 270 168 → 162 ms; draw calls the same: the same or faster (one run showed 100 and 270 faster by
+  15–16%; the others were within ±5%). The branches are one mesh in the shared material; no new shader
+  (`tests/venus-duck.cjs` checks it).
+
 ## Build 236, bounce a song at Pluto's inflatable park (desktop, software rendering; `tests/perf/compare.cjs pluto`, against build 235; not iPhone numbers)
 - Four runs, two in each order (1–4 rounds each). Mean of all four (235 → 236): 30 176 → 167, 44 168 → 173, 60 168 → 172,
   95 167 → 166, 199 192 → 192, 320 201 → 199 ms; draw calls the same: the same (within ±5%, ups and downs mixed). The ring
