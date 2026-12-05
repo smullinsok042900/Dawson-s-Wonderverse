@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 228: hop the ring ice on Saturn
+- On Saturn's Ring Raceway, chunks of ring ice now tumble on the track. JUMP hops the kart over them; five hops and the voice says Saturn's rings are billions of chunks of ice and rock. Bumping one only slows the kart down. In free drive, JUMP hops too, and the paw button drives back down.
+
 ## 3D build 227: dance with Charon
 - On Pluto, Charon (Pluto's big moon) used to only say "they dance around each other". Now 🐾 under it brings a little Charon down, with a star shining between them. ◀ ▶ swing Dawson and Charon round the star, always face to face, just as Pluto and Charon really go round each other. Three times round and the voice says one real dance takes them about six days.
 
