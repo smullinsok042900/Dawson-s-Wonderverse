@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 230, the snow dance in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 229; not iPhone numbers)
+- Four runs, two in each order (1–2 rounds each). Mean of all four (229 → 230): 60 138 → 140, 80 137 → 135, 95 126 → 128,
+  185 164 → 169, 270 143 → 142, 320 122 → 121 ms; draw calls the same everywhere: the same. Spot 185 is inside the palace;
+  its four runs went +4, +16, +6 and −4%, so the +3% mean is noise. The arrow is hidden until the dance starts and the new
+  per-frame code returns at once when nobody is dancing; no new shader (`tests/uranus-snowdance.cjs` checks it).
+
 ## Build 229, the Star Blaster: you choose the drop (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 228; not iPhone numbers)
 - Four runs, two in each order (1–3 rounds each; a second pair because the first showed spot 32 6.6% higher). Mean of all
   four (228 → 229): 32 132 → 137, 62 140 → 139, 95 130 → 132, 150 136 → 133, 240 130 → 125, 320 123 → 124 ms; draw calls

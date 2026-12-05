@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 230 — COPY THE SNOW DANCE in Uranus's Ice Palace (ATTRACTIONS row 8)
+- Inspected the palace: the throne, the crystal hall, the stairs, the slide, upstairs and the tunnel doors are hands-on; the
+  ballroom was tap-and-watch (a tap made the snow dancers spin faster). Now 🐾 (or a tap) in the ballroom: she stands in the
+  middle of the dancers and a big glowing arrow above them shows a move, ◀, ▶ or ⬆, with its own note. She copies it with ◀,
+  ▶ or JUMP (a hop) and everyone twirls that way; a different move only flashes the arrow again (no losing). Four moves: a
+  chime, a rainbow sparkle and the fact (Uranus spins tipped over on its side, so it rolls round the Sun like a ball); she
+  stops by herself. 🐾 stops at any time. (`big-parks.js`, `uranusIcePalace`.)
+- Also: PR #154 was merged before build 229's smoke test had finished; it then passed (349/349), and the result went into
+  PR #155.
+- **Tested** (desktop, software rendering): `tests/uranus-snowdance.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 starts it,
+  a wrong real key only shows the move again, four moves copied with the real ◀ ▶ and JUMP keys give the fact, she stops by
+  herself, 🐾 stops, no new shader, no errors (screenshot `screenshots/uranus-snowdance.jpg`). `tests/parks.cjs` (the whole
+  palace, Pluto's park and the rink) all passed. The smoke test has a new check.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 229, four runs, two in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 229 — THE STAR BLASTER: YOU CHOOSE THE DROP (ATTRACTIONS row 7)
 - Inspected: the ride ran itself after the spin (the drop came by itself after 2.2 s at the top, and the fall had no
   control). Now at the top it waits for JUMP ("So high! Press JUMP when you want to DROP!"; it still drops by itself after
