@@ -4,6 +4,17 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 228, ring ice on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 227; not iPhone numbers)
+- Four runs, two in each order (1–3 rounds each; a second pair because the first showed small rises at several spots).
+  Mean of all four (227 → 228): 32 130 → 134, 62 137 → 134, 95 125 → 125, 150 128 → 132, 240 127 → 125, 320 122 → 125 ms;
+  draw calls the same everywhere: the same (mixed ups and downs within ±3.5%; the spots that rose most are far from the
+  raceway). Six ice chunks share one shape and the paint the raceway already uses; no new shader (`tests/saturn-ice.cjs`).
+
+## Build 227, the Pluto and Charon dance (desktop, software rendering; `tests/perf/compare.cjs pluto`, against build 226; not iPhone numbers)
+- Two runs, one in each order (2 rounds each); mean (226 → 227): 30 142 → 146, 44 145 → 143, 60 152 → 153,
+  95 148 → 145, 199 170 → 165, 320 170 → 166 ms; draw calls the same: the same. The little Charon and the star are hidden
+  until the dance starts; no new shader when they come (`tests/pluto-charon.cjs` checks it).
+
 ## Build 226, the room inside the Moon station (desktop, software rendering; `tests/perf/compare.cjs moon`, against build 225; not iPhone numbers)
 - Four runs, two in each order (2–3 rounds each). A first pair showed spot 20 (the landing, far from the station) 6% slower
   with one noisy 172 ms reading, so a second pair was run. Mean of all four (225 → 226): 20 142 → 142, 30 126 → 125,
