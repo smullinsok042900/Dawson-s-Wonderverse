@@ -6,6 +6,61 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 226 — INSIDE THE MOON STATION (ATTRACTIONS row 5)
+- The Moon explorer station's pretend dome only talked ("A pretend moon station!"). Now 🐾 at the dome (or a tap on it or
+  its door) opens its front away like a doll's house and she stands inside: a floor, a curved back wall, a round window
+  with stars and the little Earth. ◀ ▶ walk about; ▼ (or 🐾) helps at the nearest of three things: the bunk (the window
+  shade comes down, sleepy stars float up, then "Good morning!" and the fact that a Moon day lasts about two weeks), the air
+  machine (four pumps fill its gauge and spin its fan: there is no air on the Moon, so a moon home makes its own) and the
+  little garden (three waterings grow a strawberry: plants need light, water and air, and astronauts have grown plants in
+  space). All three: a cheer and a sparkle. JUMP goes back out of the door. Going in again after all three starts a fresh
+  day. (`planets.js`, `moonHome`.)
+- Built on the planet itself (NEXT_TASKS' second plan), not as a `rooms.js` room, so the planet keeps its areas: the room's
+  meshes sit inside the dome and the dome, its door and its windows are hidden while she is in.
+- Found on the way: the Moon friend Lumi's 🐾 spot was exactly on the dome's door, so 🐾 there greeted Lumi instead. Her
+  home moved 3 m to the right (between the door and the radio dish); she still floats about there.
+- **Tested** (desktop, software rendering): `tests/moon-home.cjs` 13/13 drawn (12/12 with drawing off): real 🐾 goes in,
+  real ◀ ▶ walk to each thing, real ▼ presses do each job, the cheer, JUMP goes out (the dome closes), no new shader, no
+  errors (screenshot `screenshots/moon-home.jpg`). The smoke test has a new check that the room is there.
+- **Speed** (`tests/perf/compare.cjs moon`, against build 225, four runs, two in each order): mean 20 142 → 142,
+  30 126 → 125, 50 129 → 129, 66 127 → 125, 79 126 → 129 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
+## Checkpoint: build 225 — CALL EARTH with the Moon station's radio dish (ATTRACTIONS row 5)
+- With build 224 every island spot had had its hands-on pass, so this build audited the planets for taps that only talk.
+  Most are signs for things that are already hands-on; the Moon's explorer station had the watch-only ones. Its radio dish
+  was tap-and-watch (a tap made it wobble and beep). Now 🐾 at the dish (or a tap) takes its controls: ◀ ▶ turn it, ▲ ▼ tilt
+  it, and the dish really turns to point where she aims. A beep gets faster as it points closer to the little blue Earth in
+  the black sky; held on Earth a moment, the call goes through: beep beep, a sparkle, "Hello, little explorer on the Moon!"
+  and the radio fact. Afterwards she lets go by herself; JUMP lets go at any time. (`planets.js`, the Moon's station;
+  `space.js` hands the Moon's Earth to it as `G.moonEarth`.)
+- Found on the way: the first version used the player before it was named in that part of the code (the test caught the
+  error at once).
+- **Tested** (desktop, software rendering): `tests/moon-dish.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 takes the dish,
+  real ◀ turns it, ▼ tilts it, aiming at Earth with the real arrow keys and holding puts the call through, she lets go by
+  herself after it, JUMP lets go, no new shader, no errors (screenshot `screenshots/moon-dish.jpg`).
+- **Speed** (`tests/perf/compare.cjs moon`, against build 224, both orders): mean 20 156 → 150, 30 132 → 127,
+  50 131 → 128, 66 132 → 127, 79 133 → 128 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 224 — THE SMOKE RING JUMP at Volcano Island's little crater (ATTRACTIONS row 5)
+- 💨 on the little crater's rim was tap-and-watch (the crater puffs a smoke ring of sparkles). It still puffs, and now it
+  starts a game: a smoke ring (twelve white puffs in a circle) comes up out of the lava under one stepping stone at a time
+  and rises slowly, growing and turning. She hops onto that stone and JUMPS while the ring is round her: "Whoosh, through the
+  smoke ring!". A jump with the ring still below her feet goes over it, and standing still lets it float away: it just puffs
+  up again from the same stone (no losing, no timer). Three rings, one under each stone: a fact (some real volcanoes, like
+  Mount Etna, blow giant smoke rings). (`islands2.js`, `littleCrater`.)
+- **Tested** (desktop, software rendering): `tests/volcano-smokering.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 💨 on
+  the rim starts it, a ring comes up under the first stone, standing still it floats away and puffs up again, a real JUMP
+  through it catches it, the next ring under the next stone, all three and the fact, no new shader, no errors (screenshot
+  `screenshots/volcano-smokering.jpg`). `tests/volcano-crater.cjs` (crossing, the lava bounce, the puff) still passes.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 223, both orders): mean 20 125 → 124, 32 131 → 126,
+  135 134 → 130, 184 121 → 119, 248 122 → 125, 285 131 → 127 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 223 — THE PARROT'S TREASURE HUNT in Treasure Cove (ATTRACTIONS row 5)
 - The digging was tap-and-watch (three taps on any of the three red crosses, in any order). Now the crosses are hidden.
   Once she has read the treasure map, a green-and-red parrot flies out and hovers over the first hidden spot, and its cross
@@ -27,7 +82,11 @@ are in `PERFORMANCE_LOG.md`.
 - **Speed** (`tests/perf/compare.cjs cove`, against build 222, both orders, after that fix): mean 20 110 → 106,
   30 108 → 103, 130 104 → 103, 235 98 → 100 ms, draw calls the same (130 swings 34/38 in both builds: creatures walking
   past): the same; see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 345/345 checks passed. (A first run: 342/345. Biscuit the
+  puppy trotted behind the playground slide's tube for all 14 tries to tap him, and the two follower checks after it
+  failed with it. A fresh game checked by hand had him first under the finger every time, and nothing in this build touches
+  him, the slide or the followers. The smoke test now tries up to 30 times and stands beside him again every 6: still a
+  real tap with him first under the finger.)
 - Not measured on an iPhone.
 
 ## Checkpoint: build 222 — CARRY THE SAND to the Turtle Beach sandcastle (ATTRACTIONS row 5)

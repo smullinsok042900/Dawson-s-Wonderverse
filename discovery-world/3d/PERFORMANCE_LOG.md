@@ -4,6 +4,22 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 226, the room inside the Moon station (desktop, software rendering; `tests/perf/compare.cjs moon`, against build 225; not iPhone numbers)
+- Four runs, two in each order (2–3 rounds each). A first pair showed spot 20 (the landing, far from the station) 6% slower
+  with one noisy 172 ms reading, so a second pair was run. Mean of all four (225 → 226): 20 142 → 142, 30 126 → 125,
+  50 129 → 129, 66 127 → 125, 79 126 → 129 ms; draw calls the same: the same. The room is a few small meshes inside
+  the dome, drawn in the paint the planets already use; no new shader on going in (`tests/moon-home.cjs` checks it).
+
+## Build 225, call Earth with the Moon's radio dish (desktop, software rendering; `tests/perf/compare.cjs moon`, against build 224; not iPhone numbers)
+- Two runs, one in each order (2–3 rounds each); mean (224 → 225): 20 156 → 150, 30 132 → 127, 50 131 → 128,
+  66 132 → 127, 79 133 → 128 ms; draw calls the same: the same. The dish only does work while she aims it; no new shader
+  (`tests/moon-dish.cjs` checks it).
+
+## Build 224, the smoke ring jump at the little crater (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 223; not iPhone numbers)
+- Two runs, one in each order (1–2 rounds each); mean (223 → 224): 20 125 → 124, 32 131 → 126, 135 134 → 130,
+  184 121 → 119, 248 122 → 125, 285 131 → 127 ms; draw calls the same: the same. The ring is hidden until 💨 starts the game;
+  no new shader when it comes (`tests/volcano-smokering.cjs` checks it).
+
 ## Build 223, the parrot's treasure hunt in Treasure Cove (desktop, software rendering; `tests/perf/compare.cjs cove`, against build 222; not iPhone numbers)
 - Two runs, one in each order, on the final code; mean (222 → 223): 20 110 → 106, 30 108 → 103, 130 104 → 103,
   235 98 → 100 ms: the same. Draw calls the same (at 130 they were 34 or 38 in both builds: creatures walking past). A

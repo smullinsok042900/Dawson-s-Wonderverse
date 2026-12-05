@@ -64,10 +64,70 @@ function marsClimbWall(k, X) {
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const Cap = s => s[0].toUpperCase() + s.slice(1);
 
+// ---------- (build 226) 🏠 INSIDE THE MOON STATION (ATTRACTIONS row 5: the pretend dome only talked) ----------
+// 🐾 or a tap at the dome: its front opens away like a doll's house and she stands inside (it is built on the planet
+// itself, so the planet keeps its areas). ◀ ▶ walk about; ▼ (or 🐾) helps at the nearest thing: the bunk (the shade comes
+// down and sleepy stars float up), the air machine (pump its gauge up) and the little garden (water it until a strawberry
+// grows). All three done: a cheer. JUMP goes back out of the door. Everything is shared shapes in one paint (no new shader).
+function moonHome(k, X, dome, door, wins) {
+  const P = k.P, cx = X + 40, cz = -5.5, ZIN = -4.4, box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 18), sph = new THREE.SphereGeometry(1, 14, 10), oct = new THREE.OctahedronGeometry(1);
+  const mesh = (fn, at) => { const b = makeBatch(); fn(b); const m = b.mesh(shinyMat()); if (at) m.position.set(at[0], at[1], at[2]); k.add(m); return m; };
+  const BED = cx - 2.2, AIR = cx, PLANT = cx + 2.2;
+  // the room: a floor, the curved back wall (a doll's-house cut-away), a round window full of stars and the little Earth
+  mesh(b => { b.put(cyl, cx, .03, cz, '#d8dcf0', [3, .06, 3]);
+    for (let a = 0; a < 7; a++) { const ang = Math.PI + (a + .5) / 7 * Math.PI; b.put(box, cx + Math.cos(ang) * 2.95, 1.15, cz + Math.sin(ang) * 2.95, a === 3 ? '#cfd6f2' : '#eef2ff', [1.45, 2.3, .12], [0, -(ang + Math.PI / 2), 0]); }
+    b.put(cyl, cx, 2.05, cz - 2.82, '#14142a', [.62, .05, .62], [Math.PI / 2, 0, 0]); b.put(sph, cx + .22, 2.15, cz - 2.78, '#4f8cff', .14); b.put(sph, cx + .26, 2.2, cz - 2.76, '#7fe0a0', .06);
+    for (const [dx, dy] of [[-.3, .2], [-.1, -.3], [.35, -.25], [-.4, -.15]]) b.put(sph, cx + dx, 2.05 + dy, cz - 2.77, '#ffffff', .03);
+    b.put(box, cx, 2.35, cz - 2.6, '#5a82f0', [6, .12, .5]); }); // (a blue band along the top of the wall)
+  // the three things to help with: the bunk, the air machine, the little garden (each a tap target of its own)
+  const bedM = mesh(b => { b.put(box, BED, .28, cz - 1.5, '#9aa6d8', [1.6, .5, .9]); b.put(sph, BED + .15, .62, cz - 1.5, '#ff8a3c', [.65, .17, .38]); b.put(sph, BED - .55, .6, cz - 1.5, '#ffffff', [.26, .12, .3]); });
+  const airM = mesh(b => { b.put(box, AIR, .85, cz - 2.05, '#c9c9d4', [1.1, 1.7, .6]); b.put(box, AIR + .3, 1.05, cz - 1.74, '#1b1f3a', [.22, 1.1, .04]); b.put(cyl, AIR - .22, 1.2, cz - 1.74, '#1b1f3a', [.3, .04, .3], [Math.PI / 2, 0, 0]); });
+  const potM = mesh(b => { b.put(cyl, PLANT, .25, cz - 1.6, '#c8653f', [.38, .5, .38]); b.put(cyl, PLANT, .5, cz - 1.6, '#5a3a24', [.33, .03, .33]); });
+  // the moving bits (hidden or small until used; no shadows, so nothing new to draw for them)
+  const gauge = mesh(b => b.put(box, 0, .5, 0, '#7fe0a0', [.16, 1, .03]), [AIR + .3, .52, cz - 1.71]); gauge.scale.y = .02;
+  const fan = mesh(b => { for (let i = 0; i < 3; i++) b.put(box, 0, 0, 0, '#ffffff', [.5, .08, .02], [0, 0, i * Math.PI / 3]); }, [AIR - .22, 1.2, cz - 1.7]);
+  const shade = mesh(b => b.put(box, 0, -.5, 0, '#3a4a8a', [1.35, 1, .03]), [cx, 2.7, cz - 2.72]); shade.scale.y = .02;
+  const plant = mesh(b => { b.put(cyl, 0, .3, 0, '#3f9f4a', [.04, .6, .04]); for (const s of [-1, 1]) b.put(sph, s * .16, .42, 0, '#4fbf5a', [.18, .07, .1], [0, 0, s * .5]); b.put(sph, 0, .66, 0, '#4fbf5a', [.15, .1, .1]); }, [PLANT, .5, cz - 1.6]); plant.scale.setScalar(.35);
+  const berry = mesh(b => { b.put(sph, 0, 0, 0, '#ff3a5a', [.13, .16, .13]); b.put(sph, 0, .14, 0, '#3f9f4a', [.09, .03, .09]); }, [PLANT + .18, .9, cz - 1.45]); berry.visible = false;
+  const stars = [0, 1, 2].map(i => { const m = mesh(b => b.put(oct, 0, 0, 0, '#ffd23f', .1)); m.visible = false; m.userData.t = i * .7; return m; });
+  for (const m of [gauge, fan, shade, plant, berry, ...stars]) m.userData.dynamic = true;
+  const H = { on: null, air: 0, g: 0, sleep: 0, shadeT: 0, done: new Set(), cheer: 0 };
+  const inside = v => { dome.visible = door.visible = !v; for (const w of wins) w.visible = !v; };
+  const leave = () => { const R = H.on; H.on = null; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } P.z = 0; P.y = 0; P.x = cx; H.sleep = 0; inside(false); };
+  const job = at => { if (!H.on || H.sleep) return; const x = at ?? [BED, AIR, PLANT].reduce((a, q) => Math.abs(q - P.x) < Math.abs(a - P.x) ? q : a);
+    if (at == null && Math.abs(x - P.x) > 1.2) { k.say('🏠 Walk to the bed, the air machine or the little garden, then press ▼!', true); return; }
+    if (x === BED) { H.sleep = 3; H.shadeT = 0; stars.forEach((m, i) => { m.visible = true; m.userData.t = i * .7; }); [0, .5, 1].forEach((d, i) => k.Sound.tone([392, 330, 262][i], .4, 'sine', .04, 1.4, d)); k.say('😴 Shh! Bedtime in the moon station…', true); }
+    else if (x === AIR) { if (H.air >= 4) { k.say('💨 The air tank is full! Everyone can breathe.', true); return; } H.air++; k.Sound.tone(300 + H.air * 110, .15, 'triangle', .05, 1.2); k.api.burst(AIR - .22, 1.3, cz - 1.5, ['#ffffff', '#cfefff'], 6, 1.2);
+      if (H.air === 4) { H.done.add('air'); k.fact('💨 Whoosh! There is no air on the Moon, so a moon home has to make its own air for the explorers to breathe.', 'moonhomeair'); } else k.say(`💨 ${Cap(NUM[H.air])}! Pump some more!`, true); }
+    else { if (H.g >= 3) { k.say('🍓 Yum, a moon strawberry!', true); return; } H.g++; k.Sound.tone(520 + H.g * 90, .15, 'sine', .05, 1.2); k.api.burst(PLANT, 1.2, cz - 1.5, ['#5aa8ff', '#9fe6ff'], 8, 1.4);
+      if (H.g === 3) { berry.visible = true; H.done.add('plant'); k.Sound.chime(); k.fact('🍓 A strawberry! Plants need light, water and air. Astronauts have really grown plants in space!', 'moonhomeplant'); } else k.say('🌱 Splash! It grows!', true); }
+    if (H.done.size === 3 && !H.cheer) H.cheer = 1.2; };
+  const goIn = () => { if (H.on || P.ride || P.layer !== 'space' || Math.abs(P.x - cx) > 8) return; k.disc('moonhome');
+    if (H.done.size === 3) { H.done.clear(); H.air = 0; H.g = 0; berry.visible = false; H.cheer = 0; } // (all done last time: a fresh day in the station)
+    const R = { type: 'moonhome', noExit: true, stick: true, was: k.G.downTaps || 0 }; H.on = R; P.ride = R; P.vx = P.vy = 0; P.x = cx; P.y = 0; P.z = ZIN; P.facing = 1; inside(true);
+    R.onJump = () => { leave(); k.say('🏠 Tap the moon station to go back in!', true); }; R.onPaw = () => job();
+    k.Sound.tone(300, .2, 'sine', .04, 1.6); k.Sound.tone(500, .2, 'sine', .04, 1.6, .2);
+    k.say('🏠 Pssh! Inside the moon station! ◀ ▶ walk about. Press ▼ to help at the bed, the air machine and the little garden.', true); };
+  k.tapIt(dome, goIn, cx, 'moonhome'); k.tapIt(door, goIn);
+  k.tapIt(bedM, () => H.on ? job(BED) : goIn()); k.tapIt(airM, () => H.on ? job(AIR) : goIn()); k.tapIt(potM, () => H.on ? job(PLANT) : goIn());
+  k.U.push((dt, t) => { dt = Math.min(dt, .1);
+    gauge.scale.y = Math.max(.02, gauge.scale.y + ((H.air / 4) * 1.05 - gauge.scale.y) * Math.min(1, dt * 6)); fan.rotation.z += dt * (1 + H.air * 3);
+    const pg = .35 + H.g * .25; plant.scale.setScalar(plant.scale.x + (pg - plant.scale.x) * Math.min(1, dt * 4)); berry.rotation.y += dt;
+    const R = H.on; if (!R) return; if (P.ride !== R || P.layer !== 'space') { leave(); return; }
+    if (H.sleep) { H.sleep = Math.max(0, H.sleep - dt); H.shadeT = Math.min(1, H.shadeT + dt * 2); shade.scale.y = .02 + Math.min(H.shadeT, H.sleep) * 1.1;
+      for (const m of stars) { m.userData.t += dt; const f = (m.userData.t % 2.1) / 2.1; m.position.set(BED + .2 + Math.sin(f * 6) * .25, .9 + f * 1.4, cz - 1.3); m.rotation.y += dt * 3; m.scale.setScalar(1 - f * .6); }
+      if (!H.sleep) { for (const m of stars) m.visible = false; shade.scale.y = .02; H.done.add('bed'); k.Sound.chime(); k.fact('😴 Good morning! On the Moon one day lasts about two weeks, so moon explorers pull the shades down to sleep.', 'moonhomebed'); if (H.done.size === 3 && !H.cheer) H.cheer = 1.2; } }
+    else { const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 }; P.x = Math.max(cx - 2.6, Math.min(cx + 2.6, P.x + st.x * 2.6 * dt)); if (Math.abs(st.x) > .2) P.facing = st.x > 0 ? 1 : -1; }
+    P.z = ZIN; P.y = 0; P.vx = P.vy = 0;
+    const taps = k.G.downTaps || 0; if (taps > R.was) { R.was++; job(); } else R.was = taps;
+    if (H.cheer && (H.cheer -= dt) <= 0) { H.cheer = -1; k.Sound.chime(); k.api.burst(cx, 2, cz, ['#ffd23f', '#ffffff', '#9fe6ff', '#ff8a3c'], 26, 2.4); k.fact('🎉 You looked after the whole moon station: a good sleep, fresh air and a strawberry! What a great moon explorer!', 'moonhomeall'); } });
+  k.G.moonHome = { H, cx, BED, AIR, PLANT, get on() { return H.on; }, stars, shade, berry, gauge };
+}
+
 // ---------- 🌕 THE MOON: crater valley and the explorer station; moon mountains and the hidden cave ----------
 const moon = {
   all(k) { buildMoonCoaster(k); // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it
-    populate(k, [['rocky', 30, -3], ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 150, -2.4], ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 304, -3.4]]); // (build 107) Moon friends and pets to befriend (planet-life.js)
+    populate(k, [['rocky', 30, -3], ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 304, -3.4]]); // (build 107) Moon friends and pets to befriend (planet-life.js)
  // footprints in the moon dust wherever you walk (one shared instanced mesh: 40 prints, the oldest fades away)
     const N = 40, prints = new THREE.InstancedMesh(new THREE.CircleGeometry(.16, 12), toy('#8a8a96', { r: 1 }), N); prints.count = 0; prints.frustumCulled = false; k.add(prints);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), s = new THREE.Vector3(1, 1.5, 1), v = new THREE.Vector3(); let last = null, n = 0, side = 1;
@@ -84,13 +144,31 @@ const moon = {
       k.tapIt(pad, () => k.fact('🌕 Stand on the yellow spot in the crater and you bounce up high!', 'moonbounce'), cx, 'moonbounce');
       k.U.push((dt, t) => { const P = k.P; cool = Math.max(0, cool - dt); pad.scale.y = .12 + Math.sin(t * 4) * .02; if (!cool && P.grounded && P.layer === 'space' && Math.abs(P.x - cx) < 1.2 && P.y < .2) { cool = .6; P.vy = 5.5; P.grounded = false; P.jumps = 2; k.Sound.boing(); k.disc('moonbounce'); } });
       // the explorer station (pretend): a dome, a blinking antenna dish that calls Earth, and a telescope
-      const dome = k.sball(X + 40, 0, -5.5, 3.2, 2.6, 3.2, '#eef2ff', { r: .3, cc: .8 }); k.sbox(X + 40, 0, -3.2, 1.4, 1.8, .2, '#5a82f0', { r: .4 });
-      for (let i = 0; i < 4; i++) { const w = k.sball(X + 38.2 + i * 1.2, 1.8, -2.75, .2, .2, .05, '#9fe6ff', { em: '#9fe6ff', ei: .6 }); k.U.push((dt, t) => { w.material.emissiveIntensity = .3 + (Math.sin(t * 3 + i * 1.7) > .6 ? .9 : 0); }); }
+      const dome = k.sball(X + 40, 0, -5.5, 3.2, 2.6, 3.2, '#eef2ff', { r: .3, cc: .8 }), domeDoor = k.sbox(X + 40, 0, -3.2, 1.4, 1.8, .2, '#5a82f0', { r: .4 }), domeWins = [];
+      for (let i = 0; i < 4; i++) { const w = k.sball(X + 38.2 + i * 1.2, 1.8, -2.75, .2, .2, .05, '#9fe6ff', { em: '#9fe6ff', ei: .6 }); domeWins.push(w); k.U.push((dt, t) => { w.material.emissiveIntensity = .3 + (Math.sin(t * 3 + i * 1.7) > .6 ? .9 : 0); }); }
       const dishG = new THREE.Group(); dishG.position.set(X + 46, 0, -3.6); k.add(dishG); const mast = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, 2.6, 10), toy('#c9c9d4', { m: .5, r: .4 })); mast.position.y = 1.3; dishG.add(mast);
       const dish = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2.6), toy('#ffffff', { r: .3, side: THREE.DoubleSide })); dish.position.y = 2.8; dish.rotation.x = -1.1; dishG.add(dish); let call = 0;
-      const callEarth = () => { if (call) return; call = .001; [0, .35, .7].forEach(d => k.Sound.tone(1200, .12, 'sine', .04, 1, d)); k.fact('📡 Beep beep! Calling planet Earth! A radio message takes about one second to get from the Moon to Earth.', 'moonradio'); };
-      k.tapIt(dishG, callEarth, X + 46, 'moonradio'); k.U.push(dt => { if (!call) return; call += dt; dish.rotation.z = Math.sin(call * 3) * .5; if (call > 2.5) call = 0; });
-      k.tapIt(dome, () => k.say('🏠 A pretend moon station! One day explorers might live in a home like this on the Moon.', true));
+      // (build 225) CALL EARTH, made hands-on (ATTRACTIONS row 5: a tap made the dish wobble and beep). 🐾 at the dish (or a
+      //  tap) takes its controls: ◀ ▶ turn it and ▲ ▼ tilt it; a beep gets faster as it points closer to the little blue Earth
+      //  in the black sky. Held on Earth a moment, the call goes through: "Hello from Earth!" and the radio fact. JUMP lets go.
+      const aim = new THREE.Group(); aim.position.y = 2.8; dishG.add(aim); dishG.remove(dish); aim.add(dish); dish.position.set(0, 0, 0); dish.rotation.set(-Math.PI / 2, 0, 0); // (the cup opens along the pivot's +z, so the pivot can simply look where she aims)
+      const P = k.P, DP = new THREE.Vector3(X + 46, 2.8, -3.6), dir = new THREE.Vector3(), toE = new THREE.Vector3(), Y0 = Math.PI * .5, T0 = .6; let yaw = Y0, pit = T0, R = null;
+      const point = () => { dir.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)); aim.lookAt(DP.x + dir.x, DP.y + dir.y, DP.z + dir.z); }; point();
+      const stopAim = () => { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } R = null; };
+      const callEarth = () => { if (R || call || P.ride || P.layer !== 'space') return; k.disc('moonradio'); yaw = Y0; pit = T0; point();
+        R = { type: 'moondish', noExit: true, stick: true, hold: 0, tick: 0, done: 0 }; P.ride = R; P.vx = P.vy = 0; R.onJump = () => { stopAim(); k.say('📡 Tap the dish to call Earth again!', true); };
+        k.say('📡 Point the dish at the little blue Earth in the sky! ◀ ▶ turn it, ▲ ▼ tilt it. Listen: the beeps get faster when you are close!', true); };
+      k.tapIt(dishG, callEarth, X + 46, 'moonradio');
+      k.U.push(dt => { if (call) { call += dt; dish.rotation.z = Math.sin(call * 6) * .25; if (call > 2.5) { call = 0; dish.rotation.z = 0; } }
+        if (!R) return; if (P.ride !== R || Math.abs(P.x - DP.x) > 3) { stopAim(); return; } dt = Math.min(dt, .1);
+        if (R.done) { if ((R.done -= dt) <= 0) stopAim(); return; }
+        const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 }; yaw -= st.x * .9 * dt; pit = Math.max(-.1, Math.min(1.3, pit + st.y * .6 * dt)); point();
+        const E = k.G.moonEarth; if (!E) return; E.getWorldPosition(toE).sub(DP); const a = dir.angleTo(toE); R.err = a;
+        if (a < .7 && (R.tick -= dt) < 0) { R.tick = .1 + a * .9; k.Sound.tone(700 + (.7 - a) * 900, .05, 'sine', .03, 1); }
+        if (a < .12) { R.hold += dt; if (R.hold > .8) { R.done = 3; call = .001; [0, .35, .7].forEach(d => k.Sound.tone(1200, .12, 'sine', .04, 1, d)); k.api.burst(DP.x, DP.y + .5, DP.z, ['#9fe6ff', '#ffffff', '#5aa0ff'], 18, 2);
+          k.fact('📡 Beep beep! You reached Earth! "Hello, little explorer on the Moon!" A radio message takes about one second to get from the Moon to Earth.', 'moonradiocall'); } } else R.hold = 0; });
+      k.G.moonDish = { aim, get on() { return R; }, get yaw() { return yaw; }, get pit() { return pit; }, DP };
+      moonHome(k, X, dome, domeDoor, domeWins);
       // the moon phases toy: a big moon ball with a shadow cover; each tap moves the shadow: new, crescent, half, full
       const pm = k.sball(X + 58, 2.8, -4.6, 1.7, 1.7, 1.7, '#f4f4f8', { r: .8, em: '#f4f4f8', ei: .25 }); const shade = new THREE.Mesh(new THREE.SphereGeometry(1.73, 24, 14, 0, Math.PI), toy('#14142a', { r: 1 })); shade.position.copy(pm.position); k.add(shade); k.sbox(X + 58, 0, -4.6, .3, 1.1, .3, '#c9c9d4');
       const PH = [[Math.PI * 1.5, 'a new moon: we can hardly see it!'], [Math.PI * 1.25, 'a crescent moon: a thin smile!'], [Math.PI, 'a half moon!'], [Math.PI * .5, 'a full moon: big and round!']]; let ph = 3, phT = 0;
