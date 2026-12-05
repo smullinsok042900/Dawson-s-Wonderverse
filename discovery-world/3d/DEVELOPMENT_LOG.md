@@ -22,7 +22,7 @@ are in `PERFORMANCE_LOG.md`.
   `tests/saturn-rides.cjs` all passed. The smoke test has a new check.
 - **Speed** (`tests/perf/compare.cjs saturn`, against build 228, four runs, two in each order): the same; see
   `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 349/349 checks passed (one more than before: the new Star Blaster check).
 - Not measured on an iPhone.
 
 ## Checkpoint: build 228 — RING ICE on Saturn's Ring Raceway (ATTRACTIONS row 6; row 5 marked DONE)
