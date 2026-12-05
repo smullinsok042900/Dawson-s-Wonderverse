@@ -6,6 +6,22 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 227 — THE PLUTO AND CHARON DANCE (ATTRACTIONS row 5)
+- Charon, Pluto's big moon in the sky, was tap-only ("They dance around each other."). Now 🐾 under it (or a tap on it)
+  brings a little Charon down (grey with its dark red cap) and a star shines between them. ◀ ▶ swing them round the star,
+  always face to face; she goes round a small circle and Charon a big one, because Pluto is heavier. Each time round: a
+  note and a sparkle; three times round: the fact (they really go round a point between them, face to face, and one dance
+  takes them about six days), then she stops by herself. JUMP stops at any time. (`space.js`, Pluto's landing.)
+- Also: PR #152 was merged while build 226 was still being tested; build 226 then passed its smoke test (346/346) and the
+  results went into PR #153.
+- **Tested** (desktop, software rendering): `tests/pluto-charon.cjs` 9/9 drawn (8/8 with drawing off): real 🐾 starts it,
+  real ▶ swings them, they stay on opposite sides face to face, real ◀ three times round gives the fact, she stops by
+  herself, JUMP stops, no new shader, no errors (screenshot `screenshots/pluto-charon.jpg`). The smoke test has a new check.
+- **Speed** (`tests/perf/compare.cjs pluto`, against build 226, both orders): mean 30 142 → 146, 44 145 → 143,
+  60 152 → 153, 95 148 → 145, 199 170 → 165, 320 170 → 166 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 226 — INSIDE THE MOON STATION (ATTRACTIONS row 5)
 - The Moon explorer station's pretend dome only talked ("A pretend moon station!"). Now 🐾 at the dome (or a tap on it or
   its door) opens its front away like a doll's house and she stands inside: a floor, a curved back wall, a round window
