@@ -24,7 +24,7 @@ are in `PERFORMANCE_LOG.md`.
   errors (screenshot `screenshots/moon-home.jpg`). The smoke test has a new check that the room is there.
 - **Speed** (`tests/perf/compare.cjs moon`, against build 225, four runs, two in each order): mean 20 142 → 142,
   30 126 → 125, 50 129 → 129, 66 127 → 125, 79 126 → 129 ms, draw calls the same: the same; see `PERFORMANCE_LOG.md`.
-- **Full smoke test** (desktop, software rendering, run alone): SMOKE_RESULT.
+- **Full smoke test** (desktop, software rendering, run alone): 346/346 checks passed (one more than before: the new moon station check).
 - Not measured on an iPhone.
 
 ## Checkpoint: build 225 — CALL EARTH with the Moon station's radio dish (ATTRACTIONS row 5)
