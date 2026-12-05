@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 235, the bounce meter at Mars's trampoline park (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 234; not iPhone numbers)
+- Eight runs, four in each order (1–3 rounds each; the first four showed spot 276 +7%, from two runs at +8 and +13%, so
+  four more were run, where 276 was −1, −10, −4 and +8%). Mean of all eight (234 → 235): 46 171 → 165, 64 161 → 162,
+  78 155 → 152, 90 149 → 154, 125 170 → 176, 140 173 → 173, 221 174 → 172, 276 155 → 156 ms; draw calls the same: the
+  same (within ±4%, ups and downs mixed). Spots 46 and 64, watched after build 234, measured −4% and +1% here.
+
 ## Build 234, Mars's climbing walls: ▲ climbs, raise the flag (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 233; not iPhone numbers)
 - Eight runs, four in each order (2–4 rounds each; the first four showed about +5% at five spots, so four more were run).
   Mean of all eight (233 → 234): 46 176 → 183, 64 164 → 172, 78 163 → 165, 90 163 → 165, 125 181 → 186, 140 185 → 188,

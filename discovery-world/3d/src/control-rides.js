@@ -260,6 +260,18 @@ export function marsClimbPark(k, X) {
   tramp(wx + 6, wx + 16.5, 1, 14, '#2fa8ff');        // the big one on the ground (hold ▲: up to the middle one)
   tramp(wx + 5.3, wx + 14.2, 20, 10, '#ff6fae');      // the middle one, right of the cliff (hold ▲: back up to the cliff top!)
   tramp(wx + 14.6, wx + 17.4, 10, 11, '#ffd23f');    // the small high one
+  // (build 235) THE BOUNCE METER beside the big ground trampoline: a red ball slides up the pole to her highest bounce; hold ▲
+  //  as you land and she reaches the golden bell at the top (18 m): DING, and the Mars-gravity fact
+  const MX = wx + 18, MZ = -3.6, MB = 18; tb.put(G0.cyl, MX, (MB + .4) / 2, MZ, '#ffffff', [.09, MB + .4, .09]); for (let h = 4; h < MB; h += 4) tb.put(G0.box, MX, h, MZ, '#ffd23f', [.55, .07, .07]);
+  tb.put(G0.ball, MX, MB + .75, MZ, '#ffd23f', [.5, .42, .5]); tb.put(G0.cyl, MX, MB + .3, MZ, '#ffd23f', [.55, .12, .55]);
+  const pb = makeBatch(); pb.put(G0.ball, 0, 0, 0, '#ff4f6a', [.3, .3, .3]); const puck = pb.mesh(shinyMat()); puck.position.set(MX, 1.2, MZ); puck.userData.dynamic = true; k.add(puck);
+  const BM = { best: 0, rung: false, rings: 0, MB }; let low = 0;
+  k.U.push(dt => { if (P.layer !== 'space') return; const near = !P.ride && P.x > wx + 5 && P.x < wx + 18;
+    if (!near || (P.grounded && P.y < .6)) { low += dt; if (low > .8) { BM.best = 0; BM.rung = false; } } else { low = 0; if (!P.grounded || P.y > 1.5) BM.best = Math.max(BM.best, P.y); }
+    const ty = Math.max(1.2, Math.min(MB, BM.best)); if (Math.abs(puck.position.y - ty) > .01) puck.position.y += (ty - puck.position.y) * Math.min(1, dt * 8);
+    if (!BM.rung && BM.best >= MB) { BM.rung = true; BM.rings++; k.Sound.chime(); k.Sound.tone(1320, .4, 'sine', .07, 1.2); k.api.burst(MX, MB + .7, MZ, ['#ffd23f', '#ffffff', '#ff4f6a'], 22, 2.4);
+      k.fact('🔔 DING! You bounced all the way to the bell! On Mars you weigh only about a third of what you weigh on Earth, so you can bounce almost three times higher!', 'marstrampbell'); } });
+  k.G.bounceMeter = BM;
   k.add(tb.mesh(shinyMat())); k.add(hb.mesh(glowMat()));
   starField(k, [[wx + 9, 9, -1], [wx + 14.5, 16, -1], [wx + 8, 25, -1], [wx + 11, 14, -1]], () => { k.Sound.chime(); k.say('⭐ All the trampoline stars!', true); k.disc('marstrampstars'); });
 }

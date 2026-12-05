@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 235 — THE BOUNCE METER at Mars's trampoline park (ATTRACTIONS row 13)
+- Inspected the three trampolines by the climbing wall, the canyon trampoline, the bounce race and the feather/rocket
+  switch. No ▲ bug here: these are not rides, she walks on them, so ▲ is meant to jump, and holding it as she lands
+  bounces higher (as the voice says). Nothing else wrong found.
+- New: THE BOUNCE METER. A tall white pole with yellow marks every 4 m stands behind the right end of the big ground
+  trampoline, with a golden bell at the top (18 m), all part of the park's mesh. A red ball (one small mesh) slides up
+  the pole to the highest point of her bounces. Normal bounces stay below the bell (about 11.7 m); hold ▲ as she lands and
+  the big bounce reaches the bell: a ding, a chime, sparkles and the fact (on Mars you weigh only about a third of what you
+  weigh on Earth, so you bounce almost three times higher). Back on the ground for a moment, the meter starts again.
+  (`control-rides.js`, `marsClimbPark`.)
+- **Tested** (desktop, software rendering): `tests/mars-bounce-meter.cjs` 7/7 drawn (6/6 with drawing off): normal
+  bounces move the ball to her height but not to the bell, holding the real ▲ rings the bell and gives the fact, the meter
+  starts again on the ground, no new shader, no errors (screenshot `screenshots/mars-bounce-meter.jpg`).
+  `tests/control-rides.cjs` all passed.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 234, eight runs, four in each order): the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 234 — MARS'S CLIMBING WALLS: ▲ climbs (it let go), raise the flag at the top (ATTRACTIONS row 12)
 - Inspected the big wall (30 m), its ledges and cave tunnel, the gems and the rainbow wall with its zip line. Found the
   same ▲-is-also-JUMP bug as the bungee and the sky dive, and here it was worse: on both walls JUMP means "let go", and
