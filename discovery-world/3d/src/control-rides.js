@@ -211,6 +211,8 @@ export function marsClimbPark(k, X) {
   b.put(G0.box, wx - W - 1.2, 10, -1.4, '#c8653f', [2.6, .5, 2.4]); b.put(G0.box, wx - W - 1.2, 20, -1.4, '#c8653f', [2.6, .5, 2.4]);
   b.put(G0.ball, wx - W - .3, 11.4, -2.6, '#2a1410', [1.1, 1.3, .6]);
   for (const s of [-1, 1]) b.put(G0.cyl, wx + s * W * .6, (H + 1.2) / 2, -.3, '#ffffff', [.03, H + 1.2, .03]);
+  // (build 250) THE QUICK CRACK: a dark crack up the right side of the wall (part of the wall mesh): a second route up
+  const CX = wx + 3.9; b.put(G0.box, CX, H / 2 + .3, -.37, '#3a1a12', [.55, H - 1.4, .06]); for (let y = 2; y < H - 1; y += 2.4) b.put(G0.box, CX + (y % 4.8 ? .18 : -.18), y, -.33, '#f4eee6', [.16, .08, .04]); // (chalk marks)
   const FX = wx - 2; b.put(G0.cyl, FX, H + .3 + 2.1, -2.2, '#ffffff', [.06, 4.2, .06]); b.put(G0.ball, FX, H + .3 + 4.25, -2.2, '#ffd23f', .14); // (build 234) the summit flag pole
   const cliff = b.mesh(shinyMat()); cliff.castShadow = true; k.add(cliff);
   // (build 234) RAISE THE FLAG at the top: each 🐾 by the pole hoists the flag higher; at the top it waves and the Olympus Mons fact
@@ -232,15 +234,21 @@ export function marsClimbPark(k, X) {
     let idle = 0, hinted = false; P.x = Math.max(wx - W + .5, Math.min(wx + W - .5, P.x)); P.y = Math.max(.3, P.y);
     const R = ride(k, 'rockclimb', (R, dt) => { const st = stick(k), moving = Math.abs(st.x) > .2 || Math.abs(st.y) > .2;
       idle = moving ? 0 : idle + dt; let vy = st.y * 2.4, vx = st.x * 2; if (!moving && idle > 3) { vy = .6; if (!hinted) { hinted = true; k.say('🧗 Push up to climb! (I will help you up slowly.)', true); } }
+      // (build 250) THE QUICK CRACK: in the crack, ▲ climbs almost twice as fast; climbed from the bottom all the way up: the canyon fact
+      const inCrack = Math.abs(P.x - CX) < .7; if (inCrack && vy > 0 && moving) vy *= 1.8;
+      if (inCrack && !R.inCrack && !R.crackSaid) { R.crackSaid = 1; k.Sound.tone(620, .15, 'triangle', .05, 1.6); k.say('🧗 The quick crack! Push up and zoom up it!', true); }
+      R.inCrack = inCrack; if (inCrack && P.y < 2.5) R.crackRun = true; else if (!inCrack && P.y > 2.5) R.crackRun = false;
+      if (inCrack && moving && vy > 0 && Math.random() < dt * 6) k.api.burst(P.x, P.y + .4, -.2, ['#f4eee6', '#d9b49a'], 1, .7);
       const y0 = P.y; P.y = Math.max(0, Math.min(H + .3, P.y + vy * dt)); P.x = Math.max(wx - W + .4, Math.min(wx + W - .4, P.x + vx * dt)); P.z = -.05;
       if (moving || idle > 3) { R.reach = (R.reach || 0) + dt * 6; R.roll = Math.sin(R.reach) * .14; P.facing = Math.sin(R.reach * .5) > 0 ? 1 : -1; if (Math.floor(P.y / 1.2) !== Math.floor(y0 / 1.2)) k.Sound.tone(300 + P.y * 20, .05, 'triangle', .03, 1); }
       R.maxY = Math.max(R.maxY || 0, P.y);
       if (P.y >= H + .3) { R.end = 'top'; return true; } if (P.y <= 0 && st.y < -.2) { R.end = 'ground'; return true; } return !!R.end; },
-      R => { P.z = 0; if (R.end === 'top') { P.y = H + .3; P.x = wx; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime(); k.say('🏔️ You made it to the top! Walk off the right side onto the trampolines!', true); k.disc('marsclimbtop'); }
+      R => { P.z = 0; if (R.end === 'top') { const crack = !!R.crackRun; P.y = H + .3; P.x = wx; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime(); k.say(crack ? '🏔️ Up the quick crack all the way to the top! Walk off the right side onto the trampolines!' : '🏔️ You made it to the top! Walk off the right side onto the trampolines!', true); k.disc('marsclimbtop'); k.G.marsClimbLast = { crack, t: R.t };
+          if (crack) setTimeout(() => k.fact('🧗 You climbed the whole crack! Mars has a giant crack too: a canyon called Valles Marineris, so long it would stretch right across America!', 'marsclimbcrack'), 1500); }
         else if (R.end === 'let') { const onL = (P.x < wx - W + 1.6 && P.y > 9 && P.y < 13) ? 10.25 : (P.x < wx - W + 1.6 && P.y > 19 && P.y < 23) ? 20.25 : null; if (onL) { P.y = onL; P.x += P.x < wx ? -1.4 : 1.4; P.grounded = true; k.say('🧗 A ledge! Have a rest. Tap the wall to climb again.', true); } else { P.vy = 0; P.grounded = false; P.floatDown = true; } }
         else P.y = 0; });
     R.onJump = () => { R.end = 'let'; }; R.stick = true; // (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall at once
-    k.G.marsClimb = { R }; };
+    k.G.marsClimb = { R, CX }; };
   // (build 83) THE CAVE TUNNEL: from the first ledge, tap the cave mouth and crawl right through the rock to a new ledge on
   //  the other side of the wall (a second way across, with a gem waiting inside)
   { const tb = makeBatch(); tb.put(G0.box, wx + W + 1.2, 10, -1.4, '#c8653f', [2.6, .5, 2.4]); tb.put(G0.ball, wx + W + .3, 11.4, -2.6, '#2a1410', [1.1, 1.3, .6]); k.add(tb.mesh(shinyMat()));

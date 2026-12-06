@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 250, the quick crack on Mars's climbing wall (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 249; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (249 → 250): 46 180 → 176, 64 180 → 178,
+  78 170 → 167, 90 172 → 163, 125 186 → 184, 140 189 → 190, 221 193 → 195, 276 173 → 174 ms; draw calls the same (a
+  spot or two varied by one or two calls in both builds). The crack is part of the wall's own mesh, and its code only runs
+  while she climbs: verdict, the same speed. No new mesh or shader (`tests/mars-climb-crack.cjs` checks it, drawn).
+
 ## Build 249, the parachute flare on Neptune's Big Sky Dive (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 248; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (248 → 249): 64 176 → 174, 95 192 → 191,
   150 171 → 170, 186 167 → 173, 320 134 → 143 ms; draw calls the same (spot 150 showed 50 and 51 in both builds). Spots

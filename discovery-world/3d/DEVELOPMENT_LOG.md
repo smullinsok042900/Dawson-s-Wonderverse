@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 250 — THE QUICK CRACK on Mars's giant climbing wall (polishing round, ATTRACTIONS row 12)
+- Row 12, the climbing walls, inspected: ▲ ▼ ◀ ▶ climb (▲ no longer lets go, build 234), JUMP lets go (onto a ledge if
+  there is one), the ledges, the cave and its tunnel, the gems, the flag, the rainbow wall and its zip line all work
+  (`mars-climb-flag` and `control-rides` pass). No bug found. The ATTRACTIONS note asked for a route choice on the big wall.
+- New: THE QUICK CRACK, a second way up. A dark crack with chalk marks runs up the right side of the big wall (part of the
+  wall's own mesh). Steer into it with ▶: the voice says "the quick crack!", and holding ▲ in it she climbs almost twice
+  as fast (4.3 m/s instead of 2.4), with little chalk puffs. Climbed from the bottom all the way to the top: "up the quick
+  crack all the way!" and the Valles Marineris fact (Mars's giant canyon). The left way up, with its ledges and cave, is
+  unchanged. (`control-rides.js`.)
+- **Tested** (desktop, software rendering): `tests/mars-climb-crack.cjs` (new, drawn and no-drawing) with the real keys:
+  the middle climbs at the ordinary speed, ▼ climbs back down, ▶ into the crack at the bottom (the voice), ▲ in the crack
+  much faster, up the whole crack to the top, the fact, no new shader, no errors (screenshot
+  `screenshots/mars-climb-crack.jpg`). `tests/mars-climb-flag.cjs` and `tests/control-rides.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 249, four runs, two in each order): the same speed (every spot's mean within 2%, spot 90 faster; draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 249 — THE PARACHUTE FLARE on Neptune's Big Sky Dive (polishing round, ATTRACTIONS row 11)
 - Row 11, the Big Sky Dive, inspected: the balloon up, JUMP to dive, steering ◀ ▶ ▲ ▼ through the hoops and gusts, the
   cloud islands (JUMP dives on), 🐾 the star shape, JUMP or 18 m opens the parachute, the 📷 view and the target all work

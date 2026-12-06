@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 250: the quick crack on Mars's climbing wall
+- The giant climbing wall on Mars has a second way up: a dark crack on the right. Dawson steers into it and climbs almost twice as fast; climbing the whole crack brings a fact about Mars's giant canyon, Valles Marineris.
+
 ## 3D build 249: the parachute flare on Neptune's Big Sky Dive
 - Nearly down under the parachute, the voice says "Press JUMP now!": JUMP pulls the cords and Dawson floats down feather-soft, with a fact about drag (the air pushing back). Too early only says "Not yet!".
 
