@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 249, the parachute flare on Neptune's Big Sky Dive (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 248; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (248 → 249): 64 176 → 174, 95 192 → 191,
+  150 171 → 170, 186 167 → 173, 320 134 → 143 ms; draw calls the same (spot 150 showed 50 and 51 in both builds). Spots
+  186 and 320 alone, eight more runs (four in each order): 186 161 → 153, 320 130 → 130 ms (single rounds 117–203 ms in
+  both builds). The new code only runs under the parachute: verdict, the same speed, within the desktop noise. No new
+  mesh or shader (`tests/neptune-skydive-flare.cjs` checks it, drawn).
+
 ## Build 248, dive for the moon pearls on Neptune's bungee (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 247; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (247 → 248): 64 187 → 193, 95 185 → 190,
   150 190 → 188, 186 183 → 188, 320 155 → 152 ms; single rounds swung both ways (−12% to +9%); draw calls the same (spot
