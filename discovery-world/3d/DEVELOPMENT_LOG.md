@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 247 — SPIN ON THE ICE on Uranus's skating rink (polishing round, ATTRACTIONS row 9)
+- Row 9, the skating rink, inspected: ◀ ▶ glide, ▲ ▼ steer across the oval (▲ no longer jumps, build 231), the hoops,
+  stars, musical ice, the winding trail and the sparkle-trail circle all work (`uranus-rinkcircle` and `parks` pass). But
+  🐾 on the ice did nothing special (it tickled her or played with a pet if one was near).
+- New: SPIN ON THE ICE. On the rink the 🐾 button shows 🌀: she does a skater's twirl, leaves a ring of glowing sparkles on
+  the ice (the sparkle trail's own dots: no new mesh) and a rising note plays (three notes going up). Three spins give the
+  fact: Uranus spins too, but it lies on its side, so it rolls round the Sun like a ball. A friend or pet nearer to her still
+  gets the 🐾 first (the spin's 🐾 spot sits just beside her, with no hint ring). Off the ice nothing changes.
+  (`big-parks.js`; `main.js` gives the planets a `tickle` hook for the twirl.)
+- **Tested** (desktop, software rendering): `tests/uranus-rinkspin.cjs` (new, drawn and no-drawing) with the real 🐾 key:
+  🐾 is not the spin off the ice and shows 🌀 on it, one spin leaves a ring of sparkles and does not jump, three spins give
+  the fact, ◀ still glides afterwards, no new shader or mesh, no errors (screenshot `screenshots/uranus-rinkspin.jpg`).
+  `tests/uranus-rinkcircle.cjs` and `tests/parks.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 246, four runs, two in each order, then spots 60, 270 and 320 alone eight more times): the same speed (spots 60, 270 and 320 re-measured: 200 → 202, 162 → 163, 143 → 146 ms; draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 246 — ECHO THE ICE BELLS in Uranus's Ice Palace (polishing round, ATTRACTIONS rows 7 and 8)
 - Row 7, Saturn's Star Blaster, inspected: JUMP spins it faster, ▶ ◀ switch the view, at the top JUMP chooses the drop,
   JUMP on the way down puffs the air brake, and the gentle and wild pads; every key already does something, and

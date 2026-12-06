@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 247, spin on the ice on Uranus's skating rink (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 246; not iPhone numbers)
+- Four runs, two in each order. Means (246 → 247): 60 144 → 151, 80 148 → 146, 95 135 → 138, 185 173 → 170,
+  270 150 → 157, 320 126 → 133 ms; draw calls the same. Spots 60, 270 and 320 alone, eight more runs (four in each order):
+  60 200 → 202 (one 309 ms round in build 247; without it build 247 was faster), 270 162 → 163, 320 143 → 146 ms (single
+  rounds swung both ways, 129–163 ms). The new code is one number check per frame and the 🐾 target's test (microseconds,
+  not milliseconds); draw calls the same: verdict, the same speed, within the desktop noise. No new mesh or shader
+  (`tests/uranus-rinkspin.cjs` checks it, drawn).
+
 ## Build 246, echo the ice bells in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 245; not iPhone numbers)
 - Eight runs, four in each order. Means (245 → 246): 60 154 → 153, 80 157 → 155, 95 143 → 148, 185 184 → 184,
   270 165 → 164, 320 129 → 137 ms; draw calls the same. Spot 320 alone, four more runs (two in each order): 137 → 134

@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 247: spin on the ice on Uranus
+- On Uranus's skating rink the 🐾 button now shows 🌀: Dawson does a skater's twirl and leaves a ring of sparkles on the ice. Three spins bring a fact: Uranus spins lying on its side, rolling round the Sun like a ball.
+
 ## 3D build 246: echo the ice bells on Uranus
 - In the Ice Palace's secret music room, ringing a bell now starts a little bell song. Dawson walks to the bells and rings them with 🐾 to play it back; each song is a little longer (3, 4, then 5 notes), and the last one brings a fact about how bells make sound.
 

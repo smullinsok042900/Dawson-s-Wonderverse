@@ -207,7 +207,17 @@ export function uranusRinkFun(k, cx, rx) {
     const a = Math.atan2(dz, dx); if (RC.last !== null) { let d = a - RC.last; d = Math.atan2(Math.sin(d), Math.cos(d)); RC.total += d; } RC.last = a;
     if (Math.abs(RC.total) >= Math.PI * 2) { RC.total = 0; RC.laps++; S.chime(); for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI * 2; k.api.burst(cx + Math.cos(q) * rx * .8, .4, czc + Math.sin(q) * rzi * .8, ['#ffffff', '#9fe6ff', '#ffd23f'], 3, 1.2); }
       k.fact('⛸️ You skated a big circle all the way round! Uranus is the coldest planet of all: colder than any freezer, about minus 224 degrees.', 'uranusrinkcircle'); } });
-  k.G.rinkCircle = { RC, cx, rx, czc, rzi, trail, get lit() { return dl.filter(d => d.t > 0).length; } };
+  // (build 247) SPIN ON THE ICE: on the rink, 🐾 does a skater's twirl: she spins round once, a ring of sparkles is left on
+  //  the ice (the trail's own dots: no new mesh) and a rising note plays; three spins give the Uranus-rolls-on-its-side fact.
+  //  The 🐾 target sits just beside her (so a friend or pet nearer to her still gets the 🐾), with no hint ring.
+  const SP = { n: 0, t: 0 };
+  const spin = () => { if (!onIce || SP.t > 0) return; SP.t = .9; SP.n++; k.api.tickle && k.api.tickle(); S.tone([523, 659, 784][(SP.n - 1) % 3], .45, 'sine', .07, 1.8);
+    for (let j = 0; j < 8; j++) { const i = RC.n++ % DOTS, q = j / 8 * Math.PI * 2; dl[i].x = P.x + Math.cos(q) * .9; dl[i].z = gz + Math.sin(q) * .55; dl[i].t = 3; }
+    k.api.burst(P.x, 1, P.z, ['#ffffff', '#9fe6ff', '#ffd23f'], 10, 1.8);
+    if (SP.n === 3) { S.chime(); k.fact('🌀 Three spins on the ice! Uranus spins too, but it lies on its side, so it rolls round the Sun like a ball!', 'uranusrinkspin'); } };
+  k.U.push(dt => { if (SP.t > 0) SP.t -= dt; });
+  k.G.interact.push({ get x() { return P.x + 2.9; }, y: 0, layer: 'space', icon: '🌀', action: 'Spin on the ice', ownRing: true, run: spin, need: () => onIce && P.grounded && P.y < .8 });
+  k.G.rinkCircle = { RC, SP, cx, rx, czc, rzi, trail, get lit() { return dl.filter(d => d.t > 0).length; } };
 }
 
 // =================== (build 97) URANUS: THE ICE TUNNEL DOORS (the palace, area 2) ===================
