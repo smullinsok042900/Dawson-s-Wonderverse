@@ -12,6 +12,21 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 246: echo the ice bells on Uranus
+- In the Ice Palace's secret music room, ringing a bell now starts a little bell song. Dawson walks to the bells and rings them with 🐾 to play it back; each song is a little longer (3, 4, then 5 notes), and the last one brings a fact about how bells make sound.
+
+## 3D build 245: pass the racers on Saturn's Ring Raceway
+- In the Ring Raceway, both friendly racers now start just ahead of Dawson. Overtaking one gets a beep-beep and a cheer; passing both brings a fact: the inside lane is the short way round, just like Saturn's inner rings, which go round faster than the outer ones.
+
+## 3D build 244: slide the magnifying glass on the Sun
+- In the Sun's Light Lab, Dawson can now slide the magnifying glass with ◀ ▶. Its bright spot of sunlight melts the ice only when she puts it right on the ice; the voice explains that a magnifying glass gathers sunlight into one hot spot, and the ice comes back to try again.
+
+## 3D build 243: aim the rainbow on the Sun
+- In the Sun's Light Lab, Dawson can now hold the rainbow prism and turn it with ◀ ▶ to shine the rainbow on a little rain cloud. The cloud lights up in colours, the voice explains that raindrops are tiny prisms, and the cloud floats to a new spot to aim at again.
+
+## 3D build 242: wave at the sea animals from the volcano coaster
+- When the volcano roller coaster goes under the water, Dawson can tap 🐾 to wave at the sea animals, and they wave back: the turtles and manta rays flip, the octopus spins, the jellyfish puff up. Waving at all four kinds brings a fact about sea turtles.
+
 ## 3D build 241: turn the solar panel on the Sun
 - In the Sun's Light Lab, Dawson can now hold the solar panel and turn it with ◀ ▶. The more it faces the sun lamp, the faster the fan spins; straight on, a light bulb comes on and the voice says that is why solar panels are tipped toward the Sun. Move the lamp, and the panel has to follow it.
 

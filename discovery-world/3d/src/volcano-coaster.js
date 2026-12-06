@@ -161,7 +161,10 @@ export function buildVolcanoCoaster(k) {
       if (c.kind === 't' || c.kind === 'r') { const a = t * c.sp + c.ph; m.position.set(LX + Math.cos(a) * c.r, c.d + Math.sin(t * .5 + c.ph) * .6, LZ + Math.sin(a) * c.r * .8); m.rotation.y = -a + (c.sp > 0 ? -Math.PI / 2 : Math.PI / 2);
         m.rotation.z = Math.sin(t * .7 + c.ph) * .1; if (c.kind === 'r') m.scale.y = 1.6 * (1 + Math.sin(t * 1.6 + c.ph) * .35); }
       else if (c.kind === 'o') { m.rotation.y = -.6 + Math.sin(t * .6) * .3; m.scale.set(1 + Math.sin(t * 1.3) * .05, 1 - Math.sin(t * 1.3) * .05, 1 + Math.sin(t * 1.3) * .05); }
-      else { m.position.y = c.y0 + Math.sin(t * .8 + c.ph) * .8; m.scale.set(1 - Math.sin(t * 1.6 + c.ph) * .12, 1 + Math.sin(t * 1.6 + c.ph) * .15, 1 - Math.sin(t * 1.6 + c.ph) * .12); } } });
+      else { m.position.y = c.y0 + Math.sin(t * .8 + c.ph) * .8; m.scale.set(1 - Math.sin(t * 1.6 + c.ph) * .12, 1 + Math.sin(t * 1.6 + c.ph) * .15, 1 - Math.sin(t * 1.6 + c.ph) * .12); }
+      if (c.wave > 0) { c.wave = Math.max(0, c.wave - dt); const w = Math.sin((1.4 - c.wave) * Math.PI / 1.4); /* (build 242) waving back */
+        if (c.kind === 't' || c.kind === 'r') m.rotation.x = w * (c.kind === 'r' ? Math.PI * 2 * (1.4 - c.wave) / 1.4 : .7); else if (c.kind === 'o') m.rotation.y += w * 3; else m.scale.multiplyScalar(1 + w * .5); }
+      else if (c.kind === 't' || c.kind === 'r') m.rotation.x = 0; } });
 
   // ---------- the station: a platform under a striped roof, with glowing lava-orange arches ----------
   { const sx = X + VSTATION.dx; skel.put(box, sx - 4, .35, -.6, '#e8d8c8', [16, .7, 2.6]); k.plat(sx - 12, sx + 4, .7, { step: true, stepMax: .8 });
@@ -173,7 +176,17 @@ export function buildVolcanoCoaster(k) {
   const STAR_AT = [.18, .3, .4, .5, .58, .78].map(f => Math.floor(N * f)), stars = [], starB = makeBatch(); starB.put(oct, 0, 0, 0, '#ffd23f', [.55, .75, .55]); const starGeo = starB.geometry();
   for (const [n, i] of STAR_AT.entries()) { const m = new THREE.Mesh(starGeo, shinyMat()); V(i, pos, pA); V(i, up, uA); m.position.copy(pA).addScaledVector(uA, 2.6); m.userData.dynamic = true; m.visible = false; root.add(m); stars.push({ m, i, got: false, n, told: false }); }
   C.stars = stars;
-  C.onPaw = R => { const s = stars.find(q => !q.got && Math.abs(R.i - q.i) < 40); if (!s) { k.say('⭐ Watch for the next star, then tap 🐾!', true); return; } s.got = true; s.m.visible = false; k.Sound.chime(); k.api.burst && k.api.burst(s.m.position.x, s.m.position.y, s.m.position.z, ['#ffd23f', '#ffffff'], 16, 2.4);
+  // (build 242) WAVE AT THE SEA ANIMALS: under the water, 🐾 with no star in reach waves at the nearest sea animal and it
+  //  waves back (the turtle rolls, the manta ray flips, the octopus twirls its arms, the jellyfish glows big); waving to all
+  //  four kinds in one ride: the sea-turtle fact. (A star in reach still comes first.)
+  const waved = new Set(), WP = new THREE.Vector3(), TP = new THREE.Vector3(); C.waved = waved; C.waves = 0;
+  const WAVE = { t: '🐢 The sea turtle waves its flipper at you!', r: '🌊 The manta ray does a happy flip!', o: '🐙 The octopus waves all eight arms!', j: '🪼 The jellyfish glows extra bright for you!' };
+  const wave = R => { const j = Math.floor(R.i); root.localToWorld(TP.set(pos[j * 3], pos[j * 3 + 1], pos[j * 3 + 2])); let best = null, bd = 1e9, bw = null, bwd = 1e9; for (const c of critters) { const d = c.m.getWorldPosition(WP).distanceTo(TP); /* (a kind not waved to yet comes first if it is seen through the glass, up to 48 m; otherwise the nearest animal within 30 m) */ if (!waved.has(c.kind) && d < 48 && d < bwd) { bwd = d; bw = c; } if (d < 30 && d < bd) { bd = d; best = c; } } if (bw) best = bw; if (best) best.m.getWorldPosition(WP);
+    if (!best) { k.say('🐠 Wave when a sea animal swims close!', false); return; } best.wave = 1.4; C.waves++; const first = !waved.has(best.kind); waved.add(best.kind); k.Sound.tone(520 + waved.size * 90, .18, 'sine', .06, 1.4);
+    k.api.burst && k.api.burst(WP.x, WP.y + 1, WP.z, ['#ffffff', '#bff4ff', '#ffd23f'], 10, 1.6);
+    if (waved.size === 4 && first) { k.Sound.chime(); k.fact('👋 You waved at a turtle, a manta ray, an octopus and a jellyfish! Sea turtles breathe air like us: they swim up to the top for a breath, and resting turtles can stay underwater for hours!', 'vcoasterwave'); }
+    else k.say(WAVE[best.kind], true); };
+  C.onPaw = R => { const s = stars.find(q => !q.got && Math.abs(R.i - q.i) < 40); if (!s && (C.underW[Math.floor(R.i)] || 0) === 1) { wave(R); return; } if (!s) { k.say('⭐ Watch for the next star, then tap 🐾!', true); return; } s.got = true; s.m.visible = false; k.Sound.chime(); k.api.burst && k.api.burst(s.m.position.x, s.m.position.y, s.m.position.z, ['#ffd23f', '#ffffff'], 16, 2.4);
     const got = stars.filter(q => q.got).length; k.say(got < 6 ? `⭐ You grabbed a star! ${got} of 6!` : '⭐ ALL SIX STARS! You are a coaster star!', true); k.disc && k.disc(got < 6 ? 'vcoasterstar' : 'vcoasterstars'); };
   // (build 177) THE SPLASH: where the train plunges into the lagoon and where it bursts back out, a big wave of spray goes up
   //  round it (white and blue drops, a splashing sound, a little shake) and the voice cries SPLASH! the first time.
@@ -221,7 +234,7 @@ export function buildVolcanoCoaster(k) {
     cars[n].position.set(pos[j0 * 3] + (pos[j1 * 3] - pos[j0 * 3]) * f, pos[j0 * 3 + 1] + (pos[j1 * 3 + 1] - pos[j0 * 3 + 1]) * f, pos[j0 * 3 + 2] + (pos[j1 * 3 + 2] - pos[j0 * 3 + 2]) * f); frameOf(j0, C.tan, C.up); cars[n].quaternion.copy(q); } };
   placeTrain(2 * CAR_GAP);
   Object.assign(C, { placeTrain, cars, exitX: X + VSTATION.dx + 3, homeI: 2 * CAR_GAP, CAR_GAP, stationX: X + VSTATION.dx, fp: false /* (build 197, the family: Dawson likes the rides in THIRD person: she sees her friend riding) */, name: 'volcano',
-    says: { L: '🌋 Up, up, round the OUTSIDE of the volcano!', V: '🔥 INSIDE THE VOLCANO! Look at the glowing lava!', W: '🐠 UNDER THE SEA! Look at the turtles, the fish and the coral!', B: '🚀 BOOST! Zoom!' },
+    says: { L: '🌋 Up, up, round the OUTSIDE of the volcano!', V: '🔥 INSIDE THE VOLCANO! Look at the glowing lava!', W: '🐠 UNDER THE SEA! Look at the turtles, the fish and the coral! Tap 🐾 to wave at them!', B: '🚀 BOOST! Zoom!' },
     endSay: '🌋 WOW! Round the volcano, through the lava and under the sea!', disc: 'volcanocoaster' });
   // ---------- (build 200) THE FORK: 🌊 the water or 🔥 the fire? ----------
   // Coming out of the lava tunnel the track splits. 🌊 (as before): down into the lagoon and under the sea. 🔥 (new): up
