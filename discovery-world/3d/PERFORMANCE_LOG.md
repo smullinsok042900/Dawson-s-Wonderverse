@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 246, echo the ice bells in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 245; not iPhone numbers)
+- Eight runs, four in each order. Means (245 → 246): 60 154 → 153, 80 157 → 155, 95 143 → 148, 185 184 → 184,
+  270 165 → 164, 320 129 → 137 ms; draw calls the same. Spot 320 alone, four more runs (two in each order): 137 → 134
+  ms on average (single rounds swung −12% to +11% both ways), so the earlier gap was noise. The new code (bell glow and
+  the song player) only runs while the palace upstairs is loaded: verdict, the same speed. No new mesh or shader
+  (`tests/uranus-bells.cjs` checks it, drawn).
+
 ## Build 245, pass the racers on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 244; not iPhone numbers)
 - Eight runs, four in each order. Means (244 → 245): 32 147 → 148, 62 153 → 151, 95 140 → 147, 150 147 → 143,
   240 136 → 140, 320 132 → 133 ms; draw calls the same. Spot 95 alone, eight more runs (four in each order): 229 → 219

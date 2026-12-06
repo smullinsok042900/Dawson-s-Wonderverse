@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 246 — ECHO THE ICE BELLS in Uranus's Ice Palace (polishing round, ATTRACTIONS rows 7 and 8)
+- Row 7, Saturn's Star Blaster, inspected: JUMP spins it faster, ▶ ◀ switch the view, at the top JUMP chooses the drop,
+  JUMP on the way down puffs the air brake, and the gentle and wild pads; every key already does something, and
+  `tests/saturn-blaster-drop.cjs` passes. Nothing to fix; it is marked DONE.
+- Row 8, the Ice Palace: the five ice bells in the secret music room were tap-and-listen (any five taps gave the fact).
+- New: ECHO THE ICE BELLS. Ringing a bell starts a little bell song: the bells glow and play it. She copies it by walking
+  to each bell (◀ ▶) and ringing it (🐾, or a tap). Right: a longer song next (3, then 4, then 5 notes); a different
+  bell just plays the song again (no losing). The third song gives the fact that a bell rings because it wobbles very
+  fast and shakes the air: that is sound (and space, with no air, is silent). The bells can now be rung with 🐾 (only
+  once the room is open). No new mesh: the bells glow with their own material. (`big-parks.js`.)
+- **Tested** (desktop, software rendering): `tests/uranus-bells.cjs` (new) with the real ◀ ▶ and 🐾: a bell starts the
+  song, a different bell plays it again, all three songs copied, the fact, no new shader, no errors (screenshot
+  `screenshots/uranus-bells.jpg`). `tests/parks.cjs` and `tests/saturn-blaster-drop.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 245, eight runs, four in each order, then spot 320 alone four more times): the same speed (means within a few ms; spot 320 alone 137 → 134 ms, draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 245 — PASS THE RACERS on Saturn's Ring Raceway (polishing round, ATTRACTIONS row 6)
 - The polishing round starts again from the first row that is not DONE (rows 1–5 are DONE): row 6, the Ring Raceway.
   Inspected: driving, lanes, boosts, ramps, the outer route, the loop and the ring ice all work (`saturn-rides`,

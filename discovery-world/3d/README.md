@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 246: echo the ice bells on Uranus
+- In the Ice Palace's secret music room, ringing a bell now starts a little bell song. Dawson walks to the bells and rings them with 🐾 to play it back; each song is a little longer (3, 4, then 5 notes), and the last one brings a fact about how bells make sound.
+
 ## 3D build 245: pass the racers on Saturn's Ring Raceway
 - In the Ring Raceway, both friendly racers now start just ahead of Dawson. Overtaking one gets a beep-beep and a cheer; passing both brings a fact: the inside lane is the short way round, just like Saturn's inner rings, which go round faster than the outer ones.
 
