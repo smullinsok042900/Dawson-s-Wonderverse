@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 240 — CATCH THE COMET'S ICE in open space (ATTRACTIONS row 19)
+- Inspected open space: free flight, the map's autopilot, landing, spacewalks, Star Station (inside too), the hoop trail,
+  the belt's crystals, the asteroid cave, the lost baby stars and Fix-It Station all work (`tests/open-space.cjs` 24/24).
+  The comet was the one place with nothing to do but hear a fact.
+- New: CATCH THE COMET'S ICE. Six big ice sparkles ride along the comet's glowing tail, left and right of it (they move
+  with the comet as it goes round the Sun). Steer the rocket through them (◀ ▶ turn, ▲ faster, ▼ slower): each one a
+  rising note; all six: the fact that comets come back round the Sun again and again (Halley's Comet about every 76
+  years). The rocket's whole path since the last frame is checked, so a slow frame cannot fly straight over one. The
+  comet's hello now says to fly through the tail. The sparkles use Star Station's star shape and material (no new
+  shader). (`deepspace.js`.)
+- **Tested** (desktop, software rendering): `tests/space-comet-ice.cjs` (new) with the real arrows: six sparkles on the
+  tail, steering through them catches all six and gives the fact, no new shader, no errors (screenshot
+  `screenshots/space-comet-ice.jpg`). `tests/open-space.cjs` 24/24.
+- **Speed** (`tests/perf/deep.cjs`, which now has a 'comet' spot inside the tail, against build 239): the same (eight rounds, four in each order: every spot within ±2%); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 239 — AIM THE ROLL at Uranus's upside-down bowling (ATTRACTIONS row 18)
 - Inspected row 18's older activities. The ▲-is-also-JUMP check (from builds 232–234) over every ride that reads ▲:
   all are marked (the dust devil, the icy geyser, the storm surf, Saturn's hexagon, the heart sled, the zip line, the

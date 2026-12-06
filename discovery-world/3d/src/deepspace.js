@@ -200,6 +200,10 @@ export function initDeep(G, api) {
     comet.add(new THREE.Mesh(new THREE.SphereGeometry(4, 20, 14), new THREE.MeshStandardMaterial({ color: '#dff6ff', emissive: '#6ab8ff', emissiveIntensity: .5, roughness: .6 })));
     const tail = []; for (let k = 0; k < 7; k++) { const g = K.glow(k % 2 ? '#bfe8ff' : '#ffffff', 14 + k * 7, .5 - k * .06); comet.add(g); tail.push(g); }
     S.comet = { g: comet, tail, a: 2.2 };
+    // (build 240) CATCH THE COMET'S ICE: six big ice sparkles ride along the comet's tail, left and right of it; steer the
+    //  rocket (◀ ▶, ▲ faster) through them to catch them; all six: a fact (comets come back again and again). The station
+    //  stars' own shape and material (no new shader).
+    S.comet.ice = [...Array(6)].map((_, k) => { const m = new THREE.Mesh(starGeo, starMat); m.scale.set(2.4, 2.4, 2.4); m.userData.dynamic = true; m.userData.d = 14 + k * 8; m.userData.s = (k % 2 ? 1 : -1) * (3 + (k % 3) * 2); comet.add(m); return m; }); S.got.ice = 0;
     yield;
     // (build 131) THE WORMHOLES: a giant swirl for each dimension (dimensions.js). One small animated shader each (a soft
     // spiral, no flashing); it never draws the other world, so it costs the same as one big disc. Fly in to travel there.
@@ -225,7 +229,7 @@ export function initDeep(G, api) {
     }
     yield;
   }
-  const ROUND = new THREE.Vector3();
+  const ROUND = new THREE.Vector3(); const ICE_S = new THREE.Vector3(), ICE_U = new THREE.Vector3(0, 1, 0), ICE_W = new THREE.Vector3(), ICE_Q = new THREE.Vector3(), ICE_L = new THREE.Line3(); // (build 240)
   function updatePlaces(dt, near) {
     const t = S.t;
     for (const w of S.worm || []) { w.mat.uniforms.uT.value = t; w.sparks.rotation.z = -t * .25; const dist = S.pos.distanceTo(w.g.position);
@@ -234,6 +238,12 @@ export function initDeep(G, api) {
     // the comet: round the Sun, its tail always pointing away from it
     const c = S.comet; c.a += dt * .006; c.g.position.set(DEEP.ox + Math.cos(c.a) * 1500, DEEP.oy + 30, DEEP.oz + Math.sin(c.a) * 1500); SPOTS.comet = c.g.position.clone().add(V.set(0, 0, 30));
     const away = V2.copy(c.g.position).sub(V.set(DEEP.ox, DEEP.oy, DEEP.oz)).normalize(); c.tail.forEach((g, k) => g.position.copy(away).multiplyScalar(6 + k * 9));
+    { const side = ICE_S.crossVectors(away, ICE_U).normalize(), lp = c.lastP || (c.lastP = S.pos.clone()); if (lp.distanceTo(S.pos) > 200) lp.copy(S.pos); /* (the rocket's path since the last frame: a slow frame cannot jump over a sparkle) */
+      ICE_L.start.copy(lp); ICE_L.end.copy(S.pos);
+      for (const m of c.ice) { if (!m.visible) continue; m.position.copy(away).multiplyScalar(m.userData.d).addScaledVector(side, m.userData.s); m.rotation.y += dt * 2;
+        if (S.mode === 'fly' && ICE_L.closestPointToPoint(ICE_W.copy(m.position).add(c.g.position), true, ICE_Q).distanceTo(ICE_W) < 6.5) { m.visible = false; S.got.ice++; Sound.tone(700 + S.got.ice * 70, .16, 'sine', .07, 1.5);
+          if (S.got.ice === c.ice.length) { Sound.chime(); say('☄️ You caught all the comet ice! Comets go round the Sun again and again: Halley\'s Comet comes back about every 76 years!', true); api.discover('cometice'); }
+          else say('❄️ Comet ice! ' + S.got.ice + ' of ' + c.ice.length, false); } } lp.copy(S.pos); }
     // star jellies bob and drift; they swim a little toward her when she floats near
     for (const [k, j] of S.jellies.entries()) { const h = j.userData.home; ROUND.copy(h).add(V.set(Math.sin(t * .3 + k) * 4, Math.sin(t * .8 + k * 2) * 1.5, Math.cos(t * .25 + k) * 4));
       if (S.walk && S.walk.pos.distanceTo(j.position) < 14) ROUND.lerp(S.walk.pos, .55); j.position.lerp(ROUND, Math.min(1, dt * .8)); j.scale.set(1, 1 + Math.sin(t * 3 + k) * .08, 1); }
@@ -260,7 +270,7 @@ export function initDeep(G, api) {
           if (F.n < F.panels.length) say(`🔧 Fixed! The panel shines in the sunlight! ${F.n} of ${F.panels.length}`, true);
           else { F.done = true; Sound.chime(); say('🎉 You fixed Fix-It Station! All the solar panels work, and the station lights up and spins! Thank you, space mechanic!', true); api.discover('fixitstation'); } } } } }
     // the comet: fly close for a fact
-    if (!S.told.comet && near.distanceTo(c.g.position) < 60) { S.told.comet = 1; say('☄️ A comet! It is a big ball of ice and dust. Near the Sun its ice glows into a long, long tail!'); api.discover('comet'); }
+    if (!S.told.comet && near.distanceTo(c.g.position) < 60) { S.told.comet = 1; say('☄️ A comet! It is a big ball of ice and dust. Near the Sun its ice glows into a long, long tail! Fly through the tail to catch the sparkly ice!'); api.discover('comet'); }
     // docking at Star Station
     const atDock = S.mode === 'fly' && S.pos.distanceTo(SPOTS.dock) < 26; if (atDock !== !!S.atDock) { S.atDock = atDock; refreshHud(); if (atDock) say('🛰️ Star Station! Tap 🚪 to go inside, or 🛰️ to float around it!'); }
   }
@@ -514,5 +524,5 @@ export function initDeep(G, api) {
     sky.mesh.position.copy(cam); sky.U.uTime.value = t;
   }
   return { enter, leave, ride, update, jump, prepare, active: () => !!(S && root && root.visible), state: () => S && { mode: S.mode, x: S.pos.x, y: S.pos.y, z: S.pos.z, speed: S.speed, auto: S.auto, near: S.near && S.near.id, belt: belt.size, got: { ...S.got }, atDock: !!S.atDock, walk: S.walk && S.walk.pos.toArray() }, flyTo: id => S && flyTo(id), dock: () => S && dock(),
-    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), dock: () => SPOTS.dock.toArray(), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
+    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), comet: () => S && S.comet && { pos: S.comet.g.position.toArray(), ice: S.comet.ice.filter(m => m.visible).map(m => m.position.clone().add(S.comet.g.position).toArray()), got: S.got.ice || 0, yaw: S.yaw, away: S.comet.tail[6].position.clone().normalize().toArray() }, dock: () => SPOTS.dock.toArray(), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
 }

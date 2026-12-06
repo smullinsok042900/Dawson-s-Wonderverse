@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 240: catch the comet's ice
+- In open space, the comet's long glowing tail now carries six big ice sparkles. Dawson steers the rocket through them with the arrows; catching all six, the voice says comets come back round the Sun again and again, and Halley's Comet returns about every 76 years.
+
 ## 3D build 239: aim the bowling ball on Uranus
 - At Uranus's upside-down bowling, tapping the ball now lets Dawson aim: a glowing arrow sweeps across the lane, ▲ ▼ move it, and JUMP rolls. Down the middle knocks all five pins (STRIKE!); at the edge only some fall, and another roll can clear the rest. Polar the polar cub moved a few steps away, so the paw button by the ball bowls instead of hugging the cub.
 
