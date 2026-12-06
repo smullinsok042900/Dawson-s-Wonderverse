@@ -6,6 +6,111 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 247 — SPIN ON THE ICE on Uranus's skating rink (polishing round, ATTRACTIONS row 9)
+- Row 9, the skating rink, inspected: ◀ ▶ glide, ▲ ▼ steer across the oval (▲ no longer jumps, build 231), the hoops,
+  stars, musical ice, the winding trail and the sparkle-trail circle all work (`uranus-rinkcircle` and `parks` pass). But
+  🐾 on the ice did nothing special (it tickled her or played with a pet if one was near).
+- New: SPIN ON THE ICE. On the rink the 🐾 button shows 🌀: she does a skater's twirl, leaves a ring of glowing sparkles on
+  the ice (the sparkle trail's own dots: no new mesh) and a rising note plays (three notes going up). Three spins give the
+  fact: Uranus spins too, but it lies on its side, so it rolls round the Sun like a ball. A friend or pet nearer to her still
+  gets the 🐾 first (the spin's 🐾 spot sits just beside her, with no hint ring). Off the ice nothing changes.
+  (`big-parks.js`; `main.js` gives the planets a `tickle` hook for the twirl.)
+- **Tested** (desktop, software rendering): `tests/uranus-rinkspin.cjs` (new, drawn and no-drawing) with the real 🐾 key:
+  🐾 is not the spin off the ice and shows 🌀 on it, one spin leaves a ring of sparkles and does not jump, three spins give
+  the fact, ◀ still glides afterwards, no new shader or mesh, no errors (screenshot `screenshots/uranus-rinkspin.jpg`).
+  `tests/uranus-rinkcircle.cjs` and `tests/parks.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 246, four runs, two in each order, then spots 60, 270 and 320 alone eight more times): the same speed (spots 60, 270 and 320 re-measured: 200 → 202, 162 → 163, 143 → 146 ms; draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 246 — ECHO THE ICE BELLS in Uranus's Ice Palace (polishing round, ATTRACTIONS rows 7 and 8)
+- Row 7, Saturn's Star Blaster, inspected: JUMP spins it faster, ▶ ◀ switch the view, at the top JUMP chooses the drop,
+  JUMP on the way down puffs the air brake, and the gentle and wild pads; every key already does something, and
+  `tests/saturn-blaster-drop.cjs` passes. Nothing to fix; it is marked DONE.
+- Row 8, the Ice Palace: the five ice bells in the secret music room were tap-and-listen (any five taps gave the fact).
+- New: ECHO THE ICE BELLS. Ringing a bell starts a little bell song: the bells glow and play it. She copies it by walking
+  to each bell (◀ ▶) and ringing it (🐾, or a tap). Right: a longer song next (3, then 4, then 5 notes); a different
+  bell just plays the song again (no losing). The third song gives the fact that a bell rings because it wobbles very
+  fast and shakes the air: that is sound (and space, with no air, is silent). The bells can now be rung with 🐾 (only
+  once the room is open). No new mesh: the bells glow with their own material. (`big-parks.js`.)
+- **Tested** (desktop, software rendering): `tests/uranus-bells.cjs` (new) with the real ◀ ▶ and 🐾: a bell starts the
+  song, a different bell plays it again, all three songs copied, the fact, no new shader, no errors (screenshot
+  `screenshots/uranus-bells.jpg`). `tests/parks.cjs` and `tests/saturn-blaster-drop.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 245, eight runs, four in each order, then spot 320 alone four more times): the same speed (means within a few ms; spot 320 alone 137 → 134 ms, draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 245 — PASS THE RACERS on Saturn's Ring Raceway (polishing round, ATTRACTIONS row 6)
+- The polishing round starts again from the first row that is not DONE (rows 1–5 are DONE): row 6, the Ring Raceway.
+  Inspected: driving, lanes, boosts, ramps, the outer route, the loop and the ring ice all work (`saturn-rides`,
+  `saturn-ice`). The two friendly racers were only scenery: passing them meant nothing, and one started behind her.
+- New: PASS THE RACERS. Both racers now start a little ahead of her on the grid. Overtaking one gives a beep-beep and the
+  voice cheers ("You passed the red racer!"); passing both gives the fact that the inside lane is the short way round,
+  just like Saturn's inner rings, which race round Saturn faster than the outer ones (the kart really does go round
+  faster on the inside lane, ▼). No new mesh: sounds and the voice only. The race fact mentions passing the racers.
+- **Tested** (desktop, software rendering): `tests/saturn-pass.cjs` (new) with the real keys: cruising, the racers stay
+  ahead at first; holding ► and ▼ (the inside lane) she overtakes both, the fact; the race still finishes; no new
+  shader; no errors (screenshot `screenshots/saturn-pass.jpg`). `tests/saturn-rides.cjs` and `tests/saturn-ice.cjs`
+  still pass.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 244, four runs, two in each order): the same speed: eight runs (four in each order) within ±3% at five of the six spots and +5% at 95; that spot alone, eight more runs: build 245 4% faster on average (the machine was busy during some of them; the steady rounds 136 → 134 ms); the new code only runs during a race, which none of these spots has; draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 244 — SLIDE THE MAGNIFYING GLASS in the Sun's Light Lab (polishing round, ATTRACTIONS row 20)
+- The Light Lab's ice was the last tap-and-watch piece there (tap it and it melted by itself).
+- New: SLIDE THE MAGNIFYING GLASS. The glass now hangs from a little rail; 🐾 by the ice and she takes hold of it, ◀ ▶
+  slide it. It gathers the sunlight into one bright spot below it, and only while the spot is ON the ice does the ice
+  melt (a soft hum, the ice shrinks and spreads); melted, it is a puddle and the fact says a magnifying glass gathers
+  lots of sunlight into one hot spot. The ice comes back a few seconds later; with the glass slid away it stays frozen.
+  JUMP or 🐾 lets go (or ten seconds without a press). The glass is a small batch with the lab's own shared material and
+  the spot a little circle like the shadow lamp's (no new shader). (`sun.js`, `lightLab`.)
+- Fixed on the way: the prism and the ice now always speak their fact when tapped, even while she still holds another
+  lab piece (`tests/sun.cjs` taps all four in a row).
+- **Tested** (desktop, software rendering): `tests/sun-ice.cjs` (new) with the real keys: the ice does not melt by
+  itself, 🐾 takes hold of the glass, ◀ slides it over the ice, the ice melts (the fact), it comes back, with the glass
+  slid away (▶) it stays frozen, JUMP lets go, no new shader, no errors (screenshot `screenshots/sun-ice.jpg`).
+  `tests/sun.cjs` (17), `tests/sun-prism.cjs` and `tests/sun-panel.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 243, four runs, two in each order): the same speed: means of four runs within −5% … +4% at every spot (the Light Lab at 320: 144 → 145 ms); two more draw calls at the Light Lab only (the sliding glass and its bright spot, 67 → 69); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 243 — AIM THE RAINBOW in the Sun's Light Lab (polishing round, ATTRACTIONS row 20)
+- Every row of ATTRACTIONS.md has been visited once (build 242), so this is a polishing round. The Light Lab's prism was
+  still tap-and-watch (tap it and a rainbow fan shows for four seconds).
+- New: AIM THE RAINBOW. 🐾 by the prism and she takes hold of it; ◀ ▶ turn the rainbow fan. A little rain cloud floats
+  beside the prism: shine the rainbow on it and it lights up with a sparkle of colours (the fact: real rainbows need
+  sunshine AND rain, because every raindrop is a tiny prism), then it floats on to the next of three spots to aim at.
+  JUMP or 🐾 lets go (or ten seconds without a press). The cloud is a small ball like the bulb (no new shader).
+  (`sun.js`, `lightLab`.)
+- **Tested** (desktop, software rendering): `tests/sun-prism.cjs` (new) with the real keys: 🐾 takes hold, ◀ ▶ light the
+  cloud (the fact), the cloud moves on, and aiming finds it at all three spots; JUMP lets go; no new shader; no errors
+  (screenshot `screenshots/sun-prism.jpg`). `tests/sun-panel.cjs` and `tests/sun.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 242, four runs, two in each order): the same speed: means of four runs within about ±4% at every spot (the Light Lab at 320: 134 → 134 ms), one more draw call at the Light Lab (the rain cloud, 66 → 67), the same everywhere else; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 242 — WAVE AT THE SEA ANIMALS from the volcano roller coaster (ATTRACTIONS row 21)
+- Inspected the volcano roller coaster: the lift, the lava chamber, the glass tunnel, the loop, the stars, 🏁, 🔁 and the
+  🌊/🔥 fork all work (`tests/volcano-coaster.cjs`). Under the water the turtles, manta rays, octopus and jellyfish
+  were only to watch, and 🐾 there only said "no star here".
+- New: WAVE AT THE SEA ANIMALS. In the glass tunnel, 🐾 waves at a sea animal (one she has not waved at yet comes
+  first if it can be seen, up to 48 m; otherwise the nearest within 30 m), and it waves back: the turtle and the manta
+  ray do a flip, the octopus spins, the jellyfish puffs up, with a sound and a sparkle. Waving at all four kinds gives the
+  fact that sea turtles breathe air like us. The voice says "Tap 🐾 to wave at them!" when the train goes under.
+  Above the water 🐾 still only collects stars. No new mesh or material (the animals move what they already have).
+- **Tested** (desktop, software rendering): `tests/volcano-wave.cjs` (new) with the real 🐾: no wave above the water,
+  waves under the water, all four kinds wave back (the fact), the ride goes on to the end, no new shader, no errors.
+  `tests/volcano-coaster.cjs` still passes.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 241, four runs, two in each order): the same speed: means of eight runs (four in each order) within ±1% at four of the six spots and +1% to +4% at 248 and 285, where eight more runs of those two spots alone gave +2.6% and +1.7%; the sea and the new code are not even on screen there (it starts with the sea's own visibility check), so that is this machine's noise; draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 241 — TURN THE SOLAR PANEL TO THE SUN in the Sun's Light Lab (ATTRACTIONS row 20)
 - Inspected the Sun: every ride that reads ▲ there (the launch tower, the wind surfing, the solar sail) is marked so ▲
   never jumps off; the bounce park, the coasters, the planet hop, the mirrors, the corona path and the secret sparkles

@@ -207,7 +207,17 @@ export function uranusRinkFun(k, cx, rx) {
     const a = Math.atan2(dz, dx); if (RC.last !== null) { let d = a - RC.last; d = Math.atan2(Math.sin(d), Math.cos(d)); RC.total += d; } RC.last = a;
     if (Math.abs(RC.total) >= Math.PI * 2) { RC.total = 0; RC.laps++; S.chime(); for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI * 2; k.api.burst(cx + Math.cos(q) * rx * .8, .4, czc + Math.sin(q) * rzi * .8, ['#ffffff', '#9fe6ff', '#ffd23f'], 3, 1.2); }
       k.fact('⛸️ You skated a big circle all the way round! Uranus is the coldest planet of all: colder than any freezer, about minus 224 degrees.', 'uranusrinkcircle'); } });
-  k.G.rinkCircle = { RC, cx, rx, czc, rzi, trail, get lit() { return dl.filter(d => d.t > 0).length; } };
+  // (build 247) SPIN ON THE ICE: on the rink, 🐾 does a skater's twirl: she spins round once, a ring of sparkles is left on
+  //  the ice (the trail's own dots: no new mesh) and a rising note plays; three spins give the Uranus-rolls-on-its-side fact.
+  //  The 🐾 target sits just beside her (so a friend or pet nearer to her still gets the 🐾), with no hint ring.
+  const SP = { n: 0, t: 0 };
+  const spin = () => { if (!onIce || SP.t > 0) return; SP.t = .9; SP.n++; k.api.tickle && k.api.tickle(); S.tone([523, 659, 784][(SP.n - 1) % 3], .45, 'sine', .07, 1.8);
+    for (let j = 0; j < 8; j++) { const i = RC.n++ % DOTS, q = j / 8 * Math.PI * 2; dl[i].x = P.x + Math.cos(q) * .9; dl[i].z = gz + Math.sin(q) * .55; dl[i].t = 3; }
+    k.api.burst(P.x, 1, P.z, ['#ffffff', '#9fe6ff', '#ffd23f'], 10, 1.8);
+    if (SP.n === 3) { S.chime(); k.fact('🌀 Three spins on the ice! Uranus spins too, but it lies on its side, so it rolls round the Sun like a ball!', 'uranusrinkspin'); } };
+  k.U.push(dt => { if (SP.t > 0) SP.t -= dt; });
+  k.G.interact.push({ get x() { return P.x + 2.9; }, y: 0, layer: 'space', icon: '🌀', action: 'Spin on the ice', ownRing: true, run: spin, need: () => onIce && P.grounded && P.y < .8 });
+  k.G.rinkCircle = { RC, SP, cx, rx, czc, rzi, trail, get lit() { return dl.filter(d => d.t > 0).length; } };
 }
 
 // =================== (build 97) URANUS: THE ICE TUNNEL DOORS (the palace, area 2) ===================
@@ -311,10 +321,23 @@ export function uranusPalaceUpstairs(k) {
   let open = 0, opened = false, played = 0;
   k.tapIt(sw, () => { if (!up() || opened) return; opened = true; S.chime(); k.api.burst(x(90), F2 + 1.6, -4, ['#ffffff', '#9fe6ff'], 16, 1.8); k.fact('📚 The snowflake switch! The frozen bookcase slides away... a secret music room!', 'uranusbookcase'); bells.forEach(bl => { bl.m.visible = true; }); }, x(90), null);
   G.interact.push({ x: x(90), y: F2, layer: 'space', disc: 'uranussecretswitch', run: () => sw.userData.tap(), hintY: 2.4 });
-  bells.forEach((bl, i) => k.tapIt(bl.m, () => { if (!opened || !up()) return; bl.ring = 1; S.tone(bl.f, .6, 'sine', .07, 1); played++; if (played === 5) k.fact('🔔 Ice bells! You played a song in the secret music room!', 'uranusbells'); }));
-  G.icePalaceUp = { bell: i => bells[i].m.userData.tap(), get opened() { return opened; } };
+  // (build 246) ECHO THE ICE BELLS: ringing a bell starts a little bell song (the bells glow and play it); she copies it by
+  //  walking to each bell (◀ ▶) and ringing it (🐾 or a tap). Right: a longer song next (3, 4, then 5 notes); a different
+  //  bell just plays the song again (no losing). The third song: the fact that sound is a wobble in the air.
+  const TUNES = [[0, 2, 4], [4, 2, 0, 2], [0, 1, 2, 3, 4]], BS = { lvl: 0, pos: 0, demo: null, songs: 0, ok: 0 };
+  const demo = () => { BS.pos = 0; BS.demo = { n: 0, t: .7 }; };
+  const ring = i => { const bl = bells[i]; if (!opened || !up()) return; bl.ring = 1; S.tone(bl.f, .6, 'sine', .07, 1); played++; if (played === 5) k.fact('🔔 Ice bells! You played a song in the secret music room!', 'uranusbells');
+    if (BS.demo) return; const tune = TUNES[BS.lvl];
+    if (BS.wait == null) { BS.wait = 0; k.say('👂 Listen to the ice bells... then play the same song!', true); demo(); return; }
+    if (i === tune[BS.pos]) { BS.pos++; BS.ok++; if (BS.pos === tune.length) { BS.songs++; S.chime(); k.api.burst(x(86), F2 + 2.2, -4.6, ['#ffffff', '#9fe6ff', '#ffd23f'], 18, 2);
+        if (BS.lvl === TUNES.length - 1) { BS.lvl = 0; BS.wait = null; k.fact('🎶 You played the whole ice bell song! Bells ring because they wobble very fast, and the wobble shakes the air: that is sound! In space there is no air, so space is silent.', 'uranusbellsong'); }
+        else { BS.lvl++; k.say('🎶 Yes! Now a longer song: listen!', true); BS.demo = { n: 0, t: 1.8 }; BS.pos = 0; } } }
+    else { k.say('👂 Listen again!', false); BS.demo = { n: 0, t: 1.2 }; BS.pos = 0; } };
+  bells.forEach((bl, i) => { k.tapIt(bl.m, () => ring(i)); G.interact.push({ x: x(84.4 + i * .8), y: F2, layer: 'space', disc: 'uranusbell' + i, run: () => ring(i), need: () => opened, hintY: 2.2 }); });
+  G.icePalaceUp = { bell: i => bells[i].m.userData.tap(), get opened() { return opened; }, get song() { return { ...BS, demo: !!BS.demo, tune: TUNES[BS.lvl] }; } };
   k.U.push((dt, t) => { if (opened && open < 1) { open = Math.min(1, open + dt * .7); shelf.position.x = x(86) + open * 3.6; } sw.rotation.z = t * (opened ? 3 : .8);
-    for (const bl of bells) { bl.ring = Math.max(0, bl.ring - dt * 2); bl.m.rotation.z = Math.sin(t * 20) * .2 * bl.ring; } });
+    if (BS.demo && (BS.demo.t -= dt) <= 0) { const tune = TUNES[BS.lvl], d = BS.demo; if (d.n < tune.length) { const bl = bells[tune[d.n]]; bl.ring = 1; S.tone(bl.f, .6, 'sine', .07, 1); d.n++; d.t = .75; } else { BS.demo = null; if (!BS.told) { BS.told = 1; k.say('🔔 Now you! Walk to the bells and ring them with 🐾.', true); } } } /* (build 246) the bells play the song */
+    for (const bl of bells) { bl.ring = Math.max(0, bl.ring - dt * 2); bl.m.rotation.z = Math.sin(t * 20) * .2 * bl.ring; bl.m.material.emissiveIntensity = .2 + bl.ring * 1.2; } });
   k.add(b.mesh(shinyMat())); if (gb.count()) k.add(gb.mesh(glowMat()));
 }
 

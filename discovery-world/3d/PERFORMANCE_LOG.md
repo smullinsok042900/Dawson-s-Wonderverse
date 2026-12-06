@@ -4,6 +4,52 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 247, spin on the ice on Uranus's skating rink (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 246; not iPhone numbers)
+- Four runs, two in each order. Means (246 → 247): 60 144 → 151, 80 148 → 146, 95 135 → 138, 185 173 → 170,
+  270 150 → 157, 320 126 → 133 ms; draw calls the same. Spots 60, 270 and 320 alone, eight more runs (four in each order):
+  60 200 → 202 (one 309 ms round in build 247; without it build 247 was faster), 270 162 → 163, 320 143 → 146 ms (single
+  rounds swung both ways, 129–163 ms). The new code is one number check per frame and the 🐾 target's test (microseconds,
+  not milliseconds); draw calls the same: verdict, the same speed, within the desktop noise. No new mesh or shader
+  (`tests/uranus-rinkspin.cjs` checks it, drawn).
+
+## Build 246, echo the ice bells in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 245; not iPhone numbers)
+- Eight runs, four in each order. Means (245 → 246): 60 154 → 153, 80 157 → 155, 95 143 → 148, 185 184 → 184,
+  270 165 → 164, 320 129 → 137 ms; draw calls the same. Spot 320 alone, four more runs (two in each order): 137 → 134
+  ms on average (single rounds swung −12% to +11% both ways), so the earlier gap was noise. The new code (bell glow and
+  the song player) only runs while the palace upstairs is loaded: verdict, the same speed. No new mesh or shader
+  (`tests/uranus-bells.cjs` checks it, drawn).
+
+## Build 245, pass the racers on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 244; not iPhone numbers)
+- Eight runs, four in each order. Means (244 → 245): 32 147 → 148, 62 153 → 151, 95 140 → 147, 150 147 → 143,
+  240 136 → 140, 320 132 → 133 ms; draw calls the same. Spot 95 alone, eight more runs (four in each order): 229 → 219
+  ms on average (−4%); several of those rounds were disturbed by something outside the game (300–420 ms in both builds),
+  the steady last rounds were 136 → 134 ms. The new code (overtaking checks) only runs while a race is on, and none of
+  these spots has one: verdict, the same speed. No new mesh or shader (`tests/saturn-pass.cjs` checks it, drawn).
+
+## Build 244, slide the magnifying glass in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 243; not iPhone numbers)
+- Four runs, two in each order. Means (243 → 244): 20 140 → 142, 44 144 → 148, 60 146 → 145, 100 143 → 149,
+  140 150 → 149, 165 153 → 152, 230 149 → 150, 270 140 → 134, 300 146 → 141, 320 144 → 145 ms: the same (only the
+  Light Lab at 320 has new code; the other spots move within this machine's run-to-run noise). Draw calls the same,
+  except two more at the Light Lab (320: 67 → 69: the glass is its own small batch now, so it can slide, and its bright
+  spot). No new shader (`tests/sun-ice.cjs` checks it, drawn).
+
+## Build 243, aim the rainbow in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 242; not iPhone numbers)
+- Four runs, two in each order. Means (242 → 243): 20 135 → 132, 44 133 → 131, 60 134 → 132, 100 138 → 133,
+  140 143 → 138, 165 150 → 144, 230 134 → 138, 270 130 → 130, 300 131 → 132, 320 134 → 134 ms: the same. Draw calls
+  the same, except one more at the Light Lab (320: 66 → 67, the little rain cloud). No new shader (`tests/sun-prism.cjs`
+  checks it, drawn).
+
+## Build 242, wave at the sea animals from the volcano coaster (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 241; not iPhone numbers)
+- Eight runs, four in each order. Means (241 → 242): 20 117 → 118, 32 115 → 115, 135 124 → 123, 184 115 → 114,
+  248 119 → 121, 285 120 → 125 ms; draw calls the same. Because 248 and 285 came out higher, those two spots were run
+  alone eight more times (four in each order): 248 124 → 128 (+2.6%), 285 128 → 130 (+1.7%), draw calls the same. Both
+  spots are about 150 m from the lagoon, where the sea group is hidden and the sea animals' frame update returns at its
+  first line (the visibility check that was already there), so build 242 runs no new code there: this is run-to-run
+  noise (5–15% on this machine). Verdict: the same speed.
+- No new shader: `tests/volcano-wave.cjs` (drawn) lists the shader programs as the waving starts and again after the
+  ride. (Found while testing: from boarding, the game's own freeze prevention may prepare the next piece of the island,
+  which is why the list is taken under the water, where the waving is.)
+
 ## Build 241, turn the solar panel in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 240; not iPhone numbers)
 - Four runs, two in each order (2–3 rounds each). Mean of all four (240 → 241): 20 140 → 132, 44 139 → 138, 60 143 → 138,
   100 140 → 137, 140 137 → 140, 165 146 → 145, 230 138 → 134, 270 129 → 130, 300 132 → 128, 320 133 → 129 ms; draw
