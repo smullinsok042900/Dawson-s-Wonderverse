@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 244, slide the magnifying glass in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 243; not iPhone numbers)
+- Four runs, two in each order. Means (243 → 244): 20 140 → 142, 44 144 → 148, 60 146 → 145, 100 143 → 149,
+  140 150 → 149, 165 153 → 152, 230 149 → 150, 270 140 → 134, 300 146 → 141, 320 144 → 145 ms: the same (only the
+  Light Lab at 320 has new code; the other spots move within this machine's run-to-run noise). Draw calls the same,
+  except two more at the Light Lab (320: 67 → 69: the glass is its own small batch now, so it can slide, and its bright
+  spot). No new shader (`tests/sun-ice.cjs` checks it, drawn).
+
 ## Build 243, aim the rainbow in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 242; not iPhone numbers)
 - Four runs, two in each order. Means (242 → 243): 20 135 → 132, 44 133 → 131, 60 134 → 132, 100 138 → 133,
   140 143 → 138, 165 150 → 144, 230 134 → 138, 270 130 → 130, 300 131 → 132, 320 134 → 134 ms: the same. Draw calls

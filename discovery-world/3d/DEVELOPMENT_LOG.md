@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 244 — SLIDE THE MAGNIFYING GLASS in the Sun's Light Lab (polishing round, ATTRACTIONS row 20)
+- The Light Lab's ice was the last tap-and-watch piece there (tap it and it melted by itself).
+- New: SLIDE THE MAGNIFYING GLASS. The glass now hangs from a little rail; 🐾 by the ice and she takes hold of it, ◀ ▶
+  slide it. It gathers the sunlight into one bright spot below it, and only while the spot is ON the ice does the ice
+  melt (a soft hum, the ice shrinks and spreads); melted, it is a puddle and the fact says a magnifying glass gathers
+  lots of sunlight into one hot spot. The ice comes back a few seconds later; with the glass slid away it stays frozen.
+  JUMP or 🐾 lets go (or ten seconds without a press). The glass is a small batch with the lab's own shared material and
+  the spot a little circle like the shadow lamp's (no new shader). (`sun.js`, `lightLab`.)
+- Fixed on the way: the prism and the ice now always speak their fact when tapped, even while she still holds another
+  lab piece (`tests/sun.cjs` taps all four in a row).
+- **Tested** (desktop, software rendering): `tests/sun-ice.cjs` (new) with the real keys: the ice does not melt by
+  itself, 🐾 takes hold of the glass, ◀ slides it over the ice, the ice melts (the fact), it comes back, with the glass
+  slid away (▶) it stays frozen, JUMP lets go, no new shader, no errors (screenshot `screenshots/sun-ice.jpg`).
+  `tests/sun.cjs` (17), `tests/sun-prism.cjs` and `tests/sun-panel.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 243, four runs, two in each order): the same speed: means of four runs within −5% … +4% at every spot (the Light Lab at 320: 144 → 145 ms); two more draw calls at the Light Lab only (the sliding glass and its bright spot, 67 → 69); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 243 — AIM THE RAINBOW in the Sun's Light Lab (polishing round, ATTRACTIONS row 20)
 - Every row of ATTRACTIONS.md has been visited once (build 242), so this is a polishing round. The Light Lab's prism was
   still tap-and-watch (tap it and a rainbow fan shows for four seconds).

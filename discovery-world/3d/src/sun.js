@@ -209,7 +209,15 @@ function lightLab(k, X0) {
   const blades = new THREE.Group(); blades.position.set(LX + 3.8, 1.45, -2.9); k.add(blades); for (let i = 0; i < 3; i++) { const bl = new THREE.Mesh(BOX, toy('#ff6fae')); bl.scale.set(.12, .6, .04); bl.position.y = .3; const a = new THREE.Group(); a.rotation.z = i * 2.09; a.add(bl); blades.add(a); }
   let spin = 0;
   // 4. the ice cube under a magnifying glass: tap, sunlight warms it and it melts (and comes back later)
-  const ice = k.sbox(LX + 5.6, .3, -2.6, .8, .8, .8, '#cfefff', { r: .1 }); b.put(CYL, LX + 5.6, 2, -2.6, '#c98a52', [.06, 1.4, .06]); b.put(new THREE.TorusGeometry(.45, .06, 8, 24), LX + 5.6, 2.9, -2.6, '#c98a52'); let melt = 0;
+  //  (build 244) SLIDE THE MAGNIFYING GLASS: the glass hangs from a rail; 🐾 by the ice and she takes hold of it, ◀ ▶ slide
+  //  it. It gathers the sunlight into one bright spot below it, and only when the spot is on the ice does the ice melt (the
+  //  fact: a magnifying glass gathers sunlight into one hot spot). The ice comes back a little later. JUMP or 🐾 lets go.
+  const ice = k.sbox(LX + 5.6, .3, -2.6, .8, .8, .8, '#cfefff', { r: .1 }); let melt = 0;
+  b.put(BOX, LX + 5.6, 3.62, -2.6, '#c98a52', [3.2, .1, .1]); for (const s of [-1, 1]) b.put(CYL, LX + 5.6 + s * 1.6, 1.85, -2.6, '#c98a52', [.05, 3.5, .05]);
+  const GL = { gx: LX + 6.8, heat: 0, melted: 0, back: 0 }; k.G.sunIce = GL;
+  const glass = new THREE.Group(); glass.position.set(GL.gx, 0, -2.6); glass.userData.dynamic = true; k.add(glass);
+  { const gb = makeBatch(); gb.put(CYL, 0, 3.25, 0, '#c98a52', [.05, .7, .05]); gb.put(new THREE.TorusGeometry(.45, .06, 8, 24), 0, 2.9, 0, '#c98a52'); glass.add(gb.mesh(shinyMat())); }
+  const spot = new THREE.Mesh(new THREE.CircleGeometry(.3, 20), new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: .75, fog: false })); spot.rotation.x = -Math.PI / 2; spot.position.set(GL.gx, .32, -2.6); spot.userData.dynamic = true; k.add(spot);
   const lab = b.mesh(shinyMat()); lab.castShadow = true; k.add(lab);
   // (build 243) AIM THE RAINBOW: 🐾 by the prism and she takes hold of it; ◀ ▶ turn the rainbow fan. A little rain cloud
   //  floats beside the prism: shine the rainbow on it and it lights up in colours (the fact: raindrops are tiny prisms, so a
@@ -217,8 +225,8 @@ function lightLab(k, X0) {
   const PR = { ang: 0, hits: 0, spot: 0 }; k.G.sunPrism = PR;
   const CA = [.25, .75, 1.2], CR = 2.9, cloudAt = n => [LX - 5 + Math.cos(CA[n]) * CR, 1.1 + Math.sin(CA[n]) * CR];
   const cloud = k.sball(cloudAt(0)[0], cloudAt(0)[1], -2.6, .42, .3, .3, '#f4f8ff', { em: '#ffd6f2', ei: .05 }); cloud.userData.dynamic = true; let glow = 0;
-  const prism = () => { fan.visible = true; fan.userData.t = 4; k.Sound.chime(); if (P.ride || P.layer !== 'space') return;
-    k.fact('🌈 Sunlight looks white, but it is really made of ALL the colours of the rainbow! Turn the prism with ◀ ▶ and shine the rainbow on the little cloud!', 'sunprism');
+  const prism = () => { fan.visible = true; fan.userData.t = 4; k.Sound.chime();
+    k.fact('🌈 Sunlight looks white, but it is really made of ALL the colours of the rainbow! Turn the prism with ◀ ▶ and shine the rainbow on the little cloud!', 'sunprism'); if (P.ride || P.layer !== 'space') return;
     let idle = 0; P.x = LX - 4.4; P.y = 0; P.facing = -1; const x0 = P.x;
     const R = sunRide(k, 'sunprism', (R, dt) => { if (R.off || Math.abs(P.x - x0) > 3) return true; const st = stick(k); dt = Math.min(dt, .1); fan.visible = true; fan.userData.t = 2;
       if (Math.abs(st.x) > .2) { idle = 0; PR.ang = Math.max(-.4, Math.min(1.5, PR.ang - st.x * 1.1 * dt)); } else idle += dt;
@@ -239,10 +247,16 @@ function lightLab(k, X0) {
       if (on && !was) { PS.lit++; k.Sound.chime(); k.api.burst && k.api.burst(LX + 4.7, 1.3, -3, ['#fff06a', '#ffffff'], 14, 1.6); if (PS.lit === 1) k.fact('💡 The panel faces the sun straight on: the most electricity, so the light bulb comes on! That is why solar panels are tipped toward the Sun.', 'sunpanelaim'); else k.say('💡 The bulb is on!', false); }
       was = on; return idle > 10; }, () => { pRide = null; P.vy = 0; P.grounded = true; });
     pRide.onJump = pRide.onPaw = () => { pRide.off = true; }; };
-  const melty = () => { if (melt > 0) return; melt = 1; k.Sound.tone(800, .4, 'sine', .04, .5); k.fact('🧊 The Sun\'s light warms things up. The ice is melting!', 'sunice'); };
+  const melty = () => { k.Sound.tone(800, .4, 'sine', .04, .5);
+    k.fact('🧊 Slide the magnifying glass with ◀ ▶! It gathers the Sun\'s light into one bright spot: put the spot on the ice!', 'sunice'); if (P.ride || P.layer !== 'space') return;
+    let idle = 0; P.x = LX + 6.4; P.y = 0; P.facing = -1; const x0 = P.x;
+    const R = sunRide(k, 'sunglass', (R, dt) => { if (R.off || Math.abs(P.x - x0) > 3) return true; const st = stick(k); dt = Math.min(dt, .1);
+      if (Math.abs(st.x) > .2) { idle = 0; GL.gx = Math.max(LX + 4.3, Math.min(LX + 6.9, GL.gx + st.x * 1.2 * dt)); } else idle += dt;
+      return idle > 10; }, () => { P.vy = 0; P.grounded = true; });
+    R.onJump = R.onPaw = () => { R.off = true; }; };
   k.tapIt(lab, () => k.fact('🔬 The Solar Light Lab! Try the rainbow prism, the lamp, the solar panel and the ice!', 'sunlab'), LX, 'sunlab');
   k.G.interact.push({ x: LX - 5, y: 0, layer: 'space', disc: 'sunprism', run: prism, hintY: 1.8 }, { x: LX - 1.5, y: 0, layer: 'space', disc: 'sunshadow', run: shade, hintY: 2 }, { x: LX + 2.6, y: 0, layer: 'space', disc: 'sunpanel', run: panel, hintY: 2 }, { x: LX + 5.6, y: 0, layer: 'space', disc: 'sunice', run: melty, hintY: 2 });
-  for (const [o, f] of [[fan, prism], [lamp, shade], [blades, panel], [ice, melty]]) k.tapIt(o, f);
+  for (const [o, f] of [[fan, prism], [lamp, shade], [blades, panel], [ice, melty], [glass, melty]]) k.tapIt(o, f);
   k.U.push((dt, t) => {
     if (fan.visible && (fan.userData.t -= dt) < 0) fan.visible = false;
     if (glow > 0) { glow -= dt; cloud.material.emissiveIntensity = glow > 0 ? .9 * Math.min(1, glow) : .05; cloud.scale.setScalar(1 + Math.max(0, glow - 1.2) * .25); if (glow <= 0) { PR.spot = (PR.spot + 1) % CA.length; cloud.scale.setScalar(1); } } /* (build 243) the lit cloud then floats on to its next spot */
@@ -250,7 +264,12 @@ function lightLab(k, X0) {
     const la = [.3, 1.2, -.9][lampA]; lamp.position.x += (LX - 1.5 + Math.sin(la) * 2.6 - lamp.position.x) * Math.min(1, dt * 3); lamp.position.y += (.6 + Math.cos(la) * 2.6 - lamp.position.y) * Math.min(1, dt * 3);
     const len = 1.2 / Math.max(.25, (lamp.position.y - .3) / 2.6); shadow.scale.set(len, .45, 1); shadow.position.x = LX - 1.5 - (lamp.position.x - (LX - 1.5)) * .35 * len;
     spin = Math.max(0, spin - dt); { const pw = panelPower(); PS.power = pw; blades.rotation.z -= dt * (.3 + pw * pw * 9 + spin); bulb.material.emissiveIntensity = pw > .97 ? 1.4 : .05 + pw * .2; } /* (build 241: the fan follows how well the panel faces the lamp, even after she steps away) */
-    if (melt > 0) { melt += dt; const k2 = Math.max(.15, 1 - (melt - 1) / 3); ice.scale.y = .8 * k2; ice.position.y = .3 + ice.scale.y / 2; if (melt > 9) { melt = 0; ice.scale.y = .8; ice.position.y = .7; } }
+    { glass.position.x += (GL.gx - glass.position.x) * Math.min(1, dt * 8); const on = Math.abs(glass.position.x - (LX + 5.6)) < .42 && GL.back <= 0; /* (build 244) the bright spot melts the ice only when it is on it */
+      if (GL.back > 0) { GL.back -= dt; if (GL.back <= 0) GL.heat = 0; } else if (on) { if (melt <= 0 && GL.heat < .02) k.Sound.tone(700, .3, 'sine', .03, .6); GL.heat = Math.min(1, GL.heat + dt / 3.5); melt = 1;
+        if (GL.heat >= 1) { GL.melted++; GL.back = 6; k.Sound.chime(); k.api.burst && k.api.burst(LX + 5.6, .5, -2.6, ['#cfefff', '#9fe6ff', '#ffffff'], 14, 1.4); if (GL.melted === 1) k.fact('💧 The ice melted into a puddle! A magnifying glass gathers lots of sunlight into one small spot, and that spot gets HOT. Sunlight warms everything it shines on.', 'sunicemelt'); else k.say('💧 Melted again! The ice will come back.', false); } }
+      else { GL.heat = Math.max(0, GL.heat - dt * .03); melt = 0; }
+      const h = GL.back > 0 ? .12 : .8 * (1 - GL.heat * .8); ice.scale.y += (h - ice.scale.y) * Math.min(1, dt * (GL.back > 0 && GL.back < 5 ? 1 : 4)); ice.scale.x = ice.scale.z = .8 + (GL.back > 0 ? .5 : GL.heat * .25); ice.position.y = .3 + ice.scale.y / 2;
+      spot.position.x = glass.position.x; spot.position.y = on || (GL.back > 0 && Math.abs(glass.position.x - (LX + 5.6)) < .42) ? ice.position.y + ice.scale.y / 2 + .01 : .32; spot.scale.setScalar(on ? .8 + Math.sin(t * 9) * .08 : 1); }
   });
 }
 

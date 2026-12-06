@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 244: slide the magnifying glass on the Sun
+- In the Sun's Light Lab, Dawson can now slide the magnifying glass with ◀ ▶. Its bright spot of sunlight melts the ice only when she puts it right on the ice; the voice explains that a magnifying glass gathers sunlight into one hot spot, and the ice comes back to try again.
+
 ## 3D build 243: aim the rainbow on the Sun
 - In the Sun's Light Lab, Dawson can now hold the rainbow prism and turn it with ◀ ▶ to shine the rainbow on a little rain cloud. The cloud lights up in colours, the voice explains that raindrops are tiny prisms, and the cloud floats to a new spot to aim at again.
 
