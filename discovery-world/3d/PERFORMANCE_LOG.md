@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 248, dive for the moon pearls on Neptune's bungee (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 247; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (247 → 248): 64 187 → 193, 95 185 → 190,
+  150 190 → 188, 186 183 → 188, 320 155 → 152 ms; single rounds swung both ways (−12% to +9%); draw calls the same (spot
+  150 showed 50 and 51 in both builds). The new code only runs during a bungee jump, and the pearl is hidden otherwise:
+  verdict, the same speed, within the desktop noise. No new shader (`tests/neptune-bungee-pearls.cjs` checks it, drawn).
+
 ## Build 247, spin on the ice on Uranus's skating rink (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 246; not iPhone numbers)
 - Four runs, two in each order. Means (246 → 247): 60 144 → 151, 80 148 → 146, 95 135 → 138, 185 173 → 170,
   270 150 → 157, 320 126 → 133 ms; draw calls the same. Spots 60, 270 and 320 alone, eight more runs (four in each order):
