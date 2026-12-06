@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 243: aim the rainbow on the Sun
+- In the Sun's Light Lab, Dawson can now hold the rainbow prism and turn it with ◀ ▶ to shine the rainbow on a little rain cloud. The cloud lights up in colours, the voice explains that raindrops are tiny prisms, and the cloud floats to a new spot to aim at again.
+
 ## 3D build 242: wave at the sea animals from the volcano coaster
 - When the volcano roller coaster goes under the water, Dawson can tap 🐾 to wave at the sea animals, and they wave back: the turtles and manta rays flip, the octopus spins, the jellyfish puff up. Waving at all four kinds brings a fact about sea turtles.
 

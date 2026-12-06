@@ -6,6 +6,22 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 243 — AIM THE RAINBOW in the Sun's Light Lab (polishing round, ATTRACTIONS row 20)
+- Every row of ATTRACTIONS.md has been visited once (build 242), so this is a polishing round. The Light Lab's prism was
+  still tap-and-watch (tap it and a rainbow fan shows for four seconds).
+- New: AIM THE RAINBOW. 🐾 by the prism and she takes hold of it; ◀ ▶ turn the rainbow fan. A little rain cloud floats
+  beside the prism: shine the rainbow on it and it lights up with a sparkle of colours (the fact: real rainbows need
+  sunshine AND rain, because every raindrop is a tiny prism), then it floats on to the next of three spots to aim at.
+  JUMP or 🐾 lets go (or ten seconds without a press). The cloud is a small ball like the bulb (no new shader).
+  (`sun.js`, `lightLab`.)
+- **Tested** (desktop, software rendering): `tests/sun-prism.cjs` (new) with the real keys: 🐾 takes hold, ◀ ▶ light the
+  cloud (the fact), the cloud moves on, and aiming finds it at all three spots; JUMP lets go; no new shader; no errors
+  (screenshot `screenshots/sun-prism.jpg`). `tests/sun-panel.cjs` and `tests/sun.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 242, four runs, two in each order): the same speed: means of four runs within about ±4% at every spot (the Light Lab at 320: 134 → 134 ms), one more draw call at the Light Lab (the rain cloud, 66 → 67), the same everywhere else; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 242 — WAVE AT THE SEA ANIMALS from the volcano roller coaster (ATTRACTIONS row 21)
 - Inspected the volcano roller coaster: the lift, the lava chamber, the glass tunnel, the loop, the stars, 🏁, 🔁 and the
   🌊/🔥 fork all work (`tests/volcano-coaster.cjs`). Under the water the turtles, manta rays, octopus and jellyfish

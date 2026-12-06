@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 243, aim the rainbow in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 242; not iPhone numbers)
+- Four runs, two in each order. Means (242 → 243): 20 135 → 132, 44 133 → 131, 60 134 → 132, 100 138 → 133,
+  140 143 → 138, 165 150 → 144, 230 134 → 138, 270 130 → 130, 300 131 → 132, 320 134 → 134 ms: the same. Draw calls
+  the same, except one more at the Light Lab (320: 66 → 67, the little rain cloud). No new shader (`tests/sun-prism.cjs`
+  checks it, drawn).
+
 ## Build 242, wave at the sea animals from the volcano coaster (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 241; not iPhone numbers)
 - Eight runs, four in each order. Means (241 → 242): 20 117 → 118, 32 115 → 115, 135 124 → 123, 184 115 → 114,
   248 119 → 121, 285 120 → 125 ms; draw calls the same. Because 248 and 285 came out higher, those two spots were run

@@ -211,7 +211,22 @@ function lightLab(k, X0) {
   // 4. the ice cube under a magnifying glass: tap, sunlight warms it and it melts (and comes back later)
   const ice = k.sbox(LX + 5.6, .3, -2.6, .8, .8, .8, '#cfefff', { r: .1 }); b.put(CYL, LX + 5.6, 2, -2.6, '#c98a52', [.06, 1.4, .06]); b.put(new THREE.TorusGeometry(.45, .06, 8, 24), LX + 5.6, 2.9, -2.6, '#c98a52'); let melt = 0;
   const lab = b.mesh(shinyMat()); lab.castShadow = true; k.add(lab);
-  const prism = () => { fan.visible = true; fan.userData.t = 4; k.Sound.chime(); k.fact('🌈 Sunlight looks white, but it is really made of ALL the colours of the rainbow!', 'sunprism'); };
+  // (build 243) AIM THE RAINBOW: 🐾 by the prism and she takes hold of it; ◀ ▶ turn the rainbow fan. A little rain cloud
+  //  floats beside the prism: shine the rainbow on it and it lights up in colours (the fact: raindrops are tiny prisms, so a
+  //  rainbow needs sunshine AND rain), then it floats to a new spot to aim at. JUMP or 🐾 lets go (or ten seconds idle).
+  const PR = { ang: 0, hits: 0, spot: 0 }; k.G.sunPrism = PR;
+  const CA = [.25, .75, 1.2], CR = 2.9, cloudAt = n => [LX - 5 + Math.cos(CA[n]) * CR, 1.1 + Math.sin(CA[n]) * CR];
+  const cloud = k.sball(cloudAt(0)[0], cloudAt(0)[1], -2.6, .42, .3, .3, '#f4f8ff', { em: '#ffd6f2', ei: .05 }); cloud.userData.dynamic = true; let glow = 0;
+  const prism = () => { fan.visible = true; fan.userData.t = 4; k.Sound.chime(); if (P.ride || P.layer !== 'space') return;
+    k.fact('🌈 Sunlight looks white, but it is really made of ALL the colours of the rainbow! Turn the prism with ◀ ▶ and shine the rainbow on the little cloud!', 'sunprism');
+    let idle = 0; P.x = LX - 4.4; P.y = 0; P.facing = -1; const x0 = P.x;
+    const R = sunRide(k, 'sunprism', (R, dt) => { if (R.off || Math.abs(P.x - x0) > 3) return true; const st = stick(k); dt = Math.min(dt, .1); fan.visible = true; fan.userData.t = 2;
+      if (Math.abs(st.x) > .2) { idle = 0; PR.ang = Math.max(-.4, Math.min(1.5, PR.ang - st.x * 1.1 * dt)); } else idle += dt;
+      fan.rotation.z = PR.ang; const on = Math.abs(PR.ang - CA[PR.spot]) < .12;
+      if (on && glow <= 0) { PR.hits++; glow = 2.2; k.Sound.chime(); k.api.burst && k.api.burst(cloud.position.x, cloud.position.y, cloud.position.z, ['#ff3b3b', '#ffd23f', '#4fd46a', '#3d9bff', '#7a4bff'], 16, 1.8);
+        if (PR.hits === 1) k.fact('☁️🌈 The rainbow lights up the cloud! Real rainbows need sunshine AND rain: every raindrop is a tiny prism that splits the sunlight into colours!', 'sunprismaim'); else k.say(PR.hits % 3 === 0 ? '🌈 Rainbow after rainbow! You are a rainbow maker!' : '🌈 You found the cloud again!', true); }
+      return idle > 10; }, () => { P.vy = 0; P.grounded = true; });
+    R.onJump = R.onPaw = () => { R.off = true; }; };
   const shade = () => { lampA = (lampA + 1) % 3; k.Sound.click(); k.fact(['🌞 The Sun is high: the shadow is short!', '🌅 The Sun is low: the shadow is long!', '🌞 Shadows point away from the Sun!'][lampA], 'sunshadow'); };
   const PS = { ang: 0, power: 0, lit: 0 }; k.G.sunPanel = PS; let pRide = null;
   const panelPower = () => { const dx = lamp.position.x - pPiv.position.x, dy = lamp.position.y - pPiv.position.y, d = Math.hypot(dx, dy) || 1; return Math.max(0, -Math.sin(PS.ang) * dx / d + Math.cos(PS.ang) * dy / d); };
@@ -225,11 +240,13 @@ function lightLab(k, X0) {
       was = on; return idle > 10; }, () => { pRide = null; P.vy = 0; P.grounded = true; });
     pRide.onJump = pRide.onPaw = () => { pRide.off = true; }; };
   const melty = () => { if (melt > 0) return; melt = 1; k.Sound.tone(800, .4, 'sine', .04, .5); k.fact('🧊 The Sun\'s light warms things up. The ice is melting!', 'sunice'); };
-  k.tapIt(lab, () => k.fact('🔬 The Solar Light Lab! Tap the rainbow prism, the lamp, the solar panel and the ice!', 'sunlab'), LX, 'sunlab');
+  k.tapIt(lab, () => k.fact('🔬 The Solar Light Lab! Try the rainbow prism, the lamp, the solar panel and the ice!', 'sunlab'), LX, 'sunlab');
   k.G.interact.push({ x: LX - 5, y: 0, layer: 'space', disc: 'sunprism', run: prism, hintY: 1.8 }, { x: LX - 1.5, y: 0, layer: 'space', disc: 'sunshadow', run: shade, hintY: 2 }, { x: LX + 2.6, y: 0, layer: 'space', disc: 'sunpanel', run: panel, hintY: 2 }, { x: LX + 5.6, y: 0, layer: 'space', disc: 'sunice', run: melty, hintY: 2 });
   for (const [o, f] of [[fan, prism], [lamp, shade], [blades, panel], [ice, melty]]) k.tapIt(o, f);
   k.U.push((dt, t) => {
     if (fan.visible && (fan.userData.t -= dt) < 0) fan.visible = false;
+    if (glow > 0) { glow -= dt; cloud.material.emissiveIntensity = glow > 0 ? .9 * Math.min(1, glow) : .05; cloud.scale.setScalar(1 + Math.max(0, glow - 1.2) * .25); if (glow <= 0) { PR.spot = (PR.spot + 1) % CA.length; cloud.scale.setScalar(1); } } /* (build 243) the lit cloud then floats on to its next spot */
+    { const [cx, cy] = cloudAt(PR.spot); cloud.position.x += (cx - cloud.position.x) * Math.min(1, dt * 2); cloud.position.y += (cy + Math.sin(t * 1.3) * .06 - cloud.position.y) * Math.min(1, dt * 2); }
     const la = [.3, 1.2, -.9][lampA]; lamp.position.x += (LX - 1.5 + Math.sin(la) * 2.6 - lamp.position.x) * Math.min(1, dt * 3); lamp.position.y += (.6 + Math.cos(la) * 2.6 - lamp.position.y) * Math.min(1, dt * 3);
     const len = 1.2 / Math.max(.25, (lamp.position.y - .3) / 2.6); shadow.scale.set(len, .45, 1); shadow.position.x = LX - 1.5 - (lamp.position.x - (LX - 1.5)) * .35 * len;
     spin = Math.max(0, spin - dt); { const pw = panelPower(); PS.power = pw; blades.rotation.z -= dt * (.3 + pw * pw * 9 + spin); bulb.material.emissiveIntensity = pw > .97 ? 1.4 : .05 + pw * .2; } /* (build 241: the fan follows how well the panel faces the lamp, even after she steps away) */
