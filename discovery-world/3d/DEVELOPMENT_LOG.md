@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 249 — THE PARACHUTE FLARE on Neptune's Big Sky Dive (polishing round, ATTRACTIONS row 11)
+- Row 11, the Big Sky Dive, inspected: the balloon up, JUMP to dive, steering ◀ ▶ ▲ ▼ through the hoops and gusts, the
+  cloud islands (JUMP dives on), 🐾 the star shape, JUMP or 18 m opens the parachute, the 📷 view and the target all work
+  (`neptune-skydive-star` and `control-rides` pass). No bug found. Under the parachute JUMP did nothing.
+- New: THE FLARE. Nearly down under the parachute (below 3.6 m), a note and the voice: "Nearly down! Press JUMP now!".
+  JUMP pulls the cords: the parachute tips up and she floats down feather-soft (0.9 m/s instead of 3), with "a feather-soft
+  landing!" (and "BULLSEYE, and feather-soft!" on the target) and the drag fact. JUMP higher up only says "Not yet!" (no
+  losing: a landing without the flare is the normal one). No new mesh: the parachute only tilts. (`control-rides.js`.)
+- **Tested** (desktop, software rendering): `tests/neptune-skydive-flare.cjs` (new, drawn and no-drawing) with the real
+  keys: JUMP high up only says "not yet"; the cue near the ground, JUMP, a soft landing (0.9 m/s) and the fact; without
+  the flare a normal landing (3 m/s); no new shader; no errors (screenshot `screenshots/neptune-skydive-flare.jpg`).
+  `tests/neptune-skydive-star.cjs` and `tests/control-rides.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 248, four runs, two in each order, then spots 186 and 320 alone eight more times): the same speed (spots 186 and 320 re-measured: 161 → 153 and 130 → 130 ms; draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 248 — DIVE FOR THE MOON PEARLS on Neptune's bungee (polishing round, ATTRACTIONS row 10)
 - Row 10, the bungee, inspected: the lift, the gentle / big / giant boards (◀ ▲), JUMP off, ◀ ▶ for the stars, JUMP at the
   bottom to bounce, the balloons, ▲ flips and 🐾 back down by the lift all work (`neptune-bungee-flips` and

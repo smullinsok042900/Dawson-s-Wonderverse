@@ -170,18 +170,27 @@ export function neptuneSkyDive(k, X) {
       if (starOn && Math.random() < dt * 8) k.api.burst(P.x, P.y + .3, P.z, ['#ffffff', '#cfe3ff'], 2, .9);
       vx += (st.x * sp - vx) * Math.min(1, dt * 2); vz += (-st.y * sp * .7 - vz) * Math.min(1, dt * 2);
       { const gu = gusts.find(g => Math.abs(P.y - g.y) < 2); if (gu) { vx += gu.d * 10 * dt; if (R.inG !== gu) { R.inG = gu; R.gusts = (R.gusts || 0) + 1; R.gustDx = 0; k.Sound.whoosh(); k.say('💨 A gust of wind! Steer against it!', false); } R.gustDx += vx * dt; } else R.inG = null; }
-      vy += ((chuteOn ? -3 : starOn ? -4.5 : -13) - vy) * Math.min(1, dt * (chuteOn ? 2.5 : starOn ? 3 : .9));                    // gentle air resistance: a steady fall, then slow under the parachute
+      vy += ((chuteOn ? (R.flare ? -.9 : -3) : starOn ? -4.5 : -13) - vy) * Math.min(1, dt * (chuteOn ? 2.5 : starOn ? 3 : .9));                    // gentle air resistance: a steady fall, then slow under the parachute
       P.x = Math.max(X + 20, Math.min(X + 108, P.x + vx * dt)); P.z = Math.max(-7, Math.min(4, P.z + vz * dt)); P.y += vy * dt;
       R.roll = chuteOn ? 0 : Math.PI / 2 * .9 + st.x * .25 + (starOn ? Math.sin(R.t * 7) * .3 : 0); P.facing = vx >= 0 ? 1 : -1;
       for (const [i, [hx, hy, hz]] of hoopPts.entries()) if (!hit[i] && Math.abs(P.y + .6 - hy) < 1.2 && Math.hypot(P.x - hx, P.z - hz) < 2.8) { hit[i] = true; hoopsGot++; k.Sound.tone(520 + hoopsGot * 80, .2, 'sine', .07, 1.5); k.api.burst(hx, hy, hz, RB, 16, 2.4); if (hoopsGot === hoopPts.length) k.say('🎉 Through every hoop!', true); }
       for (const isl of islands) if (!(isl === R.left && R.t - R.leftT < 2) && vy < 0 && P.y - vy * dt >= isl.y - .1 && P.y <= isl.y + .1 && Math.hypot(P.x - isl.x, P.z - isl.z) < isl.r) /* (her height before and after this step) */ { ph = 'rest'; rest = isl; P.y = isl.y; vy = 0; vx = vz = 0; R.rests = (R.rests || 0) + 1; k.Sound.boing(); k.api.burst(P.x, P.y, P.z, ['#ffffff'], 12, 1.6); k.say('☁️ A cloud island! Walk about, then press JUMP to dive again!', true); return false; }
       if (ph === 'fall' && (R.open || P.y < 18)) { ph = 'chute'; chute.visible = true; k.Sound.boing(); k.say('🪂 Parachute open! Steer to the red target!', true); }
       if (chute.visible) chute.position.set(P.x, P.y + .6, P.z);
-      if (P.y <= 0) { P.y = 0; return true; } return false; },
+      // (build 249) THE FLARE: nearly down under the parachute, the voice says "press JUMP now!"; JUMP pulls the cords, the
+      //  parachute tips up and catches more air, and she floats down feather-soft (pressed too high: "not yet!")
+      if (chuteOn && !R.flare && !R.flareCue && P.y < 3.6 && P.y > .8) { R.flareCue = 1; k.Sound.tone(780, .18, 'triangle', .06, 1.2); k.say('🪂 Nearly down! Press JUMP now!', true); }
+      if (R.flare && chute.visible) chute.rotation.z = Math.sin(R.t * 5) * .06 - .18 * P.facing; else chute.rotation.z = 0;
+      if (P.y <= 0) { R.landV = vy; P.y = 0; return true; } return false; },
       R => { camBtn(k, null); if (k.G.camOverride && k.G.camOverride.skydive) k.G.camOverride = null; chute.visible = false; bal.position.y = 0; P.vy = 0; const bull = Math.hypot(P.x - tx, (P.z || 0) + 1) < 3.3; P.z = 0; k.api.burst(P.x, .6, 0, RB, bull ? 30 : 12, 2.6); k.Sound.chime();
-        k.say(bull ? '🎯 BULLSEYE! A perfect landing on the target!' : '🪂 You landed! Tap the balloon to dive again!', true); k.disc(bull ? 'neptunebullseye' : 'neptuneskydived'); G_last.hoops = hoopsGot; G_last.bull = bull; G_last.gusts = R.gusts || 0; });
+        const soft = !!R.flare; chute.rotation.z = 0;
+        k.say(bull ? (soft ? '🎯 BULLSEYE, and feather-soft! A perfect landing!' : '🎯 BULLSEYE! A perfect landing on the target!') : soft ? '🪶 A feather-soft landing! Tap the balloon to dive again!' : '🪂 You landed! Tap the balloon to dive again!', true); k.disc(bull ? 'neptunebullseye' : 'neptuneskydived');
+        if (soft) setTimeout(() => k.fact('🪶 You pulled the cords just in time! The parachute tipped up and caught more air, and the air pushed back and slowed you down. That push is called drag.', 'neptuneflare'), 1800);
+        G_last.hoops = hoopsGot; G_last.bull = bull; G_last.gusts = R.gusts || 0; G_last.soft = soft; G_last.landV = R.landV; });
     camBtn(k, R);
-    R.onJump = () => { if (ph === 'ready') R.go = true; else if (ph === 'rest') R.go2 = true; else if (ph === 'fall') R.open = true; };
+    R.onJump = () => { if (ph === 'ready') R.go = true; else if (ph === 'rest') R.go2 = true; else if (ph === 'fall') R.open = true;
+      else if (ph === 'chute') { if (P.y < 3.6) { if (!R.flare) { R.flare = true; k.Sound.tone(520, .25, 'sine', .07, 1.8); k.api.burst(P.x, P.y + 3, P.z, ['#ffffff', '#cfe3ff'], 10, 1.6); } }
+        else if (R.early == null || R.t - R.early > 2.5) { R.early = R.t; k.Sound.tone(330, .12, 'triangle', .05, 1); k.say('🪂 Not yet! Wait until you are nearly down, then press JUMP!', false); } } };
     // (build 233) ▲ ▼ steer here (away and back): they used to be a JUMP too, so steering ▲ opened the parachute at once (and dived her off a cloud island)
     R.stick = true; R.stars = 0; R.starT = 0;
     // (build 233) THE STAR SHAPE: 🐾 while falling: she spreads out like a star and the air holds her up for a moment (time to steer for a star)

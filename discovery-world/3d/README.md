@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 249: the parachute flare on Neptune's Big Sky Dive
+- Nearly down under the parachute, the voice says "Press JUMP now!": JUMP pulls the cords and Dawson floats down feather-soft, with a fact about drag (the air pushing back). Too early only says "Not yet!".
+
 ## 3D build 248: dive for the moon pearls on Neptune's bungee
 - Below each bungee board on Neptune floats a glowing moon pearl, just too deep to reach. Holding ▼ on the cord makes Dawson dive deeper and grab it. One pearl per board (gentle, big, giant); all three bring a fact about Neptune's backwards moon, Triton.
 
