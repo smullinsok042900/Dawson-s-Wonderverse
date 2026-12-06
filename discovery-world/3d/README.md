@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 245: pass the racers on Saturn's Ring Raceway
+- In the Ring Raceway, both friendly racers now start just ahead of Dawson. Overtaking one gets a beep-beep and a cheer; passing both brings a fact: the inside lane is the short way round, just like Saturn's inner rings, which go round faster than the outer ones.
+
 ## 3D build 244: slide the magnifying glass on the Sun
 - In the Sun's Light Lab, Dawson can now slide the magnifying glass with ◀ ▶. Its bright spot of sunlight melts the ice only when she puts it right on the ice; the voice explains that a magnifying glass gathers sunlight into one hot spot, and the ice comes back to try again.
 

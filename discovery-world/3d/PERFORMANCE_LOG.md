@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 245, pass the racers on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 244; not iPhone numbers)
+- Eight runs, four in each order. Means (244 → 245): 32 147 → 148, 62 153 → 151, 95 140 → 147, 150 147 → 143,
+  240 136 → 140, 320 132 → 133 ms; draw calls the same. Spot 95 alone, eight more runs (four in each order): 229 → 219
+  ms on average (−4%); several of those rounds were disturbed by something outside the game (300–420 ms in both builds),
+  the steady last rounds were 136 → 134 ms. The new code (overtaking checks) only runs while a race is on, and none of
+  these spots has one: verdict, the same speed. No new mesh or shader (`tests/saturn-pass.cjs` checks it, drawn).
+
 ## Build 244, slide the magnifying glass in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 243; not iPhone numbers)
 - Four runs, two in each order. Means (243 → 244): 20 140 → 142, 44 144 → 148, 60 146 → 145, 100 143 → 149,
   140 150 → 149, 165 153 → 152, 230 149 → 150, 270 140 → 134, 300 146 → 141, 320 144 → 145 ms: the same (only the

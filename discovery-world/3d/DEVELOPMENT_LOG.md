@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 245 — PASS THE RACERS on Saturn's Ring Raceway (polishing round, ATTRACTIONS row 6)
+- The polishing round starts again from the first row that is not DONE (rows 1–5 are DONE): row 6, the Ring Raceway.
+  Inspected: driving, lanes, boosts, ramps, the outer route, the loop and the ring ice all work (`saturn-rides`,
+  `saturn-ice`). The two friendly racers were only scenery: passing them meant nothing, and one started behind her.
+- New: PASS THE RACERS. Both racers now start a little ahead of her on the grid. Overtaking one gives a beep-beep and the
+  voice cheers ("You passed the red racer!"); passing both gives the fact that the inside lane is the short way round,
+  just like Saturn's inner rings, which race round Saturn faster than the outer ones (the kart really does go round
+  faster on the inside lane, ▼). No new mesh: sounds and the voice only. The race fact mentions passing the racers.
+- **Tested** (desktop, software rendering): `tests/saturn-pass.cjs` (new) with the real keys: cruising, the racers stay
+  ahead at first; holding ► and ▼ (the inside lane) she overtakes both, the fact; the race still finishes; no new
+  shader; no errors (screenshot `screenshots/saturn-pass.jpg`). `tests/saturn-rides.cjs` and `tests/saturn-ice.cjs`
+  still pass.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 244, four runs, two in each order): the same speed: eight runs (four in each order) within ±3% at five of the six spots and +5% at 95; that spot alone, eight more runs: build 245 4% faster on average (the machine was busy during some of them; the steady rounds 136 → 134 ms); the new code only runs during a race, which none of these spots has; draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 244 — SLIDE THE MAGNIFYING GLASS in the Sun's Light Lab (polishing round, ATTRACTIONS row 20)
 - The Light Lab's ice was the last tap-and-watch piece there (tap it and it melted by itself).
 - New: SLIDE THE MAGNIFYING GLASS. The glass now hangs from a little rail; 🐾 by the ice and she takes hold of it, ◀ ▶
