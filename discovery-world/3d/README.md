@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 241: turn the solar panel on the Sun
+- In the Sun's Light Lab, Dawson can now hold the solar panel and turn it with ◀ ▶. The more it faces the sun lamp, the faster the fan spins; straight on, a light bulb comes on and the voice says that is why solar panels are tipped toward the Sun. Move the lamp, and the panel has to follow it.
+
 ## 3D build 240: catch the comet's ice
 - In open space, the comet's long glowing tail now carries six big ice sparkles. Dawson steers the rocket through them with the arrows; catching all six, the voice says comets come back round the Sun again and again, and Halley's Comet returns about every 76 years.
 

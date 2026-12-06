@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 241 — TURN THE SOLAR PANEL TO THE SUN in the Sun's Light Lab (ATTRACTIONS row 20)
+- Inspected the Sun: every ride that reads ▲ there (the launch tower, the wind surfing, the solar sail) is marked so ▲
+  never jumps off; the bounce park, the coasters, the planet hop, the mirrors, the corona path and the secret sparkles
+  all work (`tests/sun.cjs` 17/17). The Solar Light Lab was still tap-and-watch.
+- New: TURN THE PANEL TO THE SUN. 🐾 by the solar panel and she takes hold of it; ◀ ▶ tip it on its post. The more it faces
+  the lab's sun lamp, the faster the fan spins (it keeps spinning after she lets go); facing it straight on lights a
+  little light bulb, and the fact says that is why solar panels are tipped toward the Sun. The lamp moves when the
+  shadow lamp is tapped, so the panel has to be turned again to follow the light. JUMP or 🐾 steps away (or ten
+  seconds without a press). The panel is its own small mesh now, with the blades' material; the bulb is a small ball
+  like the lamp (no new shader). (`sun.js`, `lightLab`.)
+- **Tested** (desktop, software rendering): `tests/sun-panel.cjs` (new) with the real keys: 🐾 takes hold, turning with
+  ◀ ▶ raises the power until the bulb lights (and the fact), JUMP steps away and the fan keeps going, the shadow lamp
+  (real 🐾) moves the light and the bulb goes out, turning again lights it again, no new shader, no errors (screenshot
+  `screenshots/sun-panel.jpg`). `tests/sun.cjs` 17/17.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 240, four runs, two in each order): the same or faster (four runs: every spot within +2%, most faster); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 240 — CATCH THE COMET'S ICE in open space (ATTRACTIONS row 19)
 - Inspected open space: free flight, the map's autopilot, landing, spacewalks, Star Station (inside too), the hoop trail,
   the belt's crystals, the asteroid cave, the lost baby stars and Fix-It Station all work (`tests/open-space.cjs` 24/24).
