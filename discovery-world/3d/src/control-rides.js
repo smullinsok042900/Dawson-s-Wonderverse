@@ -52,6 +52,11 @@ export function neptuneBungee2(k, X) {
   const stars = starField(k, [[bx + 3 - 2.4, T - 9, -3], [bx + 3 + 2.4, T - 12, -3], [bx + 3 - 1.8, T - 15, -3], [bx + 3 + 2, T - 18, -3], [bx + 3, T - 20.5, -3]], () => { k.Sound.chime(); k.say('⭐ You caught all the bungee stars!', true); k.disc('neptunebungeestars'); });
   // (build 92) THE REBOUND GAME: after the first bounce three balloons appear around the cord's end; steer ◀ ▶ and bounce to pop them
   const balMat = toy('#ff4f9a', { em: '#ff2f7a', ei: .35, r: .3 }), balloons = [[-1.8, -2.5], [1.8, 0], [0, 2.8]].map(([dx, dy]) => { const m = new THREE.Mesh(G0.ball, balMat); m.scale.set(.55, .7, .55); m.visible = false; k.add(m); return { m, dx, dy, got: false }; });
+  // (build 248) DIVE FOR THE MOON PEARLS: below each board's lowest point (gentle, big, giant) floats a glowing moon pearl, a
+  //  little too deep to reach; hold ▼ while falling to dive (the cord stretches about 2.5 m further) and grab it. One pearl
+  //  mesh, shown only during a jump. All three: the Triton-goes-backwards fact.
+  const pearl = new THREE.Mesh(G0.ball, toy('#9fe6ff', { em: '#5ad0ff', ei: .6, r: .2 })); pearl.scale.setScalar(.45); pearl.visible = false; k.add(pearl);
+  const PL = { got: new Set(), key: null }, PY = { gentle: T - 11.8, big: T - 16.4, giant: T2 - 27.4 };
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - bx) > 9) return; k.fact('🪢 Bungee jump! Ride up to the top. When you are ready, press the JUMP button!', 'neptunebungee');
     let ph = 'lift', vy = 0, y = 0, sway = 0, vs = 0, wait = 0, giant = false; A.y = T + .1; for (const q of balloons) { q.got = false; q.m.visible = false; }
     const R = ride(k, 'bungee', (R, dt) => {
@@ -61,11 +66,15 @@ export function neptuneBungee2(k, X) {
       if (ph === 'back') { R.roll = 0; cord.visible = false; P.x += (bx - 2.1 - P.x) * Math.min(1, dt * 4); P.z = -2.6; P.facing = -1; P.y = Math.max(.1, P.y - dt * 5); lift.position.y = Math.min(T, P.y - .1); if (P.y <= .1) { lift.position.y = .1; return true; } return false; } // (build 232) 🐾 on the board: the lift takes her back down, no jump
       if (ph === 'ready' && !giant && stick(k).y > .5) { ph = 'up2'; R.w = 0; k.Sound.tone(660, .15, 'triangle', .05, 1); return false; }
       if (ph === 'ready') { wait += dt; P.y = (giant ? T2 : T) + .15 + Math.abs(Math.sin(R.t * 3)) * .06; const sc = stick(k); if (!giant && sc.x < -.5 && big) { big = false; k.Sound.tone(392, .12, 'triangle', .05, 1); k.say('🪢 The gentle jump: a short cord.', false); } else if (sc.x > .5 && !big) { big = true; k.Sound.tone(587, .12, 'triangle', .05, 1); k.say('🪢 The BIG jump: a long cord!', false); }
-        const bxT = big ? bx + 3 : bx - 3; P.x += (bxT - P.x) * Math.min(1, dt * 4); P.facing = big ? 1 : -1; A.x = bxT; A.y = (giant ? T2 : T) + .1; Lc = giant ? 19 : big ? 9 : 5; R.big = big; R.giant = giant; if (wait > 12 || R.jumpNow) { ph = 'fall'; vy = 3.5; y = P.y; cord.visible = true; k.Sound.whoosh(); k.say('🪢 JUMP! Use ◀ ▶ to catch the stars! Press JUMP at the bottom to bounce higher! Hold ▲ to do flips!', true); R.t0 = R.t; } }
+        const bxT = big ? bx + 3 : bx - 3; P.x += (bxT - P.x) * Math.min(1, dt * 4); P.facing = big ? 1 : -1; A.x = bxT; A.y = (giant ? T2 : T) + .1; Lc = giant ? 19 : big ? 9 : 5; R.big = big; R.giant = giant; if (wait > 12 || R.jumpNow) { ph = 'fall'; vy = 3.5; y = P.y; cord.visible = true; k.Sound.whoosh(); R.t0 = R.t;
+          PL.key = giant ? 'giant' : big ? 'big' : 'gentle'; pearl.visible = !PL.got.has(PL.key); pearl.position.set(A.x, PY[PL.key], A.z);
+          k.say(pearl.visible ? '🪢 JUMP! Hold ▼ to dive down to the moon pearl! Use ◀ ▶ to catch the stars! Press JUMP at the bottom to bounce higher! Hold ▲ to do flips!' : '🪢 JUMP! Use ◀ ▶ to catch the stars! Press JUMP at the bottom to bounce higher! Hold ▲ to do flips!', true); } }
       if (ph === 'fall') { const st = stick(k); vs += (st.x * 5 - sway * 1.2) * dt; vs *= Math.exp(-dt * 1.2); sway = Math.max(-3, Math.min(3, sway + vs * dt));
-        vy -= 11 * dt; const stretch = (A.y - (y + 1)) - Lc; if (stretch > 0) vy += 9 * stretch * dt; vy *= Math.exp(-dt * .45); y += vy * dt; y = Math.max(.6, y); R.minY = Math.min(R.minY ?? 99, y);
+        R.dive = st.y < -.5; vy -= 11 * dt; const stretch = (A.y - (y + 1)) - Lc - (R.dive ? 2.2 : 0); if (stretch > 0) vy += 9 * stretch * dt; vy *= Math.exp(-dt * .45); y += vy * dt; y = Math.max(.6, y); R.minY = Math.min(R.minY ?? 99, y);
         if (stretch > 0 && vy > 0 && !R.boing) { R.boing = 1; R.bounces = (R.bounces || 0) + 1; k.Sound.boing(); } if (vy < 0) R.boing = 0;
         P.y = y; P.x = A.x + sway; P.z = A.z;
+        if (pearl.visible) { pearl.rotation.y += dt * 2; if (Math.abs(P.x - pearl.position.x) < 1.3 && P.y > pearl.position.y - 1 && P.y < pearl.position.y + .8) { pearl.visible = false; PL.got.add(PL.key); k.Sound.tone(880, .3, 'sine', .07, 1.5); k.api.burst(pearl.position.x, pearl.position.y, A.z, ['#9fe6ff', '#ffffff', '#5a8bff'], 14, 2);
+            if (PL.got.size === 3) { PL.got.clear(); k.Sound.chime(); k.fact('🔵 All three moon pearls! Neptune has a big moon called Triton, and it goes round Neptune backwards: the opposite way to all the other big moons!', 'neptunebungeepearls'); } else k.say('🔵 A moon pearl! ' + (3 - PL.got.size) + ' more: try another board!', true); } }
         if (R.bounces >= 1) { const ey = A.y - 1 - Lc; if (!R.balShown) { R.balShown = 1; R.pops = 0; for (const q of balloons) { q.m.position.set(A.x + q.dx, ey + q.dy, A.z); q.m.visible = true; } k.say('🎈 Balloons! Steer ◀ ▶ and bounce to pop them!', true); }
           for (const q of balloons) { if (q.got) continue; q.m.position.y = ey + q.dy + Math.sin(R.t * 2 + q.dx) * .15; if (Math.abs(P.x - q.m.position.x) < 1.1 && Math.abs(P.y - q.m.position.y) < 1.6) { q.got = true; q.m.visible = false; R.pops++; k.Sound.tone(700 + R.pops * 90, .12, 'square', .06, 2); k.api.burst(q.m.position.x, q.m.position.y, A.z, RB, 12, 2);
             if (R.pops === balloons.length) { k.Sound.chime(); k.say('🎈 You popped all the balloons!', true); k.disc('neptunebungeeballoons'); } } } }
@@ -73,14 +82,14 @@ export function neptuneBungee2(k, X) {
         const flipOn = stick(k).y > .5 && y < A.y - 1.5; if (flipOn) { R.spin += dt * 8; if (R.spin - R.flipBase >= Math.PI * 2) { R.flipBase += Math.PI * 2; R.flips++; k.Sound.tone(520 + Math.min(R.flips, 6) * 80, .14, 'triangle', .06, 1.6); k.api.burst(P.x, P.y + .4, P.z, RB, 8, 1.6);
             if (R.flips === 3) { k.Sound.chime(); k.fact('🤸 Three flips! Neptune has the fastest winds of any planet: much faster than a racing car!', 'neptunebungeeflips'); } } }
         else { const tgt = R.flipBase + (R.spin - R.flipBase > Math.PI ? Math.PI * 2 : 0); R.spin += (tgt - R.spin) * Math.min(1, dt * 6); if (Math.abs(tgt - R.spin) < .02) { R.spin = R.flipBase = tgt; } }
-        R.roll = (y < A.y - .6 ? Math.PI + sway * .15 : 0) + R.spin; if (R.t - R.t0 > 14 && Math.abs(vy) < 6) { ph = 'down'; R.roll = Math.PI; } }
-      if (ph === 'down') { y = Math.max(0, y - dt * 3); sway *= .97; P.x = A.x + sway; P.y = y; if (y <= .5) R.roll = 0; if (y <= 0) { cord.visible = false; lift.position.y = .1; for (const q of balloons) q.m.visible = false; return true; } }
+        R.roll = (y < A.y - .6 ? Math.PI + sway * .15 : 0) + R.spin; if (R.t - R.t0 > 14 && Math.abs(vy) < 6) { ph = 'down'; R.roll = Math.PI; pearl.visible = false; } }
+      if (ph === 'down') { y = Math.max(0, y - dt * 3); sway *= .97; P.x = A.x + sway; P.y = y; if (y <= .5) R.roll = 0; if (y <= 0) { cord.visible = false; pearl.visible = false; lift.position.y = .1; for (const q of balloons) q.m.visible = false; return true; } }
       if (cord.visible) { Bv.set(P.x, P.y + (R.roll ? .2 : 1.2), P.z); cord.position.copy(A).add(Bv).multiplyScalar(.5); const d = Bv.clone().sub(A); cord.scale.set(1, d.length(), 1); cord.quaternion.setFromUnitVectors(up, d.normalize()); }
-      return false; }, R => { if (R.back) { P.x = bx - 3.4; P.y = 0; P.z = 0; k.say('🛗 Back down safe! Tap the tower to jump another time!', true); k.disc('neptunebungeeback'); return; } P.x = bx + 5.5; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say(`🪢 ${R.bounces || 0} bounces! Tap the tower to jump again!`, true); k.disc('neptunebungeedone'); });
+      return false; }, R => { pearl.visible = false; if (R.back) { P.x = bx - 3.4; P.y = 0; P.z = 0; k.say('🛗 Back down safe! Tap the tower to jump another time!', true); k.disc('neptunebungeeback'); return; } P.x = bx + 5.5; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say(`🪢 ${R.bounces || 0} bounces! Tap the tower to jump again!`, true); k.disc('neptunebungeedone'); });
     R.stick = true; R.spin = 0; R.flipBase = 0; R.flips = 0; // (build 232) ▲ steers here (climb to the giant board, flips); it used to be a JUMP too, so ▲ on the low board jumped instead of climbing
     R.onPaw = () => { if (ph === 'ready' && !R.jumpNow) { ph = 'back'; R.back = true; k.Sound.tone(440, .15, 'triangle', .05, 1); k.say('🛗 Not today? The lift takes you back down.', true); } else R.onJump(); };
     R.onJump = () => { if (ph === 'ready') R.jumpNow = true; else if (ph === 'fall') { const stretch = (A.y - (y + 1)) - Lc; if (stretch > 0 && vy > -2) { vy += 5; k.Sound.tone(660, .12, 'triangle', .06, 2); k.api.burst(P.x, P.y, P.z, RB, 8, 1.6); } } };
-    k.G.bungee = { R, balloons, get ph() { return ph; }, bx, T }; };
+    k.G.bungee = { R, balloons, pearl, PL, PY, get ph() { return ph; }, bx, T }; };
   const tw = new THREE.Group(); tw.position.set(bx, 0, -4); k.add(tw); k.tapIt(lift, go, bx, 'neptunebungeego'); k.tapIt(tw, go);
 }
 

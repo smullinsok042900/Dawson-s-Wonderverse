@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 248 — DIVE FOR THE MOON PEARLS on Neptune's bungee (polishing round, ATTRACTIONS row 10)
+- Row 10, the bungee, inspected: the lift, the gentle / big / giant boards (◀ ▲), JUMP off, ◀ ▶ for the stars, JUMP at the
+  bottom to bounce, the balloons, ▲ flips and 🐾 back down by the lift all work (`neptune-bungee-flips` and
+  `control-rides` pass). No bug found. ▼ did nothing on the cord.
+- New: DIVE FOR THE MOON PEARLS. Below each board's lowest point floats a glowing moon pearl, a little too deep to reach
+  (about 1.6 m below). Holding ▼ on the cord makes her dive: the cord stretches about 2.5 m further, and she grabs it. One
+  pearl per board (gentle, big, giant): a chime and "2 more: try another board"; all three give the fact that Neptune's
+  big moon Triton goes round it backwards. One pearl mesh, shown only during a jump (the same material type as the
+  balloons). The voice says "Hold ▼ to dive down to the moon pearl!" when she jumps. (`control-rides.js`.)
+- **Tested** (desktop, software rendering): `tests/neptune-bungee-pearls.cjs` (new, drawn and no-drawing) with the real
+  keys: a jump without ▼ misses the pearl (lowest 9.2 m, the pearl at 7.6 m), holding ▼ dives to 6.8 m and grabs it; the
+  gentle (◀) and giant (▲) boards' pearls; the fact; the pearl hidden after the ride; no new shader; no errors
+  (screenshot `screenshots/neptune-bungee-pearls.jpg`). `tests/neptune-bungee-flips.cjs` and `tests/control-rides.cjs`
+  still pass.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 247, four runs, two in each order): the same speed (means within ±3% both ways; draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 247 — SPIN ON THE ICE on Uranus's skating rink (polishing round, ATTRACTIONS row 9)
 - Row 9, the skating rink, inspected: ◀ ▶ glide, ▲ ▼ steer across the oval (▲ no longer jumps, build 231), the hoops,
   stars, musical ice, the winding trail and the sparkle-trail circle all work (`uranus-rinkcircle` and `parks` pass). But
