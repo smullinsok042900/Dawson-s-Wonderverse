@@ -4,6 +4,17 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 242, wave at the sea animals from the volcano coaster (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 241; not iPhone numbers)
+- Eight runs, four in each order. Means (241 → 242): 20 117 → 118, 32 115 → 115, 135 124 → 123, 184 115 → 114,
+  248 119 → 121, 285 120 → 125 ms; draw calls the same. Because 248 and 285 came out higher, those two spots were run
+  alone eight more times (four in each order): 248 124 → 128 (+2.6%), 285 128 → 130 (+1.7%), draw calls the same. Both
+  spots are about 150 m from the lagoon, where the sea group is hidden and the sea animals' frame update returns at its
+  first line (the visibility check that was already there), so build 242 runs no new code there: this is run-to-run
+  noise (5–15% on this machine). Verdict: the same speed.
+- No new shader: `tests/volcano-wave.cjs` (drawn) lists the shader programs as the waving starts and again after the
+  ride. (Found while testing: from boarding, the game's own freeze prevention may prepare the next piece of the island,
+  which is why the list is taken under the water, where the waving is.)
+
 ## Build 241, turn the solar panel in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 240; not iPhone numbers)
 - Four runs, two in each order (2–3 rounds each). Mean of all four (240 → 241): 20 140 → 132, 44 139 → 138, 60 143 → 138,
   100 140 → 137, 140 137 → 140, 165 146 → 145, 230 138 → 134, 270 129 → 130, 300 132 → 128, 320 133 → 129 ms; draw

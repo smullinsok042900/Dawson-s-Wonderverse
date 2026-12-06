@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 242: wave at the sea animals from the volcano coaster
+- When the volcano roller coaster goes under the water, Dawson can tap 🐾 to wave at the sea animals, and they wave back: the turtles and manta rays flip, the octopus spins, the jellyfish puff up. Waving at all four kinds brings a fact about sea turtles.
+
 ## 3D build 241: turn the solar panel on the Sun
 - In the Sun's Light Lab, Dawson can now hold the solar panel and turn it with ◀ ▶. The more it faces the sun lamp, the faster the fan spins; straight on, a light bulb comes on and the voice says that is why solar panels are tipped toward the Sun. Move the lamp, and the panel has to follow it.
 

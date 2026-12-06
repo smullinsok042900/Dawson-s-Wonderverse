@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 242 — WAVE AT THE SEA ANIMALS from the volcano roller coaster (ATTRACTIONS row 21)
+- Inspected the volcano roller coaster: the lift, the lava chamber, the glass tunnel, the loop, the stars, 🏁, 🔁 and the
+  🌊/🔥 fork all work (`tests/volcano-coaster.cjs`). Under the water the turtles, manta rays, octopus and jellyfish
+  were only to watch, and 🐾 there only said "no star here".
+- New: WAVE AT THE SEA ANIMALS. In the glass tunnel, 🐾 waves at a sea animal (one she has not waved at yet comes
+  first if it can be seen, up to 48 m; otherwise the nearest within 30 m), and it waves back: the turtle and the manta
+  ray do a flip, the octopus spins, the jellyfish puffs up, with a sound and a sparkle. Waving at all four kinds gives the
+  fact that sea turtles breathe air like us. The voice says "Tap 🐾 to wave at them!" when the train goes under.
+  Above the water 🐾 still only collects stars. No new mesh or material (the animals move what they already have).
+- **Tested** (desktop, software rendering): `tests/volcano-wave.cjs` (new) with the real 🐾: no wave above the water,
+  waves under the water, all four kinds wave back (the fact), the ride goes on to the end, no new shader, no errors.
+  `tests/volcano-coaster.cjs` still passes.
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 241, four runs, two in each order): the same speed: means of eight runs (four in each order) within ±1% at four of the six spots and +1% to +4% at 248 and 285, where eight more runs of those two spots alone gave +2.6% and +1.7%; the sea and the new code are not even on screen there (it starts with the sea's own visibility check), so that is this machine's noise; draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 241 — TURN THE SOLAR PANEL TO THE SUN in the Sun's Light Lab (ATTRACTIONS row 20)
 - Inspected the Sun: every ride that reads ▲ there (the launch tower, the wind surfing, the solar sail) is marked so ▲
   never jumps off; the bounce park, the coasters, the planet hop, the mirrors, the corona path and the secret sparkles
