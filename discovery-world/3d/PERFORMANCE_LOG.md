@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 241, turn the solar panel in the Sun's Light Lab (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 240; not iPhone numbers)
+- Four runs, two in each order (2–3 rounds each). Mean of all four (240 → 241): 20 140 → 132, 44 139 → 138, 60 143 → 138,
+  100 140 → 137, 140 137 → 140, 165 146 → 145, 230 138 → 134, 270 129 → 130, 300 132 → 128, 320 133 → 129 ms; draw
+  calls the same: the same or faster (the Light Lab is at 320). The panel is its own small mesh now and the bulb a
+  small ball (no new shader: `tests/sun-panel.cjs` checks it).
+
 ## Build 240, catch the comet's ice in open space (desktop, software rendering; `tests/perf/deep.cjs`, against build 239; not iPhone numbers)
 - `deep.cjs` has a new spot, 'comet': inside the comet's tail, 20 m behind its head (found the same way in older builds).
   Eight rounds, four with each build first (the script always measures its second file first in a round, so it was run

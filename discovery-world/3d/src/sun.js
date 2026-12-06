@@ -200,7 +200,12 @@ function lightLab(k, X0) {
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: '#3a2a20', transparent: true, opacity: .45, fog: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.set(LX - 1.5, .32, -3.2); k.add(shadow);
   const lamp = k.sball(LX - 1.5, 3.2, -2.4, .4, .4, .4, '#fff3a6', { em: '#ffd23f', ei: 1 }); let lampA = 0;
   // 3. the solar panel: tap it, sunlight becomes electricity, and the fan spins
-  b.put(BOX, LX + 2.2, 1, -3, '#2a3f9a', [1.8, .08, 1.2], [-.6, 0, 0]); b.put(CYL, LX + 2.2, .5, -3, '#c9cdd8', [.08, .8, .08]); b.put(CYL, LX + 3.8, .8, -3, '#c9cdd8', [.07, 1.2, .07]);
+  //  (build 241) TURN THE PANEL TO THE SUN: the panel turns on its post (its own small mesh now); 🐾 by it and ◀ ▶ tip
+  //  it; the more it faces the lab's sun lamp, the faster the fan spins, and facing it straight on lights the bulb (the
+  //  lamp moves when the shadow lamp is tapped, so the panel has to follow it). JUMP or 🐾 steps away.
+  b.put(CYL, LX + 2.2, .5, -3, '#c9cdd8', [.08, .8, .08]); b.put(CYL, LX + 3.8, .8, -3, '#c9cdd8', [.07, 1.2, .07]); b.put(CYL, LX + 4.7, .6, -3, '#c9cdd8', [.05, .8, .05]);
+  const pPiv = new THREE.Group(); pPiv.position.set(LX + 2.2, 1, -3); k.add(pPiv); { const pm = new THREE.Mesh(BOX, toy('#2a3f9a')); pm.scale.set(1.8, .08, 1.2); pm.rotation.x = -.6; pPiv.add(pm); } pPiv.userData.dynamic = true;
+  const bulb = k.sball(LX + 4.7, 1.15, -3, .22, .26, .22, '#fff8d0', { em: '#ffd23f', ei: .05 });
   const blades = new THREE.Group(); blades.position.set(LX + 3.8, 1.45, -2.9); k.add(blades); for (let i = 0; i < 3; i++) { const bl = new THREE.Mesh(BOX, toy('#ff6fae')); bl.scale.set(.12, .6, .04); bl.position.y = .3; const a = new THREE.Group(); a.rotation.z = i * 2.09; a.add(bl); blades.add(a); }
   let spin = 0;
   // 4. the ice cube under a magnifying glass: tap, sunlight warms it and it melts (and comes back later)
@@ -208,7 +213,17 @@ function lightLab(k, X0) {
   const lab = b.mesh(shinyMat()); lab.castShadow = true; k.add(lab);
   const prism = () => { fan.visible = true; fan.userData.t = 4; k.Sound.chime(); k.fact('🌈 Sunlight looks white, but it is really made of ALL the colours of the rainbow!', 'sunprism'); };
   const shade = () => { lampA = (lampA + 1) % 3; k.Sound.click(); k.fact(['🌞 The Sun is high: the shadow is short!', '🌅 The Sun is low: the shadow is long!', '🌞 Shadows point away from the Sun!'][lampA], 'sunshadow'); };
-  const panel = () => { spin = 6; k.Sound.tone(500, .3, 'sine', .05, 1.6); k.fact('🔋 Solar panels turn sunlight into electricity. Look, the fan spins!', 'sunpanel'); };
+  const PS = { ang: 0, power: 0, lit: 0 }; k.G.sunPanel = PS; let pRide = null;
+  const panelPower = () => { const dx = lamp.position.x - pPiv.position.x, dy = lamp.position.y - pPiv.position.y, d = Math.hypot(dx, dy) || 1; return Math.max(0, -Math.sin(PS.ang) * dx / d + Math.cos(PS.ang) * dy / d); };
+  const panel = () => { if (P.ride || P.layer !== 'space') return; spin = 6; k.Sound.tone(500, .3, 'sine', .05, 1.6);
+    k.fact('🔋 Solar panels turn sunlight into electricity! Turn the panel with ◀ ▶ to face the sun lamp: the more it faces the light, the faster the fan spins!', 'sunpanel');
+    let idle = 0, was = false; P.x = LX + 2.6; P.y = 0; P.facing = -1; const x0 = P.x;
+    pRide = sunRide(k, 'sunpanel', (R, dt) => { if (R.off || Math.abs(P.x - x0) > 3) return true; const st = stick(k); dt = Math.min(dt, .1);
+      if (Math.abs(st.x) > .2) { idle = 0; PS.ang = Math.max(-1.5, Math.min(1.5, PS.ang - st.x * 1.1 * dt)); } else idle += dt;
+      pPiv.rotation.z = PS.ang; PS.power = panelPower(); R.power = PS.power; const on = PS.power > .97;
+      if (on && !was) { PS.lit++; k.Sound.chime(); k.api.burst && k.api.burst(LX + 4.7, 1.3, -3, ['#fff06a', '#ffffff'], 14, 1.6); if (PS.lit === 1) k.fact('💡 The panel faces the sun straight on: the most electricity, so the light bulb comes on! That is why solar panels are tipped toward the Sun.', 'sunpanelaim'); else k.say('💡 The bulb is on!', false); }
+      was = on; return idle > 10; }, () => { pRide = null; P.vy = 0; P.grounded = true; });
+    pRide.onJump = pRide.onPaw = () => { pRide.off = true; }; };
   const melty = () => { if (melt > 0) return; melt = 1; k.Sound.tone(800, .4, 'sine', .04, .5); k.fact('🧊 The Sun\'s light warms things up. The ice is melting!', 'sunice'); };
   k.tapIt(lab, () => k.fact('🔬 The Solar Light Lab! Tap the rainbow prism, the lamp, the solar panel and the ice!', 'sunlab'), LX, 'sunlab');
   k.G.interact.push({ x: LX - 5, y: 0, layer: 'space', disc: 'sunprism', run: prism, hintY: 1.8 }, { x: LX - 1.5, y: 0, layer: 'space', disc: 'sunshadow', run: shade, hintY: 2 }, { x: LX + 2.6, y: 0, layer: 'space', disc: 'sunpanel', run: panel, hintY: 2 }, { x: LX + 5.6, y: 0, layer: 'space', disc: 'sunice', run: melty, hintY: 2 });
@@ -217,7 +232,7 @@ function lightLab(k, X0) {
     if (fan.visible && (fan.userData.t -= dt) < 0) fan.visible = false;
     const la = [.3, 1.2, -.9][lampA]; lamp.position.x += (LX - 1.5 + Math.sin(la) * 2.6 - lamp.position.x) * Math.min(1, dt * 3); lamp.position.y += (.6 + Math.cos(la) * 2.6 - lamp.position.y) * Math.min(1, dt * 3);
     const len = 1.2 / Math.max(.25, (lamp.position.y - .3) / 2.6); shadow.scale.set(len, .45, 1); shadow.position.x = LX - 1.5 - (lamp.position.x - (LX - 1.5)) * .35 * len;
-    spin = Math.max(0, spin - dt); blades.rotation.z -= dt * (1 + spin * 3);
+    spin = Math.max(0, spin - dt); { const pw = panelPower(); PS.power = pw; blades.rotation.z -= dt * (.3 + pw * pw * 9 + spin); bulb.material.emissiveIntensity = pw > .97 ? 1.4 : .05 + pw * .2; } /* (build 241: the fan follows how well the panel faces the lamp, even after she steps away) */
     if (melt > 0) { melt += dt; const k2 = Math.max(.15, 1 - (melt - 1) / 3); ice.scale.y = .8 * k2; ice.position.y = .3 + ice.scale.y / 2; if (melt > 9) { melt = 0; ice.scale.y = .8; ice.position.y = .7; } }
   });
 }
