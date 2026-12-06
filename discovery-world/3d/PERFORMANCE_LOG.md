@@ -4,6 +4,20 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 240, catch the comet's ice in open space (desktop, software rendering; `tests/perf/deep.cjs`, against build 239; not iPhone numbers)
+- `deep.cjs` has a new spot, 'comet': inside the comet's tail, 20 m behind its head (found the same way in older builds).
+  Eight rounds, four with each build first (the script always measures its second file first in a round, so it was run
+  both ways round). Mean of all eight (239 → 240): start 23.3 → 23.8, Jupiter 17.0 → 17.5, Saturn 17.3 → 17.5, Moon
+  37.3 → 37.3, fixit 32.3 → 32.5, comet 28.3 → 27.8 ms; draw calls the same except comet 22.5 → 24.5 (the sparkles in
+  view): the same (within ±2%). No new shader (`tests/space-comet-ice.cjs` checks it).
+
+## Build 239, aim the roll at Uranus's bowling (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 238; not iPhone numbers)
+- Eight runs, four in each order (1–2 rounds each). The first four showed +2 to +3.5% at four spots (spot 270 the most,
+  far from the bowling lane), so four more were run. Mean of all eight (238 → 239): 60 132 → 131, 80 129 → 132,
+  95 122 → 124, 185 162 → 161, 270 136 → 137, 320 114 → 116 ms; draw calls the same: the same (within ±2.5%, ups and
+  downs mixed; single runs went from −11% to +10%). The new code does nothing until she starts bowling (the arrow is
+  hidden, no new shader: `tests/uranus-bowl-aim.cjs` checks it).
+
 ## Build 238, lean to pump and the wind stars on Neptune's swings (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 237; not iPhone numbers)
 - Four runs, two in each order (1–2 rounds each). Mean of all four (237 → 238): 64 160 → 153, 95 158 → 155, 150 154 → 152,
   186 139 → 139, 320 120 → 119 ms; draw calls the same: the same or faster. The stars are hidden until she swings; no new
