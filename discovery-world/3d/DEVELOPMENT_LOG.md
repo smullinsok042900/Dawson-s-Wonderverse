@@ -6,6 +6,26 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 255 — LANDING RINGS for Neptune's wind swings (polishing round, ATTRACTIONS row 17)
+- Row 17, the wind swings, inspected: pumping with JUMP or by leaning ◀ ▶, the wind stars, the wind button, the double
+  swing and letting go all work (`control-rides` and `neptune-swing-stars` pass). One weak spot: after letting go she
+  only hopped about 3 m (Neptune's strong pull) and always came down in the same place, so the "fly" had nothing to do.
+- New: THE GLIDE AND THE LANDING RINGS. Letting go at the top now starts a short glide: the wind carries her about two
+  seconds down to the cloud cushion, starting faster the higher she swung, and ◀ ▶ in the air slows her or carries her
+  further. Three glowing rings lie on the cushion: pink (near), green (middle) and gold (far). Coming down on one rings its
+  note with sparkles and "Bullseye!"; all three: the fact that Neptune is so far away that sunlight takes four hours to
+  get there. Landing between the rings is just a soft landing (no losing). The rings are one small mesh with the shared
+  glow material (no new shader). (`planets.js`: the glide is a ride, so it is the same on a slow phone.)
+- **Tested** (desktop, software rendering): `tests/neptune-swing-rings.cjs` (new, drawn and no-drawing) with the real
+  keys: three goes without steering (the real JUMP lets go at the top, the glide, a soft landing on the cushion, between
+  the rings), then steering with ◀ ▶ in the glide onto the pink, the green and the gold ring, the fact, no new shader, no
+  errors (screenshot `screenshots/neptune-swing-rings.jpg`). `tests/neptune-swing-stars.cjs` and
+  `tests/control-rides.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 254, four runs, two in each order): the same or a little faster: means 64 159 → 158, 95 163 → 161, 150 156 → 153, 186 146 → 146, 320 124 → 121 ms; the same draw calls; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the wind swing still swings higher and higher).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 254 — ROCKET BOOSTERS on the giant Moon coaster (polishing round, ATTRACTIONS row 16)
 - Row 16, the giant Moon coaster, inspected: the 4.7 km ride, the spiral lift, the loops and corkscrews, the crater, the
   tunnel and the cave (with their camera), the 🏁 and 🔁 buttons and riding together all work (the smoke test's whole ride

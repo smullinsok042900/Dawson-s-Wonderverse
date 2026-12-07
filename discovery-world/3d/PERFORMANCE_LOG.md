@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 255, the glide and landing rings on Neptune's wind swings (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 254; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (254 → 255): 64 159 → 158, 95 163 → 161,
+  150 156 → 153, 186 146 → 146, 320 124 → 121 ms; draw calls the same (43–52 in both builds).
+- The three rings are one small mesh with the shared glow material (no new shader; `neptune-swing-rings` checks it), and
+  the glide is a short ride that only runs after she lets go. Verdict: the same speed.
+
 ## Build 254, rocket boosters on the giant Moon coaster (desktop, software rendering; `tests/perf/compare.cjs moon`, against build 253; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (253 → 254): 20 165 → 162, 30 135 → 132,
   50 132 → 137, 66 135 → 134, 79 133 → 133 ms; draw calls the same (48–56 in both builds). Spot 50's +4 % is inside the

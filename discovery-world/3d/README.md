@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 255: glide onto the rings from Neptune's wind swings
+- After letting go of a wind swing on Neptune, the wind now carries Dawson in a short glide; leaning ◀ ▶ steers her down onto one of three glowing rings on the cloud cushion. All three rings bring a fact.
+
 ## 3D build 254: rocket boosters on the giant Moon coaster
 - The giant Moon coaster now has glowing orange rings on its three boosters. As the train reaches them, Dawson presses JUMP for a big rocket BOOST with sparks; three boosts in one ride bring a Moon fact.
 
