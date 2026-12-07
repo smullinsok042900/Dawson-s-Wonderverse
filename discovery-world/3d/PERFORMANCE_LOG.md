@@ -4,6 +4,16 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 252, hide and seek on Pluto (desktop, software rendering; `tests/perf/compare.cjs pluto`, against build 251; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (251 → 252): 30 164 → 162, 44 167 → 155,
+  60 162 → 154, 95 156 → 156, 199 180 → 174, 320 169 → 177 ms; draw calls the same (spot 320: 48–50 in both builds; the
+  two pets moved away from there).
+- Spot 320 (the surprise room, where the three new mounds are) alone, eight more runs (four in each order): 217 → 216 ms
+  on average (medians 195 → 209; several rounds disturbed by something outside the game in both builds, 229–333 ms).
+  Over all twelve runs at that spot: about 201 → 203 ms (+1 %). The mounds are part of the park's one mesh (six small
+  spheres) and the hide-and-seek code runs only during the game: verdict, the same speed, within the desktop noise. No
+  new shader (`tests/pluto-hideseek.cjs` checks it, drawn).
+
 ## Build 251, trampoline tricks on Mars (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 250; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (250 → 251): 46 167 → 167, 64 160 → 155,
   78 154 → 154, 90 160 → 150, 125 172 → 169, 140 176 → 176, 221 166 → 172, 276 153 → 160 ms; draw calls the same.
