@@ -211,6 +211,8 @@ export function marsClimbPark(k, X) {
   b.put(G0.box, wx - W - 1.2, 10, -1.4, '#c8653f', [2.6, .5, 2.4]); b.put(G0.box, wx - W - 1.2, 20, -1.4, '#c8653f', [2.6, .5, 2.4]);
   b.put(G0.ball, wx - W - .3, 11.4, -2.6, '#2a1410', [1.1, 1.3, .6]);
   for (const s of [-1, 1]) b.put(G0.cyl, wx + s * W * .6, (H + 1.2) / 2, -.3, '#ffffff', [.03, H + 1.2, .03]);
+  // (build 250) THE QUICK CRACK: a dark crack up the right side of the wall (part of the wall mesh): a second route up
+  const CX = wx + 3.9; b.put(G0.box, CX, H / 2 + .3, -.37, '#3a1a12', [.55, H - 1.4, .06]); for (let y = 2; y < H - 1; y += 2.4) b.put(G0.box, CX + (y % 4.8 ? .18 : -.18), y, -.33, '#f4eee6', [.16, .08, .04]); // (chalk marks)
   const FX = wx - 2; b.put(G0.cyl, FX, H + .3 + 2.1, -2.2, '#ffffff', [.06, 4.2, .06]); b.put(G0.ball, FX, H + .3 + 4.25, -2.2, '#ffd23f', .14); // (build 234) the summit flag pole
   const cliff = b.mesh(shinyMat()); cliff.castShadow = true; k.add(cliff);
   // (build 234) RAISE THE FLAG at the top: each 🐾 by the pole hoists the flag higher; at the top it waves and the Olympus Mons fact
@@ -232,15 +234,21 @@ export function marsClimbPark(k, X) {
     let idle = 0, hinted = false; P.x = Math.max(wx - W + .5, Math.min(wx + W - .5, P.x)); P.y = Math.max(.3, P.y);
     const R = ride(k, 'rockclimb', (R, dt) => { const st = stick(k), moving = Math.abs(st.x) > .2 || Math.abs(st.y) > .2;
       idle = moving ? 0 : idle + dt; let vy = st.y * 2.4, vx = st.x * 2; if (!moving && idle > 3) { vy = .6; if (!hinted) { hinted = true; k.say('🧗 Push up to climb! (I will help you up slowly.)', true); } }
+      // (build 250) THE QUICK CRACK: in the crack, ▲ climbs almost twice as fast; climbed from the bottom all the way up: the canyon fact
+      const inCrack = Math.abs(P.x - CX) < .7; if (inCrack && vy > 0 && moving) vy *= 1.8;
+      if (inCrack && !R.inCrack && !R.crackSaid) { R.crackSaid = 1; k.Sound.tone(620, .15, 'triangle', .05, 1.6); k.say('🧗 The quick crack! Push up and zoom up it!', true); }
+      R.inCrack = inCrack; if (inCrack && P.y < 2.5) R.crackRun = true; else if (!inCrack && P.y > 2.5) R.crackRun = false;
+      if (inCrack && moving && vy > 0 && Math.random() < dt * 6) k.api.burst(P.x, P.y + .4, -.2, ['#f4eee6', '#d9b49a'], 1, .7);
       const y0 = P.y; P.y = Math.max(0, Math.min(H + .3, P.y + vy * dt)); P.x = Math.max(wx - W + .4, Math.min(wx + W - .4, P.x + vx * dt)); P.z = -.05;
       if (moving || idle > 3) { R.reach = (R.reach || 0) + dt * 6; R.roll = Math.sin(R.reach) * .14; P.facing = Math.sin(R.reach * .5) > 0 ? 1 : -1; if (Math.floor(P.y / 1.2) !== Math.floor(y0 / 1.2)) k.Sound.tone(300 + P.y * 20, .05, 'triangle', .03, 1); }
       R.maxY = Math.max(R.maxY || 0, P.y);
       if (P.y >= H + .3) { R.end = 'top'; return true; } if (P.y <= 0 && st.y < -.2) { R.end = 'ground'; return true; } return !!R.end; },
-      R => { P.z = 0; if (R.end === 'top') { P.y = H + .3; P.x = wx; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime(); k.say('🏔️ You made it to the top! Walk off the right side onto the trampolines!', true); k.disc('marsclimbtop'); }
+      R => { P.z = 0; if (R.end === 'top') { const crack = !!R.crackRun; P.y = H + .3; P.x = wx; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime(); k.say(crack ? '🏔️ Up the quick crack all the way to the top! Walk off the right side onto the trampolines!' : '🏔️ You made it to the top! Walk off the right side onto the trampolines!', true); k.disc('marsclimbtop'); k.G.marsClimbLast = { crack, t: R.t };
+          if (crack) setTimeout(() => k.fact('🧗 You climbed the whole crack! Mars has a giant crack too: a canyon called Valles Marineris, so long it would stretch right across America!', 'marsclimbcrack'), 1500); }
         else if (R.end === 'let') { const onL = (P.x < wx - W + 1.6 && P.y > 9 && P.y < 13) ? 10.25 : (P.x < wx - W + 1.6 && P.y > 19 && P.y < 23) ? 20.25 : null; if (onL) { P.y = onL; P.x += P.x < wx ? -1.4 : 1.4; P.grounded = true; k.say('🧗 A ledge! Have a rest. Tap the wall to climb again.', true); } else { P.vy = 0; P.grounded = false; P.floatDown = true; } }
         else P.y = 0; });
     R.onJump = () => { R.end = 'let'; }; R.stick = true; // (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall at once
-    k.G.marsClimb = { R }; };
+    k.G.marsClimb = { R, CX }; };
   // (build 83) THE CAVE TUNNEL: from the first ledge, tap the cave mouth and crawl right through the rock to a new ledge on
   //  the other side of the wall (a second way across, with a gem waiting inside)
   { const tb = makeBatch(); tb.put(G0.box, wx + W + 1.2, 10, -1.4, '#c8653f', [2.6, .5, 2.4]); tb.put(G0.ball, wx + W + .3, 11.4, -2.6, '#2a1410', [1.1, 1.3, .6]); k.add(tb.mesh(shinyMat()));
@@ -265,17 +273,29 @@ export function marsClimbPark(k, X) {
     feather.visible = false; sw.add(feather, rocket); sw.userData.set = s => { soft = s; feather.visible = s; rocket.visible = !s; }; }
   k.tapIt(sw, () => { if (P.layer !== 'space') return; sw.userData.set(!soft); k.Sound.tone(soft ? 392 : 660, .15, 'triangle', .06, 1.5); k.fact(soft ? '🪶 The feather: soft little bounces.' : '🚀 The rocket: BIG bounces!', soft ? 'marstrampsoft' : 'marstramphigh'); }, wx + 18.6, 'marstrampswitch');
   k.G.marsTrampSwitch = { get soft() { return soft; } };
-  const tramp = (x0, x1, y, v, col) => { const tc = (x0 + x1) / 2; for (const x of [x0, x1]) for (const z of [-.2, -3]) tb.put(G0.cyl, x, y / 2, z, '#5a6a8a', [.12, Math.max(.3, y), .12]);
+  const tramp = (x0, x1, y, v, col, o) => { const tc = (x0 + x1) / 2; for (const x of [x0, x1]) for (const z of [-.2, -3]) tb.put(G0.cyl, x, y / 2, z, '#5a6a8a', [.12, Math.max(.3, y), .12]);
     for (const z of [-.2, -3]) tb.put(G0.box, tc, y, z, col, [x1 - x0 + .4, .25, .3]); for (const x of [x0, x1]) tb.put(G0.box, x, y, -1.6, col, [.3, .25, 3]);
     const mat = k.sbox(tc, y - .15, -1.6, x1 - x0 - .4, .1, 2.5, '#1d1d2b', { r: .5 }); let sq = 0, n = 0; const top = v * v / (2 * g);
     hb.put(G0.torus, tc, y + top * .8, -1.2, col, 1.1, [0, 0, 0]); const ring = { x: tc, y: y + top * .8, hit: 0 }; rings.push(ring);
     k.plat(x0 + .2, x1 - .2, y, { z: -1.2 }); let cool = 0;
     k.U.push(dt => { sq = Math.max(0, sq - dt * 3); mat.position.y = y - .1 - Math.sin(sq * Math.PI) * .45; cool = Math.max(0, cool - dt); ring.hit = Math.max(0, ring.hit - dt);
-      if (!cool && P.layer === 'space' && !P.ride && P.grounded && Math.abs(P.y - y) < .3 && P.x > x0 + .2 && P.x < x1 - .2) { const big = !soft && k.api.keysUp && k.api.keysUp(); cool = .3; P.y = y + .05; P.vy = v * (soft ? .55 : big ? 1.4 : 1); P.grounded = false; P.jumps = 1; sq = 1; n++; k.Sound.boing();
+      if (!cool && P.layer === 'space' && !P.ride && P.grounded && Math.abs(P.y - y) < .3 && P.x > x0 + .2 && P.x < x1 - .2) { const big = !soft && k.api.keysUp && k.api.keysUp(); cool = .3; P.y = y + .05; let mul = soft ? .55 : big ? 1.4 : 1; if (o && o.land) mul = o.land(mul); P.vy = v * mul; P.grounded = false; P.jumps = 1; sq = 1; n++; k.Sound.boing();
         if (n === 1) k.fact('🤸 BOING! Hold ▲ (or JUMP) as you land to bounce MUCH higher!', 'marstramp'); if (big) k.api.burst(P.x, y + .3, -1, RB, 8, 1.8); }
       if (!ring.hit && P.layer === 'space' && Math.abs(P.x - ring.x) < 1 && Math.abs(P.y + .6 - ring.y) < .8) { ring.hit = 1.2; k.Sound.tone(700, .2, 'sine', .07, 1.5); k.api.burst(ring.x, ring.y, -1.2, RB, 14, 2); k.disc('marshoops', '🤸 Bounce up through the hoops!'); } });
     k.tapIt(mat, () => k.fact('🤸 A giant trampoline! Hold ▲ when you land to bounce higher!', 'marstrampoline'), tc, null); };
-  tramp(wx + 6, wx + 16.5, 1, 14, '#2fa8ff');        // the big one on the ground (hold ▲: up to the middle one)
+  // (build 251) TRAMPOLINE TRICKS on the big ground trampoline: in the air, ▼ is a SEAT DROP (she drops fast, lands sitting
+  //  and the trampoline throws her extra high) and 🐾 is a SPIN (a twirl; the 🐾 spot sits just beside her, no hint ring).
+  //  Both tricks done: a trick show and the rusty-red-Mars fact
+  const TK = { seat: 0, spin: 0, dropping: false, said: false, shown: false, n0: k.G.downTaps || 0 }, TX0 = wx + 6.2, TX1 = wx + 16.3;
+  const overBig = () => P.layer === 'space' && !P.ride && !P.grounded && P.x > TX0 && P.x < TX1 && P.y > 2.5 && P.y < 40;
+  const trickDone = () => { if (!TK.shown && TK.seat && TK.spin) { TK.shown = true; k.Sound.chime(); k.api.burst(P.x, P.y + 1, -1, RB, 24, 2.6); setTimeout(() => k.fact('🤸 A trampoline trick show! Mars is red because its dust is rusty, like an old bike left out in the rain!', 'marstramptricks'), 900); } };
+  k.U.push(() => { const n = k.G.downTaps || 0; if (n !== TK.n0) { TK.n0 = n; if (overBig() && !TK.dropping && !soft) { TK.dropping = true; P.vy = Math.min(P.vy, -14); k.Sound.whoosh && k.Sound.whoosh(); k.say('🍑 Seat drop!', false); } }
+    if (TK.dropping) { if (P.ride || P.layer !== 'space' || (P.grounded && (P.y > 1.4 || !(P.x > TX0 && P.x < TX1)))) TK.dropping = false; else if (Math.random() < .5) k.api.burst(P.x, P.y + .5, -1, ['#ffffff', '#ffd23f'], 1, .8); }
+    if (!TK.said && P.layer === 'space' && !P.ride && P.y > 6 && P.x > TX0 && P.x < TX1) { TK.said = true; k.say('🤸 Up in the air: press ▼ for a seat drop, or the paw for a spin!', false); } });
+  const spin = () => { if (!overBig()) return; k.api.tickle && k.api.tickle(); TK.spin++; k.Sound.tone(660 + Math.min(TK.spin, 5) * 70, .3, 'sine', .07, 1.8); k.api.burst(P.x, P.y + 1, -1, ['#ffffff', '#ff6fae', '#ffd23f'], 10, 1.8); trickDone(); };
+  k.G.interact.push({ get x() { return P.x + 2.9; }, get y() { return P.y; }, layer: 'space', icon: '🌀', action: 'Spin in the air', ownRing: true, run: spin, need: overBig });
+  k.G.tramTricks = TK;
+  tramp(wx + 6, wx + 16.5, 1, 14, '#2fa8ff', { land: mul => { if (!TK.dropping) return mul; TK.dropping = false; TK.seat++; k.Sound.tone(220, .2, 'square', .05, 1); k.api.burst(P.x, 1.4, -1, ['#ffd23f', '#ff4f6a', '#ffffff'], 14, 2.2); k.say('🍑 SEAT DROP! BOING!', false); trickDone(); return Math.max(mul, 1.25); } });        // the big one on the ground (hold ▲: up to the middle one)
   tramp(wx + 5.3, wx + 14.2, 20, 10, '#ff6fae');      // the middle one, right of the cliff (hold ▲: back up to the cliff top!)
   tramp(wx + 14.6, wx + 17.4, 10, 11, '#ffd23f');    // the small high one
   // (build 235) THE BOUNCE METER beside the big ground trampoline: a red ball slides up the pole to her highest bounce; hold ▲

@@ -4,6 +4,23 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 251, trampoline tricks on Mars (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 250; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (250 → 251): 46 167 → 167, 64 160 → 155,
+  78 154 → 154, 90 160 → 150, 125 172 → 169, 140 176 → 176, 221 166 → 172, 276 153 → 160 ms; draw calls the same.
+- Spots 221 and 276 alone, eight runs (four in each order): 221 176 → 188 (medians 176 → 183), 276 153 → 157 (medians
+  151 → 154) ms. Spot 221 alone again, eight runs: 254 → 230 (medians 224 → 220) ms; several rounds were disturbed by
+  something outside the game in both builds (300–455 ms), the steady last rounds were 154–176 vs 171–179 ms.
+- Spot 221 is beside the big trampoline with her standing on the ground, where none of the trick code runs (it acts only
+  while she is in the air above the trampoline); the per-frame cost elsewhere is one number comparison and the 🐾 spot's
+  check. The 6 ms gap of the first two measurements turned the other way in the third: verdict, the same speed, within
+  the desktop noise. No new mesh or shader (`tests/mars-tramp-tricks.cjs` checks it, drawn).
+
+## Build 250, the quick crack on Mars's climbing wall (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 249; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (249 → 250): 46 180 → 176, 64 180 → 178,
+  78 170 → 167, 90 172 → 163, 125 186 → 184, 140 189 → 190, 221 193 → 195, 276 173 → 174 ms; draw calls the same (a
+  spot or two varied by one or two calls in both builds). The crack is part of the wall's own mesh, and its code only runs
+  while she climbs: verdict, the same speed. No new mesh or shader (`tests/mars-climb-crack.cjs` checks it, drawn).
+
 ## Build 249, the parachute flare on Neptune's Big Sky Dive (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 248; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (248 → 249): 64 176 → 174, 95 192 → 191,
   150 171 → 170, 186 167 → 173, 320 134 → 143 ms; draw calls the same (spot 150 showed 50 and 51 in both builds). Spots
