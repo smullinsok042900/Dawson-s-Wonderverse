@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 254, rocket boosters on the giant Moon coaster (desktop, software rendering; `tests/perf/compare.cjs moon`, against build 253; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (253 → 254): 20 165 → 162, 30 135 → 132,
+  50 132 → 137, 66 135 → 134, 79 133 → 133 ms; draw calls the same (48–56 in both builds). Spot 50's +4 % is inside the
+  run-to-run spread (its rounds went 131 → 139, 130 → 143, 132 → 129 and 133 → 137 ms).
+- The boost rings are part of the coaster's one skeleton mesh (added in the same slices as the rest), with the same
+  unlit material: no new draw call or shader. The boost itself is one multiplication in the ride's step. Verdict: the same
+  speed.
+
 ## Build 253, the brink on Venus's log flume (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 252; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (252 → 253): 40 172 → 169, 60 165 → 164,
   100 155 → 168, 160 191 → 192, 270 159 → 150 ms; draw calls the same (46–63 in both builds).

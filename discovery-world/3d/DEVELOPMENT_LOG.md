@@ -6,6 +6,28 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 254 — ROCKET BOOSTERS on the giant Moon coaster (polishing round, ATTRACTIONS row 16)
+- Row 16, the giant Moon coaster, inspected: the 4.7 km ride, the spiral lift, the loops and corkscrews, the crater, the
+  tunnel and the cave (with their camera), the 🏁 and 🔁 buttons and riding together all work (the smoke test's whole ride
+  and `coaster-together` pass). No bug found. It was the one big coaster with nothing for her to do: she only watched
+  (the Volcano Island and Sun coasters have stars to grab).
+- New: ROCKET BOOSTERS. Glowing orange and yellow rings now stand round the track on its three booster stretches (part of
+  the coaster's one skeleton mesh: no new draw call, no new shader). A little before each one the voice says "Rocket
+  booster ahead! Press JUMP for a BIG BOOST!"; JUMP (or 🐾) as the train comes to the rings fires a rocket boost: a whoosh,
+  a rising tone, sparks from the back car, and about a third more speed that fades over about 3 seconds. JUMP anywhere else
+  only gives a hint. Three boosts in one ride: the fact that the Moon has no air, so the astronauts used rockets to land on
+  it and fly home. Missing one is fine: the boosters still push the train as before (no losing). (`moon-coaster.js`, and
+  one line in `main.js`'s coaster ride: the track's speed is multiplied by the boost, which is 1 on every other coaster.)
+- **Tested** (desktop, software rendering): `tests/moon-boost.cjs` (new, drawn and no-drawing) with the real keys: 🐾 boards
+  at the station, JUMP away from the rings gives no boost, JUMP at each booster boosts (speed ×1.34 at most), three boosts:
+  the fact, the train comes home to the station, a ride without JUMP has no boost and takes a little longer (185.4 against
+  183.6 s), no new shader, no errors (screenshot `screenshots/moon-boost.jpg`). `tests/coaster-together.cjs`,
+  `tests/sun-coaster.cjs` and `tests/volcano-coaster.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs moon`, against build 253, four runs, two in each order): the same: means 20 165 → 162, 30 135 → 132, 50 132 → 137 (+4 %, inside the run-to-run spread: one round was 143 → 130), 66 135 → 134, 79 133 → 133 ms; the same draw calls; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the whole 4.7 km Moon ride still ends at the station).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 253 — THE BRINK on Venus's log flume (polishing round, ATTRACTIONS row 15)
 - Row 15, the log flume, inspected: both forks (the waterfall shortcut and the crystal cave), the stars, the rapids
   splash game, the three branches to duck, the flowing water, the big splash and riding together all work

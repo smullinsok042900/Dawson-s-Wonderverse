@@ -107,6 +107,10 @@ export function buildMoonCoaster(k) {
     sb.put(box, sx - 4, .35, -.6, '#e8e0ff', [16, .7, 2.6]); k.plat(sx - 12, sx + 4, .7, { step: true, stepMax: .8 }); /* (build 125) the platform is solid underfoot: she steps up onto it instead of walking through it */ for (let i = 0; i < 9; i++) sb.put(box, sx - 11.5 + i * 2, 4.4, -2.2, i % 2 ? '#ffffff' : '#ff4f9a', [2, .2, 4.4]);
     for (const dx of [-11.5, 3.5]) { sb.put(cyl, sx + dx, 2.2, -.4, '#ffffff', [.16, 4.4, .16]); sb.put(cyl, sx + dx, 2.2, -4, '#ffffff', [.16, 4.4, .16]); }
     for (const dx of [-12, 4]) glow.put(new THREE.TorusGeometry(3.4, .16, 6, 30, Math.PI), sx + dx, 0, -2.4, '#62f0ff', 1, [0, Math.PI / 2, 0]); }
+  // (build 254) THE ROCKET BOOSTERS: glowing orange rings round the track on its three booster stretches (part of the same
+  //  one skeleton mesh: no new draw call or shader); as the train comes to them, JUMP or 🐾 fires a big rocket BOOST
+  const boosters = []; { let a = -1; for (let i = 0; i <= N; i++) { const isB = i < N && flag[i] === 'B'; if (isB && a < 0) a = i; if (!isB && a >= 0) { boosters.push({ a, b: i - 1 }); a = -1; } } }
+  jobs.push(() => { const tr = new THREE.TorusGeometry(2.6, .2, 4, 16); for (const B of boosters) for (let i = B.a; i <= B.b; i += 8) { V(i, pos, pA); glow.put(tr, pA.x, pA.y, pA.z, ((i - B.a) / 8) % 2 ? '#ffd23f' : '#ff8a2e', 1, ringRot(i)); } });
   // when all slices are done, the skeleton becomes two meshes
   jobs.push(() => { const g2 = glow.mesh(glowMat); g2.name = 'coasterSkeleton'; g2.receiveShadow = false; root.add(g2); for (const h of hidden) h.grp.visible = true; try { k.api.compile && k.api.compile(root); } catch (e) { } check = 0; C.ready = true; });
   k.U.push(() => { const t0 = performance.now(); while (jobs.length && performance.now() - t0 < 4) jobs.shift()(); });
@@ -163,6 +167,18 @@ export function buildMoonCoaster(k) {
     G.camOverride = { showcase: true, pos: [px + (cx - px) * e2, py + (cy - py) * e2, pz + (cz - pz) * e2], look: [P.x + (lx - P.x) * e2, P.y + 2 + (ly - P.y - 2) * e2, (lz) * e2] };
     if (show >= T) { G.camOverride = null; show = -2; }
   });
+  // (build 254) the boost: from a little before the orange rings to just after them; it adds speed that fades over about
+  //  3 s (main.js multiplies the track's speed by R.kick). Missing one is fine: the booster still pushes the train as always
+  const BW = 50, near = i => boosters.findIndex(B => i > B.a - BW && i < B.b + 12);
+  C.boosters = boosters;
+  C.onPaw = R => { const n = near(R.i); R.boosted ||= []; if (n < 0 || R.boosted.includes(n)) { k.say('🚀 Watch for the orange rings, then press JUMP for a rocket boost!', false); return; }
+    R.boosted.push(n); R.kick = 1.35; k.Sound.whoosh && k.Sound.whoosh(); k.Sound.tone && k.Sound.tone(300 + R.boosted.length * 120, .25, 'sawtooth', .04, 2.2);
+    const c = cars[2].position; k.api.burst && k.api.burst(c.x, c.y + .4, c.z, ['#ff8a2e', '#ffd23f', '#ffffff'], 24, 3);
+    if (R.boosted.length === boosters.length) k.fact('🚀 Three rocket boosts! The Moon has no air at all, so the astronauts used rockets to land on it and to fly home again!', 'moonboost');
+    else k.say(R.boosted.length === 1 ? '🚀 BOOOST! Rocket power!' : '🚀 BOOOST!', true); };
+  C.onTick = R => { const i = R.i; R.boosted ||= [];
+    for (let n = 0; n < boosters.length; n++) { const B = boosters[n]; if (R.told !== n && !R.boosted.includes(n) && i > B.a - BW - 60 && i < B.a - BW) { R.told = n; k.say('🚀 Rocket booster ahead! Press JUMP for a BIG BOOST!', true); } }
+    if (R.kick > 1.02 && Math.random() < .5) { const c = cars[2].position; k.api.burst && k.api.burst(c.x, c.y + .3, c.z, ['#ff8a2e', '#ffd23f'], 2, .8); } };
   G.moonCoaster = C; G.coasters = G.coasters || {}; G.coasters.moon = C;
   return C;
 }

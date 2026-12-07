@@ -437,7 +437,7 @@ function coasterRide(dt, R) {
   const P = player, C = R.C, N = C.N;
   if (R.skip) { endCoaster(R); return; }
   R.t += dt;
-  const gentle = world.comfort?.calm ? .62 : 1, j = Math.max(0, Math.min(N - 1, Math.floor(R.i))), f = C.flag[j], v = C.v[j] * gentle;
+  const gentle = world.comfort?.calm ? .62 : 1, j = Math.max(0, Math.min(N - 1, Math.floor(R.i))), f = C.flag[j], v = C.v[j] * gentle * (R.kick || 1); /* (build 254) a rocket boost (the Moon coaster's JUMP) adds speed that fades */ if (R.kick > 1) R.kick = Math.max(1, R.kick - dt * .1);
   R.i += v * dt / C.STEP;
   if (R.i >= N - 1) { endCoaster(R); return; }
   if (f === 'L' && (R.clack -= dt) < 0) { R.clack = .2; Sound.tone(240, .035, 'square', .02, 1); }
@@ -1857,7 +1857,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '253'; G.build = GAME_BUILD;
+const GAME_BUILD = '254'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
