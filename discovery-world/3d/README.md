@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 253: the edge of Venus's giant drop
+- On Venus's log flume, the log now stops right at the edge of the giant final drop and teeters. Dawson presses JUMP to give it a big push over (faster, with a fact about Venus's giant mountain), or waits and it tips over by itself.
+
 ## 3D build 252: hide and seek on Pluto
 - In Pluto's inflatable park, after the surprise room's bouncy friend says hello, it plays hide and seek: it peeks out from behind one of three puffy mounds and giggles; Dawson walks there and presses 🐾 to find it. Three finds bring a fact about Pluto's giant icy heart. Two Pluto pets that stood in the way moved a little.
 

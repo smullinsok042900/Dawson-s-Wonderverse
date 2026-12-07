@@ -4,6 +4,18 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 253, the brink on Venus's log flume (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 252; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (252 → 253): 40 172 → 169, 60 165 → 164,
+  100 155 → 168, 160 191 → 192, 270 159 → 150 ms; draw calls the same (46–63 in both builds).
+- Spot 100 (by the road, away from the flume) alone, re-measured three times; this machine was very uneven during them (it
+  restarted twice; single runs swung between about 140 and 730 ms in BOTH builds). First pass (eight rounds, 26 runs each):
+  352 → 377 ms on average, medians 314 → 319. Second pass (partly lost to a restart; 11 + 14 runs): 171 → 164 and
+  438 → 476 ms. Last pass on the freshly restarted machine (six rounds, 19 runs each): 240 → 242 ms, medians 201 → 164.
+  No direction holds from pass to pass, and the draw calls are the same.
+- Why it cannot cost frame time when not riding: the change is only inside the log ride's own step (which runs only while
+  she rides) and its JUMP handler; the brink's place is worked out once when Venus is built (a few hundred points on the
+  curve). No new mesh, material or shader. Verdict: the same speed.
+
 ## Build 252, hide and seek on Pluto (desktop, software rendering; `tests/perf/compare.cjs pluto`, against build 251; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (251 → 252): 30 164 → 162, 44 167 → 155,
   60 162 → 154, 95 156 → 156, 199 180 → 174, 320 169 → 177 ms; draw calls the same (spot 320: 48–50 in both builds; the

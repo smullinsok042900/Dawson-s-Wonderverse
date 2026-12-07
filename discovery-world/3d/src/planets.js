@@ -715,6 +715,12 @@ function venusLogRide(k, X) {
       branches.push({ u, done: false }); }
     if (branches.length) k.add(bb.mesh(shinyMat())); }
   k.G.venusBranches = branches;
+  // (build 253) THE BRINK: at the top of the giant final drop the log stops right at the edge and teeters, with the splash
+  //  pool far below. Press JUMP and she gives it a big push: over it goes, faster, and a fact about Venus's giant mountain.
+  //  Or just wait: after a few seconds it tips over by itself (no losing, never stuck)
+  let uBr = .85; { let ym = 0, um = .5; for (let u = .5; u < .95; u += .002) { const y = path.getPointAt(u).y; if (y > ym) { ym = y; um = u; } }
+    for (let u = um; u < .95; u += .002) { path.getTangentAt(u, tg); if (tg.y < -.15) { uBr = u - .004; break; } } }
+  k.G.venusBrink = { u: uBr };
   const place = (u, pth = path) => { const p = pth.getPointAt(u); pth.getTangentAt(u, tg); log.position.copy(p); log.rotation.set(0, Math.atan2(-tg.z, tg.x), 0); log.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y)))); return p; };
   place(0);
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - st) > 8) return;
@@ -729,6 +735,13 @@ function venusLogRide(k, X) {
         if (uc >= 1) { onC = false; u = uJ2; R.pu = u; k.Sound.chime(); } return false; }
       if (!R.forked2 && u >= uF2 - .002 && u <= uF2 + .05) { /* (the first step at or past the arch, however big the step) */ R.forked2 = true; if (off < -.2) { onC = true; uc = 0; R.cave = true; k.Sound.twinkle && k.Sound.twinkle(); k.say('💎 The crystal cave! Look at all the sparkles!', true); k.disc('venuscrystalcave'); return false; } }
       if (!R.forked && u >= uF - .002 && u <= uF + .05) { R.forked = true; if (off < -.2) { onB = true; ub = 0; vb = v; R.shortcut = true; k.Sound.whoosh(); k.say('💦 The waterfall shortcut! SPLOOSH!', true); return false; } }
+      if (!R.overEdge && u >= uBr) { /* (build 253) the brink: stop at the edge and teeter until JUMP (or a few seconds) */
+        if (R.brink == null) { R.brink = 0; u = uBr; R.pu = u; k.Sound.tone(300, .35, 'sine', .05, 1.6); k.say('🪵 Wow, look how high! Press JUMP to push the log over the edge!', true); }
+        R.brink += dt; const p = place(u); off *= Math.max(0, 1 - dt * 3); side.set(-tg.z, 0, tg.x).normalize(); const w = Math.sin(R.brink * 7) * .12; log.rotateZ(w);
+        P.x = p.x + side.x * off; P.y = p.y + .25; P.z = p.z + side.z * off; log.position.x = P.x; log.position.z = P.z; R.roll = w * 3 * (tg.x >= 0 ? 1 : -1);
+        if (R.push || R.brink > 4) { R.overEdge = true; crest = Math.max(crest, p.y); if (R.push) { R.pushed = true; crest += 2.5; k.Sound.whoosh && k.Sound.whoosh(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + .6, p.z, ['#ffffff', '#cfefff', '#ffd23f'], 16, 2.4);
+            k.fact('⛰️ What a push! Venus has a giant mountain called Maxwell Montes. It is even taller than the tallest mountain on Earth!', 'venusbrink'); } else k.say('🪵 Here we gooo!', true); }
+        return false; }
       path.getTangentAt(u, tg); const lift = tg.y > .12 && u < .9, y0 = path.getPointAt(u).y;
       if (lift) { v = 3.2; crest = y0; if (R.t % .4 < dt) k.Sound.tone(220, .05, 'square', .02, 1); }
       else { crest = Math.max(y0, crest - dt * .35); v = Math.max(2.6, Math.min(17, Math.sqrt(7 + 2 * 9 * Math.max(0, crest - y0)))); if (splashed) v = Math.max(2.2, v - dt * 14); }
@@ -746,6 +759,7 @@ function venusLogRide(k, X) {
           else { bonks++; R.bonks = bonks; k.Sound.boing(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + 1.7, p.z, ['#3cc46e', '#7fe0a0', '#6a4024'], 12, 1.8); if (bonks === 1) k.say('🌿 BONK! Leaves everywhere! Press ▼ to duck under the branches!', true); } } }
       return u >= 1; }, () => { P.x = st + 66; P.y = 0; P.z = 0; place(0); k.say('🪵 What a ride! Tap the log to ride again!', true); }, { noExit: true });
     if (P.ride) P.ride.onJump = () => { k.api.burst(P.x, P.y + .6, P.z, ['#ffffff', '#cfefff', '#4fb8ff'], 18, 3); k.Sound.pop && k.Sound.pop(); P.ride.splashes = (P.ride.splashes || 0) + 1;
+      if (P.ride.brink != null && !P.ride.overEdge) { P.ride.push = true; return; } /* (build 253) at the brink JUMP is the big push */
       /* (build 92) the splash game: a jet of water hits the nearest target on the side you steer toward */
       if (onB) return; const q = splashT.find(q => !q.hit && u > q.u - .03 && u < q.u + .012 && off * q.sd >= -.05); if (!q) return; q.hit = true; q.spin = 1.2; q.m.material.emissiveIntensity = 1.3; hits++; P.ride.hits = hits;
       const a = q.m.position; for (let i = 1; i <= 4; i++) k.api.burst(P.x + (a.x - P.x) * i / 4, P.y + .8 + (a.y - P.y - .8) * i / 4, P.z + (a.z - P.z) * i / 4, ['#ffffff', '#4fb8ff'], 5, 1.2);

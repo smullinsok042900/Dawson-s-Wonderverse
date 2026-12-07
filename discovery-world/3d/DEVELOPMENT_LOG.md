@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 253 — THE BRINK on Venus's log flume (polishing round, ATTRACTIONS row 15)
+- Row 15, the log flume, inspected: both forks (the waterfall shortcut and the crystal cave), the stars, the rapids
+  splash game, the three branches to duck, the flowing water, the big splash and riding together all work
+  (`venus-flume`, `venus-duck` and `log-together` pass). No bug found. The giant final drop was the one part with
+  nothing to do: the log just went over.
+- New: THE BRINK. At the top of the giant final drop (30 m up, after the high water bridge) the log stops right at the
+  edge and teeters, with the splash pool far below, and the voice says "Press JUMP to push the log over the edge!".
+  JUMP gives it a big push: over it goes, faster from the very first moment, with a burst of spray and the fact that
+  Venus has a giant mountain, Maxwell Montes, taller than the tallest mountain on Earth. Or she just waits: after 4
+  seconds the log tips over by itself ("Here we gooo!"), so the ride is never stuck and there is no losing. Riding
+  together, the friend's log simply pauses there too. (`planets.js`: a few lines in the ride; no new mesh.)
+- **Tested** (desktop, software rendering): `tests/venus-brink.cjs` (new, drawn and no-drawing) with the real keys:
+  the brink sits at the top of the final drop and away from the branches, waiting alone teeters then tips over by
+  itself and still splashes (no fact), the real JUMP pushes it over at once (the fact, the splash, a quicker ride), no
+  new shader, no errors (screenshot `screenshots/venus-brink.jpg`). `tests/venus-duck.cjs`, `tests/venus-flume.cjs` and
+  `tests/log-together.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 252, four runs, two in each order): the five spots were the same, except spot 100 (a view by the road, away from the flume), +8 % on average over the four runs; it was then re-measured on its own three times (51 + 19 more runs in each build), while this machine slowed down and sped up for both builds alike (single runs 134–730 ms): the last, quietest pass gave 240 → 242 ms on average (medians 201 → 164); same speed, same draw calls; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the log ride still reaches 30 m and splashes down).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 252 — HIDE AND SEEK in Pluto's inflatable park (polishing round, ATTRACTIONS row 14)
 - Row 14, the inflatable park, inspected: the musical pads and their song, the obstacle course, the tower, the soft
   climbing wall, the giant slide, the bounce pit and hoops, the puffy tunnel and the matching game all work (`parks` and
