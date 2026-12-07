@@ -296,7 +296,7 @@ function spaceLight(L) {
   sky.visible = !L; renderer.shadowMap.needsUpdate = true;
 }
 G.space = space;
-const deep = initDeep(G, { scene, Sound, player, toast: (m, sp) => toast(m, sp), speak: t => voice.speak(t), discover: (id, m) => discover(id, m), stick: () => readStick(), slices: it => deepSlices(it), light: L => spaceLight(L), art: id => planetArt(id), creatureRoot: () => creature && creature.root, land: dest => deepLand(dest), preload: id => space.prepare(id).catch(() => { }), /* (build 137) a wormhole starts building its world under the warp swirl */ hasPet: () => !!(G.followerCount && G.followerCount()) });
+const deep = initDeep(G, { scene, Sound, player, toast: (m, sp) => toast(m, sp), speak: t => voice.speak(t), discover: (id, m) => discover(id, m), stick: () => readStick(), slices: it => deepSlices(it), light: L => spaceLight(L), art: id => planetArt(id), creatureRoot: () => creature && creature.root, land: dest => deepLand(dest), preload: id => space.prepare(id).catch(() => { }), /* (build 137) a wormhole starts building its world under the warp swirl */ hasPet: () => !!(G.followerCount && G.followerCount()), compile: g => compileGroup(g) /* (build 257) */ });
 // (build 145) THE OPEN OCEAN: she climbs into the beach boat and sails to the islands (ocean.js); landing on an island goes
 //  through the planets engine like a planet; Home Harbour brings her back to the beach by the pier's boat
 const ocean = initOcean(G, { scene, Sound, player, toast: (m, sp) => toast(m, sp), speak: t => voice.speak(t), discover: (id, m) => discover(id, m), stick: () => readStick(), slices: it => deepSlices(it), light: L => spaceLight(L),
@@ -1857,7 +1857,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '256'; G.build = GAME_BUILD;
+const GAME_BUILD = '257'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

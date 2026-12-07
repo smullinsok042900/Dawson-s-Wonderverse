@@ -4,6 +4,15 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 257, the hoop trail flown in order, and open space's materials prepared on arrival (desktop, software rendering; `tests/perf/deep.cjs`, against build 256; not iPhone numbers)
+- `deep.cjs` has a new spot, 'hoops': 40 m behind the first hoop, looking along the trail (the same place in the old build).
+  Eight rounds, four with each build first. Means (256 → 257): start 25 → 24.5, Jupiter 17 → 17, Saturn 18 → 18, Moon
+  40.5 → 39.5, fixit 33.3 → 33, comet 30 → 30.3, hoops 34.8 → 32.3 ms; draw calls the same (5–27 in both builds).
+  Single rounds swung up to ±22 % (a noisy machine); the means are the same.
+- Turning the rocket for the first time used to compile 2–3 new shaders mid-flight (the Sun, the planets' rings; build 256
+  too). Open space now compiles its whole scene as she arrives (`compileGroup`): no new shader on turning or on a whole
+  hoop lap (`space-hoops` checks it). Verdict: the same speed, one first-turn freeze fewer.
+
 ## Build 256, the stomp pumps beside the Venus volcanoes (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 255; not iPhone numbers)
 - Eight runs, four in each order. Means (255 → 256): 40 173 → 172, 60 173 → 178, 100 161 → 165, 160 196 → 194,
   270 158 → 158 ms; draw calls the same (46–63 in both builds).

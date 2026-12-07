@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 257 — THE HOOP TRAIL, flown in order, and no more first-turn freeze in open space (polishing round, ATTRACTIONS row 19)
+- Row 19, open space: inspected (free flight, spacewalks, the stations, the comet, the belt, the cave, the baby stars: all
+  work; `open-space`, `space-comet-ice`, `space-cave` and `space-babystars` pass). Two bugs found and fixed:
+  - The hoop trail checked one point a frame, so a fast rocket (or a slow frame) could pass through a hoop without it
+    counting. It now checks the rocket's whole path since the last frame (as the comet ice does).
+  - The first time she turned the rocket in open space, the Sun and the planets' rings were compiled then (2–3 new
+    shaders mid-flight, a small freeze; build 256 did it too). Open space now prepares all its materials as she arrives.
+- New: THE HOOP TRAIL, polished. The eight hoops are flown in order: the next one pulses and glows, so she can see where to
+  steer (◀ ▶ ▲ ▼, and ⏫ ⏬ for up and down), and each one gives the rocket a WHOOSH of speed. All eight: a cheer, then the
+  trail lights down again for another lap; every lap gets a cheer (no clock, no losing: a star rating for speed was tried
+  and dropped, as the rules say no timers). Brushing a hoop's rim counts too.
+- **Tested** (desktop, software rendering): `tests/space-hoops.cjs` (new, drawn and no-drawing) flies two laps with the
+  real controls (the arrow keys, and the ⏫ ⏬ buttons held with the pointer): out of order does not count, the next hoop
+  pulses, the lap and its cheer, the WHOOSH at each hoop, the trail lighting down again, a second lap, no new shader, no
+  errors (screenshot `screenshots/space-hoops.jpg`). `open-space` (24/24), `space-comet-ice`, `space-cave` and
+  `space-babystars` still pass.
+- **Speed** (`tests/perf/deep.cjs`, against build 256, now with a 'hoops' spot behind the first hoop; eight rounds, four
+  with each build first): the same at every spot (means of eight rounds, 256 → 257: start 25 → 24.5, Jupiter 17 → 17, Saturn 18 → 18, Moon 40.5 → 39.5, fixit 33.3 → 33, comet 30 → 30.3, hoops 34.8 → 32.3 ms); draw calls the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 256 — THE STOMP PUMP for the Venus volcanoes (polishing round, ATTRACTIONS row 18)
 - Row 18, the older small activities: the Venus landing area inspected (the two volcanoes and their lava stars, the
   thermometer, the melting table): all work (`venus-volcano`, `venus-melt` and `venus-life` pass). No bug found. Of the
