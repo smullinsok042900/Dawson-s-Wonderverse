@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 256 — THE STOMP PUMP for the Venus volcanoes (polishing round, ATTRACTIONS row 18)
+- Row 18, the older small activities: the Venus landing area inspected (the two volcanoes and their lava stars, the
+  thermometer, the melting table): all work (`venus-volcano`, `venus-melt` and `venus-life` pass). No bug found. Of the
+  row's activities, pumping the volcano was the least hands-on: five taps on the volcano.
+- New: THE STOMP PUMP. An orange pedal now stands beside each volcano (3.6 m to its left, away from the melting table),
+  joined to the volcano by a pipe. She JUMPs onto it: a PSSHH and a puff of steam, and each stomp pumps the volcano just
+  like a tap (the lava rises in the crater, it rumbles and glows); the fifth: BOOM, the eruption and its five lava stars to
+  collect. She can stand on the pedal and keep jumping. Walking past at the ground does nothing, and tapping the volcano
+  still works too. (`space.js`: a real platform with an on-landing hook, freed with Venus like the other platforms there.)
+  The first version had the pedal as its own moving mesh that squashed down, plus a mesh for the base and pipe: +2 draw
+  calls by the volcanoes, and spot 60 measured 3 % slower on average in 6 of 8 runs. So the pedal, base and pipe are now
+  part of the landing area's one props mesh (no extra draw call, no new shader); the steam puff shows the stomp instead.
+- **Tested** (desktop, software rendering): `tests/venus-stomp.cjs` (new, drawn and no-drawing) with the real keys: a pump
+  by each volcano, walking past with ▶ does not pump, five real JUMPs onto the pedal are five stomps (she stands on it in
+  between), the lava rises with each, the fifth erupts with five lava stars, no new shader, no errors (screenshot
+  `screenshots/venus-stomp.jpg`). `tests/venus-volcano.cjs`, `tests/venus-melt.cjs` and `tests/venus-life.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 255, eight runs, four in each order): spot by spot the same (40, 160 and 270 within 1 %; 60 and 100 measured 2–3 % slower in the first eight runs, so they were measured again, eight more runs, four in each order: 60 about 3 % faster and 100 within 1 %, both within the noise); draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 255 — LANDING RINGS for Neptune's wind swings (polishing round, ATTRACTIONS row 17)
 - Row 17, the wind swings, inspected: pumping with JUMP or by leaning ◀ ▶, the wind stars, the wind button, the double
   swing and letting go all work (`control-rides` and `neptune-swing-stars` pass). One weak spot: after letting go she

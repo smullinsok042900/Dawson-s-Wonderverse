@@ -4,6 +4,16 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 256, the stomp pumps beside the Venus volcanoes (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 255; not iPhone numbers)
+- Eight runs, four in each order. Means (255 → 256): 40 173 → 172, 60 173 → 178, 100 161 → 165, 160 196 → 194,
+  270 158 → 158 ms; draw calls the same (46–63 in both builds).
+- Spots 60 and 100 (+2.7 %, +2.3 %) were measured again alone, eight more runs, four in each order: the per-run change
+  for the new build at spot 60 ranged from −53 % to +25 % (median about −3 %) and at spot 100 from −13 % to +7 % (median
+  about +0.5 %). The machine was very noisy; nothing points to a real slowdown.
+- An earlier version (the pedal as its own moving mesh) added 2 draw calls and measured 3 % slower at spot 60; it was
+  replaced by this one, where the pedal, base and pipe are part of the landing area's one props mesh (no new draw call,
+  no new shader). Verdict: the same speed.
+
 ## Build 255, the glide and landing rings on Neptune's wind swings (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 254; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (254 → 255): 64 159 → 158, 95 163 → 161,
   150 156 → 153, 186 146 → 146, 320 124 → 121 ms; draw calls the same (43–52 in both builds).

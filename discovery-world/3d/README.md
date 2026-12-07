@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 256: stomp pumps for the Venus volcanoes
+- Each volcano on Venus now has a bouncy orange stomp pump beside it. Dawson jumps on it to pump the volcano (tapping still works); five stomps and BOOM, it erupts with lava stars to collect.
+
 ## 3D build 255: glide onto the rings from Neptune's wind swings
 - After letting go of a wind swing on Neptune, the wind now carries Dawson in a short glide; leaning ◀ ▶ steers her down onto one of three glowing rings on the cloud cushion. All three rings bring a fact.
 
