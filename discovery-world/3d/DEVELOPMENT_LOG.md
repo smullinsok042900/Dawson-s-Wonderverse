@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 251 — TRAMPOLINE TRICKS in Mars's trampoline park (polishing round, ATTRACTIONS row 13)
+- Row 13, the trampoline park, inspected: the three trampolines by the wall (hold ▲ to bounce higher), the feather / rocket
+  switch, the hoops, the stars, the bounce meter and its bell, the canyon trampoline and the bounce race all work
+  (`mars-bounce-meter` and `control-rides` pass). No bug found. In the air ▼ only made her squat and 🐾 only tickled her.
+- New: TRAMPOLINE TRICKS on the big ground trampoline. The first time she bounces high, the voice: "press ▼ for a seat
+  drop, or the paw for a spin!". ▼ in the air: a SEAT DROP: she drops fast (sparkles behind her), and the landing throws
+  her higher than a normal bounce (17.8 m instead of 11.7). 🐾 in the air (the button shows 🌀): a SPIN (her twirl; the 🐾
+  spot sits just beside her, with no hint ring, as on the Uranus rink). Both tricks: a trick show and the fact that Mars is
+  red because its dust is rusty. Not on the feather setting (soft bounces). On the ground nothing changes.
+  (`control-rides.js`; the trampoline helper takes an optional landing hook.)
+- **Tested** (desktop, software rendering): `tests/mars-tramp-tricks.cjs` (new, drawn and no-drawing) with the real keys:
+  🐾 is not the spin on the ground; ▼ in the air drops her fast; the seat drop throws her higher (11.7 → 17.8 m); 🐾 shows
+  🌀 in the air and spins; both tricks: the fact; no new shader; no errors (screenshot `screenshots/mars-tramp-tricks.jpg`).
+  `tests/mars-bounce-meter.cjs` and `tests/control-rides.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 250, four runs, two in each order, then spots 221 and 276 alone, and spot 221 alone again): the same speed (spot 221 measured three times: one gap of about 6 ms in favour of build 250 did not repeat; draw calls the same); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 250 — THE QUICK CRACK on Mars's giant climbing wall (polishing round, ATTRACTIONS row 12)
 - Row 12, the climbing walls, inspected: ▲ ▼ ◀ ▶ climb (▲ no longer lets go, build 234), JUMP lets go (onto a ledge if
   there is one), the ledges, the cave and its tunnel, the gems, the flag, the rainbow wall and its zip line all work
