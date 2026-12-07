@@ -6,6 +6,29 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 252 — HIDE AND SEEK in Pluto's inflatable park (polishing round, ATTRACTIONS row 14)
+- Row 14, the inflatable park, inspected: the musical pads and their song, the obstacle course, the tower, the soft
+  climbing wall, the giant slide, the bounce pit and hoops, the puffy tunnel and the matching game all work (`parks` and
+  `pluto-song` pass). The surprise room at the end of the tunnel was tap-and-watch (the bouncy friend jumps once).
+- **A fix:** two Pluto pets lived right there: the baby yak exactly on the surprise room (326) and the ice squirrel at 316,
+  so 🐾 at the surprise room played with the yak instead. They now live just before the bounce pit (290 and 296), still by
+  the inflatable park (`pluto-life` still finds all nine).
+- New: HIDE AND SEEK. After the surprise, the bouncy friend says "Hide and seek!" and hides behind one of three puffy pink
+  mounds by the tunnel (part of the park mesh: no new draw call); it peeks out, bobbing, and gives a little giggle every
+  few seconds when she is near. She walks there and presses 🐾 (the button shows 🙈; tapping the friend works too): it pops
+  up giggling and hides again somewhere else. 🐾 at an empty mound does nothing (look again: no losing). Three finds: the
+  fact that Pluto has a giant heart-shaped plain of ice. The friend is the same mesh, now marked as moving.
+  (`big-parks.js`, `planets.js`.) The ATTRACTIONS note's "lighter second tower" stays for later (the first try was 7–15 %
+  slower in view).
+- **Tested** (desktop, software rendering): `tests/pluto-hideseek.cjs` (new, drawn and no-drawing) with the real keys:
+  🐾 at the surprise room starts the game, 🐾 at the wrong mound finds nothing, walking with ◀ ▶ to where the friend peeks
+  and 🐾 (🙈) finds it three times, the fact, no new shader, no errors (screenshot `screenshots/pluto-hideseek.jpg`).
+  `tests/parks.cjs`, `tests/pluto-life.cjs` and `tests/pluto-song.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs pluto`, against build 251, four runs, two in each order, then spot 320 alone eight more times): the same speed (spot 320, by the new mounds, re-measured: 217 → 216 ms on average; draw calls the same or fewer); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 251 — TRAMPOLINE TRICKS in Mars's trampoline park (polishing round, ATTRACTIONS row 13)
 - Row 13, the trampoline park, inspected: the three trampolines by the wall (hold ▲ to bounce higher), the feather / rocket
   switch, the hoops, the stars, the bounce meter and its bell, the canyon trampoline and the bounce race all work

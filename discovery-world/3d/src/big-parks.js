@@ -69,9 +69,26 @@ export function plutoInflatablePark(k) {
   // ---- the PUFFY TUNNEL (94–106) with a hidden star, and the SURPRISE ROOM at its end ----
   for (let i = 0; i < 7; i++) b.put(G0.torus, x(94 + i * 2), 1.6, -1.2, RB[i % 7], [2.4, 2.4, 1.6], [0, Math.PI / 2, 0]);
   const dome = new THREE.Mesh(G0.ball, toy('#c9a6ff', { r: .7 })); dome.position.set(x(107), 0, -3.4); dome.scale.set(2.4, 2.8, 2.2); k.add(dome); let surprise = 0;
-  const friend = new THREE.Mesh(G0.ball, toy('#7fe0a0', { r: .5 })); friend.scale.setScalar(.5); friend.position.set(x(107), -1, -1.4); k.add(friend);
-  k.tapIt(dome, () => { surprise = 3; S.giggle(); k.api.burst(x(107), 3, -2, RB, 36, 3); k.fact('🎉 SURPRISE! A bouncy friend lives in the surprise room!', 'plutosurprise'); }, x(107), 'plutosurprise');
-  k.U.push((dt, t) => { surprise = Math.max(0, surprise - dt); friend.position.y = surprise > 0 ? 1 + Math.abs(Math.sin(t * 4)) * 2 : -1; });
+  const friend = new THREE.Mesh(G0.ball, toy('#7fe0a0', { r: .5 })); friend.scale.setScalar(.5); friend.position.set(x(107), -1, -1.4); friend.userData.dynamic = true; /* (build 252: it moves between the hiding mounds) */ k.add(friend);
+  // (build 252) HIDE AND SEEK with the bouncy friend: after the surprise it hides behind one of three puffy mounds by the
+  //  tunnel (part of the park mesh), peeks out and giggles now and then; walk to it and press 🐾 (or tap it) to find it.
+  //  Three finds: the Pluto-heart fact. The friend is the same mesh; no new draw call.
+  const HIDE = [[97, -4.4], [101, -4.4], [104.2, -4.4]].map(([hx, hz]) => ({ x: x(hx), z: hz }));
+  for (const h of HIDE) { puff(h.x, .7, h.z, '#ff9ad5', 1.3, .9, .9); puff(h.x - .6, .45, h.z + .35, '#ffd1ec', .6, .45, .5); }
+  const HS = { on: false, at: -1, found: 0, wait: 0, giggle: 0, rounds: 0 };
+  const hideNext = () => { let i; do { i = Math.floor(Math.random() * 3); } while (i === HS.at); HS.at = i; HS.wait = 0; HS.giggle = 1.5; };
+  const startHS = () => { HS.on = true; HS.found = 0; HS.at = -1; hideNext(); k.say('🙈 Hide and seek! I am hiding behind a puffy pink mound. Find me and press the paw!', true); };
+  const findIt = i => { if (!HS.on || HS.at !== i || HS.wait > 0 || !near(P, HIDE[i].x, 0, 2.6, 2)) return; HS.found++; HS.wait = 1.6; S.giggle(); k.api.burst(HIDE[i].x, 1.6, HIDE[i].z, RB, 18, 2.2);
+    if (HS.found >= 3) { HS.on = false; HS.rounds++; setTimeout(() => { S.chime(); k.fact('🙈 You found me three times! Pluto has a giant heart on it: a huge heart-shaped plain of ice!', 'plutohideseek'); }, 900); }
+    else k.say(HS.found === 1 ? '🙈 You found me! Now I will hide again...' : '🙈 Found me again! One more time...', true); };
+  HIDE.forEach((h, i) => G.interact.push({ x: h.x, y: 0, layer: 'space', icon: '🙈', action: 'Find the bouncy friend', run: () => findIt(i), need: () => HS.on && HS.at === i && HS.wait <= 0, hintY: 2 }));
+  friend.userData.tap = () => { if (HS.on && HS.at >= 0) findIt(HS.at); }; G.taps.push(friend);
+  k.tapIt(dome, () => { surprise = 3; S.giggle(); k.api.burst(x(107), 3, -2, RB, 36, 3); k.fact('🎉 SURPRISE! A bouncy friend lives in the surprise room!', 'plutosurprise'); if (!HS.on) setTimeout(startHS, 2600); }, x(107), 'plutosurprise');
+  k.U.push((dt, t) => { surprise = Math.max(0, surprise - dt);
+    if (HS.on || HS.wait > 0) { const h = HIDE[Math.max(0, HS.at)]; if (HS.wait > 0) { HS.wait -= dt; friend.position.set(h.x, 1.4 + Math.abs(Math.sin(t * 6)) * 1.2, h.z + .9); if (HS.wait <= 0 && HS.on) hideNext(); }
+      else { friend.position.set(h.x + .55, .95 + Math.max(0, Math.sin(t * 1.7)) * .35, h.z - .2); HS.giggle -= dt; if (HS.giggle <= 0) { HS.giggle = 4; if (near(P, h.x, 0, 14, 3)) S.tone(880 + Math.random() * 200, .12, 'sine', .04, 1.8); } } }
+    else friend.position.set(x(107), surprise > 0 ? 1 + Math.abs(Math.sin(t * 4)) * 2 : -1, -1.4); });
+  G.plutoHide = HS; G.plutoHideSpots = HIDE;
   starField(k, [[x(13), 4.5, -1.2], [x(29), 5, -1.2], [x(51), 16.5, -1.2], [x(70), 10, -1.2], [x(100), 1.3, -1.2], [x(87), 12.5, -1.2]], () => { S.chime(); k.say('⭐ All the bouncy park stars!', true); k.disc('plutostars'); });
   const park = b.mesh(shinyMat()); park.castShadow = true; k.add(park); k.add(gb.mesh(glowMat()));
   k.tapIt(park, () => k.fact('🎈 The giant inflatable park! On Pluto you bounce super high and float down slowly.', 'plutopark'), x(10), 'plutopark');
