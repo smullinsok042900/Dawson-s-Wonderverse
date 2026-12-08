@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 264, Neptune's Big Sky Dive waits for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 263; not iPhone numbers)
+- Four runs, two in each order. Means (263 → 264): 64 159.3 → 151.0, 95 166.0 → 156.8, 150 153.8 → 157.8 (+2.6 %),
+  186 138.0 → 138.0, 320 119.0 → 119.5 ms (all spots −1.8 %); draw calls the same (43–52 in both builds).
+- Spot 150 measured again alone, eight runs, four in each order (a few runs were disturbed, so medians): 148 → 148 ms
+  (the undisturbed pairs: 138.8 → 140.6). The change is one waiting step in the balloon ride. Verdict: the same speed.
+
 ## Build 263, Neptune's bungee waits for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 262; not iPhone numbers)
 - Four runs, two in each order. Means (262 → 263): 64 158.0 → 162.5 (+2.8 %), 95 156.8 → 154.8, 150 154.8 → 151.8,
   186 141.3 → 139.3, 320 117.3 → 115.0 ms (all spots −0.7 %); draw calls the same (43–52 in both builds).

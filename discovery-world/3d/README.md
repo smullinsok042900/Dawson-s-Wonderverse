@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 264: Neptune's Big Sky Dive waits for Dawson
+- A fix: at the top of the sky-dive balloon, 8 seconds used to drop her into the dive by itself. Now it waits as long as she likes, with a friendly reminder, and 🐾 floats her back down in the balloon if she does not want to dive.
+
 ## 3D build 263: Neptune's bungee waits for Dawson
 - A fix: on Neptune's bungee tower, standing on the board for 12 seconds used to push her off by itself. Now it waits as long as she likes, with a friendly reminder: JUMP to jump, or 🐾 to ride the lift back down.
 
