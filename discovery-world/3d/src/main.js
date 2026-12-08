@@ -195,20 +195,29 @@ function setCreature(kind) {
 }
 
 // ---------------- star bits (instanced, spinning) ----------------
+// (build 265, the family's words: "the stars you collect disappear when you get close to them") three.js culls an
+//  instanced group as ONE thing, by a bounding sphere it measures once, at the first frame: that sphere held only the
+//  star bits near the start, so anywhere else the whole group was dropped as soon as that start area left the screen —
+//  walking up to a star bit, the camera moved on with her and every star bit vanished before she reached it. Now only
+//  the star bits near her are drawn (packed at the front of the group: fewer to draw than before), the group is never
+//  culled as one (they are packed by where she is, and the group is never sliced away with the start area), and a star bit she touches pops up and spins away instead of just blinking out.
 const bitGeo = starGeometry(.24, .12, .08, .05, 2);
 const bitMesh = new THREE.InstancedMesh(bitGeo, toy('#ffd84a', { r: .2, m: .3, cc: 1, em: '#ffb000', ei: .35 }), G.bitSpots.length);
-bitMesh.castShadow = true; scene.add(bitMesh);
+bitMesh.castShadow = true; bitMesh.frustumCulled = false; bitMesh.count = 0; bitMesh.userData.dynamic = true; /* (never put into a scenery slice) */ scene.add(bitMesh); G.bitMesh = bitMesh;
 const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), S0 = new THREE.Vector3(0, 0, 0), E = new THREE.Euler();
+const bitPop = new Map(); // (star bits she has just touched: index -> time, for the little pop)
 function updateBits(t) {
-  const P = player;
+  const P = player; let n = 0; const far = Math.max(22, viewHalfW(Math.hypot(camera.position.z, Math.max(0, camera.position.y - P.y))) * 1.5 + 3); // (as far as the camera sees: further when it is pulled back and up, e.g. on the sky whale, looking down)
   G.bitSpots.forEach(([x, y], i) => {
     const got = world.bits.has(i);
-    if (!got && P.layer === '' && Math.abs(P.x - x) < .75 && Math.abs(P.y + .8 - y) < .95) { world.bits.add(i); Sound.bit(); burst(x, y, 0, ['#ffe36e', '#fff'], 8, 2); updateCounters(); if (world.bits.size % 10 === 0) { toast(`⭐ ${world.bits.size} star bits!`); Sound.chime(); } saveSoon(); }
-    if (Math.abs(x - P.x) > 22 && !got) return;
-    E.set(0, t * 2.4 + i, 0); Q.setFromEuler(E); V.set(x, y + Math.sin(t * 3 + i) * .08, 0);
-    M4.compose(V, Q, got ? S0 : S1); bitMesh.setMatrixAt(i, M4);
+    if (!got && P.layer === '' && Math.abs(P.x - x) < .75 && Math.abs(P.y + .8 - y) < .95) { world.bits.add(i); bitPop.set(i, t); Sound.bit(); burst(x, y, 0, ['#ffe36e', '#fff'], 8, 2); updateCounters(); if (world.bits.size % 10 === 0) { toast(`⭐ ${world.bits.size} star bits!`); Sound.chime(); } saveSoon(); }
+    if (Math.abs(x - P.x) > far) return;
+    let s = 1, up = 0, spin = 2.4;
+    if (world.bits.has(i)) { const t0 = bitPop.get(i); if (t0 == null) return; const k = (t - t0) / .45; if (k >= 1 || k < 0) { bitPop.delete(i); return; } up = k * 1.1; s = (1 + k * .8) * (1 - k * k); spin = 14; }
+    E.set(0, t * spin + i, 0); Q.setFromEuler(E); V.set(x, y + up + Math.sin(t * 3 + i) * .08, 0); S1.setScalar(s);
+    M4.compose(V, Q, S1); bitMesh.setMatrixAt(n++, M4);
   });
-  bitMesh.instanceMatrix.needsUpdate = true;
+  bitMesh.count = n; if (n) bitMesh.instanceMatrix.needsUpdate = true;
 }
 // the secret star
 const bigStar = new THREE.Mesh(starGeometry(.55, .26, .2, .1, 3), toy('#ffd84a', { r: .15, m: .4, cc: 1, em: '#ffc21c', ei: .6 }));
@@ -1202,6 +1211,10 @@ function camTargetX() {
   const x = P.x + camT.look;
   if (P.layer === 'room' && G.seamCam) return Math.min(x, G.seamCam - hw); /* (build 212: the deep caves go on from the underground: the camera just follows her, up to the caves' far wall) */
   if ((P.layer === 'tunnel' || P.layer === 'room') && G.tunnelBounds) { const [a, b] = G.tunnelBounds; return clamp(x, a, b); } // (build 149, the family's picture: in the tunnel the camera stayed at the end of the world)
+  /* (build 265, the family's screen recording) UNDERGROUND the camera stops near the end wall by the Pet Workshop: walking left
+     it used to follow her right up to the wall, and the purple earth filled half the screen. Now at most a thin strip of earth
+     shows at the far left (behind the joystick), and she and the workshop stay in view. */
+  if (P.layer === '' && P.y < UG.ceil) return clamp(x, UG.x0 + hw * .55, EXP.x1 + 4 - hw);
   if (P.layer === 'space' && G.spaceBounds) { const [a, b] = G.spaceBounds; return b - a < 2 * hw ? (a + b) / 2 : clamp(x, a + hw, b - hw); }
   return P.layer === 'sea' ? clamp(x, SEA.ox + Math.min(hw, SEA.w / 2), SEA.ox + SEA.w - Math.min(hw, SEA.w / 2)) : P.layer === 'in' ? clamp(x, IN.ox + hw, IN.ox + IN.w - hw) : P.layer === 'castle' ? clamp(x, G.castleIn.ox + Math.min(hw, G.castleIn.w / 2), G.castleIn.ox + G.castleIn.w - Math.min(hw, G.castleIn.w / 2)) : clamp(x, EXP.xMin - 4 + hw, EXP.x1 + 4 - hw);
 }
@@ -1857,7 +1870,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '264'; G.build = GAME_BUILD;
+const GAME_BUILD = '265'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

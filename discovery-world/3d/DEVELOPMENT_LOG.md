@@ -6,6 +6,37 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 265 — FIXES FROM THE FAMILY'S SCREEN RECORDINGS (star bits, the underground camera, the jelly hills and bridge)
+The family sent four screen recordings from the iPhone. Each one is fixed here, with its own test (desktop, software rendering).
+- **"The stars you collect disappear when you get close to them"** (and, flying the sky whale over the park, not one star
+  bit could be seen below). The star bits (the ⭐ counter) were one instanced group, and two things threw the whole group
+  away: the scenery slicer put it into the start area's slice (taken off the scene whenever the start area is out of
+  view), and three.js culled it by a sphere measured once around the start area. So away from the start the star bits
+  vanished as she walked up to them. Now only the star bits near her are drawn (packed at the front of the group, so
+  fewer are drawn than before; as far out as the camera sees, further on the whale), the group is never sliced or culled
+  as one, and a star bit she touches pops up and spins away. Saved star bits are unchanged. `tests/star-bits.cjs` (new):
+  walking up with the real ▶ to star bits all along the park and underground, each stays drawn every moment until she
+  touches it; it pops and is gone; from the whale over three parts of the park every uncollected star bit in view is drawn.
+- **Underground, walking left past the Pet Workshop, a big purple earth wall covered half the screen.** The camera had no
+  stop at that end. Now it stops near the end wall: `tests/underground-camera.cjs` (new, real ◀, three screen sizes): the
+  earth covers at most the left quarter (behind the joystick), she is at about 28 % across, the workshop near the middle,
+  and further along the camera follows her as before.
+- **The Squishy Jelly World's jelly hills: she walked straight through them, inside the see-through jelly.** Each hill had
+  only a flat top in its middle, 1.4–3.2 m up, too high to step onto. Now the hills' round tops are what she walks on (thin
+  steps along each dome, and she is caught on top if she is ever just under it), and a jump onto a hill still bounces her.
+- **The wobbly bridge over the jam: walking back, she walked inside the bridge, down in the jam.** A 1.5 m gap before the
+  far candy end dropped her into the jam, too low to climb back up; a 10 cm gap between the pieces let her drop out of
+  standing for a frame and slip in under the next piece; and on a slow frame the sag spring could swing a piece through
+  her. Now the far end touches the last piece, the pieces' floors touch, the spring runs in small steps with a limit, she
+  is caught on top if she is just under a piece, and if she ever lands in the jam she splashes back up onto the bridge.
+  `tests/jelly-hills.cjs` (new, real ▶ ◀ and JUMP): over all the hills and back, always on top; JUMP on a hill bounces;
+  along the bridge and back, always on top; landing in the jam splashes her back up.
+- `caves` and `multiverse` (the Deep Caves; the four wormhole worlds, the jelly world included) still pass.
+- **Speed** (`tests/perf/compare.cjs underground` and `jelly`, against build 264, four runs each, two in each order):
+  the jelly world faster at all six spots (all spots −3.1 %); underground all spots −0.7 % at first (5 +1.7 %, 52 +3.4 %), then spots 5 and 52 measured again alone, thirteen runs of each build: 5 393.5 → 375.2 ms, 52 383.8 → 366.5 ms (the same or faster); draw calls the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 264 — NEPTUNE'S BIG SKY DIVE WAITS FOR HER (second round, ATTRACTIONS row 11; a fix)
 - Row 11, the Big Sky Dive: inspected again (the balloon up, steering, the hoops, the wind gusts, the cloud islands, the
   star shape, the parachute, the flare and the target all work; `control-rides`, `neptune-skydive-star` and

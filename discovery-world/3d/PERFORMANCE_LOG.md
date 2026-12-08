@@ -4,6 +4,16 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 265, fixes from the family's screen recordings (desktop, software rendering; `tests/perf/compare.cjs underground` and `jelly`, against build 264; not iPhone numbers)
+- Four runs of each place, two in each order. Means (264 → 265): jelly 22 132.0 → 130.0, 50 126.0 → 120.8, 70 114.3 →
+  111.3, 140 117.5 → 113.8, 230 109.0 → 105.5, 320 107.5 → 102.8 ms (all spots −3.1 %); underground 5 383.8 → 390.3
+  (+1.7 %), 9.4 399.8 → 381.5, 20 391.0 → 376.5, 40 353.5 → 357.0, 52 313.5 → 324.3 (+3.4 %) ms (all spots −0.7 %);
+  draw calls the same (38–48 in the jelly world, 143–188 underground, in both builds).
+- Underground spots 5 and 52 measured again alone (a container restart cut the run short; thirteen runs of each build
+  were complete): 5 393.5 → 375.2 ms (medians 367 → 367), 52 383.8 → 366.5 ms (medians 376 → 371). The star bits now
+  draw only those near her (fewer than before); the hills' 109 thin steps are platforms only (nothing drawn). Verdict:
+  the same speed or faster.
+
 ## Build 264, Neptune's Big Sky Dive waits for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 263; not iPhone numbers)
 - Four runs, two in each order. Means (263 → 264): 64 159.3 → 151.0, 95 166.0 → 156.8, 150 153.8 → 157.8 (+2.6 %),
   186 138.0 → 138.0, 320 119.0 → 119.5 ms (all spots −1.8 %); draw calls the same (43–52 in both builds).
