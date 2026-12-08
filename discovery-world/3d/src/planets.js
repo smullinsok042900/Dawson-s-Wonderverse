@@ -867,6 +867,8 @@ function saturnRingRace(k, X) {
   k.sball(pad, .1, -2.8, 2.6, .2, 2, '#ff4f9a', { em: '#ff4f9a', ei: .3 }); const arrow = k.sball(pad, 1.4, -2.8, .5, .9, .5, '#ffd23f', { em: '#ffb000', ei: .5 });
   const kart = new THREE.Group(); { const kb = makeBatch(), box = new THREE.BoxGeometry(1, 1, 1); kb.put(box, 0, .25, 0, '#5aa8ff', [2, .4, 1.1]); kb.put(new THREE.ConeGeometry(.4, .9, 12), 1.2, .3, 0, '#ffd23f', 1, [0, 0, -Math.PI / 2]); kb.put(box, -.7, .65, 0, '#ffffff', [.3, .5, 1]);
     for (const z of [-.6, .6]) for (const x of [-.6, .6]) kb.put(new THREE.CylinderGeometry(.24, .24, .16, 12), x, .1, z, '#2b2d42', 1, [Math.PI / 2, 0, 0]); kb.put(new THREE.ConeGeometry(.22, .7, 10), -1.2, .3, 0, '#ff6a3c', 1, [0, 0, Math.PI / 2]); kart.add(kb.mesh(shinyMat())); }
+  const kCol = kart.children[0].geometry.attributes.color, kTmp = new THREE.Color(); // (build 260) the body (the first box: 24 corners) takes the paint
+  const paintKart = c => { kTmp.set(c); for (let i = 0; i < 24; i++) kCol.setXYZ(i, kTmp.r, kTmp.g, kTmp.b); kCol.needsUpdate = true; };
   kart.position.set(pad, .3, -2.8); kart.userData.dynamic = true; k.add(kart); k.U.push((dt, t) => { arrow.position.y = 1.4 + Math.sin(t * 3) * .2; });
   const on = (a, h, l = 0) => { const v = new THREE.Vector3(Math.cos(a) * (RR + l), h, Math.sin(a) * (RR + l)).applyEuler(ringG.rotation).add(C); return v; };
   // (build 71) boost pads and stars on the track (by angle and lane), and two friendly racers
@@ -886,6 +888,12 @@ function saturnRingRace(k, X) {
   // (build 98) THE LOOP-THE-LOOP on the outer ring (after its last star): the kart rides right round a glowing loop
   const LA = OA + 2.65, LR = 3.4; og.put(new THREE.TorusGeometry(LR, .22, 6, 36), Math.cos(-LA) * (RR + OR), .4 + LR, Math.sin(-LA) * (RR + OR), '#ffd23f', 1, [0, LA + Math.PI / 2, 0]);
   for (const s2 of [-1, 1]) og.put(new THREE.TorusGeometry(LR + .5, .12, 4, 36), Math.cos(-LA) * (RR + OR + s2 * .9), .4 + LR, Math.sin(-LA) * (RR + OR + s2 * .9), s2 > 0 ? '#ff6fd8' : '#62f0ff', 1, [0, LA + Math.PI / 2, 0]);
+  // (build 260) THE PAINT ARCHES: three glowing arches side by side across the track, one per lane (pink outside, yellow in
+  //  the middle, green inside). Steer into a lane (▲ ▼) and drive through its arch: SPLASH, the kart turns that colour.
+  //  All three colours: a fact about the colours in Saturn's rings. (Part of the glow batch already there: no new shader.)
+  const PA = 5.5, PAINT = [['#3cff8a', -1.6], ['#ffe14a', 0], ['#ff4fc8', 1.6]];
+  for (const [c, l] of PAINT) { og.put(new THREE.TorusGeometry(.76, .13, 5, 14, Math.PI), Math.cos(-PA) * (RR + l), .05, Math.sin(-PA) * (RR + l), c, [1, 1.75, 1], [0, PA, 0]);
+    og.put(new THREE.BoxGeometry(1, 1, 1), Math.cos(-PA) * (RR + l), .1, Math.sin(-PA) * (RR + l), c, [1.5, .05, 1.4], [0, PA, 0]); }
   ringG.add(ob.mesh(shinyMat())); ringG.add(og.mesh(glowMat()));
   for (let i = 0; i < 4; i++) { const sa = OA + .9 + i * .45, m = new THREE.Mesh(new THREE.OctahedronGeometry(.45), smat); m.position.set(Math.cos(-sa) * (RR + OR), 1.1, Math.sin(-sa) * (RR + OR)); ringG.add(m); stars.push({ a: sa, l: OR, m, outer: true }); }
   // (build 228) RING ICE: tumbling chunks of Saturn's ring ice on the main track. JUMP hops the kart over them (a sparkle);
@@ -894,7 +902,8 @@ function saturnRingRace(k, X) {
   const ice = [[.9, 1.6], [1.7, 0], [2.5, -1.6], [3.5, 1.6], [4.4, 0], [5.3, -1.6]].map(([ca, l]) => { const m = new THREE.Mesh(iceGeo, iceMat); m.receiveShadow = true; m.userData.dynamic = true; m.position.set(Math.cos(-ca) * (RR + l), .75, Math.sin(-ca) * (RR + l)); ringG.add(m); return { a: ca, l, m, off: 0 }; });
   k.U.push((dt, t) => { for (const c of ice) { if (c.off > 0) { c.off -= dt; c.m.position.y += dt * 6; c.m.scale.setScalar(Math.max(.01, c.m.scale.x - dt * 1.5)); if (c.off <= 0) { c.m.position.y = .75; c.m.scale.setScalar(1); c.m.visible = true; } if (c.m.scale.x <= .02) c.m.visible = false; } c.m.rotation.x += dt * .7; c.m.rotation.y += dt * .4; } });
   const TAU = Math.PI * 2, norm = x => ((x % TAU) + TAU) % TAU;
-  k.G.saturnRace = { ice, RR, get na() { return pn; }, get lane() { return lane; }, get hop() { return hop; } };
+  const paint = { col: -1, n: 0, got: new Set(), fact: false };
+  k.G.saturnRace = { ice, RR, PA, paint, kartColor: () => [kCol.getX(0), kCol.getY(0), kCol.getZ(0)], get na() { return pn; }, get lane() { return lane; }, get hop() { return hop; } };
   let lane = 0, boost = 0, hop = 0, hv = 0, outer = 0, onOuter = false, loopT = -1, loopA = 0, pn = 0;
   const go = (mode = 'race') => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - pad) > 9) return; if (mode === 'free') k.fact('⭐ Free drive! No racing: drive round Saturn\'s rings as long as you like. JUMP hops over the ice. Press the paw when you want to stop.', 'saturnfreedrive'); else k.fact('🏁 The Ring Raceway! YOU drive: ► to go faster, ◄ to slow down, ▲ ▼ to change lanes, JUMP to hop over the ice. Drive over the blue pads to BOOST, catch the stars and pass the racers!', 'saturnrace');
     let ph = 'up', a = 0, laps = 0, v = 0; const free = mode === 'free'; const start = kart.position.clone(), top = on(0, .4);
@@ -905,6 +914,10 @@ function saturnRingRace(k, X) {
         lane = Math.max(-2, Math.min(2, lane + st.y * dt * 3)); const da = v / (RR + lane) * dt; a -= da; R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane)); const nn = norm(-a), stepA = norm(nn - pn), crossed = x => { const d = norm(x - pn); return stepA < 1 && d > 0 && d <= stepA; }; // (build 228: passing a thing is found even if a slow frame jumps right over it) R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane));
         for (const p of pads) if ((crossed(p.a) || Math.abs(nn - p.a) < .03) && Math.abs(lane - p.l) < .9 && R.t - (p.t || -9) > 2) { p.t = R.t; boost = 16; R.boosts = (R.boosts || 0) + 1; k.Sound.whoosh(); k.say('⚡ BOOST!', false); }
         for (const s of stars) if (!s.got && (crossed(s.a) || Math.abs(nn - s.a) < .025) && Math.abs(lane + outer - s.l) < .9) { s.got = true; s.m.visible = false; R.stars = (R.stars || 0) + 1; k.Sound.tone(600 + R.stars * 50, .15, 'sine', .07, 1.5); }
+        if (!onOuter && loopT < 0 && crossed(PA)) { const pi = lane < -.8 ? 0 : lane > .8 ? 2 : 1, [pc] = PAINT[pi]; paintKart(pc); paint.col = pi; paint.n++; paint.got.add(pi); // (build 260) the paint arches
+          k.Sound.tone(520 + pi * 140, .18, 'sine', .07, 1.6); k.api.burst(kart.position.x, kart.position.y + .6, kart.position.z, [pc, pc, '#ffffff'], 14, 1.8);
+          if (paint.got.size === 3 && !paint.fact) { paint.fact = true; k.Sound.chime(); k.fact('🎨 Pink, yellow and green! Saturn\'s rings have colours too: clean ice shines bright white, and dusty bits make some rings look pinkish and brown.', 'saturnpaint'); }
+          else k.say(['🎨 Splash! A green kart!', '🎨 Splash! A yellow kart!', '🎨 Splash! A pink kart!'][pi], false); }
         if (!free) for (const o of rivals) { o.a -= o.v / (RR + o.l) * dt; o.v = 14 + Math.sin(R.t * .7 + o.l) * 4 + (o.a > a ? 3 : -2); o.m.position.copy(on(o.a, .4, o.l)); o.m.lookAt(on(o.a - .05, .4, o.l)); o.m.rotateY(-Math.PI / 2); }
         // (build 245) PASS THE RACERS: overtaking a friendly racer gets a beep and a cheer; passing both (the inside lane is
         //  the short way round) gives the fact that Saturn's inner rings go round faster than its outer ones

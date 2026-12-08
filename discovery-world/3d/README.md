@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 260: paint arches on Saturn's Ring Raceway
+- Three glowing arches cross the raceway, one per lane. Dawson steers into a lane and drives through: the kart turns green, yellow or pink. All three colours gives a fact about Saturn's colourful rings.
+
 ## 3D build 259: the fork in Volcano Island's rock slide
 - Partway down the rock slide from the lookout, Dawson can hold ▲ to take a jump ramp that flies her through a star, or let go to stay on the low chute. Both ways down is a discovery.
 

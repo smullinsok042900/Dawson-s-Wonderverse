@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 260 — THE PAINT ARCHES on Saturn's Ring Raceway (second polishing round, ATTRACTIONS row 6)
+- Second round, starting at the first row not DONE (row 6). Saturn's Ring Raceway inspected again: the race, free drive,
+  boost pads, stars, jump ramps, the outer ring route and its loop, ring ice and passing the racers all work
+  (`saturn-rides`, `saturn-ice`, `saturn-pass` pass). No bug found.
+- New: THE PAINT ARCHES. Three glowing arches stand side by side across the track, one per lane: green inside, yellow in
+  the middle, pink outside. She picks a lane with ▲ ▼ and drives through its arch: a splash of paint and the kart's body
+  turns that colour. All three colours gives a fact about the colours of Saturn's rings. Works in the race and in free
+  drive. The arches are part of the track's glow batch already there (no new mesh, no new shader); the colour change
+  rewrites 24 colours in the kart's own mesh.
+- **Tested** (desktop, software rendering): `tests/saturn-paint.cjs` (new, drawn and no-drawing) in free drive with the
+  real keys: ▲ to the outside lane → pink; ▼ to the inside lane → green; back to the middle → yellow; the fact after all
+  three; 🐾 ends the drive; no new shader, no errors (screenshot `screenshots/saturn-paint.jpg`). `saturn-rides`,
+  `saturn-ice` and `saturn-pass` still pass.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 259, four runs, two in each order): all six spots together 1.2 % faster (817.5 → 807.5 ms summed means); no spot more than 1.1 % slower; draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 259 — THE FORK IN THE ROCK SLIDE on Volcano Island (polishing round, ATTRACTIONS row 21)
 - Row 21, Volcano Island: inspected (the volcano coaster with its fork, splash and sea animals, the hot spring, the
   lookout and its telescope, the geyser, the lava raft, the little crater: all work; `islands`, `volcano-crater` and

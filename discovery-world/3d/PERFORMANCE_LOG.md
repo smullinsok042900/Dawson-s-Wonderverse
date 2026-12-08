@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 260, the paint arches on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 259; not iPhone numbers)
+- Four runs, two in each order. Means (259 → 260): 32 138.3 → 136.5, 62 145.0 → 138.8, 95 134.0 → 133.5, 150 140.5 →
+  142.0 (+1.1 %, within the noise), 240 129.8 → 127.5, 320 130.0 → 129.3 ms (all spots −1.2 %); draw calls the same
+  (52–66 in both builds). The arches are part of the track's glow batch (no new mesh); the kart's paint rewrites its own
+  colours. Verdict: the same speed.
+
 ## Build 259, the fork in Volcano Island's rock slide (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 258; not iPhone numbers)
 - Four runs, two in each order. Means (258 → 259): 20 112.3 → 112.0, 32 115.0 → 111.3, 135 122.3 → 120.5, 184 110.3 →
   108.8, 248 118.3 → 116.5, 285 117.8 → 123.5 ms (all spots −0.5 %); draw calls the same (42–46 in both builds).
