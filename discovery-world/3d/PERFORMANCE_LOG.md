@@ -4,6 +4,36 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 263, Neptune's bungee waits for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 262; not iPhone numbers)
+- Four runs, two in each order. Means (262 → 263): 64 158.0 → 162.5 (+2.8 %), 95 156.8 → 154.8, 150 154.8 → 151.8,
+  186 141.3 → 139.3, 320 117.3 → 115.0 ms (all spots −0.7 %); draw calls the same (43–52 in both builds).
+- Spot 64 measured again alone, eight runs, four in each order (with 186 as a check): 64 164.9 → 166.1 ms (+0.8 %),
+  186 145.8 → 143.9 ms (−1.3 %). The change is one condition in the bungee board's waiting step. Verdict: the same speed.
+
+## Build 262, ice crystals over Uranus's winding ice trail (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 261; not iPhone numbers)
+- Four runs, two in each order (on the final file, after the JUMP-window fix). Means (261 → 262): 60 146.3 → 148.5
+  (+1.5 %, within the noise), 80 148.0 → 143.8, 95 136.5 → 135.8, 185 175.0 → 173.3, 270 151.5 → 146.8, 320 134.3 →
+  131.5 ms (all spots −1.3 %); draw calls the same (61–72 in both builds). The crystals are made on the first skate and
+  shown only while skating. (A first run of the version before the fix was −1.2 %.) Verdict: the same speed.
+
+## Build 261, catch the snowflakes in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 260; not iPhone numbers)
+- Four runs, two in each order. Means (260 → 261): 60 155.0 → 149.0, 80 145.5 → 139.5, 95 138.8 → 138.5, 185 178.5 →
+  174.5, 270 150.8 → 147.5, 320 133.5 → 123.8 ms (all spots −3.2 %); draw calls the same (61–72 in both builds). The
+  snowflakes are made the first time the machine is used. Verdict: the same speed or faster.
+
+## Build 260, the paint arches on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 259; not iPhone numbers)
+- Four runs, two in each order. Means (259 → 260): 32 138.3 → 136.5, 62 145.0 → 138.8, 95 134.0 → 133.5, 150 140.5 →
+  142.0 (+1.1 %, within the noise), 240 129.8 → 127.5, 320 130.0 → 129.3 ms (all spots −1.2 %); draw calls the same
+  (52–66 in both builds). The arches are part of the track's glow batch (no new mesh); the kart's paint rewrites its own
+  colours. Verdict: the same speed.
+
+## Build 259, the fork in Volcano Island's rock slide (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 258; not iPhone numbers)
+- Four runs, two in each order. Means (258 → 259): 20 112.3 → 112.0, 32 115.0 → 111.3, 135 122.3 → 120.5, 184 110.3 →
+  108.8, 248 118.3 → 116.5, 285 117.8 → 123.5 ms (all spots −0.5 %); draw calls the same (42–46 in both builds).
+- Spots 248 and 285 measured again alone, eight runs, four in each order: 248 116.4 → 118.9 ms (+2.1 %; −1.5 % in the
+  first four), 285 121.2 → 120.2 ms (−0.8 %). The ramp is part of the area's batch and the star is made on the first
+  slide. Verdict: the same speed.
+
 ## Build 258, the Sun stars on the flare coaster (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 257; not iPhone numbers)
 - First version (the three stars made with the area, hidden until a ride): four runs, two in each order: spot 165 (at
   the coaster station) 134 → 149 ms, slower in all four runs, with the same draw calls; the others +1 to +4 %. Not

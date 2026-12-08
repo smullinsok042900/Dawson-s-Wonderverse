@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { pathRide, star } from './upside.js';
+import { toy } from './creatures.js';
 import { rideTo } from './jupiter-world.js';
 import { buildVolcanoCoaster } from './volcano-coaster.js';
 import { LAGOON, VOLCANO } from './volcano-course.js';
@@ -106,7 +107,24 @@ function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK S
   for (let i = 0; i < 24; i++) { const u = i / 23, a = Math.floor(u * 3), f = u * 3 - a, p0 = sp[Math.min(3, a)], p1 = sp[Math.min(3, a + 1)]; b.put(BOX, p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f - .25, -1.3, '#8a8f98', [1.2, .2, 1.6]); }
   let rumble = 0; const look = () => { rumble = 4; k.Sound.tone(60, 1.4, 'sawtooth', .04, .8); k.disc && k.disc('volcanolook'); telescope(k, b, tx + 1, TOP); };
   k.G.interact.push({ x: tx + 1, y: TOP, layer: 'space', icon: '🔭', action: 'Look at the volcano', hintY: 2.4, run: look }); { const hit = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ visible: false })); hit.scale.set(1, 1.6, 1); hit.position.set(tx + 1, TOP + 1, -1.6); k.add(hit); k.tapIt(hit, look); }
-  let sliding = false; const slide = () => { if (sliding || P.ride) return; sliding = true; k.Sound.whoosh && k.Sound.whoosh(); k.say('🌋 The rock slide! Wheee!', true); pathRide(k, sp, { z: -1.3, speed: 8, done: () => { sliding = false; k.disc && k.disc('rockslide'); } }); };
+  // (build 259) THE FORK IN THE ROCK SLIDE: partway down, a second chute curls up into a JUMP RAMP. Hold ▲ as she reaches
+  //  the fork and she takes the ramp: it throws her up through the air, through a star, and down onto the end of the slide;
+  //  let go and she stays on the low chute as before. Both ways is a discovery. The ramp is part of the area's batch (no new
+  //  mesh); the star is one small mesh in the island stars' paint, shown only while she slides.
+  const FK = [tx + 9, TOP - 2.4], RAMP = [FK, [tx + 10.8, TOP - 2.5], [tx + 12.2, TOP - 1.6]], AIR = [[tx + 12.2, TOP - 1.6], [tx + 14.6, TOP + .4], [tx + 17.4, 2.6], [tx + 21, .1]];
+  for (let i = 0; i < 6; i++) { const u = i / 5, a = u < .5 ? 0 : 1, f = u < .5 ? u * 2 : u * 2 - 1, p0 = RAMP[a], p1 = RAMP[a + 1], y = p0[1] + (p1[1] - p0[1]) * f; b.put(BOX, p0[0] + (p1[0] - p0[0]) * f, y - .25, -2.3, '#a0a6ae', [.9, .2, 1.2], [0, 0, Math.atan2(p1[1] - p0[1], p1[0] - p0[0])]); }
+  b.put(BOX, tx + 12.1, (TOP - 1.9) / 2, -2.3, '#4a4450', [.3, TOP - 1.9, .3]); b.put(BOX, tx + 10.4, (TOP - 2.7) / 2, -2.3, '#4a4450', [.3, TOP - 2.7, .3]); // (the ramp's two rock legs)
+  let rStar = null; const SR = { ramp: 0, low: 0, star: 0 };
+  let sliding = false; const slide = () => { if (sliding || P.ride) return; sliding = true; k.Sound.whoosh && k.Sound.whoosh(); k.say('🌋 The rock slide! Hold ▲ for the jump ramp!', true);
+    if (!rStar) { rStar = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), toy('#ffd23f', { em: '#ffb000', ei: .8 })); rStar.scale.set(.35, .35, .12); rStar.position.set(tx + 14.6, TOP + 1.2, -2.3); rStar.userData.dynamic = true; k.add(rStar); }
+    rStar.visible = true; let starGot = false;
+    const end = way => { sliding = false; rStar.visible = false; SR[way]++; k.disc && k.disc('rockslide'); if (SR.ramp && SR.low) k.disc && k.disc('rockslideboth'); };
+    pathRide(k, sp.slice(0, 2), { z: -1.3, speed: 8, done: () => { const st = k.api.stick ? k.api.stick() : { y: 0 };
+      if (st.y > .3) { k.Sound.boing && k.Sound.boing(); k.say('🛝 Up the ramp! WHEEE!', true);
+        const R = pathRide(k, [...RAMP, ...AIR.slice(1)], { z: -2.3, speed: 9, done: () => { P.z = 0; end('ramp'); } }); R.ramp = true;
+        k.U.push((dt, t) => { if (starGot || !sliding || !rStar.visible) return; rStar.rotation.y = t * 3; if (Math.abs(P.x - rStar.position.x) < 1 && Math.abs(P.y + .8 - rStar.position.y) < 1.3) { starGot = true; rStar.visible = false; SR.star++; k.Sound.chime(); k.api.burst(rStar.position.x, rStar.position.y, -2.3, ['#ffd23f', '#ffffff'], 14, 3); k.disc && k.disc('rockslidestar'); } }); }
+      else pathRide(k, sp.slice(1), { z: -1.3, speed: 8, done: () => end('low') }); } }); };
+  k.G.rockSlide = { tx, TOP, FK, get sliding() { return sliding; }, SR, get star() { return rStar && { vis: rStar.visible, pos: rStar.position.toArray() }; } };
   k.G.interact.push({ x: tx + 4, y: TOP, layer: 'space', icon: '🛝', action: 'Rock slide!', hintY: 2.4, run: slide });
   k.U.push((dt, t) => { if (!sliding && P.grounded && !P.ride && Math.abs(P.y - TOP) < .15 && P.x > tx + 3.6 && P.vx > .5) slide();
     if (rumble > 0) { rumble -= dt; if (Math.random() < dt * 20) k.api.burst((k.G.volcanoX || s) + (Math.random() - .5) * 10, VOLCANO.h + 3, VOLCANO.cz, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#3fc65a', '#b07cff'], 3, 4); } });

@@ -6,6 +6,106 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 263 — NEPTUNE'S BUNGEE WAITS FOR HER (second round, ATTRACTIONS row 10; a fix)
+- Row 10, the bungee: inspected again (the gentle, big and giant boards, steering for stars, bouncing, the balloons, the
+  flips and the moon pearls all work; `control-rides`, `neptune-bungee-flips` and `neptune-bungee-pearls` pass).
+- **Bug fixed:** standing on the jumping board for 12 seconds pushed her off by itself: a hidden timer (against the
+  no-timers rule) and a jump she had not chosen, from 24 or 34 m up. Now the board waits as long as she likes; after 12 s
+  a friendly voice reminds her once (JUMP to jump, or 🐾 for the lift back down). She jumps only when she presses JUMP.
+- **Smoke test updated to match:** its Neptune bungee check never pressed JUMP and relied on that push; it now presses
+  JUMP on the board, as a player does. The check itself (up the 24 m tower, upside down on the cord, a bounce, back to the
+  ground) is unchanged.
+- **Smoke test timing fix:** its first run gave 349/350: "in the stopped train, the picture strip of stations appears"
+  looked once, 0.8 s after the train stopped, and at 1–2 fps the strip came a frame late (the next step, which taps a
+  picture in that strip, passed). It now waits for the strip (up to 10 s), as the testing notes ask; the same condition.
+  The smoke test was then run again, alone, on the same file.
+- **Tested** (desktop, software rendering): `tests/neptune-bungee-wait.cjs` (new, with the real keys): the reminder
+  comes and she stays on the board; 20 s more and she still waits; the real 🐾 takes the lift down with no jump; the real
+  JUMP jumps and she lands safely. `control-rides`, `neptune-bungee-flips` and `neptune-bungee-pearls` still pass.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 262, four runs, two in each order): all five spots together 0.7 % faster; spot 64 (+2.8 % in the four runs) measured again alone, eight runs: 164.9 → 166.1 ms (+0.8 %, the noise); draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the second run, after the train-strip timing fix; the first run was 349/350, see above).
+- Not measured on an iPhone.
+
+## Checkpoint: build 262 — ICE CRYSTALS OVER URANUS'S WINDING ICE TRAIL (second round, ATTRACTIONS row 9)
+- Row 9, the skating rink: inspected again (steering across the ice, the hoops, stars and musical ice, skating a circle,
+  spinning, the winding ice trail all work; `parks`, `uranus-rinkcircle` and `uranus-rinkspin` pass). No bug found. On the
+  winding ice trail the only thing to do was choose the speed.
+- New: ICE CRYSTALS. Six glowing crystals hang just above the trail, one after each ice arch. JUMP as she skates under one
+  and she hops up and catches it (a sparkle and a rising note). Skating under without a hop just passes it: nothing is
+  lost, and they are all back on the next skate. All six: a fact about why Uranus looks blue-green. The crystals are one
+  shared shape with the area's material, made on her first skate and shown only while she skates.
+- Found in testing: the first version only counted a catch if she was high in her hop at the moment she reached the
+  crystal. With few frames a second (the drawn test, and maybe a slow phone) a hop can be over between two frames, so one
+  crystal of six was missed. Now a JUMP pressed in the last 0.6 s before the crystal counts too.
+- **Tested** (desktop, software rendering): `tests/uranus-icecrystals.cjs` (new, drawn and no-drawing) with the real keys:
+  nothing made before the first skate; the six crystals appear when she skates; a skate with no JUMP catches none and they
+  hide at the end; a slow skate (◀) with the real JUMP under each one catches all six; the fact; she ends on the ground;
+  no new shader, no errors (screenshot `screenshots/uranus-icecrystals.jpg`). `parks`, `uranus-rinkcircle` and
+  `uranus-rinkspin` still pass.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 261, four runs, two in each order): all six spots together 1.3 % faster (3566 → 3518 ms summed over the four runs); one spot 1.5 % slower (within the noise); draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 261 — CATCH THE SNOWFLAKES in Uranus's Ice Palace (second round, ATTRACTIONS row 8)
+- Row 8, the Ice Palace: inspected again (the throne, the crystal hall's secret door, the snow dance, the ice bells, the
+  stairs, the slide and the tunnel doors all work; `uranus-bells`, `uranus-snowdance` and `uranus-rinkspin` pass). No bug
+  found. The snowflake machine upstairs was still tap-and-watch.
+- New: CATCH THE SNOWFLAKES. The machine now puffs four big six-armed snowflakes up into the air. They drift slowly down
+  along the balcony and settle on the floor, where they wait (no hurry, no losing). She walks ◀ ▶ to each one to catch
+  it, or JUMPs to catch one still in the air: a sparkle and a rising note each. All four: a fact about why snowflakes have
+  six arms. The machine puffs a new set for another go. The snowflakes are one shared shape with the area's material,
+  made only the first time the machine is used.
+- **Tested** (desktop, software rendering): `tests/uranus-snowflakes.cjs` (new, drawn and no-drawing) with the real keys:
+  nothing made before the machine is used; the real 🐾 puffs four flakes; the real JUMP catches one in the air; the rest
+  settle and wait; walking (◀ ▶) catches all four; the fact; a new set for another go; no new shader, no errors
+  (screenshot `screenshots/uranus-snowflakes.jpg`). `uranus-bells`, `uranus-snowdance`, `uranus-rinkspin` still pass.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 260, four runs, two in each order): all six spots together 3.2 % faster (902.0 → 873.3 ms summed means); every spot the same or faster; draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 260 — THE PAINT ARCHES on Saturn's Ring Raceway (second polishing round, ATTRACTIONS row 6)
+- Second round, starting at the first row not DONE (row 6). Saturn's Ring Raceway inspected again: the race, free drive,
+  boost pads, stars, jump ramps, the outer ring route and its loop, ring ice and passing the racers all work
+  (`saturn-rides`, `saturn-ice`, `saturn-pass` pass). No bug found.
+- New: THE PAINT ARCHES. Three glowing arches stand side by side across the track, one per lane: green inside, yellow in
+  the middle, pink outside. She picks a lane with ▲ ▼ and drives through its arch: a splash of paint and the kart's body
+  turns that colour. All three colours gives a fact about the colours of Saturn's rings. Works in the race and in free
+  drive. The arches are part of the track's glow batch already there (no new mesh, no new shader); the colour change
+  rewrites 24 colours in the kart's own mesh.
+- **Tested** (desktop, software rendering): `tests/saturn-paint.cjs` (new, drawn and no-drawing) in free drive with the
+  real keys: ▲ to the outside lane → pink; ▼ to the inside lane → green; back to the middle → yellow; the fact after all
+  three; 🐾 ends the drive; no new shader, no errors (screenshot `screenshots/saturn-paint.jpg`). `saturn-rides`,
+  `saturn-ice` and `saturn-pass` still pass.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 259, four runs, two in each order): all six spots together 1.2 % faster (817.5 → 807.5 ms summed means); no spot more than 1.1 % slower; draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 259 — THE FORK IN THE ROCK SLIDE on Volcano Island (polishing round, ATTRACTIONS row 21)
+- Row 21, Volcano Island: inspected (the volcano coaster with its fork, splash and sea animals, the hot spring, the
+  lookout and its telescope, the geyser, the lava raft, the little crater: all work; `islands`, `volcano-crater` and
+  `volcano-raft` pass). No bug found. The ROCK SLIDE down from the lookout was the one thing there with nothing to do.
+- New: THE FORK. Partway down the rock slide a second chute curls up into a JUMP RAMP. Holding ▲ as she reaches the fork
+  takes the ramp: it throws her up through the air, through a star, and down onto the end of the slide. Letting go keeps
+  her on the low chute as before. Both ways down is a discovery. The ramp is part of the area's batch (no new mesh); the
+  star is one small mesh, made on her first slide and shown only while she slides.
+- **Tested** (desktop, software rendering): `tests/volcano-rockslide.cjs` (new, drawn and no-drawing) with the real keys:
+  no star before the first slide; ▶ off the lookout starts the slide and with no ▲ she stays on the low chute; holding
+  ▲ takes the ramp, up into the air, through the star; both ways is the discovery; she lands at the end on the ground and
+  the star hides; no new shader, no errors (screenshot `screenshots/volcano-rockslide.jpg`). `volcano-crater` and
+  `volcano-raft` still pass.
+- **Test fix:** `tests/islands.cjs` used `drawn` without defining it (since the blank-screenshot fix after build 223), so
+  it stopped with an error at its first screenshot and its island checks had not been running. Defined it; it now runs
+  to the end: 14/14 (Volcano Island, Turtle Beach and Treasure Cove all work).
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 258, four runs, two in each order): the same (four runs, two in each order; means 258 → 259 over all six spots −0.5 %; spot 285 at +4.9 % and spot 248 were measured again alone, eight runs, four in each order: 285 −0.8 %, 248 +2.1 %); draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+- This finishes the polishing round over all 21 rows of `ATTRACTIONS.md`.
+
 ## Checkpoint: build 258 — CATCH THE SUN STARS on the Solar Flare Coaster (polishing round, ATTRACTIONS row 20)
 - Row 20, the Sun: inspected (the bounce park, the twisty slide, the Planet Hop, the solar sail, the launch tower, the
   corona path, wind surfing, the Light Lab, the giant Sun coaster: all work; `sun`, `sun-sparkles` and `sun-planethop`

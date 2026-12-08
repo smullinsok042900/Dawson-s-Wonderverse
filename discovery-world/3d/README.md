@@ -12,6 +12,21 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 263: Neptune's bungee waits for Dawson
+- A fix: on Neptune's bungee tower, standing on the board for 12 seconds used to push her off by itself. Now it waits as long as she likes, with a friendly reminder: JUMP to jump, or 🐾 to ride the lift back down.
+
+## 3D build 262: ice crystals over Uranus's winding ice trail
+- On the long ice trail behind Uranus's skating rink, six glowing crystals hang over the path. Dawson presses JUMP as she skates under one to hop up and catch it; all six gives a fact about why Uranus is blue-green.
+
+## 3D build 261: catch the snowflakes in Uranus's Ice Palace
+- Upstairs in the Ice Palace, the snowflake machine now puffs four big snowflakes into the air. Dawson walks to them (or jumps) to catch them all; they wait on the floor if she takes her time.
+
+## 3D build 260: paint arches on Saturn's Ring Raceway
+- Three glowing arches cross the raceway, one per lane. Dawson steers into a lane and drives through: the kart turns green, yellow or pink. All three colours gives a fact about Saturn's colourful rings.
+
+## 3D build 259: the fork in Volcano Island's rock slide
+- Partway down the rock slide from the lookout, Dawson can hold ▲ to take a jump ramp that flies her through a star, or let go to stay on the low chute. Both ways down is a discovery.
+
 ## 3D build 258: catch the Sun stars on the flare coaster
 - The little Solar Flare Coaster on the Sun now has three golden stars over its hilltops. The car slows at the top, the voice says "JUMP!", and Dawson jumps to catch each one; all three is a fact about solar flares.
 

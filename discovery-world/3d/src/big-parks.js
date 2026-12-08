@@ -278,18 +278,31 @@ export function uranusIceTrail(k) {
   ab.put(G0.oct, x(85.5), 2.6, -1.4, '#ffffff', [.5, .5, .2]); for (const s of [-1, 1]) ab.put(G0.cyl, x(85.5) + s * 1.3, 1.1, -1.4, '#9fd8ff', [.1, 2.2, .1]);
   const gate = bb.mesh(shinyMat()); k.add(gate);
   let skating = false;
+  // (build 262) ICE CRYSTALS OVER THE TRAIL (ATTRACTIONS row 9, second round: the trail was skate-and-watch apart from
+  //  speed): six glowing crystals hang just above the trail, one after each arch. JUMP as she skates under one and she hops
+  //  up and catches it (skating under without a hop just passes it: no losing, try again next time). All six: a fact about
+  //  Uranus's blue-green colour. Made on her first skate (one shared shape, the area's material) and shown only while skating.
+  const CR = { list: null, got: 0, all: 0, told: 0, jt: -9 };
+  const makeCrystals = () => { const cb = makeBatch(); cb.put(G0.oct, 0, 0, 0, '#9ff0ff', [.32, .5, .32]); cb.put(G0.oct, 0, 0, 0, '#ffffff', [.18, .62, .18], [0, Math.PI / 4, 0]); const g = cb.geometry();
+    CR.list = [.2, .335, .475, .615, .75, .9].map(cu => { const p = path.getPointAt(cu), m = new THREE.Mesh(g, shinyMat()); m.userData.dynamic = true; m.position.set(p.x, 1.85, p.z); m.visible = false; k.add(m); return { u: cu, m, got: false }; }); };
+  k.U.push((dt, t) => { if (skating && CR.list) for (const c of CR.list) if (c.m.visible) { c.m.rotation.y = t * 2 + c.u * 9; c.m.position.y = 1.85 + Math.sin(t * 3 + c.u * 20) * .08; } });
+  k.G.iceCrystals = CR;
   const go = () => { if (P.layer !== 'space' || P.ride || skating || Math.abs(P.x - x(86)) > 6) return; skating = true; k.fact('⛸️ The winding ice trail! Hold ▶ to skate faster, ◀ to slow down. JUMP to hop!', 'uranusicetrail');
     let u = 0, v = 3, hopV = 0, hopY = 0; const passed = new Set();
+    if (!CR.list) makeCrystals(); CR.got = 0; CR.jt = -9; for (const c of CR.list) { c.got = false; c.m.visible = true; }
     rideTo(k, 'icetrail', (R, dt) => { const st = k.api.stick ? k.api.stick() : { x: 0 }; const want = st.x > .3 ? 9 : st.x < -.3 ? 2 : 4.5; v += (want - v) * Math.min(1, dt * 1.5); R.maxV = Math.max(R.maxV || 0, v);
       const u0 = u; u = Math.min(1, u + v / len * dt); const p = path.getPointAt(u); path.getTangentAt(u, tg);
       if (hopV || hopY > 0) { hopV -= 14 * dt; hopY = Math.max(0, hopY + hopV * dt); if (hopY === 0) hopV = 0; }
       P.x = p.x; P.z = p.z; P.y = hopY; P.facing = tg.x >= 0 ? 1 : -1; R.roll = Math.sin(R.t * 3) * .08 - (tg.z * Math.sign(tg.x || 1)) * .15;
       [.12, .27, .4, .55, .68, .82].forEach((au, i) => { if (!passed.has(i) && u0 <= au && u >= au) { passed.add(i); S.tone(523 + i * 70, .25, 'triangle', .07, 1.5); k.api.burst(arches[i].x, 1.8, arches[i].z, ['#ffffff', '#9fd8ff', '#c9a6ff'], 12, 1.8); } });
+      for (const c of CR.list) if (!c.got && u0 <= c.u && u >= c.u) { if (hopY > .2 || R.t - CR.jt < .6) { /* (a JUMP just before it counts too: kind on slow phones) */ c.got = true; c.m.visible = false; CR.got++; S.tone(784 + CR.got * 90, .2, 'sine', .07, 1.6); k.api.burst(c.m.position.x, c.m.position.y, c.m.position.z, ['#ffffff', '#7fe0ff', '#c9a6ff'], 12, 1.8); // (build 262)
+          if (CR.got === CR.list.length) { CR.all++; S.chime(); k.fact('💎 You hopped up and caught every ice crystal! Uranus looks blue-green because of a gas called methane: it soaks up the red in sunlight, so only blue and green bounce back.', 'uranustrailcrystals'); } else k.say('💎 ' + CR.got + '!', false); }
+        else if (!CR.told) { CR.told = 1; k.say('💎 Press JUMP to hop up and catch the ice crystals!', true); } }
       R.arches = passed.size; R.u = u; if (Math.random() < dt * v * .5) k.api.burst(P.x, .1, P.z, ['#ffffff', '#cfefff'], 2, .8);
       return u >= 1; },
-      () => { skating = false; P.z = 0; P.y = 0; P.x = x(88); S.chime(); k.say('⛸️ What a skate! Tap the snowflake gate to skate again!', true); k.disc('uranusicetraildone'); k.G.iceTrailLast = { arches: passed.size }; });
-    P.ride.onJump = () => { if (hopY === 0) { hopV = 4.5; S.boing && S.boing(); } };
-    k.G.iceTrail = { get u() { return u; }, get v() { return v; } }; };
+      () => { skating = false; for (const c of CR.list) c.m.visible = false; P.z = 0; P.y = 0; P.x = x(88); S.chime(); k.say('⛸️ What a skate! Tap the snowflake gate to skate again!', true); k.disc('uranusicetraildone'); k.G.iceTrailLast = { arches: passed.size }; });
+    P.ride.onJump = () => { if (hopY === 0) { hopV = 4.5; CR.jt = P.ride ? P.ride.t : 0; S.boing && S.boing(); } };
+    k.G.iceTrail = { len, get u() { return u; }, get v() { return v; }, get hop() { return hopY; } }; };
   k.tapIt(gate, go, x(86), 'uranusicetrail');
 }
 
@@ -326,7 +339,25 @@ export function uranusPalaceUpstairs(k) {
   // the snowflake workshop (x 74–80): a machine with a funnel
   b.put(G0.cyl, x(76), F2 + .6, -4.2, '#9fd8ff', [.8, 1.2, .8]); b.put(G0.cone, x(76), F2 + 1.6, -4.2, '#e8f6ff', [.6, .8, .6], [Math.PI, 0, 0]); b.put(G0.torus, x(76), F2 + 1.2, -4.2, '#ffffff', [.7, .7, 1], [Math.PI / 2, 0, 0]);
   const machine = new THREE.Mesh(new THREE.BoxGeometry(2, 2.4, 2), new THREE.MeshBasicMaterial({ visible: false })); machine.position.set(x(76), F2 + 1.2, -4.2); k.add(machine);
-  let made = 0; k.tapIt(machine, () => { if (!up()) return; made++; S.twinkle(); for (let i = 0; i < 3; i++) k.api.burst(x(76) + (Math.random() - .5) * 2, F2 + 2 + i * .5, -3.5, ['#ffffff', '#cfefff', '#9fd8ff'], 14, 2.2); if (made === 1) k.fact('❄️ The snowflake machine! Every snowflake is different, just like on Uranus where it is icy cold.', 'uranussnowflakes'); }, x(76), null);
+  let made = 0; k.tapIt(machine, () => { if (!up()) return; made++; S.twinkle(); for (let i = 0; i < 3; i++) k.api.burst(x(76) + (Math.random() - .5) * 2, F2 + 2 + i * .5, -3.5, ['#ffffff', '#cfefff', '#9fd8ff'], 14, 2.2); if (made === 1) k.fact('❄️ The snowflake machine! Every snowflake is different, just like on Uranus where it is icy cold.', 'uranussnowflakes'); flakesGo(); }, x(76), null);
+  // (build 261) CATCH THE SNOWFLAKES (ATTRACTIONS row 8, second round: the machine was tap-and-watch). The machine now puffs
+  //  four BIG snowflakes up into the air; they drift slowly down along the balcony and settle on the floor (they wait there:
+  //  no hurry, no losing). She walks ◀ ▶ to them and catches each one (JUMP catches one still in the air). All four: a
+  //  fact about snowflakes having six arms. The flakes are made on the first puff, one shared shape and the area's material.
+  const FL = { on: false, got: 0, rounds: 0, list: null, geo: null };
+  const makeFlakes = () => { const fb = makeBatch(), arm = new THREE.BoxGeometry(1, 1, 1); for (let i = 0; i < 3; i++) { fb.put(arm, 0, 0, 0, '#ffffff', [1.5, .14, .1], [0, 0, i * Math.PI / 3]);
+      const q = i * Math.PI / 3; for (const sx of [-1, 1]) for (const sy of [-1, 1]) fb.put(arm, Math.cos(q) * .5 * sx, Math.sin(q) * .5 * sx, 0, '#cfefff', [.36, .08, .08], [0, 0, q + sy * 1]); } // (little side twigs on each arm)
+    const g = fb.geometry(); FL.geo = g; FL.list = [72, 74.5, 78, 80.5].map((fx, i) => { const m = new THREE.Mesh(g, shinyMat()); m.userData.dynamic = true; m.visible = false; m.position.set(x(fx), F2 + 5, -1); k.add(m); return { m, x0: x(fx), y: 0, got: false, ph: i * 1.7 }; }); };
+  const flakesGo = () => { if (FL.on) return; if (!FL.list) makeFlakes(); FL.on = true; FL.got = 0; for (const f of FL.list) { f.got = false; f.y = F2 + 4.5 + f.ph * .4; f.m.visible = true; f.m.position.set(f.x0, f.y, -1); f.m.scale.setScalar(.5); }
+    k.say('❄️ Big snowflakes! Catch them all: walk to them, or JUMP to catch one in the air!', true); };
+  k.U.push((dt, t) => { if (!FL.on) return; dt = Math.min(dt, .1);
+    for (const f of FL.list) { if (f.got) continue; f.y = Math.max(F2 + .55, f.y - dt * .55); const air = f.y > F2 + .6, fx = f.x0 + (air ? Math.sin(t * .9 + f.ph) * .8 : 0);
+      f.m.position.set(fx, f.y, -1); f.m.rotation.z = t * .6 + f.ph; f.m.scale.setScalar(Math.min(1, f.m.scale.x + dt));
+      if (P.layer === 'space' && Math.abs(P.x - fx) < 1 && f.y - P.y > -.4 && f.y - P.y < 2.3 && Math.abs(P.y - F2) < 3) { f.got = true; f.m.visible = false; FL.got++;
+        S.tone(660 + FL.got * 110, .25, 'sine', .07, 1.6); k.api.burst(fx, f.y, -1, ['#ffffff', '#cfefff', '#9fd8ff'], 14, 1.8); if (air) FL.air = (FL.air || 0) + 1; if (P.y > F2 + .3) FL.jumped = (FL.jumped || 0) + 1;
+        if (FL.got === 4) { FL.on = false; FL.rounds++; S.chime(); if (FL.rounds === 1) k.fact('❄️ You caught all four snowflakes! Every snowflake has six arms, because of the way water freezes into ice.', 'uranuscatchflakes'); else k.say('❄️ All four again! Press the snowflake machine for more.', true); }
+        else k.say(['❄️ One!', '❄️ Two!', '❄️ Three!'][FL.got - 1], false); } } });
+  G.snowFlakes = FL;
   G.interact.push({ x: x(76), y: F2, layer: 'space', disc: 'uranussnowmachine', run: () => machine.userData.tap(), hintY: 2.4 });
   // the frozen bookcase (x 84–88) and its snowflake switch (x 90)
   const shelf = new THREE.Group(); shelf.position.set(x(86), F2, -4.6); k.add(shelf); const sb = makeBatch(); sb.put(G0.box, 0, 1.6, 0, '#bfe6ff', [3.4, 3.2, .5]);
