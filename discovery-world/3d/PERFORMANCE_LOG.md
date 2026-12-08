@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 262, ice crystals over Uranus's winding ice trail (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 261; not iPhone numbers)
+- Four runs, two in each order (on the final file, after the JUMP-window fix). Means (261 → 262): 60 146.3 → 148.5
+  (+1.5 %, within the noise), 80 148.0 → 143.8, 95 136.5 → 135.8, 185 175.0 → 173.3, 270 151.5 → 146.8, 320 134.3 →
+  131.5 ms (all spots −1.3 %); draw calls the same (61–72 in both builds). The crystals are made on the first skate and
+  shown only while skating. (A first run of the version before the fix was −1.2 %.) Verdict: the same speed.
+
 ## Build 261, catch the snowflakes in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 260; not iPhone numbers)
 - Four runs, two in each order. Means (260 → 261): 60 155.0 → 149.0, 80 145.5 → 139.5, 95 138.8 → 138.5, 185 178.5 →
   174.5, 270 150.8 → 147.5, 320 133.5 → 123.8 ms (all spots −3.2 %); draw calls the same (61–72 in both builds). The
