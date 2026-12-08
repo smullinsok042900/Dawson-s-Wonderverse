@@ -6,6 +6,22 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 264 — NEPTUNE'S BIG SKY DIVE WAITS FOR HER (second round, ATTRACTIONS row 11; a fix)
+- Row 11, the Big Sky Dive: inspected again (the balloon up, steering, the hoops, the wind gusts, the cloud islands, the
+  star shape, the parachute, the flare and the target all work; `control-rides`, `neptune-skydive-star` and
+  `neptune-skydive-flare` pass).
+- **Bug fixed (the same one as the bungee in build 263):** 8 seconds at the top of the balloon dropped her into the dive
+  by itself: a hidden timer and a dive she had not chosen, about 70 m up. And there was no way back down without diving
+  (🐾 at the top dived too). Now the balloon waits as long as she likes; after 12 s a friendly voice reminds her once
+  (JUMP to dive, or 🐾 to float back down); 🐾 at the top floats her back down in the balloon.
+- **Tested** (desktop, software rendering): `tests/neptune-skydive-wait.cjs` (new, with the real keys): the reminder comes
+  and she stays at the top; 20 s more and she still waits; the real 🐾 floats her down with no dive; the real JUMP dives and
+  she lands. `control-rides`, `neptune-skydive-star` and `neptune-skydive-flare` still pass.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 263, four runs, two in each order): all five spots −1.8 % (64 −5 %, 95 −6 %, 150 +2.6 % at first; spot 150 measured again alone, eight runs: the same, 148 → 148 ms median); draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 263 — NEPTUNE'S BUNGEE WAITS FOR HER (second round, ATTRACTIONS row 10; a fix)
 - Row 10, the bungee: inspected again (the gentle, big and giant boards, steering for stars, bouncing, the balloons, the
   flips and the moon pearls all work; `control-rides`, `neptune-bungee-flips` and `neptune-bungee-pearls` pass).
