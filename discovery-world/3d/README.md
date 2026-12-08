@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 258: catch the Sun stars on the flare coaster
+- The little Solar Flare Coaster on the Sun now has three golden stars over its hilltops. The car slows at the top, the voice says "JUMP!", and Dawson jumps to catch each one; all three is a fact about solar flares.
+
 ## 3D build 257: the hoop trail in open space
 - The eight hoops near Mars are now a trail to fly in order: the next one pulses and glows, each one gives the rocket a whoosh of speed, and after all eight there is a cheer and the trail lights down for another lap. A fast rocket can no longer slip through a hoop without it counting, and turning the rocket the first time no longer causes a little freeze.
 

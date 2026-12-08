@@ -4,6 +4,16 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 258, the Sun stars on the flare coaster (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 257; not iPhone numbers)
+- First version (the three stars made with the area, hidden until a ride): four runs, two in each order: spot 165 (at
+  the coaster station) 134 → 149 ms, slower in all four runs, with the same draw calls; the others +1 to +4 %. Not
+  shipped. The cause was not found (the stars were hidden and their per-frame work tiny).
+- This version makes the stars (and where they hang) on the first ride only. Four runs, two in each order. Means (257 →
+  258): 20 122 → 130, 44 125 → 128, 60 129 → 127, 100 129 → 128, 140 136 → 135, 165 135 → 137, 230 129 → 129, 270 121 →
+  124, 300 119 → 124, 320 127 → 127 ms (all spots +1.3 %); draw calls the same (52–69 in both builds).
+- Spots 20 and 300 measured again alone, eight runs, four in each order: 20 128.1 → 126.4 ms (−1.4 %), 300 128.4 → 124.8
+  ms (−2.8 %). Verdict: the same speed.
+
 ## Build 257, the hoop trail flown in order, and open space's materials prepared on arrival (desktop, software rendering; `tests/perf/deep.cjs`, against build 256; not iPhone numbers)
 - `deep.cjs` has a new spot, 'hoops': 40 m behind the first hoop, looking along the trail (the same place in the old build).
   Eight rounds, four with each build first. Means (256 → 257): start 25 → 24.5, Jupiter 17 → 17, Saturn 18 → 18, Moon

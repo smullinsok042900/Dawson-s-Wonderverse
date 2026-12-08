@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 258 — CATCH THE SUN STARS on the Solar Flare Coaster (polishing round, ATTRACTIONS row 20)
+- Row 20, the Sun: inspected (the bounce park, the twisty slide, the Planet Hop, the solar sail, the launch tower, the
+  corona path, wind surfing, the Light Lab, the giant Sun coaster: all work; `sun`, `sun-sparkles` and `sun-planethop`
+  pass). No bug found. Of them, the small SOLAR FLARE COASTER in the bounce park was the one ride with nothing to do.
+- New: CATCH THE SUN STARS. Three golden stars now hang just over its track (the top of the lift hill, the top of the
+  loop, the top of the camel hill), shown only while she rides. The car slows over each hilltop, the voice calls "JUMP!",
+  and JUMP as the car passes under a star catches it (a chime and a burst of sparks; "1 of 3"). All three on one ride:
+  the solar-flare fact. A JUMP anywhere else does nothing; a missed star is back next ride.
+  The first version made the three stars with the area (hidden until a ride): the coaster spot measured 11 % slower in
+  all four runs (the same draw calls; the cause was not found). Now the stars, and where they hang on the track, are
+  made on the first ride only: until then nothing is added to the Sun.
+- **Tested** (desktop, software rendering): `tests/sun-flarestars.cjs` (new, drawn and no-drawing) with the real space
+  key: no stars made before the first ride; three appear when it starts; a JUMP far from them catches nothing; a ride with no JUMP catches none and
+  the stars hide again; JUMPs under each star catch all three and give the fact; the car slows to 8 m/s at the hilltops;
+  the ride still comes home; no new shader, no errors (screenshot `screenshots/sun-flarestars.jpg`). `sun`,
+  `sun-sparkles` and `sun-planethop` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 257): the same (four runs, two in each order; means 257 → 258 over all ten spots +1.3 %, the coaster spot 165 135 → 137 ms; spots 20 and 300, at +6 % and +4 %, were measured again alone, eight runs, four in each order: −1.4 % and −2.8 %); draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 257 — THE HOOP TRAIL, flown in order, and no more first-turn freeze in open space (polishing round, ATTRACTIONS row 19)
 - Row 19, open space: inspected (free flight, spacewalks, the stations, the comet, the belt, the cave, the baby stars: all
   work; `open-space`, `space-comet-ice`, `space-cave` and `space-babystars` pass). Two bugs found and fixed:
