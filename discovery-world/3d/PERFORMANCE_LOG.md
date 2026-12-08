@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 263, Neptune's bungee waits for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 262; not iPhone numbers)
+- Four runs, two in each order. Means (262 → 263): 64 158.0 → 162.5 (+2.8 %), 95 156.8 → 154.8, 150 154.8 → 151.8,
+  186 141.3 → 139.3, 320 117.3 → 115.0 ms (all spots −0.7 %); draw calls the same (43–52 in both builds).
+- Spot 64 measured again alone, eight runs, four in each order (with 186 as a check): 64 164.9 → 166.1 ms (+0.8 %),
+  186 145.8 → 143.9 ms (−1.3 %). The change is one condition in the bungee board's waiting step. Verdict: the same speed.
+
 ## Build 262, ice crystals over Uranus's winding ice trail (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 261; not iPhone numbers)
 - Four runs, two in each order (on the final file, after the JUMP-window fix). Means (261 → 262): 60 146.3 → 148.5
   (+1.5 %, within the noise), 80 148.0 → 143.8, 95 136.5 → 135.8, 185 175.0 → 173.3, 270 151.5 → 146.8, 320 134.3 →

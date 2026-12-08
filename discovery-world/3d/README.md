@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 263: Neptune's bungee waits for Dawson
+- A fix: on Neptune's bungee tower, standing on the board for 12 seconds used to push her off by itself. Now it waits as long as she likes, with a friendly reminder: JUMP to jump, or 🐾 to ride the lift back down.
+
 ## 3D build 262: ice crystals over Uranus's winding ice trail
 - On the long ice trail behind Uranus's skating rink, six glowing crystals hang over the path. Dawson presses JUMP as she skates under one to hop up and catch it; all six gives a fact about why Uranus is blue-green.
 

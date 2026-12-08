@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 263 — NEPTUNE'S BUNGEE WAITS FOR HER (second round, ATTRACTIONS row 10; a fix)
+- Row 10, the bungee: inspected again (the gentle, big and giant boards, steering for stars, bouncing, the balloons, the
+  flips and the moon pearls all work; `control-rides`, `neptune-bungee-flips` and `neptune-bungee-pearls` pass).
+- **Bug fixed:** standing on the jumping board for 12 seconds pushed her off by itself: a hidden timer (against the
+  no-timers rule) and a jump she had not chosen, from 24 or 34 m up. Now the board waits as long as she likes; after 12 s
+  a friendly voice reminds her once (JUMP to jump, or 🐾 for the lift back down). She jumps only when she presses JUMP.
+- **Smoke test updated to match:** its Neptune bungee check never pressed JUMP and relied on that push; it now presses
+  JUMP on the board, as a player does. The check itself (up the 24 m tower, upside down on the cord, a bounce, back to the
+  ground) is unchanged.
+- **Smoke test timing fix:** its first run gave 349/350: "in the stopped train, the picture strip of stations appears"
+  looked once, 0.8 s after the train stopped, and at 1–2 fps the strip came a frame late (the next step, which taps a
+  picture in that strip, passed). It now waits for the strip (up to 10 s), as the testing notes ask; the same condition.
+  The smoke test was then run again, alone, on the same file.
+- **Tested** (desktop, software rendering): `tests/neptune-bungee-wait.cjs` (new, with the real keys): the reminder
+  comes and she stays on the board; 20 s more and she still waits; the real 🐾 takes the lift down with no jump; the real
+  JUMP jumps and she lands safely. `control-rides`, `neptune-bungee-flips` and `neptune-bungee-pearls` still pass.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 262, four runs, two in each order): all five spots together 0.7 % faster; spot 64 (+2.8 % in the four runs) measured again alone, eight runs: 164.9 → 166.1 ms (+0.8 %, the noise); draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the second run, after the train-strip timing fix; the first run was 349/350, see above).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 262 — ICE CRYSTALS OVER URANUS'S WINDING ICE TRAIL (second round, ATTRACTIONS row 9)
 - Row 9, the skating rink: inspected again (steering across the ice, the hoops, stars and musical ice, skating a circle,
   spinning, the winding ice trail all work; `parks`, `uranus-rinkcircle` and `uranus-rinkspin` pass). No bug found. On the
