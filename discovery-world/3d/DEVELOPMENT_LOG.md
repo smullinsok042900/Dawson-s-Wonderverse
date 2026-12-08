@@ -6,6 +6,132 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 258 — CATCH THE SUN STARS on the Solar Flare Coaster (polishing round, ATTRACTIONS row 20)
+- Row 20, the Sun: inspected (the bounce park, the twisty slide, the Planet Hop, the solar sail, the launch tower, the
+  corona path, wind surfing, the Light Lab, the giant Sun coaster: all work; `sun`, `sun-sparkles` and `sun-planethop`
+  pass). No bug found. Of them, the small SOLAR FLARE COASTER in the bounce park was the one ride with nothing to do.
+- New: CATCH THE SUN STARS. Three golden stars now hang just over its track (the top of the lift hill, the top of the
+  loop, the top of the camel hill), shown only while she rides. The car slows over each hilltop, the voice calls "JUMP!",
+  and JUMP as the car passes under a star catches it (a chime and a burst of sparks; "1 of 3"). All three on one ride:
+  the solar-flare fact. A JUMP anywhere else does nothing; a missed star is back next ride.
+  The first version made the three stars with the area (hidden until a ride): the coaster spot measured 11 % slower in
+  all four runs (the same draw calls; the cause was not found). Now the stars, and where they hang on the track, are
+  made on the first ride only: until then nothing is added to the Sun.
+- **Tested** (desktop, software rendering): `tests/sun-flarestars.cjs` (new, drawn and no-drawing) with the real space
+  key: no stars made before the first ride; three appear when it starts; a JUMP far from them catches nothing; a ride with no JUMP catches none and
+  the stars hide again; JUMPs under each star catch all three and give the fact; the car slows to 8 m/s at the hilltops;
+  the ride still comes home; no new shader, no errors (screenshot `screenshots/sun-flarestars.jpg`). `sun`,
+  `sun-sparkles` and `sun-planethop` still pass.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 257): the same (four runs, two in each order; means 257 → 258 over all ten spots +1.3 %, the coaster spot 165 135 → 137 ms; spots 20 and 300, at +6 % and +4 %, were measured again alone, eight runs, four in each order: −1.4 % and −2.8 %); draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 257 — THE HOOP TRAIL, flown in order, and no more first-turn freeze in open space (polishing round, ATTRACTIONS row 19)
+- Row 19, open space: inspected (free flight, spacewalks, the stations, the comet, the belt, the cave, the baby stars: all
+  work; `open-space`, `space-comet-ice`, `space-cave` and `space-babystars` pass). Two bugs found and fixed:
+  - The hoop trail checked one point a frame, so a fast rocket (or a slow frame) could pass through a hoop without it
+    counting. It now checks the rocket's whole path since the last frame (as the comet ice does).
+  - The first time she turned the rocket in open space, the Sun and the planets' rings were compiled then (2–3 new
+    shaders mid-flight, a small freeze; build 256 did it too). Open space now prepares all its materials as she arrives.
+- New: THE HOOP TRAIL, polished. The eight hoops are flown in order: the next one pulses and glows, so she can see where to
+  steer (◀ ▶ ▲ ▼, and ⏫ ⏬ for up and down), and each one gives the rocket a WHOOSH of speed. All eight: a cheer, then the
+  trail lights down again for another lap; every lap gets a cheer (no clock, no losing: a star rating for speed was tried
+  and dropped, as the rules say no timers). Brushing a hoop's rim counts too.
+- **Tested** (desktop, software rendering): `tests/space-hoops.cjs` (new, drawn and no-drawing) flies two laps with the
+  real controls (the arrow keys, and the ⏫ ⏬ buttons held with the pointer): out of order does not count, the next hoop
+  pulses, the lap and its cheer, the WHOOSH at each hoop, the trail lighting down again, a second lap, no new shader, no
+  errors (screenshot `screenshots/space-hoops.jpg`). `open-space` (24/24), `space-comet-ice`, `space-cave` and
+  `space-babystars` still pass.
+- **Speed** (`tests/perf/deep.cjs`, against build 256, now with a 'hoops' spot behind the first hoop; eight rounds, four
+  with each build first): the same at every spot (means of eight rounds, 256 → 257: start 25 → 24.5, Jupiter 17 → 17, Saturn 18 → 18, Moon 40.5 → 39.5, fixit 33.3 → 33, comet 30 → 30.3, hoops 34.8 → 32.3 ms); draw calls the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 256 — THE STOMP PUMP for the Venus volcanoes (polishing round, ATTRACTIONS row 18)
+- Row 18, the older small activities: the Venus landing area inspected (the two volcanoes and their lava stars, the
+  thermometer, the melting table): all work (`venus-volcano`, `venus-melt` and `venus-life` pass). No bug found. Of the
+  row's activities, pumping the volcano was the least hands-on: five taps on the volcano.
+- New: THE STOMP PUMP. An orange pedal now stands beside each volcano (3.6 m to its left, away from the melting table),
+  joined to the volcano by a pipe. She JUMPs onto it: a PSSHH and a puff of steam, and each stomp pumps the volcano just
+  like a tap (the lava rises in the crater, it rumbles and glows); the fifth: BOOM, the eruption and its five lava stars to
+  collect. She can stand on the pedal and keep jumping. Walking past at the ground does nothing, and tapping the volcano
+  still works too. (`space.js`: a real platform with an on-landing hook, freed with Venus like the other platforms there.)
+  The first version had the pedal as its own moving mesh that squashed down, plus a mesh for the base and pipe: +2 draw
+  calls by the volcanoes, and spot 60 measured 3 % slower on average in 6 of 8 runs. So the pedal, base and pipe are now
+  part of the landing area's one props mesh (no extra draw call, no new shader); the steam puff shows the stomp instead.
+- **Tested** (desktop, software rendering): `tests/venus-stomp.cjs` (new, drawn and no-drawing) with the real keys: a pump
+  by each volcano, walking past with ▶ does not pump, five real JUMPs onto the pedal are five stomps (she stands on it in
+  between), the lava rises with each, the fifth erupts with five lava stars, no new shader, no errors (screenshot
+  `screenshots/venus-stomp.jpg`). `tests/venus-volcano.cjs`, `tests/venus-melt.cjs` and `tests/venus-life.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 255, eight runs, four in each order): spot by spot the same (40, 160 and 270 within 1 %; 60 and 100 measured 2–3 % slower in the first eight runs, so they were measured again, eight more runs, four in each order: 60 about 3 % faster and 100 within 1 %, both within the noise); draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 255 — LANDING RINGS for Neptune's wind swings (polishing round, ATTRACTIONS row 17)
+- Row 17, the wind swings, inspected: pumping with JUMP or by leaning ◀ ▶, the wind stars, the wind button, the double
+  swing and letting go all work (`control-rides` and `neptune-swing-stars` pass). One weak spot: after letting go she
+  only hopped about 3 m (Neptune's strong pull) and always came down in the same place, so the "fly" had nothing to do.
+- New: THE GLIDE AND THE LANDING RINGS. Letting go at the top now starts a short glide: the wind carries her about two
+  seconds down to the cloud cushion, starting faster the higher she swung, and ◀ ▶ in the air slows her or carries her
+  further. Three glowing rings lie on the cushion: pink (near), green (middle) and gold (far). Coming down on one rings its
+  note with sparkles and "Bullseye!"; all three: the fact that Neptune is so far away that sunlight takes four hours to
+  get there. Landing between the rings is just a soft landing (no losing). The rings are one small mesh with the shared
+  glow material (no new shader). (`planets.js`: the glide is a ride, so it is the same on a slow phone.)
+- **Tested** (desktop, software rendering): `tests/neptune-swing-rings.cjs` (new, drawn and no-drawing) with the real
+  keys: three goes without steering (the real JUMP lets go at the top, the glide, a soft landing on the cushion, between
+  the rings), then steering with ◀ ▶ in the glide onto the pink, the green and the gold ring, the fact, no new shader, no
+  errors (screenshot `screenshots/neptune-swing-rings.jpg`). `tests/neptune-swing-stars.cjs` and
+  `tests/control-rides.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 254, four runs, two in each order): the same or a little faster: means 64 159 → 158, 95 163 → 161, 150 156 → 153, 186 146 → 146, 320 124 → 121 ms; the same draw calls; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the wind swing still swings higher and higher).
+- Not measured on an iPhone.
+
+## Checkpoint: build 254 — ROCKET BOOSTERS on the giant Moon coaster (polishing round, ATTRACTIONS row 16)
+- Row 16, the giant Moon coaster, inspected: the 4.7 km ride, the spiral lift, the loops and corkscrews, the crater, the
+  tunnel and the cave (with their camera), the 🏁 and 🔁 buttons and riding together all work (the smoke test's whole ride
+  and `coaster-together` pass). No bug found. It was the one big coaster with nothing for her to do: she only watched
+  (the Volcano Island and Sun coasters have stars to grab).
+- New: ROCKET BOOSTERS. Glowing orange and yellow rings now stand round the track on its three booster stretches (part of
+  the coaster's one skeleton mesh: no new draw call, no new shader). A little before each one the voice says "Rocket
+  booster ahead! Press JUMP for a BIG BOOST!"; JUMP (or 🐾) as the train comes to the rings fires a rocket boost: a whoosh,
+  a rising tone, sparks from the back car, and about a third more speed that fades over about 3 seconds. JUMP anywhere else
+  only gives a hint. Three boosts in one ride: the fact that the Moon has no air, so the astronauts used rockets to land on
+  it and fly home. Missing one is fine: the boosters still push the train as before (no losing). (`moon-coaster.js`, and
+  one line in `main.js`'s coaster ride: the track's speed is multiplied by the boost, which is 1 on every other coaster.)
+- **Tested** (desktop, software rendering): `tests/moon-boost.cjs` (new, drawn and no-drawing) with the real keys: 🐾 boards
+  at the station, JUMP away from the rings gives no boost, JUMP at each booster boosts (speed ×1.34 at most), three boosts:
+  the fact, the train comes home to the station, a ride without JUMP has no boost and takes a little longer (185.4 against
+  183.6 s), no new shader, no errors (screenshot `screenshots/moon-boost.jpg`). `tests/coaster-together.cjs`,
+  `tests/sun-coaster.cjs` and `tests/volcano-coaster.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs moon`, against build 253, four runs, two in each order): the same: means 20 165 → 162, 30 135 → 132, 50 132 → 137 (+4 %, inside the run-to-run spread: one round was 143 → 130), 66 135 → 134, 79 133 → 133 ms; the same draw calls; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the whole 4.7 km Moon ride still ends at the station).
+- Not measured on an iPhone.
+
+## Checkpoint: build 253 — THE BRINK on Venus's log flume (polishing round, ATTRACTIONS row 15)
+- Row 15, the log flume, inspected: both forks (the waterfall shortcut and the crystal cave), the stars, the rapids
+  splash game, the three branches to duck, the flowing water, the big splash and riding together all work
+  (`venus-flume`, `venus-duck` and `log-together` pass). No bug found. The giant final drop was the one part with
+  nothing to do: the log just went over.
+- New: THE BRINK. At the top of the giant final drop (30 m up, after the high water bridge) the log stops right at the
+  edge and teeters, with the splash pool far below, and the voice says "Press JUMP to push the log over the edge!".
+  JUMP gives it a big push: over it goes, faster from the very first moment, with a burst of spray and the fact that
+  Venus has a giant mountain, Maxwell Montes, taller than the tallest mountain on Earth. Or she just waits: after 4
+  seconds the log tips over by itself ("Here we gooo!"), so the ride is never stuck and there is no losing. Riding
+  together, the friend's log simply pauses there too. (`planets.js`: a few lines in the ride; no new mesh.)
+- **Tested** (desktop, software rendering): `tests/venus-brink.cjs` (new, drawn and no-drawing) with the real keys:
+  the brink sits at the top of the final drop and away from the branches, waiting alone teeters then tips over by
+  itself and still splashes (no fact), the real JUMP pushes it over at once (the fact, the splash, a quicker ride), no
+  new shader, no errors (screenshot `screenshots/venus-brink.jpg`). `tests/venus-duck.cjs`, `tests/venus-flume.cjs` and
+  `tests/log-together.cjs` still pass.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 252, four runs, two in each order): the five spots were the same, except spot 100 (a view by the road, away from the flume), +8 % on average over the four runs; it was then re-measured on its own three times (51 + 19 more runs in each build), while this machine slowed down and sped up for both builds alike (single runs 134–730 ms): the last, quietest pass gave 240 → 242 ms on average (medians 201 → 164); same speed, same draw calls; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (the log ride still reaches 30 m and splashes down).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 252 — HIDE AND SEEK in Pluto's inflatable park (polishing round, ATTRACTIONS row 14)
 - Row 14, the inflatable park, inspected: the musical pads and their song, the obstacle course, the tower, the soft
   climbing wall, the giant slide, the bounce pit and hoops, the puffy tunnel and the matching game all work (`parks` and

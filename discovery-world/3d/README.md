@@ -12,6 +12,24 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 258: catch the Sun stars on the flare coaster
+- The little Solar Flare Coaster on the Sun now has three golden stars over its hilltops. The car slows at the top, the voice says "JUMP!", and Dawson jumps to catch each one; all three is a fact about solar flares.
+
+## 3D build 257: the hoop trail in open space
+- The eight hoops near Mars are now a trail to fly in order: the next one pulses and glows, each one gives the rocket a whoosh of speed, and after all eight there is a cheer and the trail lights down for another lap. A fast rocket can no longer slip through a hoop without it counting, and turning the rocket the first time no longer causes a little freeze.
+
+## 3D build 256: stomp pumps for the Venus volcanoes
+- Each volcano on Venus now has a bouncy orange stomp pump beside it. Dawson jumps on it to pump the volcano (tapping still works); five stomps and BOOM, it erupts with lava stars to collect.
+
+## 3D build 255: glide onto the rings from Neptune's wind swings
+- After letting go of a wind swing on Neptune, the wind now carries Dawson in a short glide; leaning ◀ ▶ steers her down onto one of three glowing rings on the cloud cushion. All three rings bring a fact.
+
+## 3D build 254: rocket boosters on the giant Moon coaster
+- The giant Moon coaster now has glowing orange rings on its three boosters. As the train reaches them, Dawson presses JUMP for a big rocket BOOST with sparks; three boosts in one ride bring a Moon fact.
+
+## 3D build 253: the edge of Venus's giant drop
+- On Venus's log flume, the log now stops right at the edge of the giant final drop and teeters. Dawson presses JUMP to give it a big push over (faster, with a fact about Venus's giant mountain), or waits and it tips over by itself.
+
 ## 3D build 252: hide and seek on Pluto
 - In Pluto's inflatable park, after the surprise room's bouncy friend says hello, it plays hide and seek: it peeks out from behind one of three puffy mounds and giggles; Dawson walks there and presses 🐾 to find it. Three finds bring a fact about Pluto's giant icy heart. Two Pluto pets that stood in the way moved a little.
 

@@ -525,6 +525,23 @@ function neptuneWindSwings(k, X) {
   const sock = new THREE.Group(); sock.position.set(X + 12, 0, -3.5); k.add(sock); { const sb = makeBatch(); sb.put(cyl, 0, 2, 0, '#ffffff', [.06, 4, .06]); for (let i = 0; i < 4; i++) sb.put(new THREE.CylinderGeometry(.32 - i * .05, .27 - i * .05, .5, 12), .3 + i * .5, 3.8, 0, i % 2 ? '#ffffff' : '#ff6a3c', 1, [0, 0, -Math.PI / 2]); sock.add(sb.mesh(shinyMat())); }
   k.add(b.mesh(shinyMat()));
   { const cb = makeBatch(), lo = new THREE.SphereGeometry(1, 8, 6); for (let i = 0; i < 6; i++) cb.put(lo, sx + 9 + i * 1.3, .25, -1.4 + (i % 2) * .5, '#ffffff', [1.2, .45, 1.1]); k.add(cb.mesh(glowMat())); } // (build 82: the soft cloud cushion you fly onto)
+  // (build 255) THREE LANDING RINGS on the cloud cushion (near pink, middle green, far gold): let go, then lean ◀ ▶ in the
+  //  air to come down on one; how high you swung decides how far you fly. Each ring a bell note; all three: a fact.
+  //  (one small glowing mesh: the shared glow material, no new shader)
+  const TX = [sx + 8.6, sx + 11.4, sx + 14.2], TG = k.G.swingTargets = { TX, hit: [false, false, false], lands: 0 };
+  { const rb = makeBatch(), ring = new THREE.TorusGeometry(.8, .13, 6, 22); TX.forEach((x, i) => rb.put(ring, x, .42, -.35, ['#ff6fae', '#7fe0a0', '#ffd23f'][i], 1, [Math.PI / 2, 0, 0])); k.add(rb.mesh(glowMat())); }
+  const land = x => { TG.lands++; let j = -1, bd = 1.05; TX.forEach((tx, i) => { if (Math.abs(x - tx) < bd) { bd = Math.abs(x - tx); j = i; } }); TG.last = { x: +(x - sx).toFixed(2), ring: j };
+    if (j < 0) { k.say('☁️ A soft landing! Lean ◀ ▶ in the air to land on a ring!', false); return; }
+    k.Sound.tone(523 * [1, 1.26, 1.5][j], .3, 'triangle', .08, 1.1); k.api.burst(TX[j], .8, -.35, [['#ff6fae', '#7fe0a0', '#ffd23f'][j], '#ffffff'], 16, 2.2);
+    if (!TG.hit[j]) { TG.hit[j] = true; const n = TG.hit.filter(Boolean).length;
+      if (n === 3) { k.Sound.chime(); k.fact('🎯 You landed on all three rings! Neptune is so far away that sunlight takes four hours to get there!', 'neptuneswingrings'); }
+      else k.say(['🎯 Bullseye! The pink ring!', '🎯 Bullseye! The green ring!', '🎯 Bullseye! The gold ring, the farthest one!'][j], true); }
+    else k.say('🎯 Bullseye again!', false); };
+  // the glide: the wind carries her about 2 s down to the cushion; ◀ ▶ slows her or speeds her up (a ride, so it is the
+  //  same on a slow phone: dt is capped)
+  const glide = fv => { let vx = fv, vy = 4.2; jupiterRide(k, 'wfly', (R, dt) => { const st = k.api.stick ? k.api.stick() : { x: 0 }; vx = Math.max(0, Math.min(8, vx + st.x * dt * 6)); R.vx = vx; vy -= 6 * dt; R.vy = vy;
+      P.x += vx * dt; P.y = Math.max(0, P.y + vy * dt); P.z = 0; P.facing = 1; R.roll = 0; if (Math.random() < dt * 8) k.api.burst(P.x - .8, P.y + .6, 0, ['#ffffff', '#cfefff'], 2, 1.2); return P.y <= 0 && R.t > .3; },
+    () => { P.y = 0; P.vx = P.vy = 0; P.grounded = true; land(P.x); }, { noExit: true }); };
   // white wind streaks blowing across
   const streakM = toy('#ffffff', { r: .2, em: '#ffffff', ei: .4 }), streaks = [...Array(10)].map((_, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, .05, .05), streakM); m.position.set(X + Math.random() * 60, 1 + (i * 1.7) % 6, -2 - (i % 4)); k.add(m); return m; });
   // (build 90) THE WIND BUTTON: a big fan; tap it and a strong gust blows for 5 s: the empty swings fly high, and yours gets a push
@@ -560,7 +577,7 @@ function neptuneWindSwings(k, X) {
         P.x = piv.position.x + Math.sin(a) * (L - .05); P.y = H - Math.cos(a) * (L - .05) - .35; P.z = -3; P.facing = Math.cos(th) >= 0 ? 1 : -1; R.maxA = Math.max(R.maxA || 0, Math.abs(a));
         if (Math.random() < .08) k.api.burst(P.x - 1, P.y + .8, P.z, ['#ffffff', '#cfefff'], 2, 1.5);
         if (R.letGo) { flew = true; return true; } return idleT > 8; },
-        () => { piv.rotation.z = 0; P.z = 0; wsG.visible = false; if (flew) { P.vy = 7; P.vx = 7; P.drift = 7; P.driftT = 1.2; P.grounded = false; k.Sound.whoosh(); k.say('🌬️ WHEEE! You let go and flew!', true); k.disc('neptuneswingfly'); } else P.y = 0; });
+        () => { piv.rotation.z = 0; P.z = 0; wsG.visible = false; if (flew) { const fv = Math.max(3, Math.min(5, 3 + (amp - 1.1) * 10)); /* (build 255: higher swing, farther flight; the wind carries her in a glide) */ glide(fv); P.grounded = false; k.Sound.whoosh(); k.say(TG.lands ? '🌬️ WHEEE! Lean ◀ ▶ to land on a ring!' : '🌬️ WHEEE! You let go and flew! Lean ◀ ▶ to land on a ring!', true); k.disc('neptuneswingfly'); } else P.y = 0; });
       P.ride.onJump = () => { const R = P.ride; idleT = 0; if (amp > 1.1 && (R.maxA || 0) > 1.05 && Math.cos(th) > 0 && Math.abs(Math.sin(th)) > .8 && Math.sin(th) > 0) { R.letGo = true; return; } /* (only once it has really swung that high) */ amp = Math.min(1.3, amp + .14); k.Sound.tone(300 + amp * 300, .08, 'triangle', .05, 1.5); if (amp > 1.1) k.say('🌬️ So high! Press JUMP at the top to let go and fly!', false); };
       k.say('🌬️ Press JUMP, or lean ▶ forward and ◀ back, to swing higher and catch the stars!', true); };
     k.tapIt(piv, go, sx + dx, i === 1 ? 'neptuneswing' : null); });
@@ -715,6 +732,12 @@ function venusLogRide(k, X) {
       branches.push({ u, done: false }); }
     if (branches.length) k.add(bb.mesh(shinyMat())); }
   k.G.venusBranches = branches;
+  // (build 253) THE BRINK: at the top of the giant final drop the log stops right at the edge and teeters, with the splash
+  //  pool far below. Press JUMP and she gives it a big push: over it goes, faster, and a fact about Venus's giant mountain.
+  //  Or just wait: after a few seconds it tips over by itself (no losing, never stuck)
+  let uBr = .85; { let ym = 0, um = .5; for (let u = .5; u < .95; u += .002) { const y = path.getPointAt(u).y; if (y > ym) { ym = y; um = u; } }
+    for (let u = um; u < .95; u += .002) { path.getTangentAt(u, tg); if (tg.y < -.15) { uBr = u - .004; break; } } }
+  k.G.venusBrink = { u: uBr };
   const place = (u, pth = path) => { const p = pth.getPointAt(u); pth.getTangentAt(u, tg); log.position.copy(p); log.rotation.set(0, Math.atan2(-tg.z, tg.x), 0); log.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y)))); return p; };
   place(0);
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - st) > 8) return;
@@ -729,6 +752,13 @@ function venusLogRide(k, X) {
         if (uc >= 1) { onC = false; u = uJ2; R.pu = u; k.Sound.chime(); } return false; }
       if (!R.forked2 && u >= uF2 - .002 && u <= uF2 + .05) { /* (the first step at or past the arch, however big the step) */ R.forked2 = true; if (off < -.2) { onC = true; uc = 0; R.cave = true; k.Sound.twinkle && k.Sound.twinkle(); k.say('💎 The crystal cave! Look at all the sparkles!', true); k.disc('venuscrystalcave'); return false; } }
       if (!R.forked && u >= uF - .002 && u <= uF + .05) { R.forked = true; if (off < -.2) { onB = true; ub = 0; vb = v; R.shortcut = true; k.Sound.whoosh(); k.say('💦 The waterfall shortcut! SPLOOSH!', true); return false; } }
+      if (!R.overEdge && u >= uBr) { /* (build 253) the brink: stop at the edge and teeter until JUMP (or a few seconds) */
+        if (R.brink == null) { R.brink = 0; u = uBr; R.pu = u; k.Sound.tone(300, .35, 'sine', .05, 1.6); k.say('🪵 Wow, look how high! Press JUMP to push the log over the edge!', true); }
+        R.brink += dt; const p = place(u); off *= Math.max(0, 1 - dt * 3); side.set(-tg.z, 0, tg.x).normalize(); const w = Math.sin(R.brink * 7) * .12; log.rotateZ(w);
+        P.x = p.x + side.x * off; P.y = p.y + .25; P.z = p.z + side.z * off; log.position.x = P.x; log.position.z = P.z; R.roll = w * 3 * (tg.x >= 0 ? 1 : -1);
+        if (R.push || R.brink > 4) { R.overEdge = true; crest = Math.max(crest, p.y); if (R.push) { R.pushed = true; crest += 2.5; k.Sound.whoosh && k.Sound.whoosh(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + .6, p.z, ['#ffffff', '#cfefff', '#ffd23f'], 16, 2.4);
+            k.fact('⛰️ What a push! Venus has a giant mountain called Maxwell Montes. It is even taller than the tallest mountain on Earth!', 'venusbrink'); } else k.say('🪵 Here we gooo!', true); }
+        return false; }
       path.getTangentAt(u, tg); const lift = tg.y > .12 && u < .9, y0 = path.getPointAt(u).y;
       if (lift) { v = 3.2; crest = y0; if (R.t % .4 < dt) k.Sound.tone(220, .05, 'square', .02, 1); }
       else { crest = Math.max(y0, crest - dt * .35); v = Math.max(2.6, Math.min(17, Math.sqrt(7 + 2 * 9 * Math.max(0, crest - y0)))); if (splashed) v = Math.max(2.2, v - dt * 14); }
@@ -746,6 +776,7 @@ function venusLogRide(k, X) {
           else { bonks++; R.bonks = bonks; k.Sound.boing(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + 1.7, p.z, ['#3cc46e', '#7fe0a0', '#6a4024'], 12, 1.8); if (bonks === 1) k.say('🌿 BONK! Leaves everywhere! Press ▼ to duck under the branches!', true); } } }
       return u >= 1; }, () => { P.x = st + 66; P.y = 0; P.z = 0; place(0); k.say('🪵 What a ride! Tap the log to ride again!', true); }, { noExit: true });
     if (P.ride) P.ride.onJump = () => { k.api.burst(P.x, P.y + .6, P.z, ['#ffffff', '#cfefff', '#4fb8ff'], 18, 3); k.Sound.pop && k.Sound.pop(); P.ride.splashes = (P.ride.splashes || 0) + 1;
+      if (P.ride.brink != null && !P.ride.overEdge) { P.ride.push = true; return; } /* (build 253) at the brink JUMP is the big push */
       /* (build 92) the splash game: a jet of water hits the nearest target on the side you steer toward */
       if (onB) return; const q = splashT.find(q => !q.hit && u > q.u - .03 && u < q.u + .012 && off * q.sd >= -.05); if (!q) return; q.hit = true; q.spin = 1.2; q.m.material.emissiveIntensity = 1.3; hits++; P.ride.hits = hits;
       const a = q.m.position; for (let i = 1; i <= 4; i++) k.api.burst(P.x + (a.x - P.x) * i / 4, P.y + .8 + (a.y - P.y - .8) * i / 4, P.z + (a.z - P.z) * i / 4, ['#ffffff', '#4fb8ff'], 5, 1.2);

@@ -250,7 +250,24 @@ export function initDeep(G, api) {
     // stars round the station: collect them by floating (or flying) into them
     for (const m of S.stars) { if (!m.visible) continue; m.rotation.y += dt * 1.5; if (near.distanceTo(m.position) < 2.2) { m.visible = false; S.got.stars++; Sound.tone(660 + S.got.stars * 40, .15, 'sine', .07, 1.5); say(S.got.stars === S.stars.length ? '🌟 You found ALL the stars round Star Station!' : '⭐ ' + S.got.stars, S.got.stars === S.stars.length); } }
     // the hoop trail: fly the rocket through every hoop
-    if (S.mode === 'fly') for (const [k, h] of S.hoops.entries()) { if (h.got) continue; const d = ROUND.copy(S.pos).sub(h.m.position); if (d.length() < 6.5) { h.got = true; h.m.material.emissiveIntensity = .9; S.got.hoops++; Sound.tone(520 + k * 80, .18, 'sine', .07, 1.5); if (S.got.hoops === S.hoops.length) { say('🎉 Through every hoop! What a pilot!'); api.discover('hoops'); } } }
+    // (build 257) THE HOOP TRAIL, polished: the hoops are flown in order: the next one pulses and glows, so she can see where
+    //  to steer, and each one gives the rocket a WHOOSH of speed. All eight: a cheer, then the trail lights down again for
+    //  another lap (no clock, no losing). The rocket's whole path since the last frame is checked, so a fast or slow frame
+    //  cannot fly through a hoop without counting it (it was one point a frame).
+    { const HR = S.hoopRace || (S.hoopRace = { next: 0, laps: 0, reset: 0, lp: S.pos.clone() }), hs = S.hoops;
+      if (HR.lp.distanceTo(S.pos) > 200) HR.lp.copy(S.pos);
+      if (HR.reset > 0 && (HR.reset -= dt) <= 0) { for (const h of hs) { h.got = false; h.m.material.emissiveIntensity = .18; } HR.next = 0; S.got.hoops = 0; }
+      for (const [k, h] of hs.entries()) { const on = k === HR.next && HR.reset <= 0; h.m.scale.setScalar(on ? 1 + Math.sin(t * 5) * .08 : 1); if (on) h.m.material.emissiveIntensity = .45 + Math.sin(t * 5) * .25; }
+      const h = hs[HR.next];
+      if (S.mode === 'fly' && h && HR.reset <= 0) { ICE_L.start.copy(HR.lp); ICE_L.end.copy(S.pos);
+        if (ICE_L.closestPointToPoint(h.m.position, true, ICE_Q).distanceTo(h.m.position) < 7.5) { const k = HR.next; /* (through the hoop or brushing its rim) */
+          h.got = true; h.m.scale.setScalar(1); h.m.material.emissiveIntensity = .9; S.got.hoops++; HR.next++; Sound.tone(520 + k * 80, .18, 'sine', .07, 1.5);
+          S.speed = Math.max(S.speed, Math.min(90, S.speed + 25)); Sound.whoosh();
+          if (k === 0 && !HR.laps) say('⭕ WHOOSH! Now the next glowing hoop!', true);
+          else if (HR.next === hs.length) { HR.laps++; HR.reset = 5; Sound.chime();
+            say(HR.laps === 1 ? '🎉 Through every hoop! What a pilot! Fly the trail again!' : '🎉 ' + '⭐'.repeat(Math.min(HR.laps, 5)) + ' Another lap! Hooray!', true);
+            api.discover('hoops'); if (HR.laps === 3) api.discover('hooplaps'); } } }
+      HR.lp.copy(S.pos); }
     // (build 181) the lost baby stars: come close (rocket or spacewalk) to find one
     for (const bs of S.babies || []) { if (bs.spin > 0) { bs.spin -= dt; bs.m.rotation.z += dt * 12; bs.m.position.y += dt * 30; bs.m.scale.setScalar(3 * Math.max(.01, bs.spin)); if (bs.spin <= 0) bs.m.visible = false; continue; }
       if (bs.got) continue; bs.m.rotation.z = Math.sin(t * 2 + bs.id.length) * .3; if (near.distanceTo(bs.m.position) < 14) { bs.got = true; bs.spin = 1; api.discover('babystar_' + bs.id); Sound.chime(); const n = S.babies.filter(q => q.got).length;
@@ -386,6 +403,9 @@ export function initDeep(G, api) {
     root.visible = true; sky.mesh.visible = true;
     sky.set({ top: '#01010a', mid: '#03031a', hor: '#070826', low: '#020210', stars: 1, sunDir: [0, .05, -1], sunCol: '#000000', glow: [8, 0, 0] });
     api.light(LOOK);
+    // (build 257) every material out here is prepared now, while she arrives: the Sun and the planets' rings used to be
+    //  compiled the first time she turned to see them (a small freeze mid-flight); everything is built by now
+    if (api.compile) api.compile(root);
     S.pad = padKey; S.mode = 'fly'; S.speed = 0; S.auto = null; S.near = null;
     const from = padKey && padKey !== 'earth' && BODIES.find(b => b[0] === padKey) ? padKey : 'earth';
     const fp = S.bodies.find(b => b.id === from).pos; S.pos.copy(fp).add(V.set(-1, 0, .3).normalize().multiplyScalar(S.bodies.find(b => b.id === from).r + 26)); S.yaw = Math.atan2(-(DEEP.ox - S.pos.x), -(DEEP.oz - S.pos.z)) + .9;
@@ -524,5 +544,5 @@ export function initDeep(G, api) {
     sky.mesh.position.copy(cam); sky.U.uTime.value = t;
   }
   return { enter, leave, ride, update, jump, prepare, active: () => !!(S && root && root.visible), state: () => S && { mode: S.mode, x: S.pos.x, y: S.pos.y, z: S.pos.z, speed: S.speed, auto: S.auto, near: S.near && S.near.id, belt: belt.size, got: { ...S.got }, atDock: !!S.atDock, walk: S.walk && S.walk.pos.toArray() }, flyTo: id => S && flyTo(id), dock: () => S && dock(),
-    /** test hooks: where things are, and putting her somewhere */ _t: { stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), comet: () => S && S.comet && { pos: S.comet.g.position.toArray(), ice: S.comet.ice.filter(m => m.visible).map(m => m.position.clone().add(S.comet.g.position).toArray()), got: S.got.ice || 0, yaw: S.yaw, away: S.comet.tail[6].position.clone().normalize().toArray() }, dock: () => SPOTS.dock.toArray(), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
+    /** test hooks: where things are, and putting her somewhere */ _t: { yaw: () => S && S.yaw, hoopScale: i => S.hoops[i].m.scale.x, hoopRace: () => S && S.hoopRace && { next: S.hoopRace.next, laps: S.hoopRace.laps, reset: S.hoopRace.reset, speed: S.speed }, stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), comet: () => S && S.comet && { pos: S.comet.g.position.toArray(), ice: S.comet.ice.filter(m => m.visible).map(m => m.position.clone().add(S.comet.g.position).toArray()), got: S.got.ice || 0, yaw: S.yaw, away: S.comet.tail[6].position.clone().normalize().toArray() }, dock: () => SPOTS.dock.toArray(), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
 }

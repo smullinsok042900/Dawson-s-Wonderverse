@@ -79,7 +79,23 @@ function flareCoaster(k, X0) {
   // the car she rides in (it follows her along the track, and waits at the station)
   const cb = makeBatch(); cb.put(BOX, 0, 0, 0, '#ff4f9a', [1.6, .5, 1.1]); cb.put(BOX, -.7, .35, 0, '#ffd23f', [.2, .6, 1.1]); cb.put(CYL, .55, -.3, .5, '#333344', [.18, .12, .18], [Math.PI / 2, 0, 0]); cb.put(CYL, .55, -.3, -.5, '#333344', [.18, .12, .18], [Math.PI / 2, 0, 0]); cb.put(CYL, -.55, -.3, .5, '#333344', [.18, .12, .18], [Math.PI / 2, 0, 0]); cb.put(CYL, -.55, -.3, -.5, '#333344', [.18, .12, .18], [Math.PI / 2, 0, 0]);
   const car = cb.mesh(shinyMat()); car.userData.dynamic = true; k.add(car); const home = () => { path.getPointAt(0, pt); car.position.set(pt.x, pt.y - .55, pt.z); car.rotation.set(0, 0, 0); }; home();
-  const go = () => { if (P.ride || !near(k, X0 + 58, 8)) return; k.Sound.chime(); k.say('🎢 Hold on tight! Up the lift hill... and WHOOSH!', true); k.disc('suncoaster'); k.G.startSlide(path, { vmax: 22, acc: 11 }); };
+  // (build 258) CATCH THE SUN STARS: three golden stars hang just over the track (the top of the lift hill, the top of the
+  //  loop, the top of the camel hill); they show only while she rides. The voice calls "JUMP!" as one comes, and JUMP as the
+  //  car passes under it reaches up and catches it (a chime and a sparkle); a miss is fine, they are back next ride. All
+  //  three on one ride: the solar-flare fact. Three small meshes in the bounce park star's paint (no new shader).
+  // (made on the first ride only: until then nothing is added and nothing is worked out)
+  let SU = null, LEN = 0, sstars = []; const SR = { got: 0, rides: 0 };
+  const makeStars = () => { if (SU) return; LEN = path.getLength();
+    SU = [[X0 + 73, 17.4], [LC[0] + 1, LC[1] + LR], [X0 + 101, 10]].map(([sx, sy]) => { let best = 0, bd = 1e9; for (let i = 0; i <= 400; i++) { path.getPointAt(i / 400, pt); const d = Math.hypot(pt.x - sx, pt.y - sy); if (d < bd) { bd = d; best = i / 400; } } return best; });
+    sstars = SU.map(u => { path.getPointAt(u, pt); const m = k.sball(pt.x, pt.y + 1.5, pt.z, .55, .55, .2, '#ffd23f', { em: '#ffb000', ei: .7 }); m.userData.dynamic = true; m.visible = false; return { u, m, got: false, told: false }; }); };
+  k.G.sunFlareStars = { get SU() { return SU; }, get LEN() { return LEN; }, get got() { return SR.got; }, stars: () => sstars.map(s => ({ u: s.u, got: s.got, vis: s.m.visible })) };
+  const catchStar = () => { const R = P.ride; if (!R || R.path !== path) return; for (const s of sstars) { const du = (R.u - s.u) * LEN; if (s.got || du < -4.5 || du > 3) continue; /* (from just before it to just past it) */
+      s.got = true; s.m.visible = false; SR.got++; k.Sound.tone(660 + SR.got * 110, .2, 'sine', .08, 1.5); k.api.burst(s.m.position.x, s.m.position.y, s.m.position.z, ['#ffd23f', '#ff9a2a', '#ffffff'], 14, 2.4);
+      if (SR.got === 3) { k.Sound.chime(); k.fact('☀️ All three Sun stars! Real solar flares are giant flashes of light on the Sun, brighter than a billion bombs!', 'sunflarestars'); } else k.say('⭐ Caught one! ' + SR.got + ' of 3', false); return; } };
+  const go = () => { if (P.ride || !near(k, X0 + 58, 8)) return; k.Sound.chime(); k.say('🎢 Hold on tight! Up the lift hill... and WHOOSH! JUMP to catch the stars!', true); k.disc('suncoaster'); k.G.startSlide(path, { vmax: 22, acc: 11 });
+    makeStars(); SR.got = 0; SR.rides++; for (const s of sstars) { s.got = false; s.told = false; s.m.visible = true; } if (P.ride) P.ride.onJump = catchStar; };
+  let shown = false; k.U.push((dt, t) => { const R = P.ride, on = R && R.type === 'slide' && R.path === path; if (!on) { if (shown) { shown = false; for (const s of sstars) s.m.visible = false; } return; } shown = true;
+    for (const s of sstars) { s.m.rotation.y = t * 3; const du = (s.u - R.u) * LEN; if (!s.got && du > -3 && du < 9) R.v = Math.min(R.v, 8); /* (the car slows over the top of each hill, where the stars hang) */ if (!s.got && !s.told && du > 0 && du < 14) { s.told = true; k.say('⭐ JUMP!', false); } } });
   k.tapIt(car, go, X0 + 58, 'suncoaster'); k.tapIt(track, go);
   k.U.push((dt, t) => { glow.material.opacity = .55 + Math.sin(t * 2.4) * .2;
     const R = P.ride; if (R && R.type === 'slide' && R.path === path) { path.getPointAt(Math.min(1, R.u), pt); path.getTangentAt(Math.min(1, R.u), tg); car.position.set(pt.x, pt.y - .55, pt.z); car.rotation.set(0, Math.atan2(-tg.z, tg.x), Math.asin(Math.max(-1, Math.min(1, tg.y)))); } else if (car.position.x !== path.points[0].x) home(); });

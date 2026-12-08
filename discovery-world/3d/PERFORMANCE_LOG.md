@@ -4,6 +4,61 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 258, the Sun stars on the flare coaster (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 257; not iPhone numbers)
+- First version (the three stars made with the area, hidden until a ride): four runs, two in each order: spot 165 (at
+  the coaster station) 134 → 149 ms, slower in all four runs, with the same draw calls; the others +1 to +4 %. Not
+  shipped. The cause was not found (the stars were hidden and their per-frame work tiny).
+- This version makes the stars (and where they hang) on the first ride only. Four runs, two in each order. Means (257 →
+  258): 20 122 → 130, 44 125 → 128, 60 129 → 127, 100 129 → 128, 140 136 → 135, 165 135 → 137, 230 129 → 129, 270 121 →
+  124, 300 119 → 124, 320 127 → 127 ms (all spots +1.3 %); draw calls the same (52–69 in both builds).
+- Spots 20 and 300 measured again alone, eight runs, four in each order: 20 128.1 → 126.4 ms (−1.4 %), 300 128.4 → 124.8
+  ms (−2.8 %). Verdict: the same speed.
+
+## Build 257, the hoop trail flown in order, and open space's materials prepared on arrival (desktop, software rendering; `tests/perf/deep.cjs`, against build 256; not iPhone numbers)
+- `deep.cjs` has a new spot, 'hoops': 40 m behind the first hoop, looking along the trail (the same place in the old build).
+  Eight rounds, four with each build first. Means (256 → 257): start 25 → 24.5, Jupiter 17 → 17, Saturn 18 → 18, Moon
+  40.5 → 39.5, fixit 33.3 → 33, comet 30 → 30.3, hoops 34.8 → 32.3 ms; draw calls the same (5–27 in both builds).
+  Single rounds swung up to ±22 % (a noisy machine); the means are the same.
+- Turning the rocket for the first time used to compile 2–3 new shaders mid-flight (the Sun, the planets' rings; build 256
+  too). Open space now compiles its whole scene as she arrives (`compileGroup`): no new shader on turning or on a whole
+  hoop lap (`space-hoops` checks it). Verdict: the same speed, one first-turn freeze fewer.
+
+## Build 256, the stomp pumps beside the Venus volcanoes (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 255; not iPhone numbers)
+- Eight runs, four in each order. Means (255 → 256): 40 173 → 172, 60 173 → 178, 100 161 → 165, 160 196 → 194,
+  270 158 → 158 ms; draw calls the same (46–63 in both builds).
+- Spots 60 and 100 (+2.7 %, +2.3 %) were measured again alone, eight more runs, four in each order: the per-run change
+  for the new build at spot 60 ranged from −53 % to +25 % (median about −3 %) and at spot 100 from −13 % to +7 % (median
+  about +0.5 %). The machine was very noisy; nothing points to a real slowdown.
+- An earlier version (the pedal as its own moving mesh) added 2 draw calls and measured 3 % slower at spot 60; it was
+  replaced by this one, where the pedal, base and pipe are part of the landing area's one props mesh (no new draw call,
+  no new shader). Verdict: the same speed.
+
+## Build 255, the glide and landing rings on Neptune's wind swings (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 254; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (254 → 255): 64 159 → 158, 95 163 → 161,
+  150 156 → 153, 186 146 → 146, 320 124 → 121 ms; draw calls the same (43–52 in both builds).
+- The three rings are one small mesh with the shared glow material (no new shader; `neptune-swing-rings` checks it), and
+  the glide is a short ride that only runs after she lets go. Verdict: the same speed.
+
+## Build 254, rocket boosters on the giant Moon coaster (desktop, software rendering; `tests/perf/compare.cjs moon`, against build 253; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (253 → 254): 20 165 → 162, 30 135 → 132,
+  50 132 → 137, 66 135 → 134, 79 133 → 133 ms; draw calls the same (48–56 in both builds). Spot 50's +4 % is inside the
+  run-to-run spread (its rounds went 131 → 139, 130 → 143, 132 → 129 and 133 → 137 ms).
+- The boost rings are part of the coaster's one skeleton mesh (added in the same slices as the rest), with the same
+  unlit material: no new draw call or shader. The boost itself is one multiplication in the ride's step. Verdict: the same
+  speed.
+
+## Build 253, the brink on Venus's log flume (desktop, software rendering; `tests/perf/compare.cjs venus`, against build 252; not iPhone numbers)
+- Four runs, two in each order (with the automatic extra rounds). Means (252 → 253): 40 172 → 169, 60 165 → 164,
+  100 155 → 168, 160 191 → 192, 270 159 → 150 ms; draw calls the same (46–63 in both builds).
+- Spot 100 (by the road, away from the flume) alone, re-measured three times; this machine was very uneven during them (it
+  restarted twice; single runs swung between about 140 and 730 ms in BOTH builds). First pass (eight rounds, 26 runs each):
+  352 → 377 ms on average, medians 314 → 319. Second pass (partly lost to a restart; 11 + 14 runs): 171 → 164 and
+  438 → 476 ms. Last pass on the freshly restarted machine (six rounds, 19 runs each): 240 → 242 ms, medians 201 → 164.
+  No direction holds from pass to pass, and the draw calls are the same.
+- Why it cannot cost frame time when not riding: the change is only inside the log ride's own step (which runs only while
+  she rides) and its JUMP handler; the brink's place is worked out once when Venus is built (a few hundred points on the
+  curve). No new mesh, material or shader. Verdict: the same speed.
+
 ## Build 252, hide and seek on Pluto (desktop, software rendering; `tests/perf/compare.cjs pluto`, against build 251; not iPhone numbers)
 - Four runs, two in each order (with the automatic extra rounds). Means (251 → 252): 30 164 → 162, 44 167 → 155,
   60 162 → 154, 95 156 → 156, 199 180 → 174, 320 169 → 177 ms; draw calls the same (spot 320: 48–50 in both builds; the
