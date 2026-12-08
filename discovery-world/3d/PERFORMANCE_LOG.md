@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 259, the fork in Volcano Island's rock slide (desktop, software rendering; `tests/perf/compare.cjs volcano`, against build 258; not iPhone numbers)
+- Four runs, two in each order. Means (258 → 259): 20 112.3 → 112.0, 32 115.0 → 111.3, 135 122.3 → 120.5, 184 110.3 →
+  108.8, 248 118.3 → 116.5, 285 117.8 → 123.5 ms (all spots −0.5 %); draw calls the same (42–46 in both builds).
+- Spots 248 and 285 measured again alone, eight runs, four in each order: 248 116.4 → 118.9 ms (+2.1 %; −1.5 % in the
+  first four), 285 121.2 → 120.2 ms (−0.8 %). The ramp is part of the area's batch and the star is made on the first
+  slide. Verdict: the same speed.
+
 ## Build 258, the Sun stars on the flare coaster (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 257; not iPhone numbers)
 - First version (the three stars made with the area, hidden until a ride): four runs, two in each order: spot 165 (at
   the coaster station) 134 → 149 ms, slower in all four runs, with the same draw calls; the others +1 to +4 %. Not

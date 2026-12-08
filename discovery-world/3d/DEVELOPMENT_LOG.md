@@ -6,6 +6,28 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 259 — THE FORK IN THE ROCK SLIDE on Volcano Island (polishing round, ATTRACTIONS row 21)
+- Row 21, Volcano Island: inspected (the volcano coaster with its fork, splash and sea animals, the hot spring, the
+  lookout and its telescope, the geyser, the lava raft, the little crater: all work; `islands`, `volcano-crater` and
+  `volcano-raft` pass). No bug found. The ROCK SLIDE down from the lookout was the one thing there with nothing to do.
+- New: THE FORK. Partway down the rock slide a second chute curls up into a JUMP RAMP. Holding ▲ as she reaches the fork
+  takes the ramp: it throws her up through the air, through a star, and down onto the end of the slide. Letting go keeps
+  her on the low chute as before. Both ways down is a discovery. The ramp is part of the area's batch (no new mesh); the
+  star is one small mesh, made on her first slide and shown only while she slides.
+- **Tested** (desktop, software rendering): `tests/volcano-rockslide.cjs` (new, drawn and no-drawing) with the real keys:
+  no star before the first slide; ▶ off the lookout starts the slide and with no ▲ she stays on the low chute; holding
+  ▲ takes the ramp, up into the air, through the star; both ways is the discovery; she lands at the end on the ground and
+  the star hides; no new shader, no errors (screenshot `screenshots/volcano-rockslide.jpg`). `volcano-crater` and
+  `volcano-raft` still pass.
+- **Test fix:** `tests/islands.cjs` used `drawn` without defining it (since the blank-screenshot fix after build 223), so
+  it stopped with an error at its first screenshot and its island checks had not been running. Defined it; it now runs
+  to the end: 14/14 (Volcano Island, Turtle Beach and Treasure Cove all work).
+- **Speed** (`tests/perf/compare.cjs volcano`, against build 258, four runs, two in each order): the same (four runs, two in each order; means 258 → 259 over all six spots −0.5 %; spot 285 at +4.9 % and spot 248 were measured again alone, eight runs, four in each order: 285 −0.8 %, 248 +2.1 %); draw calls the same everywhere; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+- This finishes the polishing round over all 21 rows of `ATTRACTIONS.md`.
+
 ## Checkpoint: build 258 — CATCH THE SUN STARS on the Solar Flare Coaster (polishing round, ATTRACTIONS row 20)
 - Row 20, the Sun: inspected (the bounce park, the twisty slide, the Planet Hop, the solar sail, the launch tower, the
   corona path, wind surfing, the Light Lab, the giant Sun coaster: all work; `sun`, `sun-sparkles` and `sun-planethop`
