@@ -326,7 +326,25 @@ export function uranusPalaceUpstairs(k) {
   // the snowflake workshop (x 74–80): a machine with a funnel
   b.put(G0.cyl, x(76), F2 + .6, -4.2, '#9fd8ff', [.8, 1.2, .8]); b.put(G0.cone, x(76), F2 + 1.6, -4.2, '#e8f6ff', [.6, .8, .6], [Math.PI, 0, 0]); b.put(G0.torus, x(76), F2 + 1.2, -4.2, '#ffffff', [.7, .7, 1], [Math.PI / 2, 0, 0]);
   const machine = new THREE.Mesh(new THREE.BoxGeometry(2, 2.4, 2), new THREE.MeshBasicMaterial({ visible: false })); machine.position.set(x(76), F2 + 1.2, -4.2); k.add(machine);
-  let made = 0; k.tapIt(machine, () => { if (!up()) return; made++; S.twinkle(); for (let i = 0; i < 3; i++) k.api.burst(x(76) + (Math.random() - .5) * 2, F2 + 2 + i * .5, -3.5, ['#ffffff', '#cfefff', '#9fd8ff'], 14, 2.2); if (made === 1) k.fact('❄️ The snowflake machine! Every snowflake is different, just like on Uranus where it is icy cold.', 'uranussnowflakes'); }, x(76), null);
+  let made = 0; k.tapIt(machine, () => { if (!up()) return; made++; S.twinkle(); for (let i = 0; i < 3; i++) k.api.burst(x(76) + (Math.random() - .5) * 2, F2 + 2 + i * .5, -3.5, ['#ffffff', '#cfefff', '#9fd8ff'], 14, 2.2); if (made === 1) k.fact('❄️ The snowflake machine! Every snowflake is different, just like on Uranus where it is icy cold.', 'uranussnowflakes'); flakesGo(); }, x(76), null);
+  // (build 261) CATCH THE SNOWFLAKES (ATTRACTIONS row 8, second round: the machine was tap-and-watch). The machine now puffs
+  //  four BIG snowflakes up into the air; they drift slowly down along the balcony and settle on the floor (they wait there:
+  //  no hurry, no losing). She walks ◀ ▶ to them and catches each one (JUMP catches one still in the air). All four: a
+  //  fact about snowflakes having six arms. The flakes are made on the first puff, one shared shape and the area's material.
+  const FL = { on: false, got: 0, rounds: 0, list: null, geo: null };
+  const makeFlakes = () => { const fb = makeBatch(), arm = new THREE.BoxGeometry(1, 1, 1); for (let i = 0; i < 3; i++) { fb.put(arm, 0, 0, 0, '#ffffff', [1.5, .14, .1], [0, 0, i * Math.PI / 3]);
+      const q = i * Math.PI / 3; for (const sx of [-1, 1]) for (const sy of [-1, 1]) fb.put(arm, Math.cos(q) * .5 * sx, Math.sin(q) * .5 * sx, 0, '#cfefff', [.36, .08, .08], [0, 0, q + sy * 1]); } // (little side twigs on each arm)
+    const g = fb.geometry(); FL.geo = g; FL.list = [72, 74.5, 78, 80.5].map((fx, i) => { const m = new THREE.Mesh(g, shinyMat()); m.userData.dynamic = true; m.visible = false; m.position.set(x(fx), F2 + 5, -1); k.add(m); return { m, x0: x(fx), y: 0, got: false, ph: i * 1.7 }; }); };
+  const flakesGo = () => { if (FL.on) return; if (!FL.list) makeFlakes(); FL.on = true; FL.got = 0; for (const f of FL.list) { f.got = false; f.y = F2 + 4.5 + f.ph * .4; f.m.visible = true; f.m.position.set(f.x0, f.y, -1); f.m.scale.setScalar(.5); }
+    k.say('❄️ Big snowflakes! Catch them all: walk to them, or JUMP to catch one in the air!', true); };
+  k.U.push((dt, t) => { if (!FL.on) return; dt = Math.min(dt, .1);
+    for (const f of FL.list) { if (f.got) continue; f.y = Math.max(F2 + .55, f.y - dt * .55); const air = f.y > F2 + .6, fx = f.x0 + (air ? Math.sin(t * .9 + f.ph) * .8 : 0);
+      f.m.position.set(fx, f.y, -1); f.m.rotation.z = t * .6 + f.ph; f.m.scale.setScalar(Math.min(1, f.m.scale.x + dt));
+      if (P.layer === 'space' && Math.abs(P.x - fx) < 1 && f.y - P.y > -.4 && f.y - P.y < 2.3 && Math.abs(P.y - F2) < 3) { f.got = true; f.m.visible = false; FL.got++;
+        S.tone(660 + FL.got * 110, .25, 'sine', .07, 1.6); k.api.burst(fx, f.y, -1, ['#ffffff', '#cfefff', '#9fd8ff'], 14, 1.8); if (air) FL.air = (FL.air || 0) + 1; if (P.y > F2 + .3) FL.jumped = (FL.jumped || 0) + 1;
+        if (FL.got === 4) { FL.on = false; FL.rounds++; S.chime(); if (FL.rounds === 1) k.fact('❄️ You caught all four snowflakes! Every snowflake has six arms, because of the way water freezes into ice.', 'uranuscatchflakes'); else k.say('❄️ All four again! Press the snowflake machine for more.', true); }
+        else k.say(['❄️ One!', '❄️ Two!', '❄️ Three!'][FL.got - 1], false); } } });
+  G.snowFlakes = FL;
   G.interact.push({ x: x(76), y: F2, layer: 'space', disc: 'uranussnowmachine', run: () => machine.userData.tap(), hintY: 2.4 });
   // the frozen bookcase (x 84–88) and its snowflake switch (x 90)
   const shelf = new THREE.Group(); shelf.position.set(x(86), F2, -4.6); k.add(shelf); const sb = makeBatch(); sb.put(G0.box, 0, 1.6, 0, '#bfe6ff', [3.4, 3.2, .5]);

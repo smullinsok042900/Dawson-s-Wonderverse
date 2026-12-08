@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 261: catch the snowflakes in Uranus's Ice Palace
+- Upstairs in the Ice Palace, the snowflake machine now puffs four big snowflakes into the air. Dawson walks to them (or jumps) to catch them all; they wait on the floor if she takes her time.
+
 ## 3D build 260: paint arches on Saturn's Ring Raceway
 - Three glowing arches cross the raceway, one per lane. Dawson steers into a lane and drives through: the kart turns green, yellow or pink. All three colours gives a fact about Saturn's colourful rings.
 

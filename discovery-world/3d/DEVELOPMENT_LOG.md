@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 261 — CATCH THE SNOWFLAKES in Uranus's Ice Palace (second round, ATTRACTIONS row 8)
+- Row 8, the Ice Palace: inspected again (the throne, the crystal hall's secret door, the snow dance, the ice bells, the
+  stairs, the slide and the tunnel doors all work; `uranus-bells`, `uranus-snowdance` and `uranus-rinkspin` pass). No bug
+  found. The snowflake machine upstairs was still tap-and-watch.
+- New: CATCH THE SNOWFLAKES. The machine now puffs four big six-armed snowflakes up into the air. They drift slowly down
+  along the balcony and settle on the floor, where they wait (no hurry, no losing). She walks ◀ ▶ to each one to catch
+  it, or JUMPs to catch one still in the air: a sparkle and a rising note each. All four: a fact about why snowflakes have
+  six arms. The machine puffs a new set for another go. The snowflakes are one shared shape with the area's material,
+  made only the first time the machine is used.
+- **Tested** (desktop, software rendering): `tests/uranus-snowflakes.cjs` (new, drawn and no-drawing) with the real keys:
+  nothing made before the machine is used; the real 🐾 puffs four flakes; the real JUMP catches one in the air; the rest
+  settle and wait; walking (◀ ▶) catches all four; the fact; a new set for another go; no new shader, no errors
+  (screenshot `screenshots/uranus-snowflakes.jpg`). `uranus-bells`, `uranus-snowdance`, `uranus-rinkspin` still pass.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 260, four runs, two in each order): all six spots together 3.2 % faster (902.0 → 873.3 ms summed means); every spot the same or faster; draw calls the same; see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 260 — THE PAINT ARCHES on Saturn's Ring Raceway (second polishing round, ATTRACTIONS row 6)
 - Second round, starting at the first row not DONE (row 6). Saturn's Ring Raceway inspected again: the race, free drive,
   boost pads, stars, jump ramps, the outer ring route and its loop, ring ice and passing the racers all work

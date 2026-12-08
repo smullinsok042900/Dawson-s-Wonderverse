@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 261, catch the snowflakes in Uranus's Ice Palace (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 260; not iPhone numbers)
+- Four runs, two in each order. Means (260 → 261): 60 155.0 → 149.0, 80 145.5 → 139.5, 95 138.8 → 138.5, 185 178.5 →
+  174.5, 270 150.8 → 147.5, 320 133.5 → 123.8 ms (all spots −3.2 %); draw calls the same (61–72 in both builds). The
+  snowflakes are made the first time the machine is used. Verdict: the same speed or faster.
+
 ## Build 260, the paint arches on Saturn's Ring Raceway (desktop, software rendering; `tests/perf/compare.cjs saturn`, against build 259; not iPhone numbers)
 - Four runs, two in each order. Means (259 → 260): 32 138.3 → 136.5, 62 145.0 → 138.8, 95 134.0 → 133.5, 150 140.5 →
   142.0 (+1.1 %, within the noise), 240 129.8 → 127.5, 320 130.0 → 129.3 ms (all spots −1.2 %); draw calls the same
