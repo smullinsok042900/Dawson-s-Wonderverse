@@ -57,6 +57,28 @@ export const ITEMS = [
   ['cape', 'back', '🦸', (b, g) => { b.put(g.box, 0, -.12, -.04, '#ff4f6a', [.5, .5, .025], [.12, 0, 0]); b.put(g.box, 0, .13, .02, '#ffd23f', [.42, .04, .05]); b.put(star(.07, .5, .02), 0, -.1, -.06, '#ffd23f'); }],
   ['backpack', 'back', '🎒', (b, g) => { b.put(g.ball, 0, 0, -.08, '#7fe0a0', [.2, .22, .12]); b.put(g.ball, 0, -.06, -.18, '#5fd08a', [.12, .1, .05]); for (const s of [-1, 1]) b.put(g.tor, s * .13, .02, .04, '#3a8a5a', [.1, .16, .4], [0, Math.PI / 2, 0]); }],
   ['rocketpack', 'back', '🚀', (b, g) => { for (const s of [-1, 1]) { b.put(g.cyl, s * .09, 0, -.08, '#e8e8f4', [.07, .3, .07]); b.put(g.cone, s * .09, .2, -.08, '#ff4f6a', [.07, .1, .07]); b.put(g.cone, s * .09, -.2, -.08, '#ffd23f', [.05, .1, .05], [Math.PI, 0, 0]); } }],
+  // ---- (build 266, the family's request: "more customization options for the characters") ----
+  ['cowboy', 'head', '🤠', (b, g) => { b.put(g.cyl, 0, .02, 0, '#c98a4a', [.27, .025, .22]); for (const s of [-1, 1]) b.put(g.cyl, s * .22, .05, 0, '#c98a4a', [.06, .025, .2], [0, 0, s * .5]); b.put(g.cyl, 0, .11, 0, '#c98a4a', [.13, .17, .11]); b.put(g.box, 0, .19, 0, '#a86a32', [.06, .03, .2]); b.put(g.cyl, 0, .055, 0, '#8a4a2a', [.135, .035, .115]); b.put(star(.035, .5, .02), 0, .06, .115, '#ffd23f'); }],
+  ['beanie', 'head', '🧢', (b, g) => { b.put(g.ball, 0, .01, 0, '#5aa8ff', [.2, .15, .2]); b.put(g.tor, 0, -.01, 0, '#2f6fd0', [.2, .2, .55], [Math.PI / 2, 0, 0]); b.put(g.ball, 0, .17, 0, '#ffffff', .06); for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4; b.put(g.ball, Math.sin(a) * .15, .08, Math.cos(a) * .15, '#ffd23f', .025); } }],
+  ['chefhat', 'head', '🧁', (b, g) => { b.put(g.cyl, 0, .07, 0, '#ffffff', [.13, .14, .13]); b.put(g.cyl, 0, .015, 0, '#e8e8f4', [.135, .03, .135]); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; b.put(g.ball, Math.sin(a) * .09, .19, Math.cos(a) * .09, '#ffffff', .085); } b.put(g.ball, 0, .23, 0, '#ffffff', .1); }],
+  ['wizard', 'head', '🧙', (b, g) => { b.put(g.cyl, 0, .015, 0, '#5a3aa8', [.26, .02, .26]); b.put(g.cone, 0, .2, -.02, '#5a3aa8', [.15, .38, .15], [-.12, 0, 0]); b.put(g.tor, 0, .04, 0, '#ffd23f', [.145, .145, .3], [Math.PI / 2, 0, 0]); b.put(star(.04, .5, .02), .05, .16, .1, '#ffd23f'); b.put(star(.03, .5, .02), -.04, .26, .06, '#9fe6ff'); b.put(star(.025, .5, .02), .02, .33, .02, '#ff9fd2'); }],
+  ['halo', 'head', '😇', (b, g) => { b.put(g.tor, 0, .2, 0, '#ffe14a', [.16, .16, .7], [Math.PI / 2, 0, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; b.put(g.oct, Math.sin(a) * .16, .2, Math.cos(a) * .16, '#fff6c8', .025); } }],
+  ['catears', 'head', '🐱', (b, g) => { b.put(g.tor, 0, -.02, 0, '#3a2a5a', [.19, .19, .25], [Math.PI / 2, 0, 0]); for (const s of [-1, 1]) { b.put(g.cone, s * .15, .09, 0, '#ffb36b', [.08, .17, .05], [0, 0, -s * .35]); b.put(g.cone, s * .145, .08, .03, '#ff9fd2', [.045, .11, .02], [0, 0, -s * .35]); } }],
+  ['bunnyears', 'head', '🐰', (b, g) => { b.put(g.tor, 0, -.02, 0, '#ff9fd2', [.19, .19, .25], [Math.PI / 2, 0, 0]); for (const s of [-1, 1]) { b.put(g.ball, s * .08, .22, 0, '#ffffff', [.055, .22, .035], [0, 0, -s * .18]); b.put(g.ball, s * .08, .22, .025, '#ffc4e4', [.03, .16, .02], [0, 0, -s * .18]); } }],
+  ['bearears', 'head', '🐻', (b, g) => { b.put(g.tor, 0, -.02, 0, '#8a5a32', [.19, .19, .25], [Math.PI / 2, 0, 0]); for (const s of [-1, 1]) { b.put(g.ball, s * .17, .07, 0, '#a8754a', [.085, .085, .045]); b.put(g.ball, s * .17, .07, .03, '#ecc08f', [.05, .05, .02]); } }],
+  ['antennae', 'head', '👽', (b, g) => { b.put(g.tor, 0, -.02, 0, '#7fe0a0', [.19, .19, .25], [Math.PI / 2, 0, 0]); for (const s of [-1, 1]) { b.put(g.cyl, s * .07, .12, 0, '#3a8a5a', [.014, .26, .014], [0, 0, -s * .3]); b.put(g.ball, s * .115, .25, 0, '#ff6fd8', .05); b.put(g.ball, s * .1, .27, .03, '#ffffff', .015); } }],
+  // (face)
+  ['rednose', 'face', '🔴', (b, g) => { b.put(g.ball, 0, -.1, .06, '#ff3a4f', .085); b.put(g.ball, -.03, -.07, .13, '#ffffff', .018); }],
+  ['mustache', 'face', '👨', (b, g) => { for (const s of [-1, 1]) { b.put(g.ball, s * .08, -.15, .04, '#6a4228', [.09, .04, .035], [0, 0, s * .25]); b.put(g.ball, s * .16, -.13, .03, '#6a4228', [.04, .035, .03], [0, 0, -s * .6]); } b.put(g.ball, 0, -.14, .05, '#5a3420', .03); }],
+  // (neck)
+  ['lei', 'neck', '🌺', (b, g) => { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, x = Math.sin(a) * .26, z = Math.cos(a) * .26, y = -.02 - Math.max(0, Math.cos(a)) * .05, c = ['#ff6fae', '#ffd23f', '#ffffff', '#ff9a2e'][i % 4]; for (let q = 0; q < 4; q++) { const qa = q / 4 * Math.PI * 2; b.put(g.ball, x + Math.cos(qa) * .03, y + Math.sin(qa) * .03, z, c, .028); } b.put(g.ball, x, y, z + (z > 0 ? .02 : -.02), '#ffe14a', .015); } }],
+  ['bell', 'neck', '🔔', (b, g) => { b.put(g.tor, 0, 0, 0, '#ff4f6a', [.25, .25, .5], [Math.PI / 2, 0, 0]); b.put(g.ball, 0, -.08, .27, '#ffd23f', .065); b.put(g.box, 0, -.1, .33, '#8a6a00', [.06, .012, .012]); b.put(g.tor, 0, -.01, .26, '#ffd23f', [.025, .025, .5]); }],
+  ['bandana', 'neck', '🟦', (b, g) => { b.put(g.tor, 0, 0, 0, '#5aa8ff', [.25, .25, .55], [Math.PI / 2, 0, 0]); b.put(g.cone, 0, -.11, .22, '#5aa8ff', [.18, .2, .04], [Math.PI, 0, 0]); for (const [x, y] of [[-.07, -.05], [.07, -.05], [0, -.1], [-.03, -.16], [.03, -.16]]) b.put(g.ball, x, y, .245, '#ffffff', .016); }],
+  // (back)
+  ['angelwings', 'back', '🕊️', (b, g) => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.put(g.ball, s * (.14 + i * .055), .1 - i * .06, -.02, i % 2 ? '#f4f0ff' : '#ffffff', [.05, .19 - i * .02, .02], [0, s * .3, s * (.9 + i * .22)]); }, { flap: true }],
+  ['dragonwings', 'back', '🐉', (b, g) => { for (const s of [-1, 1]) { b.put(g.cyl, s * .2, .12, -.02, '#3a8a5a', [.018, .34, .018], [0, 0, s * 1.1]); for (let i = 0; i < 3; i++) b.put(g.cone, s * (.15 + i * .08), .02 - i * .025, -.025, i % 2 ? '#7fe0a0' : '#5fd08a', [.065, .24 - i * .03, .012], [0, s * .25, s * (.25 + i * .25) + Math.PI]); b.put(g.cone, s * .35, .27, -.02, '#ffd23f', [.025, .06, .02], [0, 0, -s * 1.1]); } }, { flap: true }],
+  ['shell', 'back', '🐢', (b, g) => { b.put(g.ball, 0, 0, -.08, '#3a8a5a', [.24, .26, .13]); b.put(g.tor, 0, 0, -.04, '#ecc08f', [.24, .26, .3]); for (const [x, y] of [[0, 0], [-.11, .1], [.11, .1], [-.11, -.1], [.11, -.1], [0, .17], [0, -.17]]) b.put(g.cyl, x, y, -.19 + Math.hypot(x, y) * .3, '#7fe0a0', [.055, .02, .055], [Math.PI / 2 - y * 1.2, 0, x * 1.4]); }],
+  ['balloon', 'back', '🎈', (b, g) => { b.put(g.cyl, .12, .32, -.12, '#ffffff', [.006, .66, .006], [0, 0, -.18]); b.put(g.ball, .18, .78, -.12, '#ff4f6a', [.16, .19, .16]); b.put(g.cone, .17, .57, -.12, '#ff4f6a', [.03, .04, .03], [Math.PI, 0, 0]); b.put(g.ball, .13, .84, -.02, '#ffffff', [.03, .045, .02]); }, { bob: true }],
 ];
 export const SLOTS = [['head', '🎩'], ['face', '👓'], ['neck', '🧣'], ['back', '🦋']];
 // special ones are found on the planets (planet id -> item); found items are kept in world.wearFound
@@ -65,13 +87,18 @@ export const FOUND_ON = Object.fromEntries(Object.entries(FOUND).map(([pl, id]) 
 // (build 105) THE SHELVES she picks from: simple picture groups, each shown by a picture of one of its things. (Where a
 //  thing is worn, its slot, is separate: a hat and a bow both sit on top of the head, so wearing one swaps the other.)
 export const CATS = [
-  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet']],
-  ['bows', 'bow', ['bow', 'tiara', 'starband', 'flowers']],
+  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard']],
+  ['bows', 'bow', ['bow', 'tiara', 'starband', 'flowers', 'halo']],
+  ['ears', 'catears', ['catears', 'bunnyears', 'bearears', 'antennae']], // (build 266)
   ['glasses', 'heartglasses', ['sunglasses', 'heartglasses', 'starglasses', 'roundglasses', 'goggles']],
-  ['necklaces', 'necklace', ['necklace', 'scarf', 'bowtie', 'medal']],
-  ['wings', 'wings', ['wings', 'cape']],
-  ['other', 'backpack', ['backpack', 'rocketpack', 'mask']],
+  ['silly', 'mustache', ['mustache', 'rednose', 'mask']], // (build 266: silly faces)
+  ['necklaces', 'necklace', ['necklace', 'scarf', 'bowtie', 'medal', 'lei', 'bell', 'bandana']],
+  ['wings', 'wings', ['wings', 'cape', 'angelwings', 'dragonwings']],
+  ['other', 'backpack', ['backpack', 'rocketpack', 'shell', 'balloon']],
 ];
+// (build 266, the family's request: "more customization options for the characters") a COLOURS shelf too: big round paint
+//  pots, one tap paints her friend that colour (the same colours as the 🎨 panel, and more); kept for each friend.
+export const COLOURS = ['#ff9fd2', '#ff6f91', '#ff9a6b', '#ffd45e', '#fff3a6', '#7be08a', '#3fcf9e', '#9fe6ff', '#5aa8ff', '#b58cff', '#c9a6ff', '#ffffff', '#c98a5a', '#6a6a7a'];
 
 const built = new Map(); let G0 = null;
 function itemMesh(id) { if (built.has(id)) return built.get(id); const it = ITEMS.find(q => q[0] === id); if (!it) return null; G0 = G0 || G();
@@ -93,7 +120,8 @@ export function wear(P, kind, outfit = {}) {
     const m = src.clone(); m.userData = { ...src.userData }; m.scale.setScalar(f.s || 1); m.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); attach(bone, m, f.p[0], f.p[1], f.p[2]); P.worn[slot] = m; }
 }
 // a little life: wings flap; the cape and scarf ends sway a bit when running (only what is worn, only while visible)
-export function tickWorn(P, t, run = 0) { if (!P || !P.worn) return; const w = P.worn.back; if (w && w.userData.opts && w.userData.opts.flap) w.scale.x = (w.userData.s0 || (w.userData.s0 = w.scale.x)) * (1 + Math.sin(t * (6 + run * 8)) * .12); }
+export function tickWorn(P, t, run = 0) { if (!P || !P.worn) return; const w = P.worn.back; if (w && w.userData.opts && w.userData.opts.flap) w.scale.x = (w.userData.s0 || (w.userData.s0 = w.scale.x)) * (1 + Math.sin(t * (6 + run * 8)) * .12);
+  if (w && w.userData.opts && w.userData.opts.bob) { if (w.userData.y0 == null) w.userData.y0 = w.position.y; w.position.y = w.userData.y0 + Math.sin(t * 2.2) * .04; w.rotation.z = Math.sin(t * 1.3) * .08; } }
 // a compact code for an outfit (for Play Together): "crown.sunglasses..wings" (head.face.neck.back)
 export const outfitCode = o => SLOTS.map(([s]) => (o && o[s]) || '').join('.');
 export const outfitFrom = code => { const o = {}; if (typeof code !== 'string' || code.length > 60) return o; code.split('.').forEach((id, i) => { if (id && ITEMS.some(q => q[0] === id && q[1] === SLOTS[i][0])) o[SLOTS[i][0]] = id; }); return o; };
@@ -114,7 +142,9 @@ export function initDressUp(api) {
 #dressPanel .dKid img{width:100%;height:100%;border-radius:50%;display:block}
 #dressPanel .dKid.on{box-shadow:0 0 0 4px #5aa8ff,0 3px 0 #2f6fd0}
 #dressPanel .dShelves{display:flex;gap:6px;flex:none;align-items:center}
-#dressPanel .dTab{flex:1 1 0;max-width:84px;height:clamp(50px,14vh,70px);border-radius:18px;background:#efe4ff;box-shadow:0 4px 0 #c9b6e8;display:flex;align-items:center;justify-content:center}
+#dressPanel .dTabs{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;padding:2px 0 6px}
+#dressPanel .dTabs::-webkit-scrollbar{display:none}
+#dressPanel .dTab{flex:none;width:clamp(52px,14vh,70px);height:clamp(50px,14vh,70px);border-radius:18px;background:#efe4ff;box-shadow:0 4px 0 #c9b6e8;display:flex;align-items:center;justify-content:center}
 #dressPanel .dTab img{height:88%;max-width:92%;object-fit:contain;pointer-events:none}
 #dressPanel .dTab.on{background:#c9a6ff;box-shadow:0 4px 0 #8a5ad8,0 0 0 3px #fff inset}
 #dressPanel .dOff{flex:none;width:clamp(50px,14vh,70px);height:clamp(50px,14vh,70px);border-radius:50%;background:#ff6f7f;box-shadow:0 4px 0 #c23a4c;position:relative;margin-left:4px}
@@ -127,6 +157,8 @@ export function initDressUp(api) {
 #dressPanel .dItem.on::after{content:"✔";position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;background:#3ac46a;color:#fff;font-size:19px;line-height:30px;text-align:center;box-shadow:0 2px 0 #1f8a45;pointer-events:none}
 #dressPanel .dItem.locked img{filter:grayscale(1) brightness(.75);opacity:.55}
 #dressPanel .dItem.locked::after{content:"🎁";position:absolute;right:2px;bottom:0;font-size:30px;pointer-events:none}
+#dressPanel .dPal{width:74%;height:74%;border-radius:50%;background:conic-gradient(#ff6f91,#ffd45e,#7be08a,#5aa8ff,#b58cff,#ff6f91);box-shadow:inset 0 0 0 4px #fff;pointer-events:none}
+#dressPanel .dItem.dCol span{width:78%;height:78%;border-radius:50%;box-shadow:inset 0 -6px 0 #0002,0 0 0 4px #fff;pointer-events:none}
 #dressPanel .pop{animation:dPop .28s ease-out}
 @keyframes dPop{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1)}}
 #dressDone{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:14px;z-index:32;width:84px;height:84px;border:none;border-radius:50%;background:#3ac46a;box-shadow:0 6px 0 #1f8a45,0 10px 24px #0005;color:#fff;font-size:46px;line-height:84px;display:none;padding:0}
@@ -147,9 +179,9 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   const tap = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
   const S = (f, ...a) => api.Sound && api.Sound[f] && api.Sound[f](...a);
   const shelf = (k, c) => c[2].filter(id => fits(k, id)); // (only the things that fit this friend)
-  let kidsEl = null, kidsKey = '';
+  let kidsEl = null, kidsKey = '', tabX = 0;
   function render() {
-    const k = api.kind(), o = outfit(), shelves = CATS.filter(c => shelf(k, c).length);
+    const k = api.kind(), o = outfit(), shelves = [...CATS.filter(c => shelf(k, c).length), ...(api.setColour ? [['colours', null, []]] : [])];
     if (!shelves.some(c => c[0] === cat)) cat = shelves[0] ? shelves[0][0] : 'hats';
     const keep = kidsEl ? kidsEl.scrollLeft : 0; panel.innerHTML = '';
     // the friends (the strip keeps where it was scrolled)
@@ -157,13 +189,18 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     for (const [kind, p] of api.kinds()) { const b = document.createElement('button'); b.className = 'dKid' + (kind === k ? ' on' : ''); b.setAttribute('aria-label', kind); b.innerHTML = p ? `<img src="${p}" alt="">` : ''; tap(b, () => { if (kind === api.kind()) return; api.setKind(kind); S('chime'); render(); }); kids.appendChild(b); }
     panel.appendChild(kids); kids.scrollLeft = keep;
     // the shelves, and the red take-everything-off button
-    const tabs = document.createElement('div'); tabs.className = 'dShelves';
-    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = img(c[1]); b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; S('click'); render(); }); tabs.appendChild(b); }
+    const tabs = document.createElement('div'); tabs.className = 'dShelves'; const row = document.createElement('div'); row.className = 'dTabs'; tabs.appendChild(row);
+    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
+    row.scrollLeft = tabX;
     const off = document.createElement('button'); off.className = 'dOff'; off.innerHTML = img('partyhat'); off.setAttribute('aria-label', 'take everything off');
     tap(off, () => { const had = SLOTS.some(([s]) => o[s]); for (const [s] of SLOTS) delete o[s]; api.rewear(); api.save(); S(had ? 'whoosh' : 'click'); render(); }); tabs.appendChild(off);
     panel.appendChild(tabs);
     // the things on this shelf
     const grid = document.createElement('div'); grid.className = 'dItems';
+    if (cat === 'colours') { const cur = api.colour(); // (build 266) paint pots: one tap paints her friend
+      for (const col of [api.colour0(), ...COLOURS.filter(q => q !== api.colour0())]) { const b = document.createElement('button'); b.className = 'dItem dCol' + (col === cur ? ' on' : '') + (popId === col ? ' pop' : ''); b.innerHTML = `<span style="background:${col}"></span>`; b.setAttribute('aria-label', 'colour ' + col);
+        tap(b, () => { if (api.colour() === col) { S('click'); return; } api.setColour(col); popId = col; S('tone', 700, .12, 'triangle', .06, 1.5); S('chime'); render(); }); grid.appendChild(b); }
+      panel.appendChild(grid); popId = null; return; }
     const c = CATS.find(q => q[0] === cat);
     for (const id of c ? shelf(k, c) : []) { const s = slotOf(id), have = found(id), b = document.createElement('button');
       b.className = 'dItem' + (have ? '' : ' locked') + (o[s] === id ? ' on' : '') + (popId === id ? ' pop' : ''); b.innerHTML = img(id); b.setAttribute('aria-label', id);

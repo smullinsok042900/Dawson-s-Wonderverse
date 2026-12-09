@@ -46,8 +46,34 @@ export function* jellyLanding(c) {
   props.put(CYL, X + 96, .04, -7, '#c8102e', [6, .08, 3.5]);
   yield;
   // JELLY HILLS to bounce across: each one wobbles under her (and gives a little bounce)
+  // (build 265, the family's screen recording: walking along, she vanished INTO the jelly hills: each hill only had a flat
+  //  top in its middle, 1.4–3.2 m up, too high to step onto, so she walked straight through the see-through jelly at ground
+  //  level.) Now she walks OVER them: the hills' real round tops are the ground she walks on (thin steps that follow each
+  //  dome, so she goes up and down them smoothly, on the crest), and landing on them from a jump still bounces her up.
   const hills = [[X + 22, 1.4, 2.6, '#ff4f8a', 8], [X + 29, 2.2, 2.6, '#ffb02e', 9], [X + 36, 3.2, 2.8, '#7fe05a', 10], [X + 43, 2.2, 2.6, '#4fb8ff', 9], [X + 50, 1.4, 2.6, '#b07cff', 8]];
-  for (const [j, [x, h, w, col, b]] of hills.entries()) jellyPiece(kit, BALL, col, x, -h * .3, -.5, w * 2, h * 1.3, 2.2, { pad: true, bounce: b, z: -.5, stepMax: 1.4, land: j === 4 ? () => kit.disc('jellyhills') : null });
+  const HW = hills.map(([x, h, w, col]) => jellyPiece(kit, BALL, col, x, -h * .3, -.5, w * 2, h * 1.3, 2.2));
+  // the top of the hills along her path (the crest of each dome, as drawn: centre .35 h up, w * 2 wide, 1.3 h tall)
+  const domeY = x => { let y = -1; for (const [cx, h, w] of hills) { const d = (x - cx) / (w * 2); if (d * d < 1) y = Math.max(y, h * .35 + h * 1.3 * Math.sqrt(1 - d * d)); } return y; };
+  const hillOf = x => { let best = 0, bd = 1e9; for (const [j, [cx]] of hills.entries()) { const d = Math.abs(x - cx); if (d < bd) { bd = d; best = j; } } return best; };
+  const H0 = hills[0][0] - hills[0][2] * 2, H1 = hills[4][0] + hills[4][2] * 2, STEP = .35, hillPlats = [];
+  const slot = []; // (the step under each x, for catching her)
+  for (let x = H0 + .2; x < H1 - .2; x += STEP) { const y = Math.max(domeY(x), domeY(x + STEP)) - .04; if (y < .3) { slot.push(null); continue; }
+    const p = { a: x, b: x + STEP + .001, y, layer: 'space', z: -.5, step: true, stepMax: 1.45, jellyHill: true }; G.platforms.push(p); hillPlats.push(p); slot.push(p); }
+  const stepAt = x => slot[Math.floor((x - H0 - .2) / STEP)] || null;
+  let air = 0, airTop = -1e9, prevY = 0, toldTop = false; // (how high she was since she left the ground: a real jump or fall bounces, a step down does not, at any frame rate)
+  U.push(() => { if (P.layer !== 'space' || P.ride || P.x < H0 - 1 || P.x > H1 + 1) { air = 0; airTop = -1e9; prevY = P.y; return; }
+    // (walking down one hill she is in the air for a moment; if the next hill rises in front of her before she lands, she
+    //  must not slip in under its top: catch her on it)
+    if (!P.grounded && P.vy <= 0) { const q = stepAt(P.x); if (q && P.y < q.y && P.y > q.y - 1.3) { P.y = q.y; P.vy = 0; P.grounded = true; P.groundZ = q.z; } }
+    if (!P.grounded) { air++; airTop = Math.max(airTop, P.y, prevY); prevY = P.y; return; }
+    const drop = Math.max(airTop, prevY) - P.y; prevY = P.y; // (even if a slow frame jumped her from high up straight onto the hill)
+    const onHill = hillPlats.some(p => P.x >= p.a && P.x <= p.b && Math.abs(P.y - p.y) < .02);
+    if (onHill) { const j = hillOf(P.x), w = HW[j];
+      if (drop > .8) { w.amp = 1; w.t = 0; Sound.boing && Sound.boing(); P.vy = hills[j][4]; P.grounded = false; P.jumps = 1; if (j === 4) kit.disc('jellyhills'); } // (a jump onto a hill: boing!)
+      else if (air || drop > .1) { w.amp = Math.max(w.amp, .35); w.t = 0; } // (a little wobble as she steps on)
+      if (!toldTop && j === 2 && P.y > 4.5) { toldTop = true; kit.disc('jellyhills'); } }
+    air = 0; airTop = -1e9; });
+  G.jellyHills = { domeY, H0, H1 };
   // a giant jelly cube to push your face into (tap it: it wobbles and giggles)
   const cube = jellyPiece(kit, BOX, '#7fe05a', X + 70, 0, -3.2, 3, 3, 3, { z: -1.5, stepMax: 3.1, pad: true, bounce: 9 });
   tapIt(cube.m, () => { cube.amp = 1; cube.t = 0; Sound.boing && Sound.boing(); fact('🟩 A giant jelly cube! Jelly is wobbly because it is mostly water held in a soft net.', 'jellycube'); }, X + 70, 'jellycube');
@@ -62,14 +88,20 @@ function bridge(k) {
   // the jam river under the bridge
   b.put(BOX, s + 24, -.05, -1.5, '#c8102e', [26, .1, 9]); for (let j = 0; j < 8; j++) b.put(DOT, s + 13 + j * 3, .02, -2 + (j % 2) * 1.5, '#ff6f8a', [.6, .05, .3]);
   // the wobbly bridge: each piece sags a little under her and jiggles (it carries her as it moves)
-  const segs = [];
+  const segs = []; k.G.jellyBridge = { s }; // (for the test)
   for (let j = 0; j < 8; j++) { const x = s + 12 + j * 3, m = new THREE.Mesh(BOX, jellyMat(JELLY[j % 6])); m.scale.set(2.9, .5, 2); m.position.set(x, 1.8, -1); m.userData.dynamic = true; k.add(m);
-    const p = { a: x - 1.45, b: x + 1.45, y: 2.05, layer: 'space', z: -1, step: true, stepMax: 1.3 }; k.G.platforms.push(p); segs.push({ m, p, x, sag: 0, v: 0 }); }
-  for (const x of [s + 9.5, s + 37]) { b.put(BOX, x, 1, -1, '#ffffff', [2, 2, 2]); k.plat(x - 1, x + 1, 2.05, { z: -1, step: true, stepMax: 2.1 }); } // the two candy ends
+    const p = { a: x - 1.5, b: x + 1.5, y: 2.05, layer: 'space', z: -1, step: true, stepMax: 1.3 }; k.G.platforms.push(p); /* (build 265: the pieces' floors touch: a 10 cm gap between them let her drop out of standing for a frame, and then slip in under the next, higher piece) */ segs.push({ m, p, x, sag: 0, v: 0 }); }
+  for (const x of [s + 9.5, s + 35.5]) { b.put(BOX, x, 1, -1, '#ffffff', [2, 2, 2]); k.plat(x - 1, x + 1, 2.05, { z: -1, step: true, stepMax: 2.1 }); } // the two candy ends (build 265: the far one right against the last piece: there was a 1.5 m gap into the jam, and walking back from there she could not climb onto the bridge, so she walked INSIDE it along the jam)
   k.U.push((dt, t) => { for (const g of segs) { const on = P.grounded && !P.ride && Math.abs(P.y - g.p.y) < .08 && P.x >= g.p.a && P.x <= g.p.b;
-      const want = on ? -.35 : 0; g.v += ((want - g.sag) * 40 - g.v * 4) * dt; g.sag += g.v * dt; const y = 2.05 + g.sag + Math.sin(t * 2 + g.x) * .02;
-      g.p.y = y; g.m.position.y = y - .25; g.m.scale.set(2.9 * (1 - g.sag * .3), .5 * (1 + g.sag * .6), 2); if (on) P.y = y; }
-    if (P.x > s + 36 && P.y > 1.9 && !k.G._jb) { k.G._jb = 1; k.disc && k.disc('jellybridge'); } });
+      // (build 265) the sag spring in small steps, and never deeper than its sag: on a slow frame it used to swing far down and
+      //  back up through her, and she fell through the bridge into the jam
+      const want = on ? -.35 : 0; for (let rest = Math.min(dt, .25); rest > 1e-4; rest -= .016) { const h = Math.min(.016, rest); g.v += ((want - g.sag) * 40 - g.v * 4) * h; g.sag = Math.max(-.45, Math.min(.12, g.sag + g.v * h)); } const y = 2.05 + g.sag + Math.sin(t * 2 + g.x) * .02;
+      g.p.y = y; g.m.position.y = y - .25; if (!P.ride && P.layer === 'space' && P.vy <= 0 && !on && P.x >= g.p.a && P.x <= g.p.b && P.y < y && P.y > y - 1.2) { P.y = y; P.vy = 0; P.grounded = true; P.groundZ = -1; } /* (build 265: just under a piece's top, as it rises or she steps from a sagging piece onto it: catch her on top) */ g.m.scale.set(2.9 * (1 - g.sag * .3), .5 * (1 + g.sag * .6), 2); if (on) P.y = y; }
+    if (P.x > s + 35 && P.y > 1.9 && !k.G._jb) { k.G._jb = 1; k.disc && k.disc('jellybridge'); }
+    // (build 265) if she ever ends up down in the jam river under the bridge (a jump off the side), splash: back up onto the
+    //  nearest candy end (no losing), never walking about inside the bridge
+    if (!P.ride && P.layer === 'space' && P.grounded && P.y < 1 && P.x > s + 10.6 && P.x < s + 34.4) { const back = P.x < s + 22.5 ? s + 9.5 : s + 35.5; k.Sound.boing && k.Sound.boing(); k.api && k.api.burst && k.api.burst(P.x, .3, -1, ['#c8102e', '#ff6f8a', '#ffffff'], 14, 2);
+      P.x = back; P.y = 2.1; P.vx = 0; P.vy = 5; P.grounded = false; P.z = -1; k.say && k.say('🍓 Splash! Sticky jam! Back up onto the bridge!', true); } });
   // THE JELLY TOWER: stacked jellies to climb (each step wobbles), a star on top
   const t0 = s + 46; for (let j = 0; j < 6; j++) { const w = jellyPiece(k, BOX, JELLY[j % 6], t0 + j * 2.6, 0, -.6, 2.6, 1.2 * (j + 1), 2.2, { z: -.6, stepMax: 2.5 }); w.plat.a = t0 + j * 2.6 - 1.3; w.plat.b = t0 + j * 2.6 + 1.3; } // (build 136: steps that touch, and each can lift her two steps: a slow frame never leaves her stuck at the bottom)
   const top = 7.2; star(k, b, t0 + 13.5, top + 1.3, 'jellytower');

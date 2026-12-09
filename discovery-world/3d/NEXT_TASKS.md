@@ -4,6 +4,15 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: the new dress-up choices (build 266)
+Open 👗: the tab row slides sideways; try the new hats, ears, wings and the balloon, and the paint pots on the last shelf.
+Check the buttons are easy to tap and the colour stays after closing and reopening the game.
+
+## CHECK ON THE IPHONE: the fixes from the family's recordings (build 265)
+Walk up to star bits away from the start (and fly the sky whale over the park): they stay on screen until she touches
+them. Underground, walk left past the Pet Workshop: no purple wall over half the screen. In the Squishy Jelly World, walk
+over the jelly hills and both ways along the wobbly bridge: never inside the jelly.
+
 ## CHECK ON THE IPHONE: the one smooth underground (build 212)
 The family asked for one continuous underground. On the iPhone: walk right past the glass lift, down the six steps and on
 into the Deep Caves (no flash, no wall); walk back up; the pet workshop on the floor; in a dug hole, ▲ climbs and 🐾 🪜 "Climb
