@@ -6,6 +6,21 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 267 — MARS'S CLIMBING WALLS WAIT FOR HER (ATTRACTIONS row 12, second round)
+The same kind of fix as build 264's sky dive: things that happened by themselves, without her choosing.
+- **Both walls climbed her on by themselves.** On the giant wall (30 m) and the rainbow wall (16 m), 3 s without the
+  joystick and she climbed on slowly by herself, all the way to the top. Now she holds on and waits as long as she likes
+  (resting, not climbing), with one friendly reminder after 5 s ("Push up to climb! Press JUMP to let go."). ▲ climbs,
+  JUMP lets go, as before; the quick crack, the ledges, the cave tunnel, the gems and the flag are unchanged.
+- **The zip line started by itself** 1.6 s after she rang the bell on the rainbow wall. Now the bell says to walk to the
+  red handle and press 🐾 (that way was already there), and it waits, with one reminder after 12 s.
+- `tests/mars-climb-wait.cjs` (new, the real keys): on each wall, with ▲ let go she stays at the same height for 10 s of
+  game time, with the reminder; ▲ climbs again; JUMP lets go; at the top of the rainbow wall no zip by itself, the
+  reminder, then real ▶ to the handle and real 🐾: the zip line to the landing mat. `control-rides` (the zip-line check now presses 🐾 by the handle), `mars-climb-flag` and `mars-climb-crack` still pass.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 266): the same speed (all spots −0.4 %; spots 140 and 46, measured again alone, the same or faster); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed (a first run had 349/350: the smoke test's Ferris wheel check waited only 4 s for the wheel to lift her, and it needs about 1.2 s of game time, which took 3.1–4.6 s in the test browser in builds 266 and 267 alike; that wait is now 10 s, with the same check, and the second run passed every check).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 266 — MORE DRESS-UP CHOICES (18 new things to wear, and paint pots)
 The family asked for "more customization options for the characters". The 👗 dress-up menu had 23 things; now it has 41,
 and a new shelf of paint pots.

@@ -12,6 +12,10 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 267: Mars's climbing walls wait for her
+- On both Mars climbing walls she holds on and waits when Dawson lets go of the joystick (she used to climb on by herself); a friendly voice reminds her how to climb.
+- At the top of the rainbow wall the zip line waits until she presses 🐾 by the red handle.
+
 ## 3D build 266: more dress-up choices
 - 18 new things to wear in the 👗 menu: new hats, ears, a red nose and a moustache, necklaces, flapping angel and dragon wings, a snail shell and a bobbing balloon.
 - A shelf of paint pots: one tap paints her friend a new colour (kept in the save).
