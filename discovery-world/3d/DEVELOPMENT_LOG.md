@@ -6,6 +6,14 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Note after build 271 — the second round of ATTRACTIONS is complete (no new build)
+- Row 21, Volcano Island, inspected with no change: everything there waits for her; the smoke ring that floats away puffs
+  up again, the lava bounce is a short safety hop back to the rim, and the lava raft's speed is hers.
+- The second round (builds 263–271) looked through every row for things that acted without her choosing (rides that let
+  go, pushed or tipped her by themselves, rides that ended after a few seconds of stillness, things that were lost if she
+  was too slow) and changed them to wait for her, each with a real-keys test that fails on the build before.
+- Next: a third round from the top of `ATTRACTIONS.md`, and the speed task "her own character" in `NEXT_TASKS.md`.
+
 ## Checkpoint: build 271 — THE SUN'S LIGHT LAB WAITS FOR HER (ATTRACTIONS rows 19 and 20, second round)
 - **Row 19, open space**, inspected (no change): the autopilot flies only to a place she picks on the map and the arrows
   take over at once; the kind tether is a safety net; every station activity is hers to start and stop.
