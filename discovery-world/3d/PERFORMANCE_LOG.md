@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 271, the Sun's Light Lab waits for her (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 270; not iPhone numbers)
+- Four runs, two in each order (10 measurements of each build, with the comparison's own extra rounds). Means (270 → 271):
+  20 143.2 → 139.8, 44 138.6 → 140.6, 60 143.4 → 139.4, 100 145.1 → 144.2, 140 148.7 → 151.4, 165 152.4 → 156.7,
+  230 151.6 → 149.4, 270 143.7 → 141.0, 300 143.7 → 135.8, 320 144.5 → 143.9 ms; all spots −0.9 %, every spot within
+  +2.8 % (300 is 5.5 % faster); draw calls the same (52–69 in both builds). Verdict: the same speed.
+
 ## Build 270, Uranus's diamonds wait and the bowling waits (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 269; not iPhone numbers)
 - Four runs, two in each order (7 measurements of each build, with the comparison's own extra rounds). Means (269 → 270):
   60 149.7 → 147.3, 80 146.1 → 146.9, 95 140.1 → 142.4, 185 178.9 → 173.7, 270 157.6 → 155.4, 320 128.4 → 130.6 ms;

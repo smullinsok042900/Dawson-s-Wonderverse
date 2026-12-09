@@ -4,6 +4,10 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: the Sun's Light Lab waits for her (build 271)
+On the Sun, in the Light Lab, take hold of the prism, the solar panel or the magnifying glass and wait: she keeps hold;
+JUMP lets go.
+
 ## CHECK ON THE IPHONE: Uranus's diamonds and bowling wait for her (build 270)
 On Uranus, tap the diamond cloud and walk away: the diamonds land and stay; walk over them to collect all twelve. At the
 bowling ball, aim and wait: it does not roll by itself; ◀ ▶ walk away.

@@ -237,7 +237,10 @@ function lightLab(k, X0) {
   const lab = b.mesh(shinyMat()); lab.castShadow = true; k.add(lab);
   // (build 243) AIM THE RAINBOW: 🐾 by the prism and she takes hold of it; ◀ ▶ turn the rainbow fan. A little rain cloud
   //  floats beside the prism: shine the rainbow on it and it lights up in colours (the fact: raindrops are tiny prisms, so a
-  //  rainbow needs sunshine AND rain), then it floats to a new spot to aim at. JUMP or 🐾 lets go (or ten seconds idle).
+  //  rainbow needs sunshine AND rain), then it floats to a new spot to aim at. JUMP or 🐾 lets go (build 271: no more letting go by itself after ten seconds).
+  // (build 271) the lab waits for her: ten seconds without touching it used to let go by itself; now she stays, the voice
+  //  says once how to let go, and JUMP or 🐾 lets go when SHE wants
+  const labWait = (k, R, idle) => { if (idle > 10 && !R.hinted) { R.hinted = true; k.say('🔬 Press JUMP when you want to let go.', true); } return false; };
   const PR = { ang: 0, hits: 0, spot: 0 }; k.G.sunPrism = PR;
   const CA = [.25, .75, 1.2], CR = 2.9, cloudAt = n => [LX - 5 + Math.cos(CA[n]) * CR, 1.1 + Math.sin(CA[n]) * CR];
   const cloud = k.sball(cloudAt(0)[0], cloudAt(0)[1], -2.6, .42, .3, .3, '#f4f8ff', { em: '#ffd6f2', ei: .05 }); cloud.userData.dynamic = true; let glow = 0;
@@ -249,7 +252,7 @@ function lightLab(k, X0) {
       fan.rotation.z = PR.ang; const on = Math.abs(PR.ang - CA[PR.spot]) < .12;
       if (on && glow <= 0) { PR.hits++; glow = 2.2; k.Sound.chime(); k.api.burst && k.api.burst(cloud.position.x, cloud.position.y, cloud.position.z, ['#ff3b3b', '#ffd23f', '#4fd46a', '#3d9bff', '#7a4bff'], 16, 1.8);
         if (PR.hits === 1) k.fact('☁️🌈 The rainbow lights up the cloud! Real rainbows need sunshine AND rain: every raindrop is a tiny prism that splits the sunlight into colours!', 'sunprismaim'); else k.say(PR.hits % 3 === 0 ? '🌈 Rainbow after rainbow! You are a rainbow maker!' : '🌈 You found the cloud again!', true); }
-      return idle > 10; }, () => { P.vy = 0; P.grounded = true; });
+      return labWait(k, R, idle); }, () => { P.vy = 0; P.grounded = true; });
     R.onJump = R.onPaw = () => { R.off = true; }; };
   const shade = () => { lampA = (lampA + 1) % 3; k.Sound.click(); k.fact(['🌞 The Sun is high: the shadow is short!', '🌅 The Sun is low: the shadow is long!', '🌞 Shadows point away from the Sun!'][lampA], 'sunshadow'); };
   const PS = { ang: 0, power: 0, lit: 0 }; k.G.sunPanel = PS; let pRide = null;
@@ -261,14 +264,14 @@ function lightLab(k, X0) {
       if (Math.abs(st.x) > .2) { idle = 0; PS.ang = Math.max(-1.5, Math.min(1.5, PS.ang - st.x * 1.1 * dt)); } else idle += dt;
       pPiv.rotation.z = PS.ang; PS.power = panelPower(); R.power = PS.power; const on = PS.power > .97;
       if (on && !was) { PS.lit++; k.Sound.chime(); k.api.burst && k.api.burst(LX + 4.7, 1.3, -3, ['#fff06a', '#ffffff'], 14, 1.6); if (PS.lit === 1) k.fact('💡 The panel faces the sun straight on: the most electricity, so the light bulb comes on! That is why solar panels are tipped toward the Sun.', 'sunpanelaim'); else k.say('💡 The bulb is on!', false); }
-      was = on; return idle > 10; }, () => { pRide = null; P.vy = 0; P.grounded = true; });
+      was = on; return labWait(k, R, idle); }, () => { pRide = null; P.vy = 0; P.grounded = true; });
     pRide.onJump = pRide.onPaw = () => { pRide.off = true; }; };
   const melty = () => { k.Sound.tone(800, .4, 'sine', .04, .5);
     k.fact('🧊 Slide the magnifying glass with ◀ ▶! It gathers the Sun\'s light into one bright spot: put the spot on the ice!', 'sunice'); if (P.ride || P.layer !== 'space') return;
     let idle = 0; P.x = LX + 6.4; P.y = 0; P.facing = -1; const x0 = P.x;
     const R = sunRide(k, 'sunglass', (R, dt) => { if (R.off || Math.abs(P.x - x0) > 3) return true; const st = stick(k); dt = Math.min(dt, .1);
       if (Math.abs(st.x) > .2) { idle = 0; GL.gx = Math.max(LX + 4.3, Math.min(LX + 6.9, GL.gx + st.x * 1.2 * dt)); } else idle += dt;
-      return idle > 10; }, () => { P.vy = 0; P.grounded = true; });
+      return labWait(k, R, idle); }, () => { P.vy = 0; P.grounded = true; });
     R.onJump = R.onPaw = () => { R.off = true; }; };
   k.tapIt(lab, () => k.fact('🔬 The Solar Light Lab! Try the rainbow prism, the lamp, the solar panel and the ice!', 'sunlab'), LX, 'sunlab');
   k.G.interact.push({ x: LX - 5, y: 0, layer: 'space', disc: 'sunprism', run: prism, hintY: 1.8 }, { x: LX - 1.5, y: 0, layer: 'space', disc: 'sunshadow', run: shade, hintY: 2 }, { x: LX + 2.6, y: 0, layer: 'space', disc: 'sunpanel', run: panel, hintY: 2 }, { x: LX + 5.6, y: 0, layer: 'space', disc: 'sunice', run: melty, hintY: 2 });

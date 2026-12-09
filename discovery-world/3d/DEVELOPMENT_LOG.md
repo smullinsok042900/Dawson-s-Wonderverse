@@ -6,6 +6,18 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 271 — THE SUN'S LIGHT LAB WAITS FOR HER (ATTRACTIONS rows 19 and 20, second round)
+- **Row 19, open space**, inspected (no change): the autopilot flies only to a place she picks on the map and the arrows
+  take over at once; the kind tether is a safety net; every station activity is hers to start and stop.
+- **Row 20, the Sun's Solar Light Lab**: the prism, the solar panel and the magnifying glass each let go of her by
+  themselves after ten seconds without a touch, ending what she was doing. Now she keeps hold; once, the voice says
+  "Press JUMP when you want to let go", and JUMP or 🐾 lets go when she wants.
+- `tests/sun-lab-wait.cjs` (new, the real keys): at each of the three, 🐾 takes hold, 14 s with no touch she still holds it
+  and has heard the hint, and the real JUMP lets go. On build 270 it fails (all three let go at 10 s). Still passing: `sun-prism`, `sun-panel`, `sun-ice`, `sun`.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 270): the same speed (all spots −0.9 %, every spot within +2.8 %, the same draw calls); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 270 — URANUS: NO LOST DIAMONDS, AND THE BOWLING WAITS (ATTRACTIONS row 18, second round)
 - Row 18's rides (the Mars rover, dust devil, Neptune geyser, Jupiter storm surf, Saturn hexagon climb, Pluto heart sled)
   were inspected: each ends only when she presses JUMP, so they stay as they are.
