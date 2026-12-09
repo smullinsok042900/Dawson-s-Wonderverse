@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 269, Neptune's swings wait for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 268; not iPhone numbers)
+- Four runs, two in each order (10 measurements of each build, with the comparison's own extra rounds). Means (268 → 269):
+  64 194.0 → 188.7, 95 196.1 → 193.0, 150 191.5 → 192.4, 186 175.5 → 178.9, 320 152.4 → 152.1 ms; all spots −0.5 %,
+  every spot within ±2.7 %; draw calls the same (43–52 in both builds). Verdict: the same speed.
+
 ## Build 268, Mars's bounce race, forgiving (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 267; not iPhone numbers)
 - Four runs, two in each order (6 measurements of each build). Means (267 → 268): 46 201.7 → 196.3, 64 193.3 → 196.7,
   78 187.2 → 184.3, 90 183.2 → 181.0, 125 205.7 → 198.7, 140 201.0 → 206.7, 221 207.3 → 200.5, 276 194.3 → 190.2 ms;

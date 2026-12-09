@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 269 — NEPTUNE'S SWINGS WAIT FOR HER (ATTRACTIONS row 17, second round)
+- **The wind swing and the double swing** used to put her off by themselves after 8 s without a push: the only way off
+  was to stop playing, and a pause to look around ended the ride. Now she decides: **▼ hops off** (a press is counted as
+  it happens, so a quick tap is never missed). Sitting still just lets the swing slow down and she stays on; once, after
+  8 s, the voice tells her "Press ▼ to hop off the swing." Left alone the wind swing now really slows down (the wind's
+  little push used to outweigh the slowing, so it kept swinging high); the wind button still blows it high.
+- `tests/neptune-swing-wait.cjs` (new, the real keys: e = 🐾, ▼): on both swings, 14 s with no push, she stays on, the
+  swing slows and the hint plays; the real ▼ puts her safely on the ground beside the swing, and she stays off. Run on
+  build 268 it fails (she was put off at 8 s). `neptune-swing-stars` now ends with the real ▼ instead of waiting to be
+  put off; `control-rides` and the smoke test press ▼ to get off. Still passing: `neptune-swing-stars`, `neptune-swing-rings`, `control-rides` (one run of `control-rides` missed the sky-dive steering check by a hair, 2.0 m against a 2 m bar, in code this build does not touch; run again it passed, 2.5 m, as it did on build 268).
+- Also decided (no change): row 14, Pluto's rainbow tower stays switched off (no free space on Pluto's three areas, and
+  it was slow); row 15, the Venus brink's 4 s tip is kept (the ride moves by design, it stops her getting stuck, and
+  riding together relies on it).
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 268): the same speed (all spots −0.5 %, every spot within ±2.7 %, the same draw calls); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 268 — MARS'S BOUNCE RACE, FORGIVING (ATTRACTIONS row 13, second round)
 - **The bounce race** (five little trampolines in area 2): each one she lands on lights its ring, and all five lit win.
   But a landing out of order (going back one, or skipping one) put EVERY lit ring out again: a little "you lost", which

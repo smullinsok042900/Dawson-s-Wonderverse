@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 269: Neptune's swings wait for her
+- On Neptune's wind swing and double swing, ▼ hops off; sitting still no longer puts her off: the swing slows down and the voice says how to hop off.
+
 ## 3D build 268: Mars's bounce race, forgiving
 - On Mars's bounce race the rings light in any order and from either end, and a lit ring stays lit: no more all the rings going out.
 

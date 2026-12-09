@@ -29,7 +29,9 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const r = await ev(() => ({ ride: !!__DDW3.player.ride, amp: __DDW3.player.ride && __DDW3.player.ride.amp, got: __DDW3.G.windStars.got, done: __DDW3.G.windStars.done, leanT: __DDW3.player.ride && __DDW3.player.ride.leanT }));
   check('leaning in time with the real ◀ ▶ (no JUMP) swings it high and catches all three wind stars: the fast-winds fact', r.got === 3 && r.done === 1 && (await until(() => __DDW3.world.disc.has('neptuneswingstars'), null, 10000)), JSON.stringify(r));
   if (drawn && !shot) { shot = true; await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'neptune-swing-stars.jpg'), type: 'jpeg', quality: 85 }); }
-  check('with no more leaning or JUMP the swing slows and she gets off (no losing)', await until(() => !__DDW3.player.ride, null, 120000));
+  // (build 269) she is no longer put off by herself: the swing slows and she stays on until she presses ▼ (tests/neptune-swing-wait.cjs times it)
+  check('with no more leaning or JUMP the swing slows, she stays on and hears how to hop off', await until(() => { const R = __DDW3.player.ride; return R && R.type === 'wswing' && R.hinted && R.amp < .5; }, null, 180000));
+  await page.keyboard.press('ArrowDown'); check('the real ▼ hops her off the swing, onto the ground (no losing)', await until(() => !__DDW3.player.ride && __DDW3.player.y < .3, null, 20000));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the wind stars make no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);
