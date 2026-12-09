@@ -6,6 +6,19 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 268 — MARS'S BOUNCE RACE, FORGIVING (ATTRACTIONS row 13, second round)
+- **The bounce race** (five little trampolines in area 2): each one she lands on lights its ring, and all five lit win.
+  But a landing out of order (going back one, or skipping one) put EVERY lit ring out again: a little "you lost", which
+  the game does not do. And from the right-hand end she could never win: her first landing, on the fifth trampoline,
+  counted as out of order and put them out. Now the rings light in any order, from either end, and a lit ring stays lit
+  until the race is won (then they go out for another go, as before), with a little sparkle on each ring as it lights.
+- `tests/mars-bounce-race.cjs` (new, the real keys): from the right-hand end, holding ◀, the rings light 5, 4, 3, 2, 1
+  and she wins; after the win the rings go out for another go; from the left, three lit, then back with ◀ and no ring
+  goes out; then ▶ on to the end wins again. Run on build 267 too, it fails those checks (the old rule). `control-rides` (its bounce race check, left to right), `mars-bounce-meter` and `mars-tramp-tricks` still pass.
+- **Speed** (`tests/perf/compare.cjs mars`, against build 267): the same speed (all spots −1.2 %, every spot within ±3.4 %); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 267 — MARS'S CLIMBING WALLS WAIT FOR HER (ATTRACTIONS row 12, second round)
 The same kind of fix as build 264's sky dive: things that happened by themselves, without her choosing.
 - **Both walls climbed her on by themselves.** On the giant wall (30 m) and the rainbow wall (16 m), 3 s without the

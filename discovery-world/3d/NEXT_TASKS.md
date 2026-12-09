@@ -4,6 +4,10 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: Mars's bounce race, forgiving (build 268)
+On Mars, bounce along the five little trampolines from the right-hand end, and back and forth: each ring lights and stays
+lit; all five win.
+
 ## CHECK ON THE IPHONE: Mars's climbing walls wait for her (build 267)
 On Mars, climb a little way up either wall and let go of the joystick: she should hold on and wait, with one reminder.
 At the top of the rainbow wall, the zip line should start only when she presses 🐾 by the red handle.

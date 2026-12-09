@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 268: Mars's bounce race, forgiving
+- On Mars's bounce race the rings light in any order and from either end, and a lit ring stays lit: no more all the rings going out.
+
 ## 3D build 267: Mars's climbing walls wait for her
 - On both Mars climbing walls she holds on and waits when Dawson lets go of the joystick (she used to climb on by herself); a friendly voice reminds her how to climb.
 - At the top of the rainbow wall the zip line waits until she presses 🐾 by the red handle.
