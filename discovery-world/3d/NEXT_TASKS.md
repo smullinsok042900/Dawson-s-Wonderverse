@@ -4,6 +4,10 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: Uranus's diamonds and bowling wait for her (build 270)
+On Uranus, tap the diamond cloud and walk away: the diamonds land and stay; walk over them to collect all twelve. At the
+bowling ball, aim and wait: it does not roll by itself; ◀ ▶ walk away.
+
 ## CHECK ON THE IPHONE: Neptune's swings wait for her (build 269)
 On Neptune, sit on a wind swing (and the double swing) and do nothing: she stays on and the swing slows down; press ▼
 (or swipe down) to hop off.

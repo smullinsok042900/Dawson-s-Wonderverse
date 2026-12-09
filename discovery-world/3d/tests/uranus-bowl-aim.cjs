@@ -1,7 +1,7 @@
 // (build 239) URANUS BOWLING: AIM THE ROLL. 🐾 at the ball and she crouches behind it; a glowing arrow sweeps across the lane;
 // ▲ ▼ move it (then it stays put), JUMP rolls the ball along it. The ball knocks only the pins it really meets (and a falling
 // pin topples the pins right behind it): down the middle is a STRIKE; at the edge only two or three fall and the voice says
-// roll again; the next roll can clear the rest (no losing). Left alone for six seconds, she rolls it anyway. Real keys.
+// roll again; the next roll can clear the rest (no losing). Left alone, it waits for her (build 270); ◀ ▶ walk away. Real keys.
 // usage: NODE_PATH=$(npm root -g) node tests/uranus-bowl-aim.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
@@ -39,9 +39,14 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const st = await until(() => __DDW3.world.disc.has('uranusstrike'), null, 90000); await sleep(1500); const d3 = await pinsDown();
   if (drawn && !shot) { shot = true; await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-bowl-aim.jpg'), type: 'jpeg', quality: 85 }); }
   check('aimed down the middle with ▲ ▼ and rolled with JUMP: all five pins: STRIKE!', st && d3 === 5 && (await ev(() => __DDW3.G.uranusBowl.strikes)) === 1, d3 + ' down');
-  // 5) left alone, she rolls it anyway
-  await settle(); await sleep(4000); await start(); const auto = await until(h => __DDW3.G.interact.find(i => i.disc === 'uranusroll').x > h + 3, home, 30000);
-  check('left alone for six seconds, she rolls it anyway (never stuck)', auto && !(await ev(() => !!__DDW3.player.ride)));
+  // 5) (build 270) left alone, it waits for her (it used to roll by itself after 6 s); the voice reminds her; ◀ walks away
+  await settle(); await sleep(4000); await start(); const r0 = await ev(() => __DDW3.G.uranusBowl.rolls);
+  const waited = await until(() => { const R = __DDW3.player.ride; return !!(R && R.type === 'bowlaim' && R.t > 10 && R.hinted); }, null, 120000);
+  const still = await ev(h => Math.abs(__DDW3.G.interact.find(i => i.disc === 'uranusroll').x - h) < .05, home);
+  check('left alone for ten seconds, the ball waits for her (no roll by itself) and the voice reminds her', waited && still);
+  await page.keyboard.down('ArrowLeft'); const off = await until(() => !__DDW3.player.ride, null, 20000); await page.keyboard.up('ArrowLeft'); await sleep(1500);
+  const after = await ev(h => ({ rolls: __DDW3.G.uranusBowl.rolls, home: Math.abs(__DDW3.G.interact.find(i => i.disc === 'uranusroll').x - h) < .05, ride: !!__DDW3.player.ride }), home);
+  check('the real ◀ walks her away without rolling (never stuck)', off && after.rolls === r0 && after.home && !after.ride, JSON.stringify(after));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the aiming arrow makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

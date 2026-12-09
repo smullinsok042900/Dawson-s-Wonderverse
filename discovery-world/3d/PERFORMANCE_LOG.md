@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 270, Uranus's diamonds wait and the bowling waits (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 269; not iPhone numbers)
+- Four runs, two in each order (7 measurements of each build, with the comparison's own extra rounds). Means (269 → 270):
+  60 149.7 → 147.3, 80 146.1 → 146.9, 95 140.1 → 142.4, 185 178.9 → 173.7, 270 157.6 → 155.4, 320 128.4 → 130.6 ms;
+  all spots −0.5 %, every spot within ±2.9 %; draw calls the same (61–72 in both builds). Verdict: the same speed.
+
 ## Build 269, Neptune's swings wait for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 268; not iPhone numbers)
 - Four runs, two in each order (10 measurements of each build, with the comparison's own extra rounds). Means (268 → 269):
   64 194.0 → 188.7, 95 196.1 → 193.0, 150 191.5 → 192.4, 186 175.5 → 178.9, 320 152.4 → 152.1 ms; all spots −0.5 %,

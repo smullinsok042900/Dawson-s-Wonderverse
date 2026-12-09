@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 270 — URANUS: NO LOST DIAMONDS, AND THE BOWLING WAITS (ATTRACTIONS row 18, second round)
+- Row 18's rides (the Mars rover, dust devil, Neptune geyser, Jupiter storm surf, Saturn hexagon climb, Pluto heart sled)
+  were inspected: each ends only when she presses JUMP, so they stay as they are.
+- **The diamond rain**: a diamond she did not catch in the air vanished when it reached the ground, so getting eight was
+  a race against the rain. Now it lands with a little sparkle and waits on the ground, twinkling, until she walks over it;
+  the shower is over when she has all twelve.
+- **The bowling**: aiming is a ride she could leave only by rolling, and after 6 s it rolled the ball for her. Now it
+  waits: once, the voice says "Press JUMP to roll the ball! Or ◀ ▶ to walk away", and ◀ ▶ walk away without rolling.
+- `tests/uranus-diamond-wait.cjs` (new, the real keys): she taps the cloud, walks away, the diamonds land and are still
+  there 8 s later; she walks over them and gets all twelve ("diamond collector!"), then a tap starts another shower. On
+  build 269 it fails. `uranus-bowl-aim`'s last step is now: left alone 10 s the ball waits and the voice reminds her; the
+  real ◀ walks her away with no roll (on build 269 it fails). `uranus-diamonds` now picks up the resting diamonds before
+  the next shower. Still passing: `uranus-diamonds`, `uranus-bowling`, `uranus-life`.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 269): the same speed (all spots −0.5 %, every spot within ±2.9 %, the same draw calls); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 269 — NEPTUNE'S SWINGS WAIT FOR HER (ATTRACTIONS row 17, second round)
 - **The wind swing and the double swing** used to put her off by themselves after 8 s without a push: the only way off
   was to stop playing, and a pause to look around ended the ride. Now she decides: **▼ hops off** (a press is counted as

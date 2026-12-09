@@ -12,6 +12,10 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 270: Uranus: no lost diamonds, and the bowling waits
+- Diamonds from Uranus's diamond rain that she misses now wait on the ground for her to pick up.
+- The bowling ball no longer rolls by itself: it waits for JUMP, and ◀ ▶ walk away.
+
 ## 3D build 269: Neptune's swings wait for her
 - On Neptune's wind swing and double swing, ▼ hops off; sitting still no longer puts her off: the swing slows down and the voice says how to hop off.
 
