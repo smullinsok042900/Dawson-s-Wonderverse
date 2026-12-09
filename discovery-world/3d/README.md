@@ -12,6 +12,10 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 266: more dress-up choices
+- 18 new things to wear in the 👗 menu: new hats, ears, a red nose and a moustache, necklaces, flapping angel and dragon wings, a snail shell and a bobbing balloon.
+- A shelf of paint pots: one tap paints her friend a new colour (kept in the save).
+
 ## 3D build 265: fixes from the family's screen recordings
 - The star bits stay on screen as Dawson walks up to them (and can be seen from the sky whale); one she touches pops up and spins away.
 - Underground, the camera stops near the end wall by the Pet Workshop: no more purple earth over half the screen.

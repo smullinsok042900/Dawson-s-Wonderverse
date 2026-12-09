@@ -4,6 +4,17 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 266, more dress-up choices (desktop, software rendering; `tests/perf/compare.cjs toytown`, against build 265; not iPhone numbers)
+- Four runs, two in each order (one round each, extra rounds where they differed). Means of every measurement (265 → 266):
+  560 347.2 → 374.6 (+7.9 %), 585 356.2 → 358.0, 610 331.0 → 329.8, 635 365.2 → 352.6, 656 297.2 → 282.8 ms; all spots
+  +0.1 %; draw calls the same (66–77 in both builds).
+- Spot 560, the first spot after loading (the tool notes it is the most variable), then measured again: first with spots
+  [560, 585], four runs in each order (21 measurements of each build): 560 trimmed means 376.9 → 402.0, but each build
+  read slower whenever it was the second file; then with the order swapped, [585, 560], three runs in each order (15
+  each): 560 339.8 → 341.5 ms (+0.5 %, medians 331 → 342, each build faster in about half the pairs), 585 429.4 → 421.1 ms.
+  Build 266 adds nothing that runs at toytown unless a new thing is worn (the items are built only when worn; the menu only
+  when open). Verdict: the same speed.
+
 ## Build 265, fixes from the family's screen recordings (desktop, software rendering; `tests/perf/compare.cjs underground` and `jelly`, against build 264; not iPhone numbers)
 - Four runs of each place, two in each order. Means (264 → 265): jelly 22 132.0 → 130.0, 50 126.0 → 120.8, 70 114.3 →
   111.3, 140 117.5 → 113.8, 230 109.0 → 105.5, 320 107.5 → 102.8 ms (all spots −3.1 %); underground 5 383.8 → 390.3

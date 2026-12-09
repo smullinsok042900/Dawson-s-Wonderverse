@@ -6,6 +6,28 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 266 — MORE DRESS-UP CHOICES (18 new things to wear, and paint pots)
+The family asked for "more customization options for the characters". The 👗 dress-up menu had 23 things; now it has 41,
+and a new shelf of paint pots.
+- **New hats and head things:** a cowboy hat, a beanie, a chef's hat, a wizard hat, a halo, cat ears, bunny ears, bear
+  ears and bobbly antennae. **New silly faces:** a red clown nose and a curly moustache. **New necklaces:** a flower lei,
+  a collar with a jingle bell, a bandana. **New back things:** angel wings and dragon wings (both flap), a snail shell, and
+  a balloon on a string that bobs above her. All original, simple toy shapes; each has its own picture made from its 3D
+  model (`tools/make-accessory-pictures.cjs`), like the others.
+- **The shelves:** hats, bows (and the halo), ears (new), glasses, silly (the moustache, the red nose and the mask), necklaces,
+  wings, and other (backpack, rocket pack, shell, balloon). The tab row scrolls sideways when the shelves do not all fit.
+- **Paint pots** (the last shelf): her friend's own colour first, then 14 bright colours. One tap paints her friend, with
+  a chime; the colour is kept per friend in the save (`world.styles`, the same place the creature studio uses), so it
+  survives a reload and nothing old is lost.
+- `tests/dressup.cjs` (updated): for every playable friend, every new thing shows its own picture on its own shelf, one
+  tap wears it on the right bone, a second tap takes it off, a whole outfit fits; the paint pots paint her friend and the
+  first pot brings back the own colour; the menu still fits iPhone, Android and iPad sizes with buttons of at least 46 px.
+  ALL PASSED.
+- **Speed** (`tests/perf/compare.cjs toytown`, against build 265, two runs in each order): the same speed (all spots +0.1 %; spot 560, the first spot after loading, read slower at first, but measured again second it was +0.5 %); see
+  `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 265 — FIXES FROM THE FAMILY'S SCREEN RECORDINGS (star bits, the underground camera, the jelly hills and bridge)
 The family sent four screen recordings from the iPhone. Each one is fixed here, with its own test (desktop, software rendering).
 - **"The stars you collect disappear when you get close to them"** (and, flying the sky whale over the park, not one star

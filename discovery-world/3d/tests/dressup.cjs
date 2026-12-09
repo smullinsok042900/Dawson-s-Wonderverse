@@ -37,6 +37,16 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
     const bad = [];
     for (const cat of r.tabs) {
       await page.locator(`#dressPanel .dTab[aria-label="${cat}"]`).tap(); await sleep(250);
+      if (cat === 'colours') { // (build 266) paint pots: one tap paints her friend, and it is saved
+        const pots = await ev(() => [...document.querySelectorAll('#dressPanel .dCol')].map(e => e.getAttribute('aria-label')));
+        if (pots.length < 8) bad.push(`colours: only ${pots.length} paint pots`);
+        const pick = pots[3]; await page.locator(`#dressPanel .dCol[aria-label="${pick}"]`).tap(); await sleep(250);
+        const c = await ev(pick => { const D = __DDW3, k = D.player.creature, el = document.querySelector(`#dressPanel .dCol[aria-label="${pick}"]`); return { saved: D.world.styles && D.world.styles[k], on: !!(el && el.classList.contains('on')), want: pick.slice(7) }; }, pick);
+        if (c.saved !== c.want || !c.on) bad.push(`colours: tapping a pot did not paint her friend ${JSON.stringify(c)}`);
+        await page.locator(`#dressPanel .dCol`).first().tap(); await sleep(250); // back to the friend's own colour
+        const back = await ev(() => { const D = __DDW3; return D.world.styles && D.world.styles[D.player.creature]; });
+        if (back !== pots[0].slice(7)) bad.push(`colours: the first pot did not bring back the own colour (${back})`);
+        continue; }
       const shown = await ev(cat => { const D = __DDW3, c = D.G.wearCats.find(q => q[0] === cat); return { want: c[2], cards: [...document.querySelectorAll('#dressPanel .dItem')].map(e => ({ id: e.getAttribute('aria-label'), src: e.querySelector('img').getAttribute('src') })), pics: D.G.wearPics }; }, cat);
       for (const cd of shown.cards) { if (!shown.want.includes(cd.id)) bad.push(`${cat}: ${cd.id} on the wrong shelf`); if (cd.src !== shown.pics[cd.id]) bad.push(`${cd.id}: wrong picture`); }
       if (!shown.cards.length) bad.push(`${cat}: an empty shelf is shown`);
