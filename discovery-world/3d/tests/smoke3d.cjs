@@ -366,7 +366,7 @@ const UG_F = -6;
   await press('#jumpBtn'); await sleep(300); check('JUMP gets off the carousel', !(await S()).ride);
   await waitFor(s => s.grounded, 3000);
   await teleport(159); await page.evaluate(() => __DDW3.G.rideWheel()); c = await S(); check('ride the Ferris wheel', c.ride === 'wheel');
-  c = await waitFor(s => s.y > 1.5, 4000); /* (wait for it to rise: a fixed 2.5 s gave 1.48-1.8 m depending on how fast the test browser drew) */ check('the Ferris wheel lifts you up', c.y > 1.5, `y=${c.y.toFixed(2)}`); await shot('11_ferris_wheel.jpg');
+  c = await waitFor(s => s.y > 1.5, 10000); /* (wait for it to rise: a fixed 2.5 s gave 1.48-1.8 m depending on how fast the test browser drew; (build 267) 4 s was also too short at times: the wheel needs about 1.2 s of game time, 11-13 frames, which took 3.1-4.6 s in the test browser in builds 266 and 267 alike) */ check('the Ferris wheel lifts you up', c.y > 1.5, `y=${c.y.toFixed(2)}`); await shot('11_ferris_wheel.jpg');
   await press('#jumpBtn'); c = await waitFor(s => s.grounded && !s.ride, 8000); check('JUMP low on the Ferris wheel steps her out of the car onto the ground', c.grounded && !c.ride && c.y < .1 && Math.abs(c.z) < .1, `y=${c.y.toFixed(2)} z=${c.z.toFixed(2)} ride=${c.ride}`);
   { // (build 124) the wheel stops a car at the ground and she walks into it: her feet are on the car's floor, inside its walls
     await teleport(157); await page.evaluate(() => __DDW3.G.rideWheel()); c = await waitFor(s => s.wheelPhase === 'ride', 20000);

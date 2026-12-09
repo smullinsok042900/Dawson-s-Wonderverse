@@ -4,6 +4,19 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 268, Mars's bounce race, forgiving (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 267; not iPhone numbers)
+- Four runs, two in each order (6 measurements of each build). Means (267 → 268): 46 201.7 → 196.3, 64 193.3 → 196.7,
+  78 187.2 → 184.3, 90 183.2 → 181.0, 125 205.7 → 198.7, 140 201.0 → 206.7, 221 207.3 → 200.5, 276 194.3 → 190.2 ms;
+  all spots −1.2 %, every spot within ±3.4 %; draw calls the same (46–65 in both builds). Verdict: the same speed.
+
+## Build 267, Mars's climbing walls wait for her (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 266; not iPhone numbers)
+- Four runs, two in each order (extra rounds where they differed; 12 measurements of each build). Means (266 → 267):
+  46 176.4 → 185.8 (+5.3 %), 64 177.7 → 167.7, 78 174.2 → 160.4, 90 169.5 → 165.7, 125 183.8 → 182.0, 140 187.0 → 198.4
+  (+6.1 %), 221 188.7 → 189.1, 276 167.9 → 169.8 ms; all spots −0.4 %; draw calls the same (46–65 in both builds).
+- Spots 140 and 46 measured again alone ([140, 46], three runs in each order, 14 measurements each): 140 252.1 → 213.5 ms
+  (medians 222 → 202; the first spot after loading this time), 46 182.3 → 182.5 ms (medians 183 → 184). Build 267 adds
+  only one comparison per frame when she is not on the walls. Verdict: the same speed.
+
 ## Build 266, more dress-up choices (desktop, software rendering; `tests/perf/compare.cjs toytown`, against build 265; not iPhone numbers)
 - Four runs, two in each order (one round each, extra rounds where they differed). Means of every measurement (265 → 266):
   560 347.2 → 374.6 (+7.9 %), 585 356.2 → 358.0, 610 331.0 → 329.8, 635 365.2 → 352.6, 656 297.2 → 282.8 ms; all spots
