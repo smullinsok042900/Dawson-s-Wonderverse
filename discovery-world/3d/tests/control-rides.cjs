@@ -27,8 +27,9 @@ const { chromium } = require('playwright'); const path = require('node:path'); c
   await put(X + 158); await sleep(1500); await run('neptunedoubleswing');
   const ds = await ev(() => new Promise(res => { const P = __DDW3.player, t0 = performance.now(); let maxA = 0, last = 0, seen = false, stop = 0; const f = () => { const R = P.ride;
     if (R && R.type === 'wswing2') { seen = true; maxA = Math.max(maxA, R.maxA || 0); if (performance.now() - last > 500 && performance.now() - t0 < 30000) { last = performance.now(); R.onJump(); } }
+    if (seen && P.ride && P.ride.type === 'wswing2' && performance.now() - t0 > 30000 && !stop) { stop = 1; __DDW3.G.downTaps = (__DDW3.G.downTaps || 0) + 1; } /* (build 269: ▼ hops off; it no longer puts her off by itself) */
     if ((seen && !P.ride) || performance.now() - t0 > 90000) return res({ seen, maxA, high: __DDW3.world.disc.has('neptunedoubleswinghigh'), off: !P.ride, y: P.y }); requestAnimationFrame(f); }; f(); }));
-  check('the double swing: swing beside your Neptune friend, JUMP pumps you high together, then you get off', ds.seen && ds.maxA > .95 && ds.high && ds.off && ds.y < .3, JSON.stringify(ds));
+  check('the double swing: swing beside your Neptune friend, JUMP pumps you high together, then ▼ gets you off', ds.seen && ds.maxA > .95 && ds.high && ds.off && ds.y < .3, JSON.stringify(ds));
   await put(X + 186); await sleep(1500); await run('neptunebungeego');
   await page.waitForFunction(() => __DDW3.G.bungee && __DDW3.G.bungee.ph === 'ready', null, { timeout: 60000 }).catch(() => {});
   const waited = await ev(() => __DDW3.G.bungee.ph); await sleep(1500); const still = await ev(() => __DDW3.G.bungee.ph);

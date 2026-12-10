@@ -563,8 +563,8 @@ function neptuneWindSwings(k, X) {
     const go = () => { if (!near(sx + dx)) return; k.fact('🌬️ Neptune has the fastest winds of all the planets! The wind pushes your swing!', 'neptunewind');
       // (build 82) YOU pump the swing: press JUMP and it goes higher (the wind helps a little). When it is really high,
       //  press JUMP at the top of a forward swing to LET GO and fly onto the soft cloud cushion.
-      let amp = .25, th = 0, flew = false, idleT = 0; const WS = k.G.windStars; WS.got = 0; wsG.position.copy(piv.position); wsG.visible = true; for (const m of wsStars) m.visible = true;
-      jupiterRide(k, 'wswing', (R, dt) => { const th0 = th; th += dt * 1.9; idleT += dt; if (blow > 0) { amp = Math.min(1.3, amp + dt * .2); idleT = 0; R.blown = true; } amp = Math.max(.2, Math.min(1.3, amp + gust * .012 * dt * 60 * .1 - (idleT > 4 ? dt * .03 : 0)));
+      let amp = .25, th = 0, flew = false, idleT = 0, taps0 = k.G.downTaps || 0, hinted = false; const WS = k.G.windStars; WS.got = 0; wsG.position.copy(piv.position); wsG.visible = true; for (const m of wsStars) m.visible = true;
+      jupiterRide(k, 'wswing', (R, dt) => { const th0 = th; th += dt * 1.9; idleT += dt; if (blow > 0) { amp = Math.min(1.3, amp + dt * .2); idleT = 0; R.blown = true; } amp = Math.max(.2, Math.min(1.3, amp + (idleT > 4 ? -dt * .06 : gust * .012 * dt * 60 * .1))); /* (build 269: left alone it really slows down now; the wind's little push used to outweigh the slowing) */
         // (build 238) LEAN TO PUMP, like a real swing: hold ▶ as it swings forward and ◀ as it swings back (holding the
         //  wrong way just does nothing); each lean in time pushes it a little higher
         { const st = k.api.stick ? k.api.stick() : { x: 0 }, c = Math.cos(th); R.fwd = c > 0; if (st.x * c > .25) { amp = Math.min(1.3, amp + dt * .09); idleT = 0; R.leanT = (R.leanT || 0) + dt; } }
@@ -576,7 +576,11 @@ function neptuneWindSwings(k, X) {
             if (WS.got === SA.length) { WS.done++; k.Sound.chime(); k.fact('⭐ You caught all three wind stars! Neptune has the fastest winds of all: faster than a jet plane, and far faster than any storm on Earth!', 'neptuneswingstars'); } } }); }
         P.x = piv.position.x + Math.sin(a) * (L - .05); P.y = H - Math.cos(a) * (L - .05) - .35; P.z = -3; P.facing = Math.cos(th) >= 0 ? 1 : -1; R.maxA = Math.max(R.maxA || 0, Math.abs(a));
         if (Math.random() < .08) k.api.burst(P.x - 1, P.y + .8, P.z, ['#ffffff', '#cfefff'], 2, 1.5);
-        if (R.letGo) { flew = true; return true; } return idleT > 8; },
+        if (R.letGo) { flew = true; return true; }
+        // (build 269) SHE decides when to get off: ▼ hops off. Sitting still just lets the swing slow down (it used to
+        //  put her off by itself after 8 s); once, after a while, the voice tells her how to hop off.
+        if (!hinted && idleT > 8) { hinted = true; R.hinted = true; k.say('🌬️ Press ▼ to hop off the swing.', true); }
+        return hopOff(k, R, taps0); },
         () => { piv.rotation.z = 0; P.z = 0; wsG.visible = false; if (flew) { const fv = Math.max(3, Math.min(5, 3 + (amp - 1.1) * 10)); /* (build 255: higher swing, farther flight; the wind carries her in a glide) */ glide(fv); P.grounded = false; k.Sound.whoosh(); k.say(TG.lands ? '🌬️ WHEEE! Lean ◀ ▶ to land on a ring!' : '🌬️ WHEEE! You let go and flew! Lean ◀ ▶ to land on a ring!', true); k.disc('neptuneswingfly'); } else P.y = 0; });
       P.ride.onJump = () => { const R = P.ride; idleT = 0; if (amp > 1.1 && (R.maxA || 0) > 1.05 && Math.cos(th) > 0 && Math.abs(Math.sin(th)) > .8 && Math.sin(th) > 0) { R.letGo = true; return; } /* (only once it has really swung that high) */ amp = Math.min(1.3, amp + .14); k.Sound.tone(300 + amp * 300, .08, 'triangle', .05, 1.5); if (amp > 1.1) k.say('🌬️ So high! Press JUMP at the top to let go and fly!', false); };
       k.say('🌬️ Press JUMP, or lean ▶ forward and ◀ back, to swing higher and catch the stars!', true); };
@@ -585,6 +589,8 @@ function neptuneWindSwings(k, X) {
 }
 // (build 92) THE DOUBLE SWING: one wide seat for two; a little Neptune friend sits beside her and swings with her.
 //  JUMP pumps it higher (each press also makes the friend cheer); swing really high together and you both laugh.
+// (build 269) a swing's way off: ▼ (a press counted as it happens, or held)
+function hopOff(k, R, taps0) { const st = k.api.stick ? k.api.stick() : { y: 0 }; if ((k.G.downTaps || 0) !== taps0 || (st.y || 0) < -.5) R.hopped = true; return !!R.hopped; }
 function neptuneDoubleSwing(k, X) {
   const P = k.P, sx = X + 48, H = 4.8, L = 4, cyl = new THREE.CylinderGeometry(1, 1, 1, 10), ball = new THREE.SphereGeometry(1, 12, 9), b = makeBatch();
   for (const s of [-1, 1]) for (const z of [-1, 1]) b.put(cyl, sx + s * 2.4, H / 2, -3 + z, '#ff9a2e', [.12, H + .3, .12], [0, 0, -s * .14]);
@@ -598,12 +604,13 @@ function neptuneDoubleSwing(k, X) {
   piv.add(pb.mesh(shinyMat()));
   k.U.push((dt, t) => { if (!(P.ride && P.ride.swing === piv)) piv.rotation.z = Math.sin(t * 1.3) * (.1 + (k.G.windBlow > 0 ? .5 : 0)); });
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - sx) > 7) return; k.fact('🌬️ The double swing! Swing with your Neptune friend. Press JUMP to go higher together!', 'neptunedoubleswing');
-    let amp = .2, th = 0, idleT = 0, laughed = false;
+    let amp = .2, th = 0, idleT = 0, laughed = false, hinted = false; const taps0 = k.G.downTaps || 0;
     jupiterRide(k, 'wswing2', (R, dt) => { th += dt * 1.8; idleT += dt; amp = Math.max(.2, amp - (idleT > 4 ? dt * .04 : 0) + ((k.G.windBlow || 0) > 0 ? dt * .15 : 0)); amp = Math.min(1.15, amp);
       const a = amp * Math.sin(th); piv.rotation.z = a; R.swing = piv; R.amp = amp; R.maxA = Math.max(R.maxA || 0, Math.abs(a));
       const ox = -.6; P.x = sx + Math.cos(a) * ox + Math.sin(a) * (L - .05); P.y = H - Math.cos(a) * (L - .05) + Math.sin(a) * ox - .35; P.z = -3; P.facing = Math.cos(th) >= 0 ? 1 : -1;
       if (!laughed && R.maxA > .95) { laughed = true; k.Sound.chime(); k.say('😄 You are swinging SO high together!', true); k.disc('neptunedoubleswinghigh'); }
-      return idleT > 8; }, () => { piv.rotation.z = 0; P.z = 0; P.y = 0; P.x = sx - 3; });
+      if (!hinted && idleT > 8) { hinted = true; R.hinted = true; k.say('🌬️ Press ▼ to hop off the swing.', true); } // (build 269: no more putting her off by itself)
+      return hopOff(k, R, taps0); }, () => { piv.rotation.z = 0; P.z = 0; P.y = 0; P.x = sx - 3; });
     P.ride.onJump = () => { idleT = 0; amp = Math.min(1.15, amp + .15); k.Sound.tone(330 + amp * 280, .08, 'triangle', .05, 1.5); k.api.burst(sx + Math.sin(piv.rotation.z) * L + .6, H - L + 1, -3, ['#5fd8c8', '#ffd23f'], 3, 1); };
     k.say('🌬️ Press JUMP to swing higher with your friend!', true); };
   k.tapIt(piv, go, sx, 'neptunedoubleswing');
@@ -905,10 +912,10 @@ function saturnRingRace(k, X) {
   const paint = { col: -1, n: 0, got: new Set(), fact: false };
   k.G.saturnRace = { ice, RR, PA, paint, kartColor: () => [kCol.getX(0), kCol.getY(0), kCol.getZ(0)], get na() { return pn; }, get lane() { return lane; }, get hop() { return hop; } };
   let lane = 0, boost = 0, hop = 0, hv = 0, outer = 0, onOuter = false, loopT = -1, loopA = 0, pn = 0;
-  const go = (mode = 'race') => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - pad) > 9) return; if (mode === 'free') k.fact('⭐ Free drive! No racing: drive round Saturn\'s rings as long as you like. JUMP hops over the ice. Press the paw when you want to stop.', 'saturnfreedrive'); else k.fact('🏁 The Ring Raceway! YOU drive: ► to go faster, ◄ to slow down, ▲ ▼ to change lanes, JUMP to hop over the ice. Drive over the blue pads to BOOST, catch the stars and pass the racers!', 'saturnrace');
+  const go = (mode = 'race') => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - pad) > 9) return; if (mode === 'free') k.fact('⭐ Free drive! No racing: drive round Saturn\'s rings as long as you like. JUMP hops over the ice. Press the paw when you want to stop.', 'saturnfreedrive'); else k.fact('🏁 The Ring Raceway! YOU drive: ► to go faster, ◄ to slow down, ▲ ▼ to change lanes, JUMP to hop over the ice. Drive over the blue pads to BOOST, catch the stars and pass the racers! Press the paw when you want to stop.', 'saturnrace');
     let ph = 'up', a = 0, laps = 0, v = 0; const free = mode === 'free'; const start = kart.position.clone(), top = on(0, .4);
     jupiterRide(k, 'ringrace', (R, dt) => {
-      if (ph === 'up') { if (R.t < .05) { lane = 0; boost = 0; outer = 0; onOuter = false; pn = 0; R.hopped = 0; R.bumps = 0; R.onJump = () => { if (ph === 'race' && !hop && loopT < 0) { hop = .001; hv = 6.5; R.hops = (R.hops || 0) + 1; k.Sound.boing(); } }; if (free) R.onPaw = () => { R.stop = true; }; for (const s of stars) { s.got = false; s.m.visible = true; } R.passed = new Set(); for (const o of rivals) { o.was = undefined; if (free) continue; o.a = o.l > 0 ? -.05 : -.025; /* (build 245: both start a little ahead, so there is someone to pass) */ o.m.visible = true; } } const q = Math.min(1, R.t / 3.5), e = q * q * (3 - 2 * q); kart.position.lerpVectors(start, top, e); kart.position.y += Math.sin(q * Math.PI) * 10; if (q >= 1) { ph = 'race'; k.say('🏁 Three, two, one... GO!', true); k.Sound.chime && k.Sound.chime(); } }
+      if (ph === 'up') { if (R.t < .05) { lane = 0; boost = 0; outer = 0; onOuter = false; pn = 0; R.hopped = 0; R.bumps = 0; R.onJump = () => { if (ph === 'race' && !hop && loopT < 0) { hop = .001; hv = 6.5; R.hops = (R.hops || 0) + 1; k.Sound.boing(); } }; R.onPaw = () => { R.stop = true; }; /* (build 272: the paw stops the race too, not only a free drive: she is never held in for three laps) */ for (const s of stars) { s.got = false; s.m.visible = true; } R.passed = new Set(); for (const o of rivals) { o.was = undefined; if (free) continue; o.a = o.l > 0 ? -.05 : -.025; /* (build 245: both start a little ahead, so there is someone to pass) */ o.m.visible = true; } } const q = Math.min(1, R.t / 3.5), e = q * q * (3 - 2 * q); kart.position.lerpVectors(start, top, e); kart.position.y += Math.sin(q * Math.PI) * 10; if (q >= 1) { ph = 'race'; k.say('🏁 Three, two, one... GO!', true); k.Sound.chime && k.Sound.chime(); } }
       else if (ph === 'race') { // (build 71) YOU DRIVE: ► faster, ◄ brake (no input: a gentle cruise), ▲ ▼ change lane; boost pads and stars
         const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 }, want = st.x > .2 ? 32 : st.x < -.2 ? 4 : 13; v += (want + boost - v) * Math.min(1, dt * (st.x < -.2 ? 2.5 : 1.2)); boost = Math.max(0, boost - dt * 6);
         lane = Math.max(-2, Math.min(2, lane + st.y * dt * 3)); const da = v / (RR + lane) * dt; a -= da; R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane)); const nn = norm(-a), stepA = norm(nn - pn), crossed = x => { const d = norm(x - pn); return stepA < 1 && d > 0 && d <= stepA; }; // (build 228: passing a thing is found even if a slow frame jumps right over it) R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane));
@@ -925,7 +932,7 @@ function saturnRingRace(k, X) {
             if (R.passed.size === 2 && !R.passFact) { R.passFact = true; k.Sound.chime(); k.fact('🏎️ You passed both racers! The inside lane is the short way round, just like Saturn\'s inner rings: they race round Saturn faster than the outer ones!', 'saturnpass'); }
             else k.say(o.name === 'red' ? '🏎️ Beep beep! You passed the red racer!' : '🏎️ Beep beep! You passed the green racer!', false); }
           o.was = ahead; }
-        if (free && R.stop) { ph = 'down'; R.d = R.t; k.say('⭐ What a drive! Back down we go.', true); }
+        if (R.stop) { ph = 'down'; R.d = R.t; R.stopped = true; k.say(free ? '⭐ What a drive! Back down we go.' : '🏁 Pit stop! What a drive! Back down we go.', true); }
         if (!free && a <= -(laps + 1) * Math.PI * 2) { laps++; R.laps = laps; k.Sound.chime && k.Sound.chime(); k.say(laps < 3 ? `🏁 Lap ${laps}! Keep going!` : `🏆 You finished the race around Saturn's rings${R.stars ? ' with ' + R.stars + ' stars' : ''}! Everybody wins!`, true); if (laps >= 3) { ph = 'down'; R.d = R.t; } }
         const na = ((((-a) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)); if (!hop) for (const ra of ramps) if ((crossed(ra) || Math.abs(na - ra) < .02) && lane > 1 && v > 10) { hop = .001; hv = 7 + v * .15; R.jumps = (R.jumps || 0) + 1; k.Sound.whoosh(); k.api.burst(kart.position.x, kart.position.y, kart.position.z, ['#ffd23f', '#ffffff'], 12, 2); }
         if (hop) { hv -= 14 * dt; hop += hv * dt; if (hop <= 0) { hop = 0; k.Sound.boing(); } }

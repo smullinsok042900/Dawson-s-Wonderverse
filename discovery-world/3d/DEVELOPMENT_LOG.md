@@ -6,6 +6,71 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 272 — SATURN'S RACE: THE PAW STOPS IT (ATTRACTIONS row 6, third round)
+- **The Ring Raceway race** held her in for all three laps: with no keys the kart cruises on by itself, and only the free
+  drive could be stopped. Now 🐾 stops the race too, whenever she wants: "Pit stop! What a drive!", the kart drives back
+  down to the pad and she steps off. The race's spoken start says so ("Press the paw when you want to stop").
+- `tests/saturn-race-stop.cjs` (new, the real keys): 🐾 at the kart starts a real race (with the two racers, not a free
+  drive), ► drives a little, 🐾 stops it before the laps are done and she is off by the pad; 🐾 starts another. On build 271
+  it fails (the race ran all three laps). Still passing: `saturn-ice`, `saturn-paint`, `saturn-pass`, `saturn-rides`.
+- **Speed** (`tests/perf/compare.cjs saturn`): the same speed (against build 271 all spots +0.9 %, the same spread as a control build with no game change, +0.7 %; against that control all spots −2.6 %, every spot faster); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Note after build 271 — the second round of ATTRACTIONS is complete (no new build)
+- Row 21, Volcano Island, inspected with no change: everything there waits for her; the smoke ring that floats away puffs
+  up again, the lava bounce is a short safety hop back to the rim, and the lava raft's speed is hers.
+- The second round (builds 263–271) looked through every row for things that acted without her choosing (rides that let
+  go, pushed or tipped her by themselves, rides that ended after a few seconds of stillness, things that were lost if she
+  was too slow) and changed them to wait for her, each with a real-keys test that fails on the build before.
+- Next: a third round from the top of `ATTRACTIONS.md`, and the speed task "her own character" in `NEXT_TASKS.md`.
+
+## Checkpoint: build 271 — THE SUN'S LIGHT LAB WAITS FOR HER (ATTRACTIONS rows 19 and 20, second round)
+- **Row 19, open space**, inspected (no change): the autopilot flies only to a place she picks on the map and the arrows
+  take over at once; the kind tether is a safety net; every station activity is hers to start and stop.
+- **Row 20, the Sun's Solar Light Lab**: the prism, the solar panel and the magnifying glass each let go of her by
+  themselves after ten seconds without a touch, ending what she was doing. Now she keeps hold; once, the voice says
+  "Press JUMP when you want to let go", and JUMP or 🐾 lets go when she wants.
+- `tests/sun-lab-wait.cjs` (new, the real keys): at each of the three, 🐾 takes hold, 14 s with no touch she still holds it
+  and has heard the hint, and the real JUMP lets go. On build 270 it fails (all three let go at 10 s). Still passing: `sun-prism`, `sun-panel`, `sun-ice`, `sun`.
+- **Speed** (`tests/perf/compare.cjs sun`, against build 270): the same speed (all spots −0.9 %, every spot within +2.8 %, the same draw calls); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 270 — URANUS: NO LOST DIAMONDS, AND THE BOWLING WAITS (ATTRACTIONS row 18, second round)
+- Row 18's rides (the Mars rover, dust devil, Neptune geyser, Jupiter storm surf, Saturn hexagon climb, Pluto heart sled)
+  were inspected: each ends only when she presses JUMP, so they stay as they are.
+- **The diamond rain**: a diamond she did not catch in the air vanished when it reached the ground, so getting eight was
+  a race against the rain. Now it lands with a little sparkle and waits on the ground, twinkling, until she walks over it;
+  the shower is over when she has all twelve.
+- **The bowling**: aiming is a ride she could leave only by rolling, and after 6 s it rolled the ball for her. Now it
+  waits: once, the voice says "Press JUMP to roll the ball! Or ◀ ▶ to walk away", and ◀ ▶ walk away without rolling.
+- `tests/uranus-diamond-wait.cjs` (new, the real keys): she taps the cloud, walks away, the diamonds land and are still
+  there 8 s later; she walks over them and gets all twelve ("diamond collector!"), then a tap starts another shower. On
+  build 269 it fails. `uranus-bowl-aim`'s last step is now: left alone 10 s the ball waits and the voice reminds her; the
+  real ◀ walks her away with no roll (on build 269 it fails). `uranus-diamonds` now picks up the resting diamonds before
+  the next shower. Still passing: `uranus-diamonds`, `uranus-bowling`, `uranus-life`.
+- **Speed** (`tests/perf/compare.cjs uranus`, against build 269): the same speed (all spots −0.5 %, every spot within ±2.9 %, the same draw calls); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 269 — NEPTUNE'S SWINGS WAIT FOR HER (ATTRACTIONS row 17, second round)
+- **The wind swing and the double swing** used to put her off by themselves after 8 s without a push: the only way off
+  was to stop playing, and a pause to look around ended the ride. Now she decides: **▼ hops off** (a press is counted as
+  it happens, so a quick tap is never missed). Sitting still just lets the swing slow down and she stays on; once, after
+  8 s, the voice tells her "Press ▼ to hop off the swing." Left alone the wind swing now really slows down (the wind's
+  little push used to outweigh the slowing, so it kept swinging high); the wind button still blows it high.
+- `tests/neptune-swing-wait.cjs` (new, the real keys: e = 🐾, ▼): on both swings, 14 s with no push, she stays on, the
+  swing slows and the hint plays; the real ▼ puts her safely on the ground beside the swing, and she stays off. Run on
+  build 268 it fails (she was put off at 8 s). `neptune-swing-stars` now ends with the real ▼ instead of waiting to be
+  put off; `control-rides` and the smoke test press ▼ to get off. Still passing: `neptune-swing-stars`, `neptune-swing-rings`, `control-rides` (one run of `control-rides` missed the sky-dive steering check by a hair, 2.0 m against a 2 m bar, in code this build does not touch; run again it passed, 2.5 m, as it did on build 268).
+- Also decided (no change): row 14, Pluto's rainbow tower stays switched off (no free space on Pluto's three areas, and
+  it was slow); row 15, the Venus brink's 4 s tip is kept (the ride moves by design, it stops her getting stuck, and
+  riding together relies on it).
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 268): the same speed (all spots −0.5 %, every spot within ±2.7 %, the same draw calls); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 268 — MARS'S BOUNCE RACE, FORGIVING (ATTRACTIONS row 13, second round)
 - **The bounce race** (five little trampolines in area 2): each one she lands on lights its ring, and all five lit win.
   But a landing out of order (going back one, or skipping one) put EVERY lit ring out again: a little "you lost", which

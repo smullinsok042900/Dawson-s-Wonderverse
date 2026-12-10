@@ -4,6 +4,25 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: Saturn's race, the paw stops it (build 272)
+On Saturn, start a race at the rocket kart and press 🐾 partway round: the kart drives back down and she steps off.
+
+## NEXT: the third round of ATTRACTIONS (after build 271)
+The second round (builds 263–271, things that acted without her choosing) is complete through row 21. Start again from
+row 1, and consider "SPEED: her own character" below (about 33 draw calls in every view).
+
+## CHECK ON THE IPHONE: the Sun's Light Lab waits for her (build 271)
+On the Sun, in the Light Lab, take hold of the prism, the solar panel or the magnifying glass and wait: she keeps hold;
+JUMP lets go.
+
+## CHECK ON THE IPHONE: Uranus's diamonds and bowling wait for her (build 270)
+On Uranus, tap the diamond cloud and walk away: the diamonds land and stay; walk over them to collect all twelve. At the
+bowling ball, aim and wait: it does not roll by itself; ◀ ▶ walk away.
+
+## CHECK ON THE IPHONE: Neptune's swings wait for her (build 269)
+On Neptune, sit on a wind swing (and the double swing) and do nothing: she stays on and the swing slows down; press ▼
+(or swipe down) to hop off.
+
 ## CHECK ON THE IPHONE: Mars's bounce race, forgiving (build 268)
 On Mars, bounce along the five little trampolines from the right-hand end, and back and forth: each ring lights and stays
 lit; all five win.

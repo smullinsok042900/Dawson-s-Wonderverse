@@ -874,7 +874,9 @@ export function initSpace(G, api) {
         say('🎳 Aim the arrow with ▲ ▼, then press JUMP to roll!', true);
         U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; arrow.visible = false; return; } dt = Math.min(dt, .1); R.t += dt; const sk = api.stick ? api.stick() : { y: 0 };
           if (Math.abs(sk.y) > .2) { R.sweep = false; R.idle = 0; BW.aim = Math.max(-1.2, Math.min(1.2, BW.aim - sk.y * 1.4 * dt)); } else { R.idle += dt; if (R.sweep) { BW.aimT += dt; BW.aim = Math.sin(BW.aimT * 1.1) * 1.1; } }
-          arrow.position.set(roll.position.x, .02, -2 + BW.aim); arrow.rotation.y = 0; P.z = -2 + BW.aim; R.aim = BW.aim; if (R.t > 2 && R.idle > 6) R.go(); }); };
+          arrow.position.set(roll.position.x, .02, -2 + BW.aim); arrow.rotation.y = 0; P.z = -2 + BW.aim; R.aim = BW.aim; /* (build 270) SHE decides: left alone it no longer rolls by itself after 6 s; the voice reminds her once, and ◀ ▶ walk away without rolling */
+          if (R.t > 2 && R.idle > 6 && !R.hinted) { R.hinted = true; say('🎳 Press JUMP to roll the ball! Or ◀ ▶ to walk away.', true); }
+          const sx2 = api.stick ? (api.stick().x || 0) : 0; if (R.t > .8 && Math.abs(sx2) > .5) { P.ride = null; P.z = 0; P.vy = 0; P.grounded = true; arrow.visible = false; R.over = true; BW.left = (BW.left || 0) + 1; } }); };
       tapIt(roll, aimGo, X + 44, null); G.interact.push({ get x() { return roll.position.x; }, y: 0, layer: 'space', disc: 'uranusroll', run: aimGo, hintY: 2.4 });
       const knock = p => { p.down = true; p.d = bv >= 0 ? -1 : 1; Sound.tone(300 + Math.random() * 200, .12, 'triangle', .05, 1.6); api.burst(p.x, .8, p.z, ['#ffffff', '#cfefff'], 6, 1.2);
         for (const o of pins) if (!o.down && (o.x - p.x) * (bv >= 0 ? 1 : -1) > .1 && Math.abs(o.z - p.z) < .45) knock(o); }; /* (a falling pin topples the pins right behind it) */
@@ -896,13 +898,17 @@ export function initSpace(G, api) {
       const rainNow = () => { if (shower > 0) return; shower = 1; caught = 0; dropped = 0; drop = 0; Sound.twinkle ? Sound.twinkle() : Sound.chime();
         fact('💎 Sparkle! Scientists think it might rain diamonds deep inside Uranus! Catch them!', 'diamondrain'); };
       tapIt(dcg, rainNow, X + 62, 'diamondrain');
+      G.diamondRain = { get shower() { return shower; }, get caught() { return caught; }, get dropped() { return dropped; }, gems: () => gems.filter(m => m.visible).map(m => ({ x: +m.position.x.toFixed(2), y: +m.position.y.toFixed(2), rest: !!m.userData.rest })) };
       U.push((dt, t) => { dt = Math.min(dt, .1); const cxp = shower ? X + 62 + Math.sin(t * .55) * 5 : X + 62; cx0 += (cxp - cx0) * Math.min(1, dt * 2); dcg.position.x = cx0;
         dcg.position.y = 6 + Math.sin(t * .8) * .16; dcg.scale.setScalar(1 + (shower && dropped < 2 ? Math.sin(t * 16) * .06 : 0));
-        if (shower) { drop -= dt; if (drop <= 0 && dropped < 12) { const m = gems.find(q => !q.visible); if (m) { drop = .55; dropped++; m.visible = true; m.position.set(cx0 + (Math.random() - .5) * 2.4, 5.2, -3); m.userData.v = 0; } } }
-        for (const m of gems) if (m.visible) { m.userData.v = Math.min(3.2, m.userData.v + 3 * dt); m.position.y -= m.userData.v * dt; m.position.z += (0 - m.position.z) * Math.min(1, dt * .9); m.rotation.y += dt * 7;
+        if (shower) { drop -= dt; if (drop <= 0 && dropped < 12) { const m = gems.find(q => !q.visible); if (m) { drop = .55; dropped++; m.visible = true; m.position.set(cx0 + (Math.random() - .5) * 2.4, 5.2, -3); m.userData.v = 0; m.userData.rest = false; } } }
+        for (const m of gems) if (m.visible) { if (!m.userData.rest) { m.userData.v = Math.min(3.2, m.userData.v + 3 * dt); m.position.y -= m.userData.v * dt; } m.position.z += (0 - m.position.z) * Math.min(1, dt * .9); m.rotation.y += dt * 7;
           if (P.layer === 'space' && !P.ride && Math.abs(m.position.x - P.x) < .95 && m.position.y < P.y + 2.2 && m.position.y > P.y - .2 && Math.abs(m.position.z - (P.z || 0)) < 1.2) { m.visible = false; caught++; api.burst(m.position.x, m.position.y, m.position.z, ['#ffffff', '#cfefff', '#9fe8ff'], 8, 1.4); Sound.tone(900 + caught * 90, .12, 'sine', .05, 1.6);
             if (caught === 8) { say('💎 Eight diamonds! You are a diamond collector!', true); disc('diamondcatch'); api.burst(P.x, P.y + 2, 0, ['#ffffff', '#9fe8ff', '#ffd23f', '#ff8fc8'], 26, 2.4); Sound.giggle && Sound.giggle(); } else if (caught === 4) say('💎 Four diamonds!'); }
-          else if (m.position.y < .15) { m.visible = false; api.burst(m.position.x, .2, m.position.z, ['#ffffff', '#cfefff', '#9fe8ff'], 3, 1.4); } }
+          // (build 270) a diamond she misses no longer vanishes: it lands with a little sparkle and waits on the ground,
+          //  twinkling, until she walks over it (no racing the rain, no lost diamonds)
+          else if (m.position.y < .15 && !m.userData.rest) { m.userData.rest = true; m.position.y = .15; api.burst(m.position.x, .2, m.position.z, ['#ffffff', '#cfefff', '#9fe8ff'], 3, 1.4); Sound.tone(1200, .06, 'sine', .02, 1.4); }
+          else if (m.userData.rest) m.position.y = .15 + Math.abs(Math.sin(t * 3 + m.position.x)) * .12; }
         if (shower && dropped >= 12 && !gems.some(q => q.visible)) { shower = 0; if (caught < 8) say(`💎 ${caught} diamonds! Tap the cloud for more!`); } });
     }
     yield;

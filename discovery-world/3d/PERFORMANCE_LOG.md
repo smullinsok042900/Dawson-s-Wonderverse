@@ -4,6 +4,32 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 272, Saturn's race: the paw stops it (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- Against build 271, eight runs, four in each order (11 measurements of each build). Means (271 → 272): 32 132.1 → 133.1,
+  62 133.8 → 141.5, 95 128.0 → 128.5, 150 135.0 → 134.0, 240 130.8 → 128.0, 320 124.8 → 126.2 ms; all spots +0.9 %.
+  Spot 62 stayed higher (medians 135 → 141), although the change is a few lines that run only during a race.
+- So it was checked with a CONTROL: build 271's code with only the build number changed. Control against 271, four runs:
+  all spots +0.7 %, single spots −2.8 to +4.0 % (spot 62 −0.9 %): the same run-to-run spread with no game change at all.
+  Then build 272 directly against the control (the only difference is the race change), four runs: all spots −2.6 %,
+  every spot faster (32 −3.7, 62 −2.2, 95 −1.7, 150 −3.3, 240 −2.6, 320 −2.1 %). Draw calls the same throughout (52–66).
+  Verdict: the same speed; the change itself costs nothing.
+
+## Build 271, the Sun's Light Lab waits for her (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 270; not iPhone numbers)
+- Four runs, two in each order (10 measurements of each build, with the comparison's own extra rounds). Means (270 → 271):
+  20 143.2 → 139.8, 44 138.6 → 140.6, 60 143.4 → 139.4, 100 145.1 → 144.2, 140 148.7 → 151.4, 165 152.4 → 156.7,
+  230 151.6 → 149.4, 270 143.7 → 141.0, 300 143.7 → 135.8, 320 144.5 → 143.9 ms; all spots −0.9 %, every spot within
+  +2.8 % (300 is 5.5 % faster); draw calls the same (52–69 in both builds). Verdict: the same speed.
+
+## Build 270, Uranus's diamonds wait and the bowling waits (desktop, software rendering; `tests/perf/compare.cjs uranus`, against build 269; not iPhone numbers)
+- Four runs, two in each order (7 measurements of each build, with the comparison's own extra rounds). Means (269 → 270):
+  60 149.7 → 147.3, 80 146.1 → 146.9, 95 140.1 → 142.4, 185 178.9 → 173.7, 270 157.6 → 155.4, 320 128.4 → 130.6 ms;
+  all spots −0.5 %, every spot within ±2.9 %; draw calls the same (61–72 in both builds). Verdict: the same speed.
+
+## Build 269, Neptune's swings wait for her (desktop, software rendering; `tests/perf/compare.cjs neptune`, against build 268; not iPhone numbers)
+- Four runs, two in each order (10 measurements of each build, with the comparison's own extra rounds). Means (268 → 269):
+  64 194.0 → 188.7, 95 196.1 → 193.0, 150 191.5 → 192.4, 186 175.5 → 178.9, 320 152.4 → 152.1 ms; all spots −0.5 %,
+  every spot within ±2.7 %; draw calls the same (43–52 in both builds). Verdict: the same speed.
+
 ## Build 268, Mars's bounce race, forgiving (desktop, software rendering; `tests/perf/compare.cjs mars`, against build 267; not iPhone numbers)
 - Four runs, two in each order (6 measurements of each build). Means (267 → 268): 46 201.7 → 196.3, 64 193.3 → 196.7,
   78 187.2 → 184.3, 90 183.2 → 181.0, 125 205.7 → 198.7, 140 201.0 → 206.7, 221 207.3 → 200.5, 276 194.3 → 190.2 ms;
