@@ -6,6 +6,17 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 272 — SATURN'S RACE: THE PAW STOPS IT (ATTRACTIONS row 6, third round)
+- **The Ring Raceway race** held her in for all three laps: with no keys the kart cruises on by itself, and only the free
+  drive could be stopped. Now 🐾 stops the race too, whenever she wants: "Pit stop! What a drive!", the kart drives back
+  down to the pad and she steps off. The race's spoken start says so ("Press the paw when you want to stop").
+- `tests/saturn-race-stop.cjs` (new, the real keys): 🐾 at the kart starts a real race (with the two racers, not a free
+  drive), ► drives a little, 🐾 stops it before the laps are done and she is off by the pad; 🐾 starts another. On build 271
+  it fails (the race ran all three laps). Still passing: `saturn-ice`, `saturn-paint`, `saturn-pass`, `saturn-rides`.
+- **Speed** (`tests/perf/compare.cjs saturn`): the same speed (against build 271 all spots +0.9 %, the same spread as a control build with no game change, +0.7 %; against that control all spots −2.6 %, every spot faster); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Note after build 271 — the second round of ATTRACTIONS is complete (no new build)
 - Row 21, Volcano Island, inspected with no change: everything there waits for her; the smoke ring that floats away puffs
   up again, the lava bounce is a short safety hop back to the rim, and the lava raft's speed is hers.

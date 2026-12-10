@@ -4,6 +4,16 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 272, Saturn's race: the paw stops it (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- Against build 271, eight runs, four in each order (11 measurements of each build). Means (271 → 272): 32 132.1 → 133.1,
+  62 133.8 → 141.5, 95 128.0 → 128.5, 150 135.0 → 134.0, 240 130.8 → 128.0, 320 124.8 → 126.2 ms; all spots +0.9 %.
+  Spot 62 stayed higher (medians 135 → 141), although the change is a few lines that run only during a race.
+- So it was checked with a CONTROL: build 271's code with only the build number changed. Control against 271, four runs:
+  all spots +0.7 %, single spots −2.8 to +4.0 % (spot 62 −0.9 %): the same run-to-run spread with no game change at all.
+  Then build 272 directly against the control (the only difference is the race change), four runs: all spots −2.6 %,
+  every spot faster (32 −3.7, 62 −2.2, 95 −1.7, 150 −3.3, 240 −2.6, 320 −2.1 %). Draw calls the same throughout (52–66).
+  Verdict: the same speed; the change itself costs nothing.
+
 ## Build 271, the Sun's Light Lab waits for her (desktop, software rendering; `tests/perf/compare.cjs sun`, against build 270; not iPhone numbers)
 - Four runs, two in each order (10 measurements of each build, with the comparison's own extra rounds). Means (270 → 271):
   20 143.2 → 139.8, 44 138.6 → 140.6, 60 143.4 → 139.4, 100 145.1 → 144.2, 140 148.7 → 151.4, 165 152.4 → 156.7,

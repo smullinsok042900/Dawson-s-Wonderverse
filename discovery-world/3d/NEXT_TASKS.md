@@ -4,6 +4,9 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: Saturn's race, the paw stops it (build 272)
+On Saturn, start a race at the rocket kart and press 🐾 partway round: the kart drives back down and she steps off.
+
 ## NEXT: the third round of ATTRACTIONS (after build 271)
 The second round (builds 263–271, things that acted without her choosing) is complete through row 21. Start again from
 row 1, and consider "SPEED: her own character" below (about 33 draw calls in every view).

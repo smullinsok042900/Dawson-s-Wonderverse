@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 272: Saturn's race, the paw stops it
+- On Saturn's Ring Raceway, 🐾 now stops a race whenever she wants (it used to hold her in for all three laps).
+
 ## 3D build 271: the Sun's Light Lab waits for her
 - The prism, the solar panel and the magnifying glass in the Sun's Light Lab no longer let go of her by themselves: JUMP lets go when she wants.
 
