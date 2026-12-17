@@ -19,7 +19,8 @@ import { buildVolcanoCoaster } from './volcano-coaster.js';
 import { LAGOON, VOLCANO } from './volcano-course.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 14), SPH = new THREE.SphereGeometry(1, 14, 10), CONE = new THREE.ConeGeometry(1, 1, 14), LEAF = new THREE.SphereGeometry(1, 8, 6);
-for (const g of [BOX, CYL, SPH, CONE, LEAF]) g.userData.shared = true;
+const LOW = new THREE.SphereGeometry(1, 6, 4); // (build 275) a low-poly round shape for small or far beach things (about 40 triangles)
+for (const g of [BOX, CYL, SPH, CONE, LEAF, LOW]) g.userData.shared = true;
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
 const palm = (b, x, z, h = 5) => { b.put(CYL, x, h / 2, z, '#a07a4a', [.22, h, .22], [0, 0, .1]); for (let i = 0; i < 6; i++) b.put(LEAF, x + .3 + Math.cos(i) * 1.2, h + .1, z + Math.sin(i), '#4fcf6a', [1.4, .2, .45], [0, i, -.35]); };
 const kitOf = c => ({ add: c.add, Sound: c.Sound, api: c.api, tapIt: c.tapIt, U: c.U, P: c.P, G: c.G, say: c.say, disc: id => c.api.discover && c.api.discover(id) });
@@ -451,7 +452,28 @@ export const turtleworld = { sections: [k => turtleRide(k), k => sandcastle(k)] 
 export function* coveLanding(c) {
   const { props, X, U, say, Sound, add } = c, k = kitOf(c);
   const H = yield* ground(c, '#e8d4a0', ['#8a8070', '#9a9080', '#7a8a6a'], 8); yield;
-  for (let i = 0; i < 26; i++) props.put(SPH, X + 16 + i * 12 + (i % 3) * 3, .6, -6 - (i % 3) * 3, ['#7a7068', '#8a8078', '#6a6058'][i % 3], [2.2, 1.6, 1.8]); // the cove's big rocks
+  // (build 275, the whole-game review: the cove was bare sand with 26 big dark-grey rocks) A real beach now: warm sandstone
+  // rocks (fewer, smaller), palm trees with coconuts along the back, shells and starfish on the sand, beach umbrellas with
+  // towels, and a big pink seashell to listen to. All in the landing's one batch (no new shaders, no new draw calls).
+  // (kept no heavier than the old cove: about 8,500 triangles against 7,300 for the old rocks; low-poly shapes, own light fronds)
+  for (let i = 0; i < 16; i++) props.put(LEAF, X + 18 + i * 19 + (i % 3) * 4, .5, -7 - (i % 3) * 3, ['#b89c7a', '#a8906e', '#c4aa86'][i % 3], [1.7, 1.2, 1.4], [0, i, 0]); // sandstone rocks
+  for (let i = 0; i < 9; i++) { const x = X + 8 + i * 35 + (i % 2) * 9, z = -10 - (i % 3) * 2.5, h = 4.6 + (i % 3) * .8;
+    props.put(CYL, x, h / 2, z, '#a07a4a', [.22, h, .22], [0, 0, .1]);
+    for (let j = 0; j < 6; j++) props.put(LOW, x + .3 + Math.cos(j) * 1.2, h + .1, z + Math.sin(j), j % 2 ? '#4fcf6a' : '#3fb85a', [1.4, .18, .45], [0, j, -.35]);
+    for (const [cx, cz] of [[.25, .15], [-.1, .3]]) props.put(LOW, x + .35 + cx, h - .2, z + cz, '#6a4a2a', .2); } // palms with coconuts
+  const SHELL = ['#ffc4d6', '#fff1dc', '#ffd0a0', '#e8b4ff'];
+  for (let i = 0; i < 40; i++) { const x = X + 6 + i * 7.7 + (i * 37 % 5), z = -3.4 - (i * 13 % 7) * .55;
+    if (i % 3) props.put(LOW, x, .08, z, SHELL[i % 4], [.36, .15, .26], [0, i, 0]); // a shell
+    else for (let a = 0; a < 5; a++) { const r = a * 1.2566 + i; props.put(BOX, x + Math.cos(r) * .22, .05, z - Math.sin(r) * .22, ['#ff7a4a', '#ffb02e'][i % 2], [.42, .07, .13], [0, r, 0]); } } // a starfish
+  for (const [j, ux] of [X + 58, X + 150, X + 236].entries()) { const col = ['#ff5a7a', '#3fa8ff', '#ffc21c'][j];
+    props.put(CYL, ux, 1.3, -4.6, '#f2f2f2', [.06, 2.6, .06]); props.put(CONE, ux, 2.75, -4.6, col, [1.6, .55, 1.6]); props.put(SPH, ux, 3.05, -4.6, '#ffffff', .09);
+    props.put(BOX, ux + 1.4, .03, -4.4, col, [1.1, .04, 2], [0, .2, 0]); props.put(BOX, ux + 1.4, .05, -4.4, '#ffffff', [1.12, .04, .25], [0, .2, 0]); } // umbrellas and towels
+  // the big seashell: tap it (or 🐾) and she hears the sea
+  const shellX = X + 92; props.put(LEAF, shellX, .45, -3, '#ffb0c8', [.9, .5, .7], [0, .4, 0]); props.put(CONE, shellX + .75, .4, -3, '#ffd6e4', [.35, .7, .35], [0, 0, -Math.PI / 2]);
+  const shellHit = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ visible: false })); shellHit.scale.set(2.2, 1.2, 1.6); shellHit.position.set(shellX + .2, .5, -3); add(shellHit);
+  let shellT = 0; const listen = () => { if (shellT > 0) return; shellT = 3; Sound.noise(1.4, 250, 900, .04); Sound.noise(1.6, 200, 700, .035, 1.3); Sound.bell(523, .02, 2.6); say('🐚 Shhh... listen! You can hear the sea inside the big shell!', true); k.disc('seashell'); };
+  c.G.interact.push({ x: shellX, y: 0, layer: 'space', icon: '🐚', action: 'Listen to the shell', hintY: 1.6, run: listen }); c.tapIt(shellHit, listen);
+  U.push(dt => { if (shellT > 0) shellT -= dt; });
   // the old wrecked boat on the sand, tipped over, and the TREASURE MAP on a post
   props.put(SPH, X + 24, .5, -4.2, '#8a5a3a', [3.4, 1.1, 1.3]); props.put(BOX, X + 24, 1.4, -4.2, '#a8743a', [5.6, .14, 1.9], [0, 0, .12]); props.put(CYL, X + 24.6, 2.8, -4.2, '#6a4a2a', [.1, 3, .1], [0, 0, .5]);
   props.put(CYL, X + 34, .7, -2, '#8a5a3a', [.08, 1.4, .08]); /* (whole-game review: the map post was at X + 30, the alien's spot, where 🐾 always greeted the alien) */

@@ -33,9 +33,23 @@ do not belong; improve performance and graphics quality substantially; improve e
   - hard straight snow and grass edges (Earth, about x −280);
   - a beach plane fighting with the ground band (hidden by plants; low priority);
   - plain flat-coloured block buildings (Ice Palace, Mars canyon, the volcano stairs, the toy house): give them shading;
-  - "forests" of coaster support poles (the Moon, Venus, the Sun): thin them out;
+  - coaster support poles: the Moon done (build 275); Venus and the Sun looked fine in the pictures;
   - long empty stretches (Saturn 180–280, Neptune about 230, Venus 230+) and the plain islands (the cove nearly empty,
-    the jungle's dark boxes): fill them with things to do.
+    the jungle's dark boxes): fill them with things to do. The Treasure Cove is done (build 275: a real beach); next the
+    jungle, then the empty stretches.
+
+## NEXT EXPANSION: HER CHARACTER'S DRESS-UP, EXPANDED AND UPGRADED (the family's request, 2026-12-17)
+Part of the expansion after the review: the 👗 customization of her own character must grow and look better. Today it has
+49 accessories (18 hats, 8 face, 8 back, 7 neck) and paint pots for the colour (build 266). To do, all with pictures only,
+no reading, and each choice saved with the game (localStorage `world`) so nothing is ever lost:
+- more of everything, including whole outfits (tops, skirts, shoes, capes) and not only single accessories;
+- patterns as well as colours (spots, stripes, stars, sparkles) and a second colour for ears, tail and feet;
+- choose the character itself (a few original body shapes, eyes and tails), not only what it wears;
+- better-looking models for the existing accessories (smoother shapes, shiny and soft materials);
+- a "surprise me" button and a mirror (a big turning view of her character while she dresses up);
+- unlockables: wearables earned by playing (the crown and wand already are), shown as locked pictures until found.
+Never slower: her character is drawn in every view (about 33 draw calls already, see "SPEED: her own character"), so
+new wearables must be merged into her character's batches, not added as separate pieces. Measure with the phone check.
 
 ## CHECK ON THE IPHONE: the paw reaches everything (build 274)
 On the Moon, press 🐾 by the buggy: the buggy starts (Rocky stands a little farther on). On Mercury, walk to Sunny and to

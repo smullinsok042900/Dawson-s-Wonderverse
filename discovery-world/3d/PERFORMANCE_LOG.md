@@ -4,6 +4,18 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 275, the Moon's poles and the Treasure Cove beach (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 274 (the only differences are these two changes), runs in both orders.
+- The Moon (half as many coaster posts), 4 runs (7 measurements each). Means (274 → 275): 20 40.9 → 40.4, 30 41.9 → 41.0,
+  50 40.7 → 40.9, 66 41.1 → 40.3, 79 40.7 → 41.0 ms; all spots −0.8 %.
+- The Treasure Cove, first version (12 palms, round shapes, about 24,000 triangles against 7,300 for the old rocks),
+  4 runs: all spots +3.0 % (spot 30 medians 36.5 → 38.5). Not accepted: made lighter (low-poly rocks, shells, coconuts and
+  fronds, 9 palms, about 8,500 triangles). The lighter version, 4 runs (7 measurements each): 20 37.4 → 38.0,
+  30 36.9 → 37.3, 130 35.7 → 38.1 (two measurements of 41 and 43; medians 36 → 37), 235 38.3 → 36.1 ms; all spots +0.9 %,
+  every median within 1 ms. Draw calls the same (35/34/29/29).
+- Verdict: the same speed, within this machine's run-to-run spread (a control build with no change measured ±0.7–2.8 %).
+- Tried and dropped: baked soft shading in every planet batch (no cost per frame, but it could not be seen).
+
 ## Build 274, the whole-game review, first fixes (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Measured against a CONTROL (build 273's code with only the build number changed), runs in both orders.
 - Mercury (Quartz-Kit, Sunny and the crater camera moved), 6 runs (8 measurements of each build). Means (control → 274):

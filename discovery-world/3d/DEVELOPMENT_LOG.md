@@ -6,6 +6,32 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 275 — THE MOON'S POLE FOREST THINNED, THE TREASURE COVE BECOMES A BEACH (whole-game review)
+- **The Moon**: the coaster's support posts stood every 128 track points in near-white, and the track loops many times
+  behind her, so the background was a "forest" of bright poles. Now every 256 points, in a soft moon grey: about half as
+  many, and they sit back against the sky. (Same batch, same material.)
+- **The Treasure Cove** was bare sand with 26 big dark-grey rocks. Now it is a real beach:
+  - 16 smaller sandstone rocks;
+  - 9 palm trees with coconuts along the back;
+  - 40 shells and starfish on the sand;
+  - three beach umbrellas with towels;
+  - a big pink seashell: 🐾 or a tap and she hears the sea (wave sounds, "Shhh... listen!", a new discovery).
+
+  All of it is in the landing's one batch (no new shaders, no new draw calls). The first version (12 palms, round shapes,
+  about 24,000 triangles against 7,300 for the old rocks) measured +3.0 % against build 274, so it was made lighter: low-poly
+  rocks, shells and coconuts, the palms' own light fronds, 9 palms (about 8,500 triangles). Then measured again.
+- **Tried and dropped:** soft shading baked into every planet batch (darker toward the base). At gentle values it could
+  not be seen (the toy blocks were 3 % darker on average), and stronger it only dulled the bright toy colours. Reverted.
+- **The profile of arriving at a planet** with the processor slowed 4× (`prof-arrive` in the scratch tools): no single slow
+  function; every frame is 150–300 ms and mostly drawing. So for the phones, the drawing work (pieces, triangles) is what
+  to reduce.
+- `tests/cove-beach.cjs` (new, the real keys): the 🐾 by the seashell plays the sea and says so, the treasure map still
+  answers, she walks with ▶ past all the new beach things. On build 274 it fails (no seashell). Still passing: `cove-parrot`, `islands`.
+- **Speed** (`tests/perf/compare.cjs`, against build 274): the Moon −0.8 % (7 measurements each), the Treasure Cove +0.9 % (every median within 1 ms; the first, heavier version was +3.0 % and was made lighter);
+  see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 274 — THE WHOLE-GAME REVIEW, FIRST FIXES (things on top of each other, buttons that did not answer)
 The family asked for a thorough run through the whole game before anything else. `tools/audit-world.cjs` visited Earth
 and every place in space (a picture every 25 m, the scene audit, solid props in her lane, page errors) and checked every

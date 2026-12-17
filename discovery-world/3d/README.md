@@ -12,6 +12,10 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 275: the Moon's poles thinned, the Treasure Cove becomes a beach
+- The Moon's coaster has half as many support poles, in soft grey, so the background is no longer a forest of white poles.
+- The Treasure Cove has palm trees, sandstone rocks, shells, starfish and beach umbrellas, and a big seashell: press 🐾 to hear the sea.
+
 ## 3D build 274: the whole-game review, first fixes
 - Friends and buttons that stood on top of each other were moved apart (the Moon, Mercury, Saturn, Uranus, the Treasure Cove and Earth), so the 🐾 reaches every one; double buttons on the jungle vine, the brick pile and the kite were fixed; Mercury's crater camera comes back to her, and the volcano telescope starts from the lookout.
 - The castle plaza's rainbow gate now faces you (it looked like a lone pink pole), and the Art Plaza's gallery frame stands on an easel with a painting.
