@@ -673,7 +673,7 @@ function neptuneDiamondRain(k, X) {
   let got = 0, rains = 0, rumbleT = 0, said = false;
   const out = () => ds.some(d => d.st === 'fall' || d.st === 'ground');
   const rain = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 9 || out() || rumbleT > 0) return;
-    rumbleT = 1.2; rains++; got = 0; k.Sound.noise(1, 60, 260, .06); k.Sound.tone(90, .8, 'sine', .05, .6);
+    rumbleT = 1.2; rains++; got = 0; k.G.sharedFx && k.G.sharedFx.send('diamonds', cx); /* (Play Together) */ k.Sound.noise(1, 60, 260, .06); k.Sound.tone(90, .8, 'sine', .05, .6);
     ds.forEach((d, i) => { d.st = 'fall'; d.y = cy - .4; d.vy = 0; d.wait = .5 + i * .22; d.m.visible = false; d.m.position.set(d.x, d.y, 0); });
     k.say(said ? '💎 More diamond rain!' : '💎 Diamond rain! Walk over the diamonds to collect them!', true); said = true; };
   k.G.interact.push({ x: cx, y: 0, layer: 'space', icon: '💎', action: 'Make it rain diamonds', hintY: 2.4, run: rain });
@@ -868,7 +868,7 @@ function venusVolcanoGarden(k, X) {
     const l = .58 + .32 * Math.max(0, nA.getY(i)) + .3 * Math.max(0, nA.getZ(i)) + .12 * Math.max(0, -nA.getX(i)); cA.setXYZ(i, cA.getX(i) * l, cA.getY(i) * l, cA.getZ(i) * l); }
   const vm = new THREE.Mesh(vg, glowMat()); k.add(vm);
   const woke = new Set(); let cool = 0;
-  const erupt = v => { if (P.layer !== 'space' || cool > 0) return; cool = .7;
+  const erupt = v => { if (P.layer !== 'space' || cool > 0) return; cool = .7; k.G.sharedFx && k.G.sharedFx.send('volcano', v.x); /* (Play Together: friends nearby see it too) */
     k.Sound.tone(v.f, .6, 'sine', .09, .5); k.Sound.noise(.7, 80, 500, .05); k.Sound.bell(v.f * 4, .03, .15);
     for (let j = 0; j < 3; j++) setTimeout(() => k.api.burst(v.x, v.h + .2, z, v.sp, 14, 3.2 + j * .6), j * 160);
     const was = woke.size; woke.add(v.id); k.disc('venusvolcano_' + v.id);
@@ -958,7 +958,7 @@ function saturnMoonGarden(k, X) {
   k.add(b.mesh(shinyMat()));
   const gb = makeBatch(); gb.put(new THREE.TorusGeometry(1, .06, 6, 28), 0, 0, 0, '#fff2a0'); const glow = gb.mesh(glowMat()); glow.visible = false; glow.userData.dynamic = true; k.add(glow);
   const seen = new Set(); let glowT = 0, cool = 0, gFact = false, armed = true; // (the geyser fires when she steps ON it, not again each time she lands back on it)
-  const greet = m => { k.Sound.bell(m.note, .05); k.Sound.bell(m.note * 1.5, .025, .12); glow.position.set(m.x, m.y, z + .1); glow.scale.setScalar(m.r * 1.25); glow.visible = true; glowT = 2.5;
+  const greet = m => { k.G.sharedFx && k.G.sharedFx.send('moonhi', m.x); /* (Play Together) */ k.Sound.bell(m.note, .05); k.Sound.bell(m.note * 1.5, .025, .12); glow.position.set(m.x, m.y, z + .1); glow.scale.setScalar(m.r * 1.25); glow.visible = true; glowT = 2.5;
     k.api.burst(m.x, m.y, z + .4, ['#ffffff', '#ffd23f', '#c9a6ff'], 10, 1.4); k.say('🪐 ' + m.say, true); const was = seen.size; seen.add(m.id); k.disc('saturnmoon_' + m.id);
     if (seen.size === MOONS.length && was < MOONS.length) setTimeout(() => { k.Sound.chime(); k.api.burst(m.x, m.y + 1, z, ['#ffd23f', '#ffffff', '#ff6fd8', '#9fe6ff'], 30, 3); k.say('🌟 You met all six of Saturn\'s moons! Saturn has more than a hundred!', true); k.disc('saturnmoons'); }, 2600); };
   for (const m of list) { k.G.interact.push({ x: m.x, y: 0, layer: 'space', icon: '🌕', action: 'Say hello to the moon', hintY: m.y + m.r + .6, run: () => greet(m) }); }
@@ -995,7 +995,7 @@ function saturnHexHop(k, X) {
     const t = xs.findIndex(x => Math.abs(P.x - x) < R * .85); if (t === was) return; was = t; if (t < 0 || on[t] || resetT > 0) return;
     on[t] = true; n++; paint(t, LIT[t]); k.Sound.bell(392 * Math.pow(1.122, n), .05); k.api.burst(xs[t], .4, z, ['#ffffff', '#' + LIT[t].getHexString()], 8, 1.4);
     if (n === 1 && !done) k.say('⬡ Step on all six hexagons to light them up!', true);
-    if (n === xs.length) { done++; resetT = 6; setTimeout(() => k.Sound.chime(), 350);
+    if (n === xs.length) { done++; resetT = 6; setTimeout(() => k.Sound.chime(), 350); k.G.sharedFx && k.G.sharedFx.send('hexstorm', xs[0]); /* (Play Together) */
       for (let j = 0; j < 6; j++) setTimeout(() => k.api.burst(xs[j], 1.2, z, ['#ffffff', '#ffd23f', '#9fe6ff', '#ff6fd8'], 14, 3), 120 * j);
       k.say("⬡ A hexagon storm! Saturn's north pole really has a giant storm shaped like a hexagon, bigger than the Earth!", true); k.disc('saturnhexagon'); } });
   k.G.hexHop = { xs, on, get n() { return n; }, get done() { return done; }, color: t => { const i = vtx[t][0]; return [colA.getX(i), colA.getY(i), colA.getZ(i)]; } };

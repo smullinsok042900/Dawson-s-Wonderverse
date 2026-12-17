@@ -86,3 +86,10 @@ test('a tickle rides in a wave aimed at one friend; nothing else can be put in i
   assert.deepEqual(sanitizeEvent({ t: 'wave', by: 'u1', to: 'hi:u2', at: 5 }), { t: 'wave', by: 'u1', at: 5, to: 'hi:u2' });
   for (const bad of ['hello there', 'hi:', 'hi:a b', 'hi:' + 'x'.repeat(57), 42]) assert.equal(sanitizeEvent({ t: 'wave', by: 'u1', to: bad }).to, undefined);
 });
+
+import { FX_IDS, fxText, fxFrom } from '../src/shared.js';
+test('a shared moment is one known attraction id and a place; nothing else gets through', () => {
+  for (const id of FX_IDS) { const t = fxText(id, 5123.46); assert.ok(t.length < 60); assert.deepEqual(fxFrom(t), { id, x: 5123.5 }); assert.deepEqual(sanitizeEvent({ t: 'wave', by: 'u', to: t, at: 1 }), { t: 'wave', by: 'u', at: 1, to: t, fx: id, x: 5123.5 }); }
+  assert.equal(fxText('fireworks', 1), null); assert.equal(fxText('volcano', NaN), null);
+  for (const bad of ['fx:chat:1', 'fx:volcano:hello', 'fx:volcano:1e9', 'fx:volcano:123456', 'fx:volcano', 'xfx:volcano:1']) { assert.equal(fxFrom(bad), null, bad); assert.equal(sanitizeEvent({ t: 'wave', to: bad }).fx, undefined, bad); }
+});

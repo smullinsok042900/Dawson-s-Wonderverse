@@ -60,6 +60,22 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     check('A taps B: B is tickled (on B\'s screen)', await until(B, () => /tickles you/.test(document.getElementById('toast').textContent), null, 20000));
     check('a friend\'s creature is tappable and is not taken for my own creature', await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); let mine = false; o.model.root.traverse(q => { if (q.userData.creature) mine = true; }); return !mine && __DDW3.G.taps.includes(o.model.root); }, idB));
 
+    // ---- SHARED MOMENTS: on Venus, A wakes a volcano in the Volcano Garden: B, 6 m away, sees it (and a 👋 over A); not
+    //      when B is 60 m away; and B gets no discovery from A's volcano (only pictures and sounds)
+    for (const p of [A, B]) await goPlace(p, 'venus'); await onPlace(A, 'venus'); await onPlace(B, 'venus');
+    const VX = await A.evaluate(() => __DDW3.G.spaceBounds[0] - 1);
+    const put = (p, x) => p.evaluate(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; }, x);
+    await put(A, VX + 229); await put(B, VX + 235);
+    const built = await until(A, () => !!__DDW3.G.volcanoGarden, null, 90000) && await until(B, () => !!__DDW3.G.volcanoGarden, null, 90000); await sleep(1500);
+    const fxSeen = () => B.evaluate(id => { const o = __DDW3.G.mp.others.get(id); return o ? o.waveAt || 0 : -1; }, idA);
+    const erupt = () => A.evaluate(() => { const v = __DDW3.G.volcanoGarden.list[0], it = __DDW3.G.interact.find(i => i.icon === '🌋' && Math.abs(i.x - v.x) < .5); it.run(); return v.x; });
+    let w0 = await fxSeen(); await erupt();
+    check('A wakes a Venus volcano: B, standing nearby, sees the eruption too (with a 👋 over A)', built && await until(B, ([id, w]) => { const o = __DDW3.G.mp.others.get(id); return o && o.waveAt > w; }, [idA, w0], 20000));
+    check('…and it gives B no discovery of its own (pictures and sounds only)', !(await B.evaluate(() => __DDW3.world.disc.has('venusvolcano_red'))));
+    await put(B, VX + 170); await sleep(2500); w0 = await fxSeen(); await sleep(2200); await A.evaluate(() => { const v = __DDW3.G.volcanoGarden.list[1], it = __DDW3.G.interact.find(i => i.icon === '🌋' && Math.abs(i.x - v.x) < .5); it.run(); });
+    await sleep(5000); check('…a friend 60 m away does not see it', (await fxSeen()) === w0);
+    check('the shared moment went through the rules (a wave aimed at fx:volcano:<x>)', !relay.rejected);
+
     // ---- back to Earth, both sail out: each sees the other in a boat, and the states fit the rules
     for (const p of [A, B]) await p.evaluate(() => __DDW3.G.space.goHome());
     await until(A, () => __DDW3.player.layer === '', null, 60000); await until(B, () => __DDW3.player.layer === '', null, 60000);

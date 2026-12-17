@@ -29,7 +29,7 @@ import { createVoice, voiceSupported, VOICE_ALLOWED_KEY, VOLUMES } from './voice
 import { buildPet } from './friends.js';
 import { freeLater } from './dispose.js';
 import { SPACE } from './space.js'; // (helper/mp: which planet a friend is on)
-import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch, packPos, unpackPos } from './shared.js';
+import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch, packPos, unpackPos, fxText } from './shared.js';
 
 export const MAX_PLAYERS = 4;
 export const ANIMALS = [['🐶', 'dog'], ['🐱', 'cat'], ['🐰', 'bunny'], ['🦊', 'fox'], ['🐻', 'bear'], ['🐼', 'panda'], ['🐸', 'frog'], ['🐵', 'monkey'], ['🦁', 'lion'], ['🐷', 'pig'], ['🐮', 'cow'], ['🐔', 'chicken']];
@@ -429,6 +429,36 @@ export function initMultiplayer(G, api) {
     if (T && to === T.id) { hearts(P.x, P.y, P.z || 0); Sound.giggle && Sound.giggle(); say('💖 Hee hee! A friend tickles you!', true); if (api.tickleMe) try { api.tickleMe(); } catch (err) { } return; }
     const t = others.get(to); if (t && t.model && t.model.root.visible) { if (t.model.tickle) t.model.tickle(); const R = t.model.root.position; hearts(R.x, R.y, R.z); }
   }
+  // ----- (helper/mp) SHARED MOMENTS at attractions: what a friend sets off nearby happens on your screen too -----
+  // An attraction calls G.sharedFx.send(id, x) when its fun moment happens (one line each, in planets.js). Friends in the
+  // same place within 40 m see and hear it again, drawn here from what the attraction already shows (its list of volcanoes,
+  // moons, hexagons, the cloud): only pictures and sounds, never a reward, a discovery or a change to the attraction.
+  const fxSentAt = new Map(), fxSeenAt = new Map(); let fxAny = -1e9;
+  G.sharedFx = {
+    send(id, x) {
+      const now = performance.now(); if (!room || !T || !T.sendEvent || now - fxAny < 600 || now - (fxSentAt.get(id) || -1e9) < 2000) return false;
+      const to = fxText(id, x); if (!to) return false; fxAny = now; fxSentAt.set(id, now); T.sendEvent({ t: 'wave', to }); return true;
+    },
+    play: (id, x) => playFx(id, x), // (tests)
+  };
+  const near = (list, x) => { let b = null, bd = 2; for (const q of list || []) { const d = Math.abs(q.x - x); if (d < bd) { bd = d; b = q; } } return b; };
+  function playFx(id, x) {
+    const B = api.burst || (() => { }), S = Sound;
+    if (id === 'volcano') { const v = near(G.volcanoGarden && G.volcanoGarden.list, x); if (!v) return false;
+      S.tone(v.f, .6, 'sine', .07, .5); S.noise(.7, 80, 500, .04); for (let j = 0; j < 3; j++) setTimeout(() => B(v.x, v.h + .2, -2.7, v.sp, 12, 3.2 + j * .6), j * 160); return true; }
+    if (id === 'diamonds') { const D = G.diamondRain; if (!D || Math.abs(D.cx - x) > 2) return false;
+      S.noise(1, 60, 260, .05); [-7, -4.5, -2.2, 2.2, 4.5, 7].forEach((o, i) => setTimeout(() => { B(D.cx + o, 5.4, -1.2, ['#ffffff', '#bff4ff', '#8fe9ff'], 8, 1.6); S.bell(1400 + o * 40, .015); }, 500 + i * 220)); return true; }
+    if (id === 'hexstorm') { const H = G.hexHop; if (!H || !H.xs || Math.abs(H.xs[0] - x) > 2) return false;
+      setTimeout(() => S.chime(), 350); H.xs.forEach((hx, j) => setTimeout(() => B(hx, 1.2, -.15, ['#ffffff', '#ffd23f', '#9fe6ff', '#ff6fd8'], 12, 3), 120 * j)); return true; }
+    if (id === 'moonhi') { const m = near(G.moonGarden && G.moonGarden.list, x); if (!m) return false;
+      S.bell(m.note, .04); S.bell(m.note * 1.5, .02, .12); B(m.x, m.y, -3, ['#ffffff', '#ffd23f', '#c9a6ff'], 10, 1.4); return true; }
+    return false;
+  }
+  function seenFx(e) {
+    const o = others.get(e.by), now = performance.now(); if (!o || now - (fxSeenAt.get(e.by) || -1e9) < 400) return; const st = o.interp.at(now);
+    if (!st || st.l !== (P.layer || '') || (st.l === 'space' && placeOf(st.x) !== placeOf(P.x)) || placeOf(e.x) !== placeOf(P.x) || Math.abs(e.x - P.x) > 40) return; /* (same place, within about 40 m) */
+    fxSeenAt.set(e.by, now); if (playFx(e.fx, e.x)) { o.waveAt = now; if (o.waveM && o.model && o.model.root.visible) o.waveM.visible = true; } /* (and a little 👋 over the friend who did it) */
+  }
   function showWave(id) {
     const o = others.get(id), now = performance.now();
     const x = o && o.model ? o.model.root.position.x : P.x, y = (o && o.model ? o.model.root.position.y : P.y) + (G.headTop || 2) + .8, z = o && o.model ? o.model.root.position.z : P.z;
@@ -459,6 +489,7 @@ export function initMultiplayer(G, api) {
     if (e.by && T && e.by === T.id) return;
     if (e.at && (T && T.serverNow ? T.serverNow() : Date.now()) - e.at > 20000) return; /* (helper/mp: on the room's clock, so a phone with a wrong clock still sees waves) */ // (an old one from before you joined)
     if (e.t === 'bubble') { seenBubble(e); return; }
+    if (e.fx) { seenFx(e); return; } /* (helper/mp: a shared moment at an attraction) */
     if (e.t === 'wave' && e.to) { seenTickle(e); return; } /* (helper/mp) */
     showWave(e.by);
   }
