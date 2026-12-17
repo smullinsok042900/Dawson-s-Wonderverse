@@ -163,7 +163,7 @@ export function makeCreature(kind, style = {}) {
   const chPost = (c, add, k) => { if (!c) return; const raw = c.r[c.k]; c.raw = raw; c.s = raw === raw ? c.s + (raw - c.s) * k : c.s; c.out = c.r[c.k] = c.s + add; };
   const PB = P.B || {}, C = { legLx: ch(PB.legL, 'x'), legRx: ch(PB.legR, 'x'), legLz: ch(PB.legL, 'z'), legRz: ch(PB.legR, 'z'), footL: ch(PB.footL, 'x'), footR: ch(PB.footR, 'x'), armLz: ch(PB.armL, 'z'), armRz: ch(PB.armR, 'z'), headX: ch(PB.head, 'x'), headY: ch(PB.head, 'y') }, CL = Object.values(C).filter(Boolean);
   function update(dt, s) {
-    dt = dt > 0 ? Math.min(dt, .25) : 0; // (a long gap between frames is one quarter-second step at most)
+    const dtReal = dt > 0 ? Math.min(dt, .25) : 0; dt = Math.min(dtReal, .1); // (a slow frame moves the animation a tenth of a second at most: a squash or a turn is still seen at 2 frames a second, and nothing can blow up)
     A.t += dt; const r0 = A.react, speed = Math.abs(s.vx || 0), onFoot = s.grounded && !s.seated, calm = s.calm ? .4 : 1;
     // (animation pass) the walk blends in and out (never snaps), and the steps match the ground she covers: the stride
     //  LENGTH (A.amp) and the step RATE both grow with the square root of the speed, so feet x rate follows the speed
@@ -174,7 +174,7 @@ export function makeCreature(kind, style = {}) {
     //  (animation pass) a jump starts from a quick crouch (the body is already squashed as she leaves the ground, then
     //  springs into the stretch); the landing squash springs back past its rest, which is the little recovery bounce
     const vy = s.vy || 0;
-    if (!A.prevGround && s.grounded && A.prevVy < -2) A.squash.v -= Math.min(18, -A.prevVy * 1.4);
+    if (!A.prevGround && s.grounded && A.prevVy < -2) A.squash.v -= Math.min(18, (-A.prevVy + 12 * dtReal) * 1.4); // (+ what she gained since the last frame, about half a frame of falling)
     if (A.prevGround && !s.grounded && vy > 3) { if (!s.seated) A.squash.x = Math.min(A.squash.x, -.4 * calm); A.squash.v += 9; }
     if (A.prevGround !== s.grounded || A.prevSeat !== !!s.seated) A.poseT = 0; A.poseT += dt; A.prevSeat = !!s.seated;
     //  the double jump: a quick whole-body spin and one more stretch (in gentle movement: only the stretch)
