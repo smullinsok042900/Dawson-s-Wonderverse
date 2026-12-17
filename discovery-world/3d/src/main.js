@@ -1032,14 +1032,25 @@ addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null
   const typing = t => !!(t && t.closest && t.closest('textarea, input, [contenteditable], #mpCheck'));
   for (const n of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!typing(e.target)) e.preventDefault(); });
   document.addEventListener('touchmove', e => { const t = e.target; if (e.cancelable && (e.touches.length > 1 || (t && t.closest && t.closest('#game, #bottom, #top')))) e.preventDefault(); }, { passive: false });
-  let lastKey = '', lastAt = 0;
+  // - the same wobbly finger also cannot reach a panel button that has just appeared UNDER it: touching 🗺️ twice opens
+  //   the map and must not also pick the map picture under the finger (any button within 40 px, within 0.35 s).
+  let lastKey = '', lastAt = 0, lastX = -1e4, lastY = -1e4;
   addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-    const b = e.target && e.target.closest ? e.target.closest('#top button, #petsPanel .mpT, .mpX, #stylePanel button') : null; if (!b) return;
-    const key = b.id || (b.parentNode && b.parentNode.id || '') + '|' + b.className.replace(/ (pressed|tapped|on)\b/g, '') + '|' + (b.dataset.k || b.dataset.c || b.dataset.i || ''), now = performance.now();
-    if (key === lastKey && now - lastAt < 350) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    lastKey = key; lastAt = now;
+    const t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    const now = performance.now(), soon = now - lastAt < 350;
+    const b = t.closest('#top button, #petsPanel .mpT, .mpX, #stylePanel button');
+    if (!b) { // a different button that just appeared under the same finger
+      const o = soon && Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40 ? t.closest('button, [role=button]') : null;
+      if (o && !o.closest('.ctrl, #learn')) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    const key = b.id || (b.parentNode && b.parentNode.id || '') + '|' + b.className.replace(/ (pressed|tapped|on)\b/g, '') + '|' + (b.dataset.k || b.dataset.c || b.dataset.i || '');
+    if (soon && (key === lastKey || (Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    lastKey = key; lastAt = now; lastX = e.clientX; lastY = e.clientY;
   }, { capture: true });
+  // - iPhone Safari's own pinch and double-tap zoom (it ignores user-scalable=no in some cases): refused as well
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => { if (!typing(e.target)) e.preventDefault(); }, { passive: false });
   // every other button (top buttons, panel tiles, ✖ ...) flashes for a moment when touched
   addEventListener('pointerdown', e => {
     const b = e.target && e.target.closest ? e.target.closest('button, [role=button]') : null; if (!b || b.classList.contains('ctrl')) return;

@@ -655,5 +655,7 @@ button.tapped{filter:brightness(1.15)}
    first colour could not be picked on a 844 px wide screen): they now wrap onto two rows between the pad and 🐾. */
 :root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
 #top{top:max(8px,var(--sat));left:max(10px,var(--sal));right:max(10px,var(--sar))}
-#bottom{bottom:max(10px,var(--sab));padding:0 max(14px,var(--sar)) 0 max(14px,var(--sal))}
+/* (the pad hangs 4 px past its row (margin -4px), so its side and bottom get 4 px more: its edge stays out of the notch
+   and Home-bar areas; without a notch the 10 px / 14 px are unchanged) */
+#bottom{bottom:max(10px,calc(var(--sab) + 4px));padding:0 max(14px,var(--sar)) 0 max(14px,calc(var(--sal) + 4px))}
 #paintTools{bottom:calc(max(10px,var(--sab)) + 96px);flex-wrap:wrap;justify-content:center;row-gap:7px;width:max-content;max-width:calc(100vw - 2 * (max(14px,var(--sal),var(--sar)) + 200px * var(--ui) + 12px))}
