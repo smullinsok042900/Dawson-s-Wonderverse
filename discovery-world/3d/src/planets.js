@@ -654,11 +654,47 @@ function neptuneSkydive(k, X) {
         if (Math.random() < .1) k.api.burst(P.x, P.y - .4, P.z, ['#ffffff', '#cfefff'], 2, 1.2); return R.t > 15 && y <= .95; }, () => { on = false; P.x = cx - R0 - 1.6; P.y = 0; P.z = 0; k.say('🪂 You flew! Tap the chamber to fly again!', true); }, { noExit: true }); };
   k.tapIt(glass, go, cx, 'neptuneskydivego'); k.tapIt(fan, go);
 }
+// (build 279, the whole-game review: Neptune's last area began with 35 m of empty ice) DIAMOND RAIN. Scientists think it
+// may rain diamonds deep inside Neptune. A dark storm cloud floats over the path: the 🐾 under it (or a tap on it) makes it
+// rumble and rain six sparkling diamonds into her lane. They stay on the ice until she walks over them (no hurry, no timer);
+// collecting all six is a spoken fact and a discovery, and the cloud can rain again. The cloud is one batch; the six
+// diamonds share one geometry and one material that the game already uses, and are hidden when none are out.
+function neptuneDiamondRain(k, X) {
+  const P = k.P, cx = X + 18, cy = 6.2, cz = -1.2, b = makeBatch(), LOWB = new THREE.SphereGeometry(1, 8, 6);
+  /* (four puffs, kept small: a big cloud fills the screen, and screen area is what costs on the phones) */
+  [[-1.6, 0, 0, 1.1], [-.2, .35, .1, 1.4], [1.4, .1, -.1, 1.2], [.2, .95, .1, .8]].forEach(([dx, dy, dz, r], i) => b.put(LOWB, cx + dx, cy + dy, cz + dz, i === 3 ? '#55679e' : i % 2 ? '#3b4c8c' : '#2f3f7a', [r, r * .72, r]));
+  /* (flat glow material with the light baked into its colours, lighter on top and darker below: no lighting per pixel,
+     so the cloud costs far less; measured: lit, it cost 1-2 ms a frame here on the desktop) */
+  const cg = b.geometry(), nA = cg.attributes.normal, cA = cg.attributes.color;
+  for (let i = 0; i < cA.count; i++) { const l = .62 + .5 * Math.max(0, nA.getY(i)) + .12 * Math.max(0, nA.getZ(i)); cA.setXYZ(i, cA.getX(i) * l, cA.getY(i) * l, cA.getZ(i) * l); }
+  const cloud = new THREE.Mesh(cg, glowMat()); cloud.userData.dynamic = true; k.add(cloud);
+  const db = makeBatch(); db.put(new THREE.OctahedronGeometry(.4), 0, 0, 0, '#8fe9ff', [1, 1.35, 1]); const dg = db.geometry(), dm = glowMat();
+  const offs = [-7, -4.5, -2.2, 2.2, 4.5, 7], ds = offs.map(o => { const m = new THREE.Mesh(dg, dm); m.visible = false; m.userData.dynamic = true; k.add(m); return { m, x: cx + o, y: 0, vy: 0, wait: 0, st: 'none' }; });
+  let got = 0, rains = 0, rumbleT = 0, said = false;
+  const out = () => ds.some(d => d.st === 'fall' || d.st === 'ground');
+  const rain = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 9 || out() || rumbleT > 0) return;
+    rumbleT = 1.2; rains++; got = 0; k.Sound.noise(1, 60, 260, .06); k.Sound.tone(90, .8, 'sine', .05, .6);
+    ds.forEach((d, i) => { d.st = 'fall'; d.y = cy - .4; d.vy = 0; d.wait = .5 + i * .22; d.m.visible = false; d.m.position.set(d.x, d.y, 0); });
+    k.say(said ? '💎 More diamond rain!' : '💎 Diamond rain! Walk over the diamonds to collect them!', true); said = true; };
+  k.G.interact.push({ x: cx, y: 0, layer: 'space', icon: '💎', action: 'Make it rain diamonds', hintY: 2.4, run: rain });
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false })); hit.scale.set(5.4, 2.4, 3); hit.position.set(cx, cy + .2, cz); k.add(hit); k.tapIt(hit, rain);
+  k.U.push((dt, t) => {
+    if (rumbleT > 0) { rumbleT -= dt; cloud.position.x = Math.sin(t * 40) * .06 * Math.min(1, rumbleT); if (rumbleT <= 0) cloud.position.x = 0; } else cloud.position.y = Math.sin(t * .8) * .15;
+    for (const d of ds) {
+      if (d.st === 'fall') { if (d.wait > 0) { d.wait -= dt; if (d.wait <= 0) d.m.visible = true; continue; }
+        d.vy -= 14 * dt; d.y += d.vy * dt; if (d.y <= .45) { d.y = .45; d.st = 'ground'; k.Sound.bell(1400 + (d.x - cx) * 40, .02); k.api.burst(d.x, .3, 0, ['#ffffff', '#bff4ff'], 6, 1.2); } }
+      if (d.st === 'ground' || d.st === 'fall') { d.m.position.set(d.x, d.st === 'ground' ? .45 + Math.sin(t * 2.4 + d.x) * .08 : d.y, 0); d.m.rotation.y = t * 2 + d.x; }
+      if (d.st === 'ground' && P.layer === 'space' && !P.ride && Math.abs(P.x - d.x) < .9 && P.y < 1.6) {
+        d.st = 'got'; d.m.visible = false; got++; k.Sound.bell(523 * Math.pow(1.122, got), .05); k.api.burst(d.x, .8, 0, ['#ffffff', '#bff4ff', '#9fe6ff'], 12, 1.8);
+        if (got === ds.length) { setTimeout(() => k.Sound.chime(), 300); k.api.burst(P.x, 1.4, 0, ['#ffffff', '#bff4ff', '#ffd23f', '#9fe6ff'], 28, 3);
+          k.say('💎 You collected all six diamonds! Scientists think it really may rain diamonds deep inside Neptune!', true); k.disc('neptunediamonds'); } } } });
+  k.G.diamondRain = { cx, ds, cloud, get got() { return got; }, get rains() { return rains; }, rain };
+}
 const neptune = {
   all(k) { populate(k, [['gloworb', 12, -2.8], ['whirly', 27, -2.6], ['windpup', 36, -3], ['glowjelly', 54, -3.6], ['bluejelly', 76, -2.8], ['windwhale', 88, -3.8], ['seadragon', 102, -3], ['wavebun', 316, -3], ['stormcat', 326, -2.8]]); }, // (build 115) Neptune friends and pets (planet-life.js); none at the windsock (+44) or the geyser (+64)
   sections: [
     k => { neptuneWindSwings(k, k.s0); neptuneDoubleSwing(k, k.s0); neptuneBungee2(k, k.s0); k.rocketSign(k.s0 + 4); },  // (build 71: the bungee you control)   // area 2: the wind swings and the bungee tower
-    k => { neptuneSkydive(k, k.s0); neptuneSkyDive(k, k.s0); k.rocketSign(k.s0 + 100); },  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
+    k => { neptuneSkydive(k, k.s0); neptuneSkyDive(k, k.s0); neptuneDiamondRain(k, k.s0); k.rocketSign(k.s0 + 100); },  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
   ],
 };
 

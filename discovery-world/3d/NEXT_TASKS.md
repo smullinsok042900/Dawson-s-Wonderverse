@@ -39,7 +39,8 @@ do not belong; improve performance and graphics quality substantially; improve e
   - long empty stretches (Saturn 180–280, Neptune about 230, Venus 230+) and the plain islands (the cove nearly empty,
     the jungle's dark boxes): fill them with things to do. The Treasure Cove is done (build 275: a real beach) and the
     jungle's look (build 276); Saturn 165–220 has the Moon Garden (build 277) and the raceway end
-    the Hexagon Hop (build 278); next Neptune about 230, Venus 230+.
+    the Hexagon Hop (build 278), Neptune 220–255 the Diamond Rain (build 279);
+    next Venus 230+.
 
 ## NEXT EXPANSION: HER CHARACTER'S DRESS-UP, EXPANDED AND UPGRADED (the family's request, 2026-12-17)
 Part of the expansion after the review: the 👗 customization of her own character must grow and look better. Today it has

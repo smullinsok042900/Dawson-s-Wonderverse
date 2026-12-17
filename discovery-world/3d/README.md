@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 279: Neptune's Diamond Rain
+- Before Neptune's skydive chamber: a dark storm cloud. Press 🐾 under it and it rumbles and rains six sparkly diamonds; walk over them to collect them all.
+
 ## 3D build 278: Saturn's Hexagon Hop
 - After the Ring Raceway on Saturn: six hexagon tiles on the path light up as she steps on them, each with a rising note; all six start a sparkly "hexagon storm" and the voice tells her about Saturn's real hexagon-shaped storm.
 

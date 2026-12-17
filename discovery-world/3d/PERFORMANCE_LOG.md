@@ -4,6 +4,18 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 279, Neptune's Diamond Rain (desktop, software rendering; `tests/perf/compare.cjs neptune`; not iPhone numbers)
+- The comparison's Neptune spots now include 236 (the new cloud); before, they jumped from 186 to 320.
+- First version, a big cloud of seven lit puffs: at 236, 41.9 → 46.3 ms (+10.6 %, one slow run; the typical frame 42 → 44 ms).
+  Smaller, four lit puffs: 41.0 → 43.8 ms (+6.7 %), steady in all four runs. Not accepted.
+- Timing frames on the spot with the cloud shown and hidden: the lit cloud cost about 1–2 ms a frame; the 🐾 hint marker
+  next to it (+2 draw calls, there for every 🐾 item) cost almost nothing.
+- Shipped version: the cloud uses the flat glow material with its light baked into the colours (lighter on top, darker
+  underneath), so no lighting is worked out per pixel. Against build 278, 4 runs, two in each order: 64 51.0 → 52.6, 95
+  51.4 → 52.0, 150 49.4 → 50.4, 186 47.0 → 47.2, 236 43.2 → 41.8, 320 41.0 → 40.4 ms; all spots +0.5 % (spot 64, 170 m from
+  the change, +3.1 % from one slow sample of 60 ms). Draw calls at 236: 32 → 35 (the cloud and the 🐾 hint marker).
+- Verdict: the same speed.
+
 ## Build 278, Saturn's Hexagon Hop (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
 - Against build 277, 4 runs, two in each order (8 measurements of each build).
   Means (277 → 278): 32 47.5 → 45.8, 62 47.9 → 47.4, 95 44.1 → 44.6, 150 46.1 → 46.5, 240 48.2 → 45.6, 320 44.2 → 45.0 ms;

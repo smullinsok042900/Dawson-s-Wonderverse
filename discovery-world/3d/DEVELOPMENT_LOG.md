@@ -6,6 +6,27 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 279 — NEPTUNE'S DIAMOND RAIN (whole-game review: Neptune's empty stretch)
+- Neptune's last area began with about 35 m of empty ice before the skydive chamber. Now a dark storm cloud floats over
+  the path there (ATTRACTIONS row 24).
+  - The 🐾 under it (or a tap on the cloud) makes it shake and rumble and rain six sparkling diamonds into her lane.
+  - They land on the ice with a little ting and stay there until she walks over them: no hurry, no timer.
+  - Each one collected plays a rising note. All six give a chime, a sparkle and the spoken fact that scientists think it
+    may really rain diamonds deep inside Neptune. It is a discovery, and then the cloud can rain again.
+  - It does not rain again while diamonds are still on the ice.
+- Speed work: the first, bigger lit cloud measured slower at its spot (see `PERFORMANCE_LOG.md`). The shipped cloud is
+  smaller and uses the flat glow material the game already has, with its light baked into its colours, so it looks
+  rounded but costs almost nothing. The six diamonds share one shape and that same material, and are hidden when none are
+  out. No new shaders.
+- `tests/neptune-diamond-rain.cjs` (new, the real keys): the cloud is in the empty stretch, 🐾 makes it rain, six diamonds
+  land in her lane and stay, 🐾 does not rain again while they are out, walking over them with ▶ collects all six and
+  gives the discovery, it can rain again, walking through with ▶ (nothing in her lane), no page errors. Still passing:
+  `neptune-life`, `neptune-skydive-flare`, `neptune-skydive-star`, `neptune-skydive-wait`, `neptune-geyser`.
+- `tests/perf/compare.cjs`: Neptune now also measures spot 236.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 278): the same speed, all spots +0.5 %, at the cloud −3.2 %.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 278 — SATURN'S HEXAGON HOP (whole-game review: Saturn's raceway end)
 - Saturn after the Ring Raceway pad (about 250–310 m) was empty sand. Now it holds the HEXAGON HOP (ATTRACTIONS row 23):
   six lavender hexagon tiles on the path, 6.5 m apart.
