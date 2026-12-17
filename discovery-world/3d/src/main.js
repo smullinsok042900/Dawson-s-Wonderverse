@@ -77,7 +77,7 @@ const canvas = $('game');
 // phones: start lighter (no MSAA at high pixel density, smaller shadow map, 1.5x resolution)
 const MOBILE = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__oops && window.__oops('The device reset the 3D graphics (it may be low on memory). Tap Try again.'); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { G.glLost = (G.glLost || 0) + 1; save(); } catch (err) { } /* (mobile review: iPhone loses the 3D graphics mostly when memory is short, often just before it closes the tab: save at once) */ window.__oops && window.__oops('The device reset the 3D graphics (it may be low on memory). Tap Try again.'); });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.debug.checkShaderErrors = TEST; // (build 24: the shader error check forces the browser to wait for each shader the first time it is used; on only in test mode)
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // (stage 6: filmic contrast; the pastel palette keeps its hue but gains depth)
