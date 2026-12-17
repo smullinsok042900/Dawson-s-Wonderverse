@@ -28,12 +28,17 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     for (const p of [A, B]) await p.evaluate(() => document.getElementById('mpPanel').classList.remove('show'));
     const idA = await A.evaluate(() => __DDW3.G.mp._id()), idB = await B.evaluate(() => __DDW3.G.mp._id());
 
+    // ---- the colours shelf: B picks a colour: A's copy of B is rebuilt in that colour, and an older game would skip it
+    const kindB = await B.evaluate(() => { const P = __DDW3.player, k = P.creature || 'pip'; __DDW3.world.styles = __DDW3.world.styles || {}; __DDW3.world.styles[k] = '#b58cff'; return k; });
+    check('B picks a colour on the colours shelf: A sees B in that colour', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.body === '#b58cff' && o.model; }, idB, 20000), JSON.stringify({ kindB, ps: (relayState(idB) || {}).ps }));
+    check('…sent inside the pets text, under the rules\' 60 letters', /(^|,)#b58cff$/.test((relayState(idB) || {}).ps || '') && ((relayState(idB) || {}).ps || '').length < 60);
     // ---- B dresses up, then goes to a dimension (x past 9000): still sent, outfit too, and A (on Earth) does not see B there
     await B.evaluate(() => { const P = __DDW3.player, w = __DDW3.world; w.wear = w.wear || {}; w.wear[P.creature || 'pip'] = { head: 'crown' }; });
     await goPlace(B, 'toy'); const inToy = await onPlace(B, 'toy');
     const bx = await B.evaluate(() => __DDW3.player.x);
     check('B flies to the Toy dimension (past x = 9000): the room accepts every state B sends', inToy && bx > 9000 && await until(A, ([id, x]) => { const o = __DDW3.G.mp.others.get(id), st = o && o.interp.at(performance.now()); return st && st.l === 'space' && Math.abs(st.x - x) < 5; }, [idB, bx], 30000) && !relay.rejected, JSON.stringify({ bx, rejected: relay.rejected, why: (relay.rejections || []).slice(0, 2) }));
     check('…and B\'s outfit is still sent from there', /crown/.test((relayState(idB) || {}).a || ''), JSON.stringify(relayState(idB)));
+    check('…and A\'s copy of B wears it, in B\'s colour', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.body === '#b58cff' && /crown/.test(o.wornCode || ''); }, idB, 20000));
     const fA = await friend(A, idB); check('A on Earth does not see B, who is in another world (nor B\'s pets)', fA && !fA.vis && fA.pets.every(v => !v), JSON.stringify(fA));
     check('B is not dropped as "left" while away (after 25 s)', await (async () => { await sleep(25000); return A.evaluate(id => __DDW3.G.mp.others.has(id), idB); })());
 
