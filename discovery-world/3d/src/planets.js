@@ -224,7 +224,7 @@ const mars = {
   all(k) { populate(k, [['dusty', 40, -2.6], ['dunehop', 70, -2.8], ['rubypup', 95, -3]]); }, // (build 108) Mars friends and pets near the landing (planet-life.js)
   sections: [
     // ----- area 2: CANYON COUNTRY -----
-    k => { const X = k.s0;
+    [k => { const X = k.s0;
       // two tall flat-topped rocks (mesas) with big steps, and a deep canyon between them
       for (const [mx, top] of [[X + 16, 6], [X + 34, 7.2]]) { k.sbox(mx, 0, -3.6, 8, top, 4, '#b8573a', { r: .95 }); }
       for (const [a, b, y] of [[X + 9, X + 11, 1.5], [X + 10.2, X + 12, 3], [X + 11.2, X + 13, 4.5], [X + 12, X + 20, 6]]) { k.sbox((a + b) / 2, 0, -1.95, b - a, y, 1.6, '#c8653f', { r: .9 }); k.plat(a, b, y, { step: true, stepMax: 1.6, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
@@ -250,11 +250,11 @@ const mars = {
       const red = new THREE.Color('#b8794a'), blue = new THREE.Color('#5f7fb8'), tmp = new THREE.Color();
       k.U.push(dt => { if (dusk <= 0) return; dusk = Math.max(0, dusk - dt); const a = Math.min(1, Math.min(dusk, 6 - dusk) / 1.2); tmp.copy(red).lerp(blue, a); k.setSkyColor(tmp); sun.position.y = 9 - a * 3; });
       k.placeAlien(X + 26, -2, 3); k.placeAlien(X + 76, -2.4, 4); populate(k, [['pebbleturtle', 128, -3.4], ['drummer', 178, -3], ['emberbug', 205, -2.6]]); // (build 108: planet-relative)
-      marsClimbPark(k, X); // (build 71: the climbing wall you climb yourself, and the trampoline park; was marsClimbWall)
-      k.rocketSign(X + 4);
-    },
+    }, k => { marsClimbPark(k, k.s0); // (build 71: the climbing wall you climb yourself, and the trampoline park; was marsClimbWall) (mobile review: its own part, made on the next frame)
+      k.rocketSign(k.s0 + 4);
+    }],
     // ----- area 3: THE EXPLORER STATION (pretend) -----
-    k => { const X = k.s0;
+    [k => { const X = k.s0;
       // a pretend Mars base: domes, a door that opens, and a greenhouse where plants grow
       k.sball(X + 18, 0, -6, 4, 3.4, 4, '#f4f4f8', { r: .3, cc: .8 }); k.sball(X + 27, 0, -6.4, 3, 2.6, 3, '#f4f4f8', { r: .3, cc: .8 }); k.sbox(X + 22.5, 0, -6.2, 5, 1.6, 1.6, '#e0e0ea', { r: .4 });
       const door = k.sbox(X + 18, 0, -2.5, 1.6, 2.2, .2, '#ff8a3c', { r: .4 }); let open = 0;
@@ -280,9 +280,9 @@ const mars = {
       k.G.interact.push({ x: X + 84, y: 0, layer: 'space', disc: 'marsflags', run: () => flags[nextF].userData.tap && flags[nextF].userData.tap(), hintY: 2.2 });
       k.U.push((dt, t) => { for (const f of flags) { f.userData.wave = Math.max(0, (f.userData.wave || 0) - dt); f.rotation.y = Math.sin(t * 3 + f.position.x) * .15 + f.userData.wave * Math.sin(t * 20); } });
       k.placeAlien(X + 40, -2.4, 5); k.placeAlien(X + 102, -2, 6); populate(k, [['marsmoth', 250, -3.2], ['crystalkid', 282, -3], ['sandsnake', 300, -3.4]]); // (build 108)
-      marsZipWall(k); // (build 92) the rainbow wall and zip line
-      k.rocketSign(X + 4);
-    },
+    }, k => { marsZipWall(k); // (build 92) the rainbow wall and zip line (mobile review: its own part)
+      k.rocketSign(k.s0 + 4);
+    }],
   ],
 };
 
