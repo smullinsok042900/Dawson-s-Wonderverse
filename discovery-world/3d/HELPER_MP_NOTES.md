@@ -1,6 +1,6 @@
 # Play Together / Talk Together: review after builds 273–280 (branch `helper/mp`)
 
-Base: `24de5d0` (Build 279). Code only: **no browser, Playwright or relay-for-browser was run** by this helper.
+Base: `24de5d0` (Build 279); Build 280 (`db44b37`, Venus's Volcano Garden) was merged in at `08a8a1c` for the second job. Code only: **no browser, Playwright or relay-for-browser was run** by this helper.
 `index.html`, `version.json` and `GAME_BUILD` were not touched; the main session must rebuild (`node build.mjs`) before
 running the browser checks below.
 
@@ -32,6 +32,9 @@ All `G` fields and player fields the room uses still exist after builds 273–28
 | `node --test tests/*.test.mjs` | 136/142 pass, 6 fail | 141/147 pass, the same 6 fail |
 | `node tests/unit/learning-contract.cjs` | pass ("41 activities … passed") | pass |
 | `node tests/world-regressions.cjs` | exit 0 | exit 0 |
+| **Second job** (after merging Build 280 and the two new pieces): `nice -n 19 node --test tests/shared.test.mjs tests/mp-relay.test.mjs` | — | 13/13 pass |
+| `nice -n 19 node --test tests/*.test.mjs` | — | **148/148 pass** (Build 280 fixed the 6 older failures) |
+| `nice -n 19 node tests/unit/learning-contract.cjs`, `nice -n 19 node tests/world-regressions.cjs` | — | pass, exit 0 |
 
 The 6 failures are **pre-existing and not multiplayer**: `tests/space-lifecycle.test.mjs` (5 ×
 `document.getElementById is not a function`, the test's fake document lacks it since a recent build) and
@@ -52,9 +55,9 @@ A full esbuild bundle of `src/main.js` (same loaders as `build.mjs`, not written
 | 9 | `multiplayer.js:325,337` | Low (memory over long sessions) | A friend's pets (and wave/talk sprite materials) were only removed from the scene, never freed. | 9c5eb07 |
 | 10 | `multiplayer.js:246` (`data-p="${p.id}"`) | Low | Player ids go into panel HTML; with the *simple* rules any key could be written. Ids are now accepted only as `[\w-]{1,60}`. | e3bddb3 |
 | 11 | `tests/mp-relay.cjs:13` | Test gap | The relay deleted a room when it emptied, so "a room keeps its world" could not be tested; it never applied the rules. | 7da3aa0 |
-| 12 | `main.js` colours (`world.styles`, build 266) | Low, not fixed | Friends see a creature's default body colour, not the colour chosen on the colours shelf (no rules-accepted field has room; `a` is the outfit). | — |
+| 12 | `main.js` colours (`world.styles`, build 266) | Low | Friends saw a creature's default body colour, not the colour chosen on the colours shelf. | ef641f2 |
 | 13 | `accessories.js:126` | Watch | `outfitCode` is at most 43 letters today; the rules and `outfitFrom` cap it at 60. **Dress-up changes must keep it under 60** (or friends lose the outfit) and creature ids under 12 letters (`c`). | — |
-| 14 | — | Not done | Shared attraction effects (an eruption, the diamond rain seen by friends nearby): each activity has its own state; no safe generic hook without browser testing. Suggested next: a `live` record `e_<place>` per activity (rules already accept `live` keys only as `f_`/`s_`, so it needs a rules change or riding in an `f_` record). | — |
+| 14 | — | Feature | Shared attraction effects (friends nearby see each other's fun). Done through the CURRENT rules. | d4d1f15 |
 
 Voice (reviewed only): `voicechat.js` is unchanged and consistent: the allow-gate (`ddw3-voice-allowed`, ⚙️) is checked
 before `getUserMedia`; leave/⚙️ Off/🎤✖ stop every track; block sends `x` and refuses `o`/`h`; the relay forwards `sig`
@@ -84,6 +87,23 @@ already accept (the layer text `l`, and a wave's `to`).
 6. **7da3aa0** Relay: `start(port, { strict: true })` mirrors the published rules (`relay.rejected`, `relay.rejections`);
    rooms keep their objects when empty; `denied` join; `close()` ends clients. `tests/mp-relay.test.mjs`.
 7. **a16d36d** `tests/multiplayer-extra.cjs` (new, **not run**).
+8. **08a8a1c** merge of Build 280 (for the Volcano Garden hook; no conflicts).
+9. **d4d1f15** SHARED MOMENTS at attractions. One small validated event: `G.sharedFx.send(id, x)` sends a wave aimed at
+   `fx:<id>:<x>` (e.g. `fx:volcano:5832.5`). **The published `firebase-rules.json` already accepts it** (events may carry
+   `to`, a string under 60 letters): **nothing has to be pasted again.** `shared.js` `fxFrom`/`fxText`/`sanitizeEvent` keep
+   only the ids `volcano`, `diamonds`, `hexstorm`, `moonhi` and an x of at most 5 digits (one decimal). Rate limits: 2 s per
+   id and 0.6 s overall when sending, 0.4 s per friend when receiving. Shown only when the friend who did it is in the same
+   place (layer and planet) and the moment is within 40 m of you. The replay (in `multiplayer.js` `playFx`) is drawn from
+   what the attraction already exposes (`G.volcanoGarden.list`, `G.diamondRain.cx`, `G.hexHop.xs`, `G.moonGarden.list`):
+   bursts and sounds only, never a reward, discovery or change to the attraction's own state; a little 👋 shows over the
+   friend who did it. `planets.js` gets exactly one call per attraction: Venus Volcano Garden `erupt`, Neptune diamond rain
+   `rain`, Saturn hexagon storm (all six lit), Saturn Moon Garden `greet`. An older game (before this) would show a plain
+   wave from that friend instead. Adding another attraction later = one id in `FX_IDS`, one `send` line, one branch in `playFx`.
+10. **ef641f2** COLOURS SHELF: the chosen body colour (`world.styles[kind]`) rides at the end of the pets text as
+   `#rrggbb` (`ps` stays under the rules' 60 letters: 5 pets = 24 letters + 8; an older game's pet filter skips it; not sent
+   from open space, where `ps` carries the rocket, and the last colour is kept meanwhile). The friend's model is rebuilt
+   in that colour when it changes (`makeCreature(kind, { body })`, as `main.js` does) and their outfit is put on again.
+   No new rules.
 
 ## What each state looks like on a friend's screen now
 | The friend is… | You are… | You see |
@@ -101,13 +121,23 @@ already accept (the layer text `l`, and a wave's `to`).
 cd discovery-world/3d && node build.mjs
 NODE_PATH=$(npm root -g) node tests/multiplayer.cjs        # expect: "20/20 multiplayer checks passed", exit 0
 NODE_PATH=$(npm root -g) node tests/voicechat.cjs          # expect: "34/34 voice checks passed", exit 0
-NODE_PATH=$(npm root -g) node tests/multiplayer-extra.cjs  # new: expect "18/18 multiplayer-extra checks passed", exit 0
+NODE_PATH=$(npm root -g) node tests/multiplayer-extra.cjs  # new: expect "25/25 multiplayer-extra checks passed", exit 0
 NODE_PATH=$(npm root -g) node tests/space-together.cjs     # open space still works (myState packs positions now)
 NODE_PATH=$(npm root -g) node tests/train-together.cjs     # train together unchanged
 ```
-Non-browser, any time: `node --test tests/shared.test.mjs tests/mp-relay.test.mjs` (12/12 pass).
+Non-browser, any time: `node --test tests/shared.test.mjs tests/mp-relay.test.mjs` (13/13 pass).
+Also affected by `planets.js` (one line each, run alone): `NODE_PATH=$(npm root -g) node tests/venus-volcano-garden.cjs`, `tests/neptune-diamond-rain.cjs`, `tests/saturn-hex-hop.cjs`, `tests/saturn-moon-garden.cjs` (solo play: `send` does nothing outside a room).
 
 If `multiplayer-extra.cjs` fails on "the room refused nothing", the printed `relay.rejections` show the exact state the
 real database would refuse (e.g. a new activity sending y ≥ 300 would be clamped, so look for a new field or a long `a`).
 Possible test-only flakiness: the neighbouring-planet check depends on `G.spaceBounds`; the ocean checks wait up to 3 min
 for the ocean to build at 1–2 fps.
+
+## Second job: new checks in `tests/multiplayer-extra.cjs` (not run)
+- B picks a colour: A's copy of B is in that colour; it is sent at the end of `ps`, under 60 letters; after B dresses up
+  and flies to a dimension, A's copy wears the outfit in B's colour.
+- On Venus, A wakes a volcano (the 🌋 interact entry): B 6 m away sees it (the 👋 over A); B gets no discovery from it;
+  B 60 m away does not see a second eruption; the strict relay refused nothing.
+
+`/home/user/Dawson-s-Wonderverse/wt-base` (detached at 24de5d0) is **not** this helper's worktree (only
+`/tmp/claude-0/s/872054447284/scratchpad/wt-mp` is), so it was left alone.
