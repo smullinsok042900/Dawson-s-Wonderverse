@@ -10,6 +10,7 @@
 // ===================================================================
 import * as THREE from 'three';
 import { ON_SIMPLIFIED } from './sculpt.js';
+import { paintClothes } from './dress-clothes.js'; // (second slice: her clothes are painted over the pattern, into the same colours)
 
 // [id, needs the second colour]
 export const PATTERNS = [['spots', true], ['stripes', true], ['stars', true], ['hearts', true], ['sparkles', true], ['rainbow', false], ['fade', true], ['tips', true], ['paws', true]];
@@ -25,7 +26,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 const fract = x => x - Math.floor(x);
 const hash3 = (x, y, z) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453);
 // a five-pointed star (signed distance, 2D; negative inside), r = point radius, rf = how deep the notches are
-function sdStar5(px, py, r, rf) {
+export function sdStar5(px, py, r, rf) {
   const k1x = .809016994375, k1y = -.587785252292, k2x = -k1x, k2y = k1y;
   px = Math.abs(px); let d = 2 * Math.max(k1x * px + k1y * py, 0); px -= d * k1x; py -= d * k1y;
   d = 2 * Math.max(k2x * px + k2y * py, 0); px -= d * k2x; py -= d * k2y; px = Math.abs(px); py -= r;
@@ -33,7 +34,7 @@ function sdStar5(px, py, r, rf) {
   return Math.hypot(px - bax * h, py - bay * h) * Math.sign(py * bax - px * bay);
 }
 // a heart (signed distance, 2D; about 1 wide and 1 tall around its middle)
-function sdHeart(px, py) {
+export function sdHeart(px, py) {
   px = Math.abs(px); py += .5;
   if (py + px > 1) return Math.hypot(px - .25, py - .75) - Math.SQRT2 / 4;
   const m = .5 * Math.max(px + py, 0);
@@ -91,18 +92,21 @@ export function paintPattern(out, geo, boneNames, body, pat, col2) {
 // the patterned body for a sculpted geometry: a geometry that SHARES every attribute of the body (shape, skin, fur, index)
 // and only has its own colours. One per body shape (kept, like the bodies themselves: never freed with one creature, so
 // nothing shared is ever thrown away from under another model). Changing the pattern rewrites the colours in place.
-const patCache = new Map();
+const patCache = new Map(), paintMore = paintClothes;
 ON_SIMPLIFIED.push(base => { const g = patCache.get(base); if (g && g.index !== base.index) g.setIndex(base.index); });
-export function patternedGeometry(base, boneNames, body, pat, col2) {
-  if (!base || !isPattern(pat)) return base;
+// clothes (optional): { key, lim, programs } from accessories.js clothesLook(): painted over the pattern, into the same colours
+export function patternedGeometry(base, boneNames, body, pat, col2, clothes) {
+  const cl = clothes && clothes.programs && clothes.programs.length ? clothes : null;
+  if (!base || (!isPattern(pat) && !cl)) return base;
   let g = patCache.get(base);
   if (!g) { g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(base.attributes)) if (k !== 'color') g.setAttribute(k, a);
     const ca = base.attributes.color; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ca.array.length), 3)); g.userData.shared = true; g.userData.patKey = ''; patCache.set(base, g); }
   if (g.index !== base.index) g.setIndex(base.index); // (the body's triangles are simplified a moment after start: follow them)
   if (base.boundingSphere) g.boundingSphere = base.boundingSphere; else g.computeBoundingSphere();
-  const key = pat + '|' + col2 + '|' + body;
-  if (g.userData.patKey !== key) { const a = base.attributes;
-    paintPattern(g.attributes.color.array, { position: a.position.array, normal: a.normal.array, color: a.color.array, skinIndex: a.skinIndex && a.skinIndex.array, skinWeight: a.skinWeight && a.skinWeight.array }, boneNames, body, pat, col2);
+  const key = (isPattern(pat) ? pat + '|' + col2 + '|' + body : '') + (cl ? '~' + cl.key : '');
+  if (g.userData.patKey !== key) { const a = base.attributes, arrays = { position: a.position.array, normal: a.normal.array, color: a.color.array, skinIndex: a.skinIndex && a.skinIndex.array, skinWeight: a.skinWeight && a.skinWeight.array };
+    paintPattern(g.attributes.color.array, arrays, boneNames, body, pat, col2);
+    if (cl) paintMore(g.attributes.color.array, arrays, boneNames, cl.lim, cl.programs);
     g.attributes.color.needsUpdate = true; g.userData.patKey = key; }
   return g;
 }

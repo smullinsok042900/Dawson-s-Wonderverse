@@ -44,7 +44,8 @@ import { initBubbles } from './bubbles.js';
 import { freeObject, freeLater } from './dispose.js'; // (build 107) free creatures that are put away
 import { creatureMesh as lifeMesh, PET_KINDS as LIFE_PETS } from './planet-life.js'; // (build 107) for the pet pictures and tests // (build 106) magic bubbles in Play Together
 import { cleanPattern } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
-import { wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
+import { cleanClothes, clothesLook } from './dress-clothes.js'; // (dress-up, second slice: clothes)
+import { wearClothes, knownMeasure, clothesFits, FIT as WEAR_FIT, wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
 import { initMultiplayer } from './multiplayer.js';
 import { windTime, assetsReady, landmarksReady } from './assets.js';
 import { LOD, makeTree } from './nature.js';
@@ -190,10 +191,14 @@ function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g
 const handG = new THREE.Group(); scene.add(handG);
 G.hold = obj => { for (const o of [...handG.children]) handG.remove(o); if (obj) handG.add(obj); G.holding = obj || null; };
 // (dress-up expansion) her look for a friend: the colour (build 266) and the pattern with its second colour (dress-patterns.js)
-function lookOf(kind) { const p = (world.patterns || {})[kind]; return p ? { body: (world.styles || {})[kind], pattern: p.p, pat2: p.c } : { body: (world.styles || {})[kind] }; }
+function lookOf(kind) { const p = (world.patterns || {})[kind], look = p ? { body: (world.styles || {})[kind], pattern: p.p, pat2: p.c } : { body: (world.styles || {})[kind] };
+  const cl = clothesOf(kind), M = knownMeasure(kind); /* (second slice) painted clothes: only what fits this friend, once her body has been measured */
+  if (cl) { const ok = {}; for (const s in cl) if (!M || clothesFits(M, cl[s])) ok[s] = cl[s]; const c = clothesLook(WEAR_FIT[kind], ok); if (c) look.clothes = c; }
+  return look; }
+function clothesOf(kind) { return (world.clothes || {})[kind] || null; }
 function setCreature(kind) {
   if (creature) { scene.remove(creature.root); freeLater(creature.root); } /* (build 107: free the old friend: it used to stay on the graphics chip) */
-  player.creature = kind; creature = makeCreature(kind, lookOf(kind)); scene.add(creature.root); wear(creature.parts, kind, (world.wear || {})[kind]); /* (build 101: her outfit for this friend) */
+  player.creature = kind; creature = makeCreature(kind, lookOf(kind)); scene.add(creature.root); wear(creature.parts, kind, (world.wear || {})[kind]); wearClothes(creature.parts, kind, clothesOf(kind)); /* (second slice: a skirt or tutu) */ /* (build 101: her outfit for this friend) */
   { const bb = new THREE.Box3().setFromObject(creature.root); G.headTop = bb.max.y - creature.root.position.y; } // (for the princess crown)
   document.querySelectorAll('.creatureChoice').forEach(b => b.classList.toggle('chosen', b.dataset.c === kind));
 }
@@ -1110,7 +1115,8 @@ const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFri
   colour0: () => CREATURES[player.creature].body, colour: () => (world.styles || {})[player.creature] || CREATURES[player.creature].body, /* (build 266: the colours shelf) */
   setColour: c => { const k = player.creature; world.styles = world.styles || {}; world.styles[k] = c; setCreature(k); creature.cheer(); discover('style', 'You changed your colour!'); saveSoon(); },
   pattern: () => (world.patterns || {})[player.creature] || null, /* (dress-up expansion) patterns and the second colour: one call repaints her (no new draw call) */
-  setLook: ({ colour, pattern } = {}) => { const k = player.creature; if (colour) { world.styles = world.styles || {}; world.styles[k] = colour; } if (pattern !== undefined) { world.patterns = world.patterns || {}; const p = cleanPattern(pattern); if (p) world.patterns[k] = p; else delete world.patterns[k]; } setCreature(k); creature.cheer(); discover('pattern', 'Spots and stripes!'); saveSoon(); },
+  clothes: () => clothesOf(player.creature) || {}, measure: () => knownMeasure(player.creature), /* (second slice: clothes, and what fits this friend) */
+  setLook: ({ colour, pattern, clothes } = {}) => { const k = player.creature; if (colour) { world.styles = world.styles || {}; world.styles[k] = colour; } if (clothes !== undefined) { world.clothes = world.clothes || {}; const c = cleanClothes(clothes); if (c) world.clothes[k] = c; else delete world.clothes[k]; } if (pattern !== undefined) { world.patterns = world.patterns || {}; const p = cleanPattern(pattern); if (p) world.patterns[k] = p; else delete world.patterns[k]; } setCreature(k); creature.cheer(); discover('pattern', 'Spots and stripes!'); saveSoon(); },
   rewear: () => { wear(creature.parts, player.creature, (world.wear || {})[player.creature]); creature.cheer(); G.mp && G.mp._outfitChanged && G.mp._outfitChanged(); },
   Sound, speak: t => voice.speak(t), spin: dx => { G.dressSpin = dx == null ? null : (G.dressSpin ?? creature.root.rotation.y) + dx * .015; },
   opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = false; player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
@@ -1318,7 +1324,7 @@ function save() {
   if (G.perfTest || G.erasing) return; // (build 26: the performance test never saves)
   try {
     const d = { nursery: world.nursery, adventures: world.adventures, comfort: world.comfort, v: 1, creature: player.creature, x: (player.layer === 'room' || player.layer === 'tunnel') && G.outsideX != null ? G.outsideX /* (build 149: saved outside the door, never inside a far-away room) */ : player.layer === 'in' ? IN.door : player.layer === 'castle' ? KINGDOM.castle : Math.round(player.x * 10) / 10, disc: [...world.disc], bits: [...world.bits], secret: world.secret, fluffs: fluffs.map(f => f.state), sound: Sound.on, learn: world.learn || {}, learnTier: world.learnTier || 1, exp: world.exp || {}, pet: (world.pets || [])[0] || null, pets: world.pets || [], buddies: world.buddies || {}, petStay: world.petStay || [], dinoFollow: world.dinoFollow || [false, false, false], petDraft: world.petDraft || null, balloons: world.balloons || [], build: world.build, colorings: world.colorings, styles: world.styles || {}, sparkle: !!world.sparkle, kart: world.kart, crown: !!world.crown, wand: !!world.wand, dinoEggs: world.dinoEggs };
-    if (world.wear) d.wear = world.wear; if (world.wearFound) d.wearFound = world.wearFound; if (world.patterns) d.patterns = world.patterns; /* (dress-up expansion: patterns) */ /* (build 101: dress-up, for each friend) */
+    if (world.wear) d.wear = world.wear; if (world.wearFound) d.wearFound = world.wearFound; if (world.patterns) d.patterns = world.patterns; if (world.clothes) d.clothes = world.clothes; /* (dress-up expansion: patterns) */ /* (build 101: dress-up, for each friend) */
     if (world.painted) d.paint = G.paint.canvas.toDataURL('image/jpeg', .82);
     else { const old = load(); if (old && old.paint) d.paint = old.paint; }
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
@@ -1347,6 +1353,7 @@ function restore(d) {
   if (Array.isArray(d.colorings) && d.colorings.length === meadow.PICTURES.length && d.colorings.every((a, n) => Array.isArray(a) && a.length === meadow.PICTURES[n].length && a.every(hex))) world.colorings = d.colorings.map(a => a.slice());
   if (d.styles && typeof d.styles === 'object') { world.styles = {}; for (const k of Object.keys(CREATURES)) if (hex(d.styles[k])) world.styles[k] = d.styles[k]; }
   if (d.patterns && typeof d.patterns === 'object') { world.patterns = {}; for (const k of Object.keys(CREATURES)) { const p = cleanPattern(d.patterns[k]); if (p) world.patterns[k] = p; } } /* (dress-up expansion; older saves have none: plain colour) */
+  if (d.clothes && typeof d.clothes === 'object') { world.clothes = {}; for (const k of Object.keys(CREATURES)) { const c = cleanClothes(d.clothes[k]); if (c) world.clothes[k] = c; } } /* (second slice; older saves have none) */
   world.sparkle = d.sparkle === true;
   if (d.wear && typeof d.wear === 'object') { world.wear = {}; for (const k of Object.keys(CREATURES)) { const o = d.wear[k]; if (!o || typeof o !== 'object') continue; const c = {}; for (const [slot, id] of Object.entries(o)) if (typeof id === 'string' && WEAR_ITEMS.some(q => q[0] === id && q[1] === slot)) c[slot] = id; world.wear[k] = c; } } /* (build 101) */
   if (d.wearFound && typeof d.wearFound === 'object') { world.wearFound = {}; for (const [id, v] of Object.entries(d.wearFound)) if (v === true && WEAR_ITEMS.some(q => q[0] === id)) world.wearFound[id] = true; }

@@ -24,7 +24,7 @@ export async function loadDress() {
   const temp = await mkdtemp(join(tmpdir(), 'dress-kit-'));
   try {
     await build({ stdin: { contents: `export * as THREE from 'three'; export { buildCharacter, animateCharacter, pipSpec, zuzuSpec, jellySpec, sproutSpec, FRIENDS, spring } from './src/characters.js'; import './src/new-friends.js'; import './src/new-friends-2.js';
-export { CREATURES } from './src/creatures.js'; export { sculptCore, makeSkeleton, attach } from './src/sculpt.js'; export * from './src/dress-patterns.js'; export * as ACC from './src/accessories.js';`, resolveDir: ROOT, loader: 'js' },
+export { CREATURES } from './src/creatures.js'; export { sculptCore, makeSkeleton, attach } from './src/sculpt.js'; export * from './src/dress-patterns.js'; export * as ACC from './src/accessories.js'; export * as CL from './src/dress-clothes.js';`, resolveDir: ROOT, loader: 'js' },
       bundle: true, platform: 'node', format: 'esm', outfile: join(temp, 'b.mjs'), logLevel: 'silent',
       plugins: [{ name: 'stub', setup(b) {
         b.onResolve({ filter: /(^|\/)(nature|fur|creatures|jupiter-world)\.js$/ }, a => ({ path: a.path.replace(/^.*\//, ''), namespace: 'stub' }));

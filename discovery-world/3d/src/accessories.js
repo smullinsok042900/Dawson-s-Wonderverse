@@ -14,6 +14,7 @@ import { attach } from './sculpt.js';
 import { glass as glassMat } from './jupiter-world.js';
 import { PICS } from './accessory-pictures.js'; // (build 105) a real picture of every accessory, made from its own 3D model (tools/make-accessory-pictures.cjs)
 import { PATTERN_IDS } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
+import { CLOTHES, CLOTHES_SLOTS, clothesItem, measureBody, limOf } from './dress-clothes.js'; // (second slice: clothes)
 
 // where things sit on each friend (positions on the character at rest, as in characters.js)
 export const FIT = {
@@ -167,6 +168,37 @@ function regroup(P) {
     const m = new THREE.Mesh(joinedGeometry(hs), shinyMat()); m.castShadow = true; m.receiveShadow = true; m.userData.joined = hs.map(h => h.userData.acc); bone.add(m); for (const h of hs) h.visible = false; P.wornDraw.push(m); }
 }
 // a little life: wings flap; the cape and scarf ends sway a bit when running (only what is worn, only while visible)
+// ---------- (dress-up expansion, second slice) CLOTHES: tops, dresses and shoes are painted into her body (dress-clothes.js,
+// through the body's colours: no draw call). A SKIRT or TUTU is a real shape: a ring made to her own middle (measured from
+// her sculpted body), hung from the bone her middle follows, and joined with whatever else hangs there (regroup above).
+const bodyM = new Map(); // (kind -> her measured body: the shape of a friend never changes, whatever its colour)
+export function measureOf(P, kind) {
+  if (bodyM.has(kind)) return bodyM.get(kind); if (!P || !P.mesh || !P.mesh.skeleton) return null;
+  const a = P.mesh.geometry.attributes, M = measureBody({ position: a.position.array, skinIndex: a.skinIndex.array, skinWeight: a.skinWeight.array }, P.mesh.skeleton.bones.map(b => b.name), limOf(FIT[kind]));
+  delete M.types; bodyM.set(kind, M); return M; }
+export const knownMeasure = kind => bodyM.get(kind) || null;
+// can this friend wear it? (a middle tall enough for a top or a skirt: Zuzu the star is nearly all face; feet or legs for shoes)
+export function clothesFits(M, id) { const it = clothesItem(id); if (!it || !M) return false; if (it[1] === 'feet') return !!(M.has.feet || M.has.legs); return M.Ht >= .2; }
+const skirts = new Map();
+function skirtMesh(kind, id, M) {
+  const key = kind + '|' + id; if (skirts.has(key)) return skirts.get(key);
+  const b = makeBatch(), rx = M.rx * 1.05, rz = M.rz * 1.05, len = Math.max(.12, M.yW - M.yH + .03), N = 32;
+  const pleat = (c1, c2, n) => (x, y, z, nx, ny, nz, out) => out.set(Math.floor((Math.atan2(x, z) / (Math.PI * 2) + .5) * n) % 2 ? c2 : c1);
+  if (id === 'tutu') { [['#ff9fd2', '#ffc4e4', 0, 1.75], ['#ffffff', '#fff0f8', -.025, 1.6], ['#ff6fae', '#ff9fd2', -.05, 1.45]].forEach(([c1, c2, y, w], i) => {
+      b.put(new THREE.CylinderGeometry(1, w, .1, N, 1, true), 0, y - .05, 0, pleat(c1, c2, 24), [rx, 1, rz]); b.put(new THREE.CylinderGeometry(w, 1, .02, N, 1, true), 0, y - .11, 0, pleat(c2, c1, 24), [rx, 1, rz]); });
+    b.put(new THREE.TorusGeometry(1, .035, 8, N), 0, .005, 0, '#ffd23f', [rx, rz, 1], [Math.PI / 2, 0, 0]); }
+  else { b.put(new THREE.CylinderGeometry(1, 1.42, len, N, 1, true), 0, -len / 2 + .01, 0, pleat('#c9a6ff', '#b58cff', 16), [rx, 1, rz]); b.put(new THREE.CylinderGeometry(1.42, 1, .01, N, 1, true), 0, -len + .005, 0, '#b58cff', [rx, 1, rz]);
+    b.put(new THREE.TorusGeometry(1.42, .025, 8, N), 0, -len + .01, 0, '#ffffff', [rx, rz, 1], [Math.PI / 2, 0, 0]); b.put(new THREE.TorusGeometry(1, .03, 8, N), 0, .01, 0, '#ffd23f', [rx, rz, 1], [Math.PI / 2, 0, 0]);
+    b.put(heart(.05, .02), 0, -len * .45, Math.max(rz * 1.2, .05) + .01, '#ff6fae'); }
+  const m = b.mesh(shinyMat()); m.geometry.userData.shared = true; m.castShadow = true; m.userData.acc = id; m.userData.opts = {}; skirts.set(key, m); return m; }
+export function wearClothes(P, kind, clothes) {
+  if (!P || !P.B) return; P.worn = P.worn || {}; const M = measureOf(P, kind);
+  const want = clothes && clothes.skirt && clothesFits(M, clothes.skirt) ? clothes.skirt : null, have = P.worn.skirt;
+  if (have && have.userData.acc === want) return;
+  if (have) { have.parent && have.parent.remove(have); P.worn.skirt = null; }
+  if (want) { const bone = P.mesh.skeleton.bones[M.ringBone], m = skirtMesh(kind, want, M).clone(); m.userData = { acc: want, opts: {} }; attach(bone, m, M.cx, M.yW, M.cz); P.worn.skirt = m; }
+  regroup(P);
+}
 export function tickWorn(P, t, run = 0) { if (!P || !P.worn) return; const w = P.worn.back; if (w && w.userData.opts && w.userData.opts.flap) w.scale.x = (w.userData.s0 || (w.userData.s0 = w.scale.x)) * (1 + Math.sin(t * (6 + run * 8)) * .12);
   if (w && w.userData.opts && w.userData.opts.bob) { if (w.userData.y0 == null) w.userData.y0 = w.position.y; w.position.y = w.userData.y0 + Math.sin(t * 2.2) * .04; w.rotation.z = Math.sin(t * 1.3) * .08; } }
 // a compact code for an outfit (for Play Together): "crown.sunglasses..wings" (head.face.neck.back)
@@ -258,7 +290,7 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   const shelf = (k, c) => c[2].filter(id => fits(k, id)); // (only the things that fit this friend)
   let kidsEl = null, kidsKey = '', tabX = 0;
   function render() {
-    const k = api.kind(), o = outfit(), shelves = [...CATS.filter(c => shelf(k, c).length), ...(api.setColour ? [['colours', null, []]] : []), ...(api.setLook ? [['patterns', null, []]] : [])];
+    const k = api.kind(), o = outfit(), shelves = [...CATS.filter(c => shelf(k, c).length), ...(api.setLook && clothesHere().length ? [['clothes', null, []]] : []), ...(api.setColour ? [['colours', null, []]] : []), ...(api.setLook ? [['patterns', null, []]] : [])];
     if (!shelves.some(c => c[0] === cat)) cat = shelves[0] ? shelves[0][0] : 'hats';
     const keep = kidsEl ? kidsEl.scrollLeft : 0; panel.innerHTML = '';
     // the friends (the strip keeps where it was scrolled)
@@ -267,17 +299,24 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     panel.appendChild(kids); kids.scrollLeft = keep;
     // the shelves, and the red take-everything-off button
     const tabs = document.createElement('div'); tabs.className = 'dShelves'; const row = document.createElement('div'); row.className = 'dTabs'; tabs.appendChild(row);
-    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : c[0] === 'patterns' ? `<img src="${patPic('spots', api.colour(), '#ffffff')}" alt="">` : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
+    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : c[0] === 'clothes' ? '<span class="dEmo">👕</span>' : c[0] === 'patterns' ? `<img src="${patPic('spots', api.colour(), '#ffffff')}" alt="">` : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
     row.scrollLeft = tabX;
     if (api.setLook) { const dice = document.createElement('button'); dice.className = 'dDice'; dice.textContent = '🎲'; dice.setAttribute('aria-label', 'surprise me'); tap(dice, surprise); tabs.appendChild(dice); } // (dress-up expansion: a surprise outfit)
     const off = document.createElement('button'); off.className = 'dOff'; off.innerHTML = img('partyhat'); off.setAttribute('aria-label', 'take everything off');
-    tap(off, () => { const had = SLOTS.some(([s]) => o[s]); for (const [s] of SLOTS) delete o[s]; api.rewear(); api.save(); S(had ? 'whoosh' : 'click'); render(); }); tabs.appendChild(off);
+    tap(off, () => { const hadC = api.clothes && Object.keys(api.clothes()).length, had = SLOTS.some(([s]) => o[s]) || hadC; for (const [s] of SLOTS) delete o[s]; if (hadC) api.setLook({ clothes: null }); /* (second slice: and her clothes) */ api.rewear(); api.save(); S(had ? 'whoosh' : 'click'); render(); }); tabs.appendChild(off);
     panel.appendChild(tabs);
     // the things on this shelf
     const grid = document.createElement('div'); grid.className = 'dItems';
     if (cat === 'colours') { const cur = api.colour(); // (build 266) paint pots: one tap paints her friend
       for (const col of [api.colour0(), ...COLOURS.filter(q => q !== api.colour0())]) { const b = document.createElement('button'); b.className = 'dItem dCol' + (col === cur ? ' on' : '') + (popId === col ? ' pop' : ''); b.innerHTML = `<span style="background:${col}"></span>`; b.setAttribute('aria-label', 'colour ' + col);
         tap(b, () => { if (api.colour() === col) { S('click'); return; } api.setColour(col); popId = col; S('tone', 700, .12, 'triangle', .06, 1.5); S('chime'); render(); }); grid.appendChild(b); }
+      panel.appendChild(grid); popId = null; return; }
+    if (cat === 'clothes') { // (dress-up expansion, second slice) tops and dresses, then skirts, then shoes: one tap wears, a second takes off
+      const cur = api.clothes(); let last = null;
+      for (const id of clothesHere()) { const it = clothesItem(id); if (last && it[1] !== last) { const sep = document.createElement('div'); sep.className = 'dSep'; grid.appendChild(sep); } last = it[1];
+        const b = document.createElement('button'); b.className = 'dItem' + (cur[it[1]] === id ? ' on' : '') + (popId === id ? ' pop' : ''); b.innerHTML = `<span class="dEmo">${it[2]}</span>`; b.setAttribute('aria-label', id);
+        tap(b, () => { const now = { ...api.clothes() }, on = now[it[1]] !== id; if (on) now[it[1]] = id; else delete now[it[1]]; api.setLook({ clothes: now }); api.rewear(); popId = id;
+          S('tone', on ? 660 : 420, .12, 'triangle', .06, on ? 1.5 : .8); if (on) S('pop'); render(); }); grid.appendChild(b); }
       panel.appendChild(grid); popId = null; return; }
     if (cat === 'patterns') { // (dress-up expansion) patterns on her colour, then the second colour's paint pots
       const cur = api.pattern(), body = api.colour(), c2 = cur ? cur.c : defaultSecond(body);
@@ -300,10 +339,12 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   // (dress-up expansion) 🎲 SURPRISE ME: a whole new look at once: a colour, often a pattern, and something for each place it
   //  can be worn (only things that fit this friend and that she has found). One rebuild of her friend; saved at once.
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  function clothesHere() { const M = api.measure && api.measure(); return M ? CLOTHES.filter(q => clothesFits(M, q[0])).map(q => q[0]) : []; } // (only what fits this friend)
   function surprise() { const k = api.kind(), o = outfit();
     for (const [s] of SLOTS) { const can = ITEMS.filter(q => q[1] === s && fits(k, q[0]) && found(q[0]) && q[0] !== o[s]).map(q => q[0]); if (can.length && Math.random() < .75) o[s] = pick(can); else delete o[s]; }
     const colour = pick(COLOURS.filter(q => q !== api.colour())), pattern = Math.random() < .7 ? { p: pick(PATTERN_IDS), c: pick(COLOURS.filter(q => q !== colour)) } : null;
-    api.setLook({ colour, pattern }); api.rewear(); api.save(); popId = null; S('twinkle'); S('pop'); for (const [s] of SLOTS) if (o[s]) api.cheer && api.cheer(s);
+    const clothes = {}; for (const sl of CLOTHES_SLOTS) { const can = clothesHere().filter(id => clothesItem(id)[1] === sl); if (can.length && Math.random() < (sl === 'skirt' ? .35 : .6)) clothes[sl] = pick(can); } // (second slice: clothes too)
+    api.setLook({ colour, pattern, clothes }); api.rewear(); api.save(); popId = null; S('twinkle'); S('pop'); for (const [s] of SLOTS) if (o[s]) api.cheer && api.cheer(s);
     api.speak && api.speak('Surprise!'); render(); }
   function open() { render(); panel.classList.add('show'); spin.classList.add('show'); doneB.classList.add('show'); document.body.classList.add('dressing'); api.opened && api.opened(true); S('click'); api.speak && api.speak('Dress up! Tap a picture to put it on.'); }
   function close() { panel.classList.remove('show'); spin.classList.remove('show'); doneB.classList.remove('show'); document.body.classList.remove('dressing'); api.opened && api.opened(false); api.spin && api.spin(null); S('click'); }
