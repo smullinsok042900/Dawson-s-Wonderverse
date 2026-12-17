@@ -1237,19 +1237,22 @@ export function initSpace(G, api) {
     rk.add(batch.mesh(K.shinyMat()));
   }
   const areaSteps = []; // (build 50: a new area is made over several frames, one small step each, never all at once)
+  const partsOf = f => Array.isArray(f) ? f : [f]; // (mobile review) a section (or a planet's `all`) can be a list of parts
+  let areaAt = null, stepT = 0; // (mobile review) where the area being made starts: if she is already there, it is finished at once
   const pendingSubs = {}; // (mobile review) areas still being made, not yet attached to their planet: freed with it if she flies away first
   function buildArea(id, s) {
     const K = kits[id], sub = new THREE.Group(); sub.name = `space:${id}:${s}`; sub.userData.dynamic = true; const k = areaKit(id, s, sub), X0 = k.s0;
-    (pendingSubs[id] ||= []).push(sub);
+    (pendingSubs[id] ||= []).push(sub); areaAt = X0;
+    const areaU = []; k.U = areaU; // (mobile review) the area's animations start when it is shown: its parts are made on different frames, and an early part's animation must not run before a later part exists
     areaSteps.push(() => {
     // the ground features every area shares (rocky places: soft craters and scattered rocks, from the shared shapes)
     const [, [, c2], , gas] = PLACES[PLACES.findIndex(p => p[0] === id)];
     // (build 138) all 17 in ONE batched mesh with one shared material: before, each was its own mesh with its own new material
     // (up to 17 extra draw calls in view on every rocky planet)
     if (!gas && !ISLAND[id]) { /* (build 165, the family's picture: on Turtle Beach these 'craters', in the island's green, looked like flat green blobs; islands have no craters) */ const rb = SK.makeBatch(); for (let j = 0; j < 9; j++) rb.put(ROCK_BALL, X0 + 8 + j * 11.5 + (j % 3) * 2, -.15, -6 - (j % 3) * 2.6, c2, [1.2 + (j % 3) * .6, .22, 1.2 + (j % 3) * .6]); for (let j = 0; j < 8; j++) rb.put(ROCK_BALL, X0 + 12 + j * 12.5, .2, -7.5 - (j % 2) * 3, c2, [.35 + (j % 3) * .2, .28 + (j % 3) * .15, .35 + (j % 3) * .2]); sub.add(rb.mesh(SK.paintMat())); } /* (the shared rough paint: never disposed with a place) */
-    }, () => PLANET_EXTRA[id].sections[s - 1](k),
+    }, ...partsOf(PLANET_EXTRA[id].sections[s - 1]).map(part => () => { if (kits[id] === K) part(k); }), // (mobile review: a section may be a list of parts, one per frame)
     () => { if (kits[id] !== K) return; sub.traverse(o => { if (o.isMesh) o.castShadow = false; }); api.compile && api.compile(sub); },
-    () => { if (kits[id] !== K) return; K.g.add(sub); pendingSubs[id] = (pendingSubs[id] || []).filter(q => q !== sub); });
+    () => { if (kits[id] !== K) return; K.g.add(sub); const runArea = (dt, t) => { for (const u of areaU) u(dt, t); }; K.U.push(runArea); runArea(1 / 60, stepT); /* (once now, so the first picture of the area is already set up by its animations) */ pendingSubs[id] = (pendingSubs[id] || []).filter(q => q !== sub); });
   }
   function unbuild(id) {
     controllers[id]?.abort(); delete controllers[id]; delete preparing[id];
@@ -1358,9 +1361,11 @@ export function initSpace(G, api) {
     if (!P.grounded) { jumpTop = Math.max(jumpTop, P.y); if (P.vy > 1.5) jumpRose = true; }
     else if (jumpTop - jumpFrom < .05 || !jumpRose) { jumpTop = 0; jumpFrom = P.y; jumpRose = false; } /* (build 206: a jump is measured from where she took off, and only a real jump or bounce counts: stepping up stairs or off a ledge onto a rim is not "You jumped 4 metres high!") */
     else if (jumpTop > .05) { const h = jumpTop - jumpFrom; jumpTop = 0; jumpFrom = P.y; jumpRose = false; G.spaceLastJump = h; /* (measured every physics step: a Jupiter hop lasts a third of a second) */ if (h > 1.2) api.burst(P.x, .1, 0, ['#ffffff', '#e6e6ec'], Math.min(10, 3 + h), 1.6); /* (a puff of dust where you land) */ if (h < .3) return; if (G.toastAt && performance.now() - G.toastAt < 400) return; /* (build 208) the place just spoke as she landed ("Mars!" on the Planet Hop): don't talk over it */ if (!told[Math.round(h)]) { told[Math.round(h)] = 1; const m = Math.round(h * 10) / 10; say(m >= 1 ? `⭐ You jumped ${m >= 3 ? Math.round(m) : m} metres high!` : '⭐ A tiny hop! Gravity is very strong here!', true); disc('spacejump', 'Jump on each planet: the gravity is different everywhere!'); } }
-    for (const u of ups[here] || []) u(dt, t);
+    stepT = t; for (const u of ups[here] || []) u(dt, t);
     // (build 50) build the next area of a big planet when you get within 70 m of it
-    if (areaSteps.length) areaSteps.shift()();
+    // (mobile review) one step per frame; but if a ride or a jump carried her into the area before it was complete, it is
+    //  finished now rather than appearing around her later
+    if (areaSteps.length) { if (areaAt != null && P.x > areaAt - 12) while (areaSteps.length) areaSteps.shift()(); else areaSteps.shift()(); }
     else if (PLANET_EXTRA[here] && secs[here]) for (let s = 1; s <= PLANET_EXTRA[here].sections.length; s++) if (!secs[here][s] && P.x > X + s * SECTION - 70) { secs[here][s] = true; buildArea(here, s); break; }
   }
   return { goTo, goHome, hideAll, cancel, update, prepare, places: PLACES, here: () => here, look: LOOK, groups, warmup: [sky.mesh, dust.points] };

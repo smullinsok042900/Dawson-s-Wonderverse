@@ -397,8 +397,8 @@ function jupiterSuperSlide(k, X) {
 const jupiter = {
   all(k) { populate(k, [['balloonpup', 12, -2.8], ['zappy', 27, -2.6], ['cloudcub', 42, -3], ['swirly', 57, -3.2], ['jellyfloat', 72, -2.8], ['bigpuff', 87, -3.6], ['thunderchick', 102, -3], ['windkite', 316, -3], ['windbunny', 326, -2.8]]); }, // (build 112) Jupiter friends and pets (planet-life.js); its busy sky playground has none, to keep it light
   sections: [
-    k => { jupiterPlayground(k, k.s0); jupiterSkyArea2(k); k.rocketSign(k.s0 + 1); },   // area 2: the playground + (build 70) the Sky Playground's towers, islands and games
-    k => { jupiterSuperSlide(k, k.s0); jupiterSkyArea3(k); k.rocketSign(k.s0 + 104); },  // area 3: the super slide + (build 70) the Floaty Bubble, the Sky Lookout and its slides
+    [k => jupiterPlayground(k, k.s0), k => { jupiterSkyArea2(k); k.rocketSign(k.s0 + 1); }],   // area 2: the playground + (build 70) the Sky Playground's towers, islands and games
+    [k => jupiterSuperSlide(k, k.s0), k => { jupiterSkyArea3(k); k.rocketSign(k.s0 + 104); }],  // area 3: the super slide + (build 70) the Floaty Bubble, the Sky Lookout and its slides
   ],
 };
 
@@ -451,8 +451,8 @@ function uranusRink(k, cx) {
 const uranus = {
   all(k) { populate(k, [['icepup', 12, -2.8], ['frosty', 27, -2.6], ['polarcub', 50, -3] /* (build 239: was 42, where its 🐾 took the bowling ball's) */, ['snowman', 57, -3.4], ['sealpup', 72, -2.8], ['skatey', 87, -3], ['snowflake', 102, -3], ['babypenguin', 316, -3], ['icefly', 326, -2.8]]); }, // (build 114) Uranus friends and pets (planet-life.js)
   sections: [
-    k => { uranusIceCastle(k, k.s0 + 40); uranusIcePalace(k); uranusPalaceUpstairs(k); uranusIceTunnels(k); /* (build 97) */ k.rocketSign(k.s0 + 4); },   // area 2: the ice castle + (build 71) the Ice Palace
-    k => { uranusRink(k, k.s0 + 50); uranusRinkFun(k, k.s0 + 50, 32); uranusIceTrail(k); /* (build 94) */ k.rocketSign(k.s0 + 100); },       // area 3: the (bigger) skating rink + hoops, stars, musical ice
+    [k => uranusIceCastle(k, k.s0 + 40), k => uranusIcePalace(k), k => { uranusPalaceUpstairs(k); uranusIceTunnels(k); /* (build 97) */ k.rocketSign(k.s0 + 4); }],   // area 2: the ice castle + (build 71) the Ice Palace
+    [k => uranusRink(k, k.s0 + 50), k => { uranusRinkFun(k, k.s0 + 50, 32); uranusIceTrail(k); /* (build 94) */ k.rocketSign(k.s0 + 100); }],       // area 3: the (bigger) skating rink + hoops, stars, musical ice
   ],
 };
 
@@ -511,8 +511,8 @@ function mercuryMirrorMaze(k, X) {
 const mercury = {
   all(k) { populate(k, [['cinderpuff', 14, -2.8], ['mirrormo', 28, -2.4], ['quartzkit', 51, -3], ['sunny', 65, -3.6] /* (whole-game review: were 44 and 58, on the day/night dome and the Sun, whose 🐾 they took) */, ['glowpebble', 74, -2.8], ['pebblefolk', 88, -3], ['flicker', 102, -2.6], ['sparkmouse', 200, -3], ['lanternowl', 210, -3.4]]); /* (spread out: at most two or three in view at once) */ }, // (build 109) Mercury friends and pets (planet-life.js)
   sections: [
-    k => { mercuryMirrorMaze(k, k.s0); mercuryMazePlus(k); mercuryRotatingWalls(k); /* (build 99) */ mercuryMirrorSparkles(k); /* (build 213) */ k.rocketSign(k.s0 + 4); },     // area 2: the funhouse mirror maze + (build 74) the gallery, light-beam puzzle, hidden door
-    k => { mercuryFunhouse(k); mercuryBumperCars(k); /* (build 214) */ k.rocketSign(k.s0 + 108); }, // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)
+    [k => mercuryMirrorMaze(k, k.s0), k => mercuryMazePlus(k), k => { mercuryRotatingWalls(k); /* (build 99) */ mercuryMirrorSparkles(k); /* (build 213) */ k.rocketSign(k.s0 + 4); }],     // area 2: the funhouse mirror maze + (build 74) the gallery, light-beam puzzle, hidden door
+    [k => mercuryFunhouse(k), k => { mercuryBumperCars(k); /* (build 214) */ k.rocketSign(k.s0 + 108); }], // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)
   ],
 };
 
@@ -693,8 +693,8 @@ function neptuneDiamondRain(k, X) {
 const neptune = {
   all(k) { populate(k, [['gloworb', 12, -2.8], ['whirly', 27, -2.6], ['windpup', 36, -3], ['glowjelly', 54, -3.6], ['bluejelly', 76, -2.8], ['windwhale', 88, -3.8], ['seadragon', 102, -3], ['wavebun', 316, -3], ['stormcat', 326, -2.8]]); }, // (build 115) Neptune friends and pets (planet-life.js); none at the windsock (+44) or the geyser (+64)
   sections: [
-    k => { neptuneWindSwings(k, k.s0); neptuneDoubleSwing(k, k.s0); neptuneBungee2(k, k.s0); k.rocketSign(k.s0 + 4); },  // (build 71: the bungee you control)   // area 2: the wind swings and the bungee tower
-    k => { neptuneSkydive(k, k.s0); neptuneSkyDive(k, k.s0); neptuneDiamondRain(k, k.s0); k.rocketSign(k.s0 + 100); },  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
+    [k => neptuneWindSwings(k, k.s0), k => neptuneDoubleSwing(k, k.s0), k => { neptuneBungee2(k, k.s0); k.rocketSign(k.s0 + 4); }],  // (build 71: the bungee you control)   // area 2: the wind swings and the bungee tower
+    [k => neptuneSkydive(k, k.s0), k => neptuneSkyDive(k, k.s0), k => { neptuneDiamondRain(k, k.s0); k.rocketSign(k.s0 + 100); }],  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
   ],
 };
 
@@ -1103,8 +1103,8 @@ function saturnRingRace(k, X) {
 const saturn = {
   all(k) { populate(k, [['halopup', 12, -2.8], ['ringo', 27, -2.8], ['skystar', 42, -3], ['zoomer', 57, -3], ['icechip', 72, -2.8], ['shimmer', 87, -3.4], ['cometkit', 102, -3], ['ringbird', 316, -3], ['gemmouse', 326, -2.8]]); }, // (build 113) Saturn friends and pets (planet-life.js)
   sections: [
-    k => { saturnStarBlaster(k, k.s0); saturnMoonGarden(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the Star Blaster and (build 276) the Moon Garden
-    k => { saturnRingRace(k, k.s0); saturnHexHop(k, k.s0); k.rocketSign(k.s0 + 104); },    // area 3: the Ring Raceway and (build 278) Hexagon Hop
+    [k => saturnStarBlaster(k, k.s0), k => { saturnMoonGarden(k, k.s0); k.rocketSign(k.s0 + 4); }],   // area 2: the Star Blaster and (build 276) the Moon Garden
+    [k => saturnRingRace(k, k.s0), k => { saturnHexHop(k, k.s0); k.rocketSign(k.s0 + 104); }],    // area 3: the Ring Raceway and (build 278) Hexagon Hop
   ],
 };
 
@@ -1119,9 +1119,7 @@ export const SECTION = 110;
 for (const [planet, extra] of Object.entries(PLANET_EXTRA)) {
   const homes = CRAFT_FRIEND_HOMES.filter(home => home.planet === planet);
   if (!homes.length) continue;
-  extra.sections = extra.sections.map((build, index) => k => {
-    const result = build(k);
-    populate(k, homes.filter(home => Math.floor(home.x / SECTION) === index + 1).map(home => [home.kind, home.x, home.z]));
-    return result;
-  });
+  // (mobile review) the friends are their own part of the section (made on the next frame, before the area is shown)
+  extra.sections = extra.sections.map((build, index) => [...(Array.isArray(build) ? build : [build]),
+    k => { populate(k, homes.filter(home => Math.floor(home.x / SECTION) === index + 1).map(home => [home.kind, home.x, home.z])); }]);
 }

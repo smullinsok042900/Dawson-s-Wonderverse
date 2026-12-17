@@ -70,3 +70,11 @@ test('walking near an area makes it in steps and shows it only when complete', a
   f.space.goHome();
 });
 
+test('arriving inside an area that is not made yet finishes it at once', async () => {
+  const f = fixture();
+  await f.space.goTo(3);
+  const X = f.player.x - 12, group = f.space.groups.mars; f.player.x = X + 110 - 60; update(f); // the area has begun
+  f.player.x = X + 110 + 20; update(f); // a ride or a jump carried her into it
+  assert.ok(group.getObjectByName('space:mars:1'), 'the area is complete on the frame she is in it');
+  f.space.goHome();
+});

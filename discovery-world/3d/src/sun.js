@@ -436,7 +436,7 @@ function solarSail(k, DX, DY) {
 export const sun = {
   all(k) { buildSunCoaster(k); sunSparkles(k); sunMirrors(k); planetHop(k); /* (build 208) */ }, // (build 178) the giant first-person coaster above the Sun, station on the landing area
   sections: [
-    k => { bouncePark(k, k.s0); flareCoaster(k, k.s0); k.rocketSign(k.s0 + 2); },
-    k => { coronaPath(k, k.s0); /* (build 210, before the tower, which reads G.coronaOut) */ launchTower(k, k.s0); windSurf(k, k.s0); lightLab(k, k.s0); k.rocketSign(k.s0 + 108.6); },
+    [k => bouncePark(k, k.s0), k => { flareCoaster(k, k.s0); k.rocketSign(k.s0 + 2); }],
+    [k => coronaPath(k, k.s0) /* (build 210, before the tower, which reads G.coronaOut) */, k => launchTower(k, k.s0), k => windSurf(k, k.s0), k => { lightLab(k, k.s0); k.rocketSign(k.s0 + 108.6); }],
   ],
 };
