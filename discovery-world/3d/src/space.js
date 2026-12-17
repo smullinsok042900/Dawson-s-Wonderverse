@@ -1251,7 +1251,7 @@ export function initSpace(G, api) {
     // (up to 17 extra draw calls in view on every rocky planet)
     if (!gas && !ISLAND[id]) { /* (build 165, the family's picture: on Turtle Beach these 'craters', in the island's green, looked like flat green blobs; islands have no craters) */ const rb = SK.makeBatch(); for (let j = 0; j < 9; j++) rb.put(ROCK_BALL, X0 + 8 + j * 11.5 + (j % 3) * 2, -.15, -6 - (j % 3) * 2.6, c2, [1.2 + (j % 3) * .6, .22, 1.2 + (j % 3) * .6]); for (let j = 0; j < 8; j++) rb.put(ROCK_BALL, X0 + 12 + j * 12.5, .2, -7.5 - (j % 2) * 3, c2, [.35 + (j % 3) * .2, .28 + (j % 3) * .15, .35 + (j % 3) * .2]); sub.add(rb.mesh(SK.paintMat())); } /* (the shared rough paint: never disposed with a place) */
     }, ...partsOf(PLANET_EXTRA[id].sections[s - 1]).map(part => () => { if (kits[id] === K) part(k); }), // (mobile review: a section may be a list of parts, one per frame)
-    () => { if (kits[id] !== K) return; sub.traverse(o => { if (o.isMesh) o.castShadow = false; }); api.compile && api.compile(sub); },
+    () => { if (kits[id] !== K) return; sub.traverse(o => { if (o.isMesh) o.castShadow = false; }); api.compile && api.compile(sub); areaSteps.unshift(...(api.uploadSlices?.(sub, K.g) || []).map(up => () => { if (kits[id] === K) up(); })); }, // (mobile review: then its shapes go to the graphics chip a piece per frame, before it is shown)
     () => { if (kits[id] !== K) return; K.g.add(sub); const runArea = (dt, t) => { for (const u of areaU) u(dt, t); }; K.U.push(runArea); runArea(1 / 60, stepT); /* (once now, so the first picture of the area is already set up by its animations) */ pendingSubs[id] = (pendingSubs[id] || []).filter(q => q !== sub); });
   }
   function unbuild(id) {
@@ -1326,6 +1326,9 @@ export function initSpace(G, api) {
       .then(async g => {
         if (controller.signal.aborted) return;
         await api.compile?.(g);
+        // (mobile review) then the planet's shapes and pictures go to the graphics chip a piece per frame during the flight,
+        //  instead of all in the first frame after landing
+        for (const up of api.uploadSlices?.(g) || []) { await new Promise(r => setTimeout(r, 16)); if (controller.signal.aborted) return; up(); }
         if (!controller.signal.aborted) built[id] = true;
       }).catch(error => {
         if (controllers[id] === controller) unbuild(id);

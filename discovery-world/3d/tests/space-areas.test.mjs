@@ -78,3 +78,17 @@ test('arriving inside an area that is not made yet finishes it at once', async (
   assert.ok(group.getObjectByName('space:mars:1'), 'the area is complete on the frame she is in it');
   f.space.goHome();
 });
+
+test('a planet and each walked-into area send their shapes to the graphics chip in pieces before they are shown', async () => {
+  const log = [];
+  const f = fixture({ uploadSlices: (g, host) => [0, 1, 2].map(n => () => log.push({ name: g.name, n, host: host ? host.name : null, shown: g.visible && !!g.parent && (!host || g.parent === host) })) });
+  await f.space.goTo(3); // Mars
+  const planet = log.filter(e => e.name === 'space:mars');
+  assert.deepEqual(planet.map(e => e.n), [0, 1, 2], 'every piece of the planet before arrival resolves');
+  assert.ok(planet.every(e => !e.shown), 'the planet is not shown while its pieces go up');
+  const X = f.player.x - 12, group = f.space.groups.mars; f.player.x = X + 110 - 60;
+  let attachedAt = -1; for (let i = 0; i < 60 && attachedAt < 0; i++) { update(f); if (group.getObjectByName('space:mars:1')) attachedAt = log.length; }
+  const area = log.filter(e => e.name === 'space:mars:1');
+  assert.deepEqual(area.map(e => e.n), [0, 1, 2]); assert.ok(area.every(e => e.host === 'space:mars' && !e.shown), 'pieces go up before the area is shown, hung on its planet only for the moment');
+  f.space.goHome();
+});

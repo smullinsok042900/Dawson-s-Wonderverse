@@ -306,7 +306,7 @@ const ROCKET_PAD = 693; // (build 64: moved off the colour pond)
 // the arrow pad / joystick as -1…1 (build 71: planet rides; build 118: Earth rides too)
 function readStick() { const sd = stick && stick.active ? stick : null; return { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, sd.dx / 55)) : 0), y: (keys.up ? 1 : 0) - (keys.down ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, -sd.dy / 55)) : 0) }; }
 const space = initSpace(G, { registerRocket: (...a) => registerRocket(...a), scene, Sound, player, makeCreature: k => makeCreature(k, lookOf(k)), creatureKind: () => player.creature, /* (build 67: the funhouse mirrors) */ toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), keysHeld: () => keys.left || keys.right, tickle: () => creature && creature.tickle(), /* (build 247: a spin on the Uranus rink) */ keysUp: () => !!(keys.up || (stick && stick.active && stick.dy < -25)),
-  stick: () => readStick(), toOcean: id => G.sail(id), /* (build 145) an island's boat sails her back out to sea */ /* (build 71: steer planet rides) */ /* (build 68: climbing) */ flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g), camX: () => camT.x, camY: () => camT.y, calm: () => world.comfort?.calm, light: L => spaceLight(L), boost: k => { hemi.intensity = (spaceLit ? spaceLit.hemi[2] : LIGHT.hemi) * (1 + k * 2.5); },
+  stick: () => readStick(), toOcean: id => G.sail(id), /* (build 145) an island's boat sails her back out to sea */ /* (build 71: steer planet rides) */ /* (build 68: climbing) */ flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g), uploadSlices: (g, host) => uploadSlices(g, host), camX: () => camT.x, camY: () => camT.y, calm: () => world.comfort?.calm, light: L => spaceLight(L), boost: k => { hemi.intensity = (spaceLit ? spaceLit.hemi[2] : LIGHT.hemi) * (1 + k * 2.5); },
   openPicker: () => openRocket(), home: () => { const P = player; world.flash = 1; P.layer = ''; P.ride = null; P.x = ROCKET_PAD + 2.5; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; expansion.buildNow(ROCKET_PAD); snapCamera(); Sound.chime(); toast('🌍 Home to planet Earth!'); saveSoon(); } });
 // (build 49) every planet has its own light: the sun's colour and strength, the light from the sky, the haze, and where
 // the sun stands (low and from the side on the airless worlds, for long shadows). Only numbers change: no new shaders.
@@ -1795,6 +1795,33 @@ function warmPaint() {
   g.traverse(o => { o.userData.dynamic = true; }); scene.add(g); return g;
 }
 function compileGroup(g) { const prev = renderer.getRenderTarget(); if (post.enabled) renderer.setRenderTarget(post.target); let r; try { r = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(g, camera, scene) : Promise.resolve(renderer.compile(g, camera, scene)); } catch (e) { r = Promise.resolve(); } renderer.setRenderTarget(prev); return r; }
+// (mobile review) SEND A NEW PLACE'S SHAPES AND PICTURES TO THE GRAPHICS CHIP AHEAD, A PIECE PER FRAME. Compiling (above)
+// prepares the shaders but not the shapes: they were sent the first time the place was drawn, all at once (a planet is
+// hundreds of thousands of corners), in the frame she arrived or the frame a walked-into area appeared. Each piece here
+// is one draw into the tiny warm-up picture of only some of the new meshes (on the warm-up layer, never culled), which
+// is what uploads their shapes, colours and pictures; nothing is drawn on screen and no new shader is made (the same
+// kind of picture buffer as compileGroup's). Returns the pieces; the caller runs one per frame. Host: where the group
+// is hung for the moment of the draw, if it is not in the scene yet (an area made as she walks).
+const UPLOAD_VERTS = 60000;
+function uploadSlices(root, host) {
+  if (NORENDER || !post.enabled) return []; // (no post-processing: the screen's own shader kind; the shapes then go up when first seen, as before)
+  const pieces = []; let cur = [], n = 0;
+  root.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine) || !o.geometry || !o.geometry.attributes.position) return; cur.push(o); n += o.geometry.attributes.position.count; if (n >= UPLOAD_VERTS) { pieces.push(cur); cur = []; n = 0; } });
+  if (cur.length) pieces.push(cur);
+  return pieces.map(list => () => uploadNow(root, list, host));
+}
+function uploadNow(root, list, host) {
+  const hung = !!host && !root.parent; if (hung) host.add(root);
+  const keep = [], shown = [];
+  for (const o of list) { keep.push(o.layers.mask, o.frustumCulled); o.layers.enable(WARM_LAYER); o.frustumCulled = false; for (let a = o; a && !a.isScene; a = a.parent) if (!a.visible) { a.visible = true; shown.push(a); } }
+  const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
+  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
+  try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, warmCam); } catch (e) { }
+  renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
+  list.forEach((o, i) => { o.layers.mask = keep[i * 2]; o.frustumCulled = keep[i * 2 + 1]; }); for (const a of shown) a.visible = false;
+  if (hung) host.remove(root); G.uploads = (G.uploads || 0) + 1;
+}
 // creatures are sculpted in the background and appear a moment later: compile their materials as they arrive
 // (build 29) ...and then draw just those new creatures once, out of sight, into a tiny buffer of the real kind:
 // the graphics driver finishes a shader the first time it is used, so this moves that wait (2 s on the test machine,
