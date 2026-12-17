@@ -28,6 +28,7 @@ import { FIREBASE_CONFIG, VOICE_CONFIG } from './mp-config.js';
 import { createVoice, voiceSupported, VOICE_ALLOWED_KEY, VOLUMES } from './voicechat.js';
 import { buildPet } from './friends.js';
 import { freeLater } from './dispose.js';
+import { SPACE } from './space.js'; // (helper/mp: which planet a friend is on)
 import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch, packPos, unpackPos } from './shared.js';
 
 export const MAX_PLAYERS = 4;
@@ -325,11 +326,29 @@ export function initMultiplayer(G, api) {
   function removeOther(id, quiet) { const o = others.get(id); if (!o) return; if (G.bubbles) G.bubbles.drop(o); others.delete(id); vc.drop(id); voiceIds.delete(id); for (const m of [o.model && o.model.root, o.ring, o.mark, o.waveM, o.talkM]) if (m) scene.remove(m); if (o.model) freeLater(o.model.root); /* (build 107: free a friend who left) */
     for (const pet of o.petModels || []) { scene.remove(pet.root); freePet(pet.root); } /* (helper/mp: free a friend's pets too) */
     for (const m of [o.waveM, o.talkM]) if (m) m.material.dispose(); /* (their picture is shared: only the small material goes) */
+    if (o.boat) scene.remove(o.boat); // (helper/mp: their boat on the ocean; its shapes are shared)
     if (o.deepRk) scene.remove(o.deepRk); // (build 127: their rocket in open space; its shape is shared, nothing to free)
     if (o.ring) { o.ring.geometry.dispose(); o.ring.material.dispose(); o.mark.geometry.dispose(); o.mark.material.dispose(); }
     if (!quiet) { say('👋 A friend left the room.', true); if (o.model && o.model.root.visible) api.burst && api.burst(o.model.root.position.x, o.model.root.position.y + 1, o.model.root.position.z, [COLOURS[o.colour % 4], '#ffffff'], 14, 2.5); }
     if (panel.classList.contains('show') && room) render('room'); }
 
+  // ----- (helper/mp) where a friend is: which planet (each place has its own stretch of x), and their boat on the ocean -----
+  const placeOf = x => { const i = Math.floor((x - SPACE.ox) / SPACE.gap); return x - SPACE.ox - i * SPACE.gap < SPACE.gap - 20 ? i : -1; };
+  let boatParts = null; const boatV = new THREE.Vector3();
+  function friendBoat(o, on, st, dt) {
+    if (!on) { if (o.boat) o.boat.visible = false; return; }
+    if (!o.boat) {
+      if (!boatParts) boatParts = { hull: new THREE.BoxGeometry(1.5, .55, 3.2), mast: new THREE.CylinderGeometry(.06, .06, 3, 6), sail: new THREE.ConeGeometry(1, 2.4, 3), wood: toy('#c98a4a'), cloth: toy('#fffaf0') };
+      const g = new THREE.Group(), B = boatParts; g.userData.dynamic = true;
+      const h = new THREE.Mesh(B.hull, B.wood); h.position.y = .1; const m = new THREE.Mesh(B.mast, B.wood); m.position.set(0, 1.7, -.4); const sl = new THREE.Mesh(B.sail, B.cloth); sl.scale.set(.9, 1, .08); sl.position.set(0, 1.9, -.4);
+      g.add(h, m, sl); g.traverse(q => { q.userData.dynamic = true; }); scene.add(g); o.boat = g; o.boatYaw = 0; o.boatAt = null; api.compile && api.compile(g);
+    }
+    o.boat.visible = true;
+    if (o.boatAt) { const dx = st.x - o.boatAt.x, dz = st.z - o.boatAt.z; if (dx * dx + dz * dz > .0025) { const want = Math.atan2(-dx, -dz); let d = want - o.boatYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); o.boatYaw += d * Math.min(1, dt * 3); } }
+    else o.boatAt = boatV.clone();
+    o.boatAt.set(st.x, 0, st.z);
+    o.boat.position.set(st.x, Math.sin(performance.now() / 600) * .1, st.z); o.boat.rotation.y = o.boatYaw;
+  }
   // ----- a friend's pets walk just behind them -----
   // (helper/mp) a friend's pet that goes away frees its own shapes (each pet is built with its own); its pictures are the
   //  cached plush ones every pet and buddy shares, so they stay (freeLater would free those too)
@@ -545,9 +564,11 @@ export function initMultiplayer(G, api) {
       const deepHere = st.l === 'deep' && P.layer === 'deep';
       if (deepHere && st.dk) { if (!o.deepRk && api.rocketMesh) { o.deepRk = api.rocketMesh(); scene.add(o.deepRk); } if (o.deepRk) { o.deepRk.visible = true; o.deepRk.position.set(st.dk[0], st.dk[1], st.dk[2]); o.deepRk.rotation.set(0, st.dk[3], 0); } }
       else if (o.deepRk) o.deepRk.visible = false;
-      const show = st.l === (P.layer || '') && !st.h && (deepHere ? Math.hypot(st.x - P.x, st.y - P.y, st.z - P.z) < 300 : Math.abs(st.x - P.x) < 80);
+      const oceanHere = st.l === 'ocean' && P.layer === 'ocean'; /* (helper/mp) both sailing the open ocean: far apart in x and z too */
+      const show = st.l === (P.layer || '') && !st.h && (st.l !== 'space' || placeOf(st.x) === placeOf(P.x)) /* (helper/mp: on the SAME planet, not the next one along) */ && (deepHere || oceanHere ? Math.hypot(st.x - P.x, st.y - P.y, st.z - P.z) < 300 : Math.abs(st.x - P.x) < 80);
+      friendBoat(o, oceanHere && show, st, dt);
       R.visible = o.ring.visible = o.mark.visible = show;
-      for (const pet of o.petModels) pet.root.visible = show;
+      for (const pet of o.petModels) pet.root.visible = show && !oceanHere; /* (helper/mp: pets stay ashore while their friend sails) */
       if (o.waveM) o.waveM.visible = show && now - (o.waveAt || 0) < 2200;
       const talking = vc.on && vc.speaking(o.id); if (o.talkM) o.talkM.visible = show && talking && !(o.waveM && o.waveM.visible);
       if (!show) { if (o.bubM && G.bubbles) G.bubbles.drop(o); continue; }

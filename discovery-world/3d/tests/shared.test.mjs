@@ -72,3 +72,12 @@ test('a position anywhere (Earth, every planet, the dimensions and islands past 
   assert.deepEqual(unpackPos({ x: 'bad', l: 42 }), { x: 0, y: 0, z: 0, l: '' });
   assert.equal(playerOk({ x: 9500, y: 0, z: 0 }), false); assert.equal(playerOk({ x: 0, y: 0, z: 0, chat: 'hi' }), false);
 });
+
+import { SEA } from '../src/shared.js'; import { readFileSync } from 'node:fs';
+test('a friend sailing anywhere on the open ocean fits the rules and comes back in the same spot', () => {
+  assert.match(readFileSync(new URL('../src/ocean.js', import.meta.url), 'utf8'), new RegExp(`OCEAN = \\{ ox: ${SEA.ox}, oy: 0, oz: ${SEA.oz} \\}`));
+  for (const [x, z] of [[60000, 0], [60000 + 1100, 0], [60000 - 700, -800], [60000 + 30, 1100.4]]) {
+    const p = packPos(x, .7, z, 'ocean'); assert.ok(playerOk({ ...p, t: 0 }), JSON.stringify(p));
+    const u = unpackPos(p); assert.equal(u.l, 'ocean'); assert.ok(Math.abs(u.x - x) < .02 && Math.abs(u.z - z) < .1, JSON.stringify({ x, z, u }));
+  }
+});

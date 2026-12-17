@@ -112,16 +112,22 @@ export function sanitizeEvent(raw) {
 // that far is sent 8000 m nearer with a '^' on its layer; unpackPos undoes it. (An older game simply does not show a
 // friend whose layer it does not know, which is what it did anyway.) Heights and depths beyond the rules are clamped.
 export const POS = { xMin: -2000, xMax: 9000, yMin: -100, yMax: 300, zMin: -100, zMax: 100, far: 8000 };
+// (helper/mp) SAILING: the open ocean lies at x = 60000 (ocean.js OCEAN.ox), up to 1100 m from Home Harbour in x AND z.
+// A sailor is sent as their place on the sea: x = east-west from the harbour, y = north-south / 8 (0..275), layer
+// 'ocean*'; the boat floats, so its height is not needed. (tests/shared.test.mjs checks OX against ocean.js.)
+export const SEA = { ox: 60000, oz: 0, r: 1110, k: 8, seat: .66 };
 const inside = (v, lo, hi) => Math.max(lo + .01, Math.min(hi - .01, v));
 const r2 = v => Math.round(v * 100) / 100;
 export function packPos(x, y, z, l = '') {
   x = Number(x) || 0; y = Number(y) || 0; z = Number(z) || 0; l = typeof l === 'string' ? l : '';
+  if (l === 'ocean') { const dz = Math.max(-SEA.r, Math.min(SEA.r, z - SEA.oz)); x = x - SEA.ox; y = (dz + SEA.r) / SEA.k; z = 0; l = 'ocean*'; }
   if (x >= POS.xMax - .01 && l.length < 11) { x -= POS.far; l += '^'; }
   return { x: r2(inside(x, POS.xMin, POS.xMax)), y: r2(inside(y, POS.yMin, POS.yMax)), z: r2(inside(z, POS.zMin, POS.zMax)), l };
 }
 export function unpackPos(s) {
   let x = Number(s && s.x) || 0, l = s && typeof s.l === 'string' ? s.l.slice(0, 12) : '';
   if (l.endsWith('^')) { l = l.slice(0, -1); x += POS.far; }
+  if (l === 'ocean*') return { x: x + SEA.ox, y: SEA.seat, z: (Number(s.y) || 0) * SEA.k - SEA.r + SEA.oz, l: 'ocean' };
   return { x, y: Number(s && s.y) || 0, z: Number(s && s.z) || 0, l };
 }
 // (helper/mp) the player record the rules accept, so a test (and the relay's strict mode) can check what is sent
