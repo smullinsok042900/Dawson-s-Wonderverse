@@ -1,7 +1,9 @@
 # helper/expand: new activities for the thin island stretches
 
 Each activity is its own commit on `helper/expand`, so each can be measured and accepted on its own (the first commit
-also adds the shared helper `src/expansion-next.js`: `bake()` and `movers()`; the later ones need it).
+also adds the shared helper `src/expansion-next.js`: `bake()` and `movers()`; the later ones need it). From the fourth
+commit on, every activity's state is also kept in the module-level test hook `HOOKS` exported by `expansion-next.js`
+(`HOOKS.junglePuddles`, `HOOKS.conchWave`, `HOOKS.tidePools`, `HOOKS.dominoes`, ...: the same objects as on `G`).
 
 How they are drawn (all three): the still parts go into the area's existing shiny batch (no extra draw call); everything
 that moves is ONE "movers" mesh in the shared flat `glowMat()` with the light baked into its vertex colours (like
@@ -61,3 +63,18 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   triangles, 1 draw call (the anemone is always shown). Corners rewritten only while a friend is showing.
 - **Test:** `tests/cove-tidepools.cjs`.
 - **Measure:** `node tests/perf/compare.cjs cove old.html new.html`, spot **296** (added to `PLANET.cove`).
+
+## 4. Giant Toy Universe: the Giant Dominoes
+- **Where:** toy world area 3, world x = toy X + 248 … + 266 (twelve dominoes 1.3 m apart from X + 248 at z −1.2, a
+  bell at X + 265.8; the 🐾 at X + 246.8). The wooden coaster runs behind (z −2.6); her lane under it was empty
+  between the coaster's start (🐾 at X + 226) and the spinning top (X + 298); the wind-up mouse lives at X + 290.
+- **What:** the 🐾 (👉) by the first domino, or a tap, pushes it: each falls onto the next (clack, a rising note, faster
+  and faster, about 2.5 s for the row) and the last one rings the bell (DING, confetti, the chain-reaction fact). Then the
+  🐾 (🔄) stands them all back up one after another (rising notes) for another push. Discoveries `toydominopush`,
+  `toydominoes`. No timer, nothing to lose.
+- **Files:** `src/expansion-next.js` `toyDominoes(k, b)`; one call in `coaster()` in `src/toy.js`. Test hooks
+  `G.dominoes` and `HOOKS.dominoes` (`x0, bx, ds, push, phase, pushes, rings, fallen(), mesh`).
+- **Cost:** mat and bell post in the area's existing shiny batch (+72 triangles, 0 draw calls); movers mesh ~1,200
+  triangles (12 dominoes with pips + the bell), 1 draw call. Corners rewritten only while they fall, rise or the bell swings.
+- **Test:** `tests/toy-dominoes.cjs`.
+- **Measure:** `node tests/perf/compare.cjs toy old.html new.html`, spot **255** (added to `PLANET.toy`).

@@ -14,6 +14,7 @@ import { toy } from './creatures.js';
 import { populate } from './planet-life.js';
 import { tubeAlong, pathRide, star } from './upside.js';
 import { brickHouse } from './lego.js';
+import { toyDominoes } from './expansion-next.js';
 
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 16), BALL = new THREE.SphereGeometry(1, 18, 12), BOX = new THREE.BoxGeometry(1, 1, 1), CONE = new THREE.ConeGeometry(1, 1, 14);
 CYL.userData.shared = BALL.userData.shared = BOX.userData.shared = CONE.userData.shared = true;
@@ -140,6 +141,7 @@ function coaster(k) {
   k.plat(jx - 1.1, jx + 1.1, 1.9, { z: -.6, step: true, stepMax: 1.95, pad: true, bounce: 14, nudge: 4.6, onLand: () => { k.disc && k.disc('jackbox'); } });
   b.put(BOX, jx + 8.3, 6.6, -1.2, '#c8a070', [9.4, .5, 3]); k.plat(jx + 3.6, jx + 13, 6.85, { z: -1.2 }); for (let j = 0; j < 4; j++) block(b, jx + 6.5 + j * 1.8, 6.85, -2, 1.2, BRIGHT[j]);
   const sb = K.makeBatch(); star(k, sb, jx + 11.5, 8, 'toyshelf'); k.add(sb.mesh(K.shinyMat()));
+  toyDominoes(k, b); // (helper/expand) the giant dominoes, x +248 to +266 (expansion-next.js)
   k.add(b.mesh(K.shinyMat()));
   populate(k, [['windmouse', s + 70 - k.X, -2.8]]);
   k.rocketSign(s + 108.6);

@@ -57,6 +57,8 @@ export function movers(defs, cx, cy, cz, radius, glow = []) {
 }
 const hitBox = (k, x, y, z, w, h, d, fn) => { const m = new THREE.Mesh(BOX, HIDE()); m.scale.set(w, h, d); m.position.set(x, y, z); k.add(m); k.tapIt(m, fn); return m; };
 const near = (P, x, r) => P.layer === 'space' && Math.abs(P.x - x) < r;
+/** (module-level test hooks) every activity's state, by name, for node tests and the browser tests alike */
+export const HOOKS = {};
 
 // =================================================================================================================
 // 🌧️ JUNGLE ISLAND: THE RAIN STICK AND THE PUDDLE SPLASH (the landing, x +80 to +100: after the vine swings the jungle
@@ -117,7 +119,7 @@ export function junglePuddles(k, props, X) {
     if (!P.ride && P.y < .3) { const from = Math.abs(P.x - lastX) < 4 ? lastX : P.x, a = Math.min(from, P.x) - .8, b2 = Math.max(from, P.x) + .8; /* (swept from where she was last frame: a slow frame cannot step over a puddle; a jump of the camera cannot splash them all) */ for (let i = 0; i < xs.length; i++) if (pud[i].want > 0 && pud[i].s > .5 && xs[i] > a && xs[i] < b2) splash(i); }
     wasAir = P.y > .6; lastX = P.x;
     M.flush(); });
-  k.G.junglePuddles = { sx, xs, rain, get rains() { return rains; }, get splashed() { return splashed; }, get done() { return done; }, get raining() { return rainT > 0; },
+  HOOKS.junglePuddles = k.G.junglePuddles = { sx, xs, rain, get rains() { return rains; }, get splashed() { return splashed; }, get done() { return done; }, get raining() { return rainT > 0; },
     puddles: () => pud.map((p, i) => ({ x: xs[i], s: +p.s.toFixed(2), out: p.want > 0 })), flowers: () => flo.map(f => +f.s.toFixed(2)), mesh: M.mesh };
 }
 
@@ -171,7 +173,7 @@ export function conchWave(k, b) {
       else if (q.st === 'pop') { q.t += dt; const u = Math.min(1, q.t / .45); M.set(2 + q.i, q.x, .1 + u * 1.4, 0, 1.5 * (1 - u), 1.5 * (1 - u), 1.5 * (1 - u), q.i + u * 9); if (u >= 1) { q.st = 'got'; M.hide(2 + q.i); } } }
     if (!P.ride && P.y < 1.6) { const from = Math.abs(P.x - lastX) < 4 ? lastX : P.x, a = Math.min(from, P.x) - .8, b3 = Math.max(from, P.x) + .8; for (const q of it) if (q.st === 'sand' && q.x > a && q.x < b3) take(q); }
     lastX = P.x; M.flush(); });
-  k.G.conchWave = { cx, xs, blow, get waves() { return waves; }, get got() { return got; }, get phase() { return ph; }, items: () => it.map(q => q.st), mesh: M.mesh };
+  HOOKS.conchWave = k.G.conchWave = { cx, xs, blow, get waves() { return waves; }, get got() { return got; }, get phase() { return ph; }, items: () => it.map(q => q.st), mesh: M.mesh };
 }
 
 // =================================================================================================================
@@ -225,5 +227,49 @@ export function tidePoolPeek(k, b) {
   k.U.push((dt, t) => { if (!near(P, xs[1], 40)) return; dt = Math.min(dt, .1); let any = false;
     for (const q of pools) if (q.t >= 0) { any = true; show(q, dt, t); }
     if (any) M.flush(); });
-  k.G.tidePools = { xs, peek: i => peek(pools[i]), pools: () => pools.map(q => ({ x: q.x, showing: q.t >= 0, peeks: q.peeks })), seen, get rounds() { return rounds; }, mesh: M.mesh };
+  HOOKS.tidePools = k.G.tidePools = { xs, peek: i => peek(pools[i]), pools: () => pools.map(q => ({ x: q.x, showing: q.t >= 0, peeks: q.peeks })), seen, get rounds() { return rounds; }, mesh: M.mesh };
+}
+
+// =================================================================================================================
+// 🁢 GIANT TOY UNIVERSE: THE GIANT DOMINOES (area 3, x +248 to +266: the wooden coaster runs behind, and her lane under
+// it was empty). Twelve giant dominoes stand in a row beside the path, a little bell at the end. The 🐾 by the first one
+// (or a tap) gives it a push: CLACK, clack, clack... each knocks over the next with a rising note, faster and faster, and
+// the last one rings the bell: DING! A burst of confetti and the fact (a chain reaction). The 🐾 again stands them all back
+// up, one after another, for another go. Their mat in the area's batch; the dominoes and the bell: one mesh.
+// =================================================================================================================
+export function toyDominoes(k, b) {
+  const P = k.P, S = k.Sound, s = k.s0, N = 12, GAP = 1.3, x0 = s + 28, Z = -1.2, H = 1.8, T = .3, D = .9, END = 1.15, TOUCH = Math.asin((GAP - T) / H);
+  const COL = ['#ff4f6a', '#ffd23f', '#4fb0ff', '#5fd36a', '#ff9a2e', '#b07cff'], bx = x0 + (N - 1) * GAP + T / 2 + H + .35;
+  b.put(BOX, x0 + (N * GAP) / 2, .02, Z, '#fff3d0', [N * GAP + 3.4, .04, 1.5]); b.put(CYL, bx, .6, Z - .55, '#c8a070', [.06, 1.2, .06]); b.put(BOX, bx, 1.2, Z - .3, '#c8a070', [.08, .08, .6]); // the mat, the bell's post and arm
+  const dom = c => b2 => { b2.put(BOX, -T / 2, H / 2, 0, c, [T, H, D]); b2.put(BOX, -T / 2, H / 2, 0, '#ffffff', [T + .01, .05, D * .9]);
+    for (const [py, pz] of [[1.35, -.22], [1.35, .22], [.45, 0], [.45, -.25], [.45, .25]]) { b2.put(BOX, -T / 2, py, pz, '#ffffff', [T + .02, .14, .14]); } };
+  const defs = [...Array(N)].map((_, i) => dom(COL[i % 6]));
+  defs.push(b2 => { b2.put(LOW, 0, -.18, 0, '#ffd23f', [.32, .3, .32]); b2.put(CYL, 0, -.45, 0, '#ffd23f', [.34, .06, .34]); b2.put(TINY, 0, -.52, 0, '#c8a070', .07); }); // the bell (pivot at its top)
+  const M = movers(defs, x0 + 9, 1, Z, 13); k.add(M.mesh);
+  const BELL = N, ds = [...Array(N)].map((_, i) => ({ x: x0 + i * GAP + T / 2, th: 0, w: 0, st: 'up' }));
+  let pushes = 0, rings = 0, ph = 'up', bellT = 0, said = false;
+  const put = i => M.set(i, ds[i].x, 0, Z, 1, 1, 1, 0, -ds[i].th);
+  for (let i = 0; i < N; i++) put(i); M.set(BELL, bx, 1.2, Z, 1); M.flush();
+  const push = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - x0) > 9) return;
+    if (ph === 'up') { ph = 'falling'; pushes++; ds[0].st = 'fall'; ds[0].w = 1.2; ds[0].th = .05; S.tone(300, .08, 'triangle', .05, 1.2); k.say(said ? '🁢 Push! Clack clack clack!' : '🁢 A little push... and watch them go!', true); said = true; k.disc('toydominopush'); return; }
+    if (ph === 'down') { ph = 'rising'; for (const d of ds) d.st = 'rise'; S.tone(400, .3, 'sine', .04, 2.2); k.say('🁢 Up they go! Push them again!', true); } };
+  k.G.interact.push({ x: x0 - 1.2, y: 0, layer: 'space', get icon() { return ph === 'down' ? '🔄' : '👉'; }, get action() { return ph === 'down' ? 'Stand the dominoes up' : 'Push the dominoes'; }, need: () => ph === 'up' || ph === 'down', hintY: 2.6, run: push });
+  hitBox(k, x0 + 1, 1, Z, 3.2, 2.2, 1.4, push);
+  k.U.push((dt, t) => {
+    if (!near(P, x0 + 9, 40)) return; dt = Math.min(dt, .1); let moved = false;
+    if (ph === 'falling') for (let step = 0; step < 4; step++) { const h = dt / 4;
+      for (let i = 0; i < N; i++) { const d = ds[i]; if (d.st !== 'fall') continue; const end = i === N - 1 ? Math.PI / 2 : END;
+        d.w += 8 * Math.sin(d.th + .06) * h; d.th = Math.min(end, d.th + d.w * h); moved = true;
+        if (i < N - 1 && d.th >= TOUCH && ds[i + 1].st === 'up') { const n = ds[i + 1]; n.st = 'fall'; n.th = .08; n.w = Math.min(4.5, 1.6 + i * .25); S.tone(380 * Math.pow(1.06, i), .05, 'square', .03, .8); S.tone(1500, .02, 'square', .015, .6); }
+        if (d.th >= end) { d.st = 'down'; d.w = 0; k.api.burst(d.x + 1, .2, Z, ['#fff3d0', '#ffffff'], 3, .8);
+          if (i === N - 1) { ph = 'down'; rings++; bellT = 1.8; S.bell(1047, .07); S.bell(1568, .04, .08); setTimeout(() => S.chime(), 500);
+            k.api.burst(bx, 1.4, Z, ['#ff4f6a', '#ffd23f', '#4fb0ff', '#5fd36a', '#b07cff'], 30, 3.2);
+            k.say('🔔 DING! One little push knocked down all twelve! Each domino pushes the next one: that is called a chain reaction!', true); k.disc('toydominoes'); } } } }
+    if (ph === 'rising') { let all = true; for (let i = N - 1; i >= 0; i--) { const d = ds[i]; if (d.th <= 0) continue; all = false;
+        if (i === N - 1 || ds[i + 1].th < .5) { d.th = Math.max(0, d.th - dt * 4.5); moved = true; if (d.th === 0) S.tone(700 + (N - i) * 30, .05, 'sine', .03, 1.3); } }
+      if (all) { ph = 'up'; for (const d of ds) d.st = 'up'; } }
+    if (moved) for (let i = 0; i < N; i++) put(i);
+    if (bellT > 0) { bellT = Math.max(0, bellT - dt); M.set(BELL, bx, 1.2, Z, 1, 1, 1, 0, Math.sin(bellT * 18) * .45 * bellT / 1.8); }
+    M.flush(); });
+  HOOKS.dominoes = k.G.dominoes = { x0, bx, ds, push, get phase() { return ph; }, get pushes() { return pushes; }, get rings() { return rings; }, fallen: () => ds.filter(d => d.st === 'down').length, mesh: M.mesh };
 }
