@@ -974,7 +974,10 @@ function padSteer(e) {
   const H = Math.abs(dx) > dead && Math.abs(dx) > Math.abs(dy) * .6, V = Math.abs(dy) > dead && Math.abs(dy) > Math.abs(dx) * 1.2;
   padSet.left(H && dx < 0); padSet.right(H && dx > 0); padSet.up(V && dy < 0); padSet.down(V && dy > 0);
 }
-function padRelease() { padPointer = null; for (const k of PAD_KEYS) padSet[k] && padSet[k](false); }
+function padRelease() { padPointer = null; padEl.classList.remove('held'); for (const k of PAD_KEYS) padSet[k] && padSet[k](false); }
+// (touch controls) SHE CAN TELL IT WORKED: every control lights up and shrinks a little the instant it is touched, the
+// pad ticks, and phones that can (not iPhone: Safari has no vibration, the call is simply skipped) give a tiny buzz.
+const buzz = ms => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(ms); } catch (_) { } };
 function hold(id, key, onPress) {
   const el = $(id); const set = v => { if (keys[key] === v) return; keys[key] = v; el.classList.toggle('pressed', v); if (v && onPress) onPress(); if (v) G.walkTo = null; };
   padSet[key] = set;
@@ -983,7 +986,7 @@ padEl.addEventListener('pointerdown', e => {
   e.preventDefault(); Sound.unlocked = true;
   if (padPointer !== null && padPointer !== e.pointerId) padRelease(); // (a second thumb on the pad takes over: the pad can never be left "busy")
   padPointer = e.pointerId; try { padEl.setPointerCapture(e.pointerId); } catch (_) { }
-  keys.scale = 1; padMeasure();
+  keys.scale = 1; padMeasure(); padEl.classList.add('held'); if (started) Sound.click(); buzz(8);
   const b = e.target && e.target.closest ? e.target.closest('.arrow') : null, k = b && PAD_OF[b.id];
   if (k) { for (const o of PAD_KEYS) if (o !== k) padSet[o](false); padSet[k](true); } // straight onto an arrow: that arrow, at once
   else padSteer(e); // between the arrows, on the rim or on the ring around the pad: by where the thumb is
@@ -997,7 +1000,7 @@ hold('leftBtn', 'left'); hold('rightBtn', 'right'); hold('upBtn', 'up', () => up
 const press = (id, fn) => {
   const el = $(id); let pid = null, at = 0;
   const up = e => { if (e.pointerId !== pid) return; pid = null; const left = 140 - (performance.now() - at); if (left > 0) setTimeout(() => { if (pid === null) el.classList.remove('pressed'); }, left); else el.classList.remove('pressed'); };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; pid = e.pointerId; at = performance.now(); try { el.setPointerCapture(e.pointerId); } catch (_) { } el.classList.add('pressed'); if (!e.isTrusted) setTimeout(() => up(e), 140); /* (a made-up press from a test has no lift) */ fn(); });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; pid = e.pointerId; at = performance.now(); try { el.setPointerCapture(e.pointerId); } catch (_) { } el.classList.add('pressed'); buzz(10); if (!e.isTrusted) setTimeout(() => up(e), 140); /* (a made-up press from a test has no lift) */ fn(); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, up));
   pressOff.push(() => { pid = null; el.classList.remove('pressed'); });
 };
@@ -1037,6 +1040,11 @@ addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null
     if (key === lastKey && now - lastAt < 350) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     lastKey = key; lastAt = now;
   }, { capture: true });
+  // every other button (top buttons, panel tiles, ✖ ...) flashes for a moment when touched
+  addEventListener('pointerdown', e => {
+    const b = e.target && e.target.closest ? e.target.closest('button, [role=button]') : null; if (!b || b.classList.contains('ctrl')) return;
+    b.classList.add('tapped'); buzz(8); setTimeout(() => b.classList.remove('tapped'), 170);
+  }, { capture: true, passive: true });
 }
 
 function jump() {

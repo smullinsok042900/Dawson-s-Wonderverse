@@ -643,3 +643,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,svg{-webkit-user-drag:none;user-drag:none}
 #top,#bottom,.dpad,.controls{touch-action:none}
 #advContent,#nurseryContent,#perfPanel .pp,#overlay{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* 5. FEEDBACK: a touched control glows and shrinks at once (no transition, so there is no wait) */
+.ctrl.pressed{box-shadow:0 0 0 5px #fff6a8cc,0 0 22px 6px #ffe36eaa}
+.dpad.held{box-shadow:0 0 0 6px #fff6a8aa,0 10px 22px #2c195455}
+.dpad .ctrl.arrow.pressed{box-shadow:0 1px 0 #4a2a99,0 0 14px 4px #ffe36ecc}
+button.tapped{filter:brightness(1.15)}
+#top button.tapped,.mpT.tapped,.tsT.tapped,.mpX.tapped{transform:scale(.92);box-shadow:0 0 0 4px #ffe36e}
