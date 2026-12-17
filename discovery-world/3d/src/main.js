@@ -166,6 +166,9 @@ function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.
 let lastSpeak = 0;
 const voice = makeVoice({ isOn: () => Sound.on && world.comfort?.speech !== false, TEST: TEST && !/[?&]voice/.test(location.search) }); G.voice = voice;
 for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, () => voice.unlock(), { capture: true, passive: true });
+// (mobile review) iPhone ignores the page's 'user-scalable=no', and buttons and panels allow 'manipulation' (pinch zoom): a
+//  two-finger pinch on a panel zoomed the whole game, which a child cannot undo. Safari's own pinch event is refused.
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 function speak(msg) {
   if (TEST || !Sound.on || world.comfort?.speech === false) return;
   if (world.comfort?.calm && performance.now() - lastSpeak < 6000) return;
