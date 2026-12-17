@@ -1237,8 +1237,10 @@ export function initSpace(G, api) {
     rk.add(batch.mesh(K.shinyMat()));
   }
   const areaSteps = []; // (build 50: a new area is made over several frames, one small step each, never all at once)
+  const pendingSubs = {}; // (mobile review) areas still being made, not yet attached to their planet: freed with it if she flies away first
   function buildArea(id, s) {
     const K = kits[id], sub = new THREE.Group(); sub.name = `space:${id}:${s}`; sub.userData.dynamic = true; const k = areaKit(id, s, sub), X0 = k.s0;
+    (pendingSubs[id] ||= []).push(sub);
     areaSteps.push(() => {
     // the ground features every area shares (rocky places: soft craters and scattered rocks, from the shared shapes)
     const [, [, c2], , gas] = PLACES[PLACES.findIndex(p => p[0] === id)];
@@ -1247,11 +1249,14 @@ export function initSpace(G, api) {
     if (!gas && !ISLAND[id]) { /* (build 165, the family's picture: on Turtle Beach these 'craters', in the island's green, looked like flat green blobs; islands have no craters) */ const rb = SK.makeBatch(); for (let j = 0; j < 9; j++) rb.put(ROCK_BALL, X0 + 8 + j * 11.5 + (j % 3) * 2, -.15, -6 - (j % 3) * 2.6, c2, [1.2 + (j % 3) * .6, .22, 1.2 + (j % 3) * .6]); for (let j = 0; j < 8; j++) rb.put(ROCK_BALL, X0 + 12 + j * 12.5, .2, -7.5 - (j % 2) * 3, c2, [.35 + (j % 3) * .2, .28 + (j % 3) * .15, .35 + (j % 3) * .2]); sub.add(rb.mesh(SK.paintMat())); } /* (the shared rough paint: never disposed with a place) */
     }, () => PLANET_EXTRA[id].sections[s - 1](k),
     () => { if (kits[id] !== K) return; sub.traverse(o => { if (o.isMesh) o.castShadow = false; }); api.compile && api.compile(sub); },
-    () => { if (kits[id] !== K) return; K.g.add(sub); });
+    () => { if (kits[id] !== K) return; K.g.add(sub); pendingSubs[id] = (pendingSubs[id] || []).filter(q => q !== sub); });
   }
   function unbuild(id) {
     controllers[id]?.abort(); delete controllers[id]; delete preparing[id];
     const g = groups[id]; if (!g) return; if (g.userData.leave) g.userData.leave(); const i = PLACES.findIndex(p => p[0] === id), X = placeX(i), X2 = X + placeWidth(id);
+    // (mobile review) an area whose steps were still waiting is not inside the planet's group yet: free it with the planet
+    //  (before, its shapes stayed on the graphics chip and its taps kept it alive in G.taps)
+    for (const sub of pendingSubs[id] || []) if (!sub.parent) g.add(sub); delete pendingSubs[id];
     const mine = new Set(); g.traverse(o => mine.add(o));
     for (let k = G.taps.length - 1; k >= 0; k--) if (mine.has(G.taps[k])) G.taps.splice(k, 1);
     for (let k = G.interact.length - 1; k >= 0; k--) { const it = G.interact[k]; if (it.layer === 'space' && it.x >= X - 30 && it.x <= X2 + 30) G.interact.splice(k, 1); }
