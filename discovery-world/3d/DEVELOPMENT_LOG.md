@@ -6,6 +6,21 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 276 — THE JUNGLE'S TREES, STUMPS AND FLOWERS (whole-game review)
+- The jungle's 22 trees had dark trunks, so from the side they read as a row of black poles. The trunks are now warm brown.
+  Two bigger versions were tried first and measured against build 275: much bigger, lower canopies (+6.8 %), then thicker
+  trunks 7.5 to 14 m tall with slightly bigger canopies (+6.3 %). Both filled more of the screen, and the screen area drawn
+  is what costs on the phones, so the trees keep their old size and height; only the colour changed (no cost).
+- The two dark boxes at the ends of the mud pit (the vine swing's start and landing) are round tree stumps with light
+  rings on top, the same size, so she lands on them exactly as before.
+- The 24 "jungle flowers" were single small dots. Now they are flowers: a stem, a yellow middle and four petals, on
+  low-poly shapes (fewer triangles than the old dots).
+- Tests: `ocean` (the vine swings across the mud onto the stump) and `review-paw-targets` (the first vine) still pass (with these stumps).
+- **Speed** (`tests/perf/compare.cjs jungle`, against build 275): the same speed, all spots −1.9 % (the two bigger tree versions were +6.8 % and +6.3 % and were not
+  kept); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 275 — THE MOON'S POLE FOREST THINNED, THE TREASURE COVE BECOMES A BEACH (whole-game review)
 - **The Moon**: the coaster's support posts stood every 128 track points in near-white, and the track loops many times
   behind her, so the background was a "forest" of bright poles. Now every 256 points, in a soft moon grey: about half as

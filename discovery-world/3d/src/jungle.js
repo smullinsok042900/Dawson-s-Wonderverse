@@ -15,12 +15,16 @@ import { populate } from './planet-life.js';
 import { pathRide, star, tubeAlong } from './upside.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 12), SPH = new THREE.SphereGeometry(1, 14, 10), CONE = new THREE.ConeGeometry(1, 1, 8), LEAF = new THREE.SphereGeometry(1, 8, 6);
-for (const g of [BOX, CYL, SPH, CONE, LEAF]) g.userData.shared = true;
+const LOW = new THREE.SphereGeometry(1, 6, 4); // (build 276) a low-poly round shape for small things (about 36 triangles)
+for (const g of [BOX, CYL, SPH, CONE, LEAF, LOW]) g.userData.shared = true;
 const GREENS = ['#2f9a4a', '#3fbf5a', '#1f7a3a', '#5fd36a'];
 
 /** a big jungle tree into a batch: trunk, a few branches, big leaf clusters, hanging moss */
 function jungleTree(b, x, z, h, seed = 0) {
-  b.put(CYL, x, h / 2, z, '#6a4a2a', [.45, h, .45]); b.put(CYL, x, .3, z, '#5a3a20', [.8, .6, .8]);
+  // (build 276, the whole-game review: the dark trunks read as a row of black poles) The trunk is now warm brown. Thicker
+  // trunks and lower, bigger canopies were tried: they filled more of the screen and measured about 6 % slower, so the
+  // size and height stay as they were; only the colour changed (no cost).
+  b.put(CYL, x, h / 2, z, '#8f6a44', [.45, h, .45]); b.put(CYL, x, .3, z, '#7a5434', [.8, .6, .8]);
   for (let i = 0; i < 5; i++) { const a = seed + i * 1.3, r = 1.6 + (i % 3) * .6; b.put(LEAF, x + Math.cos(a) * r, h + (i % 2) * 1.1, z + Math.sin(a) * r * .7, GREENS[(i + seed) % 4], [2.2, 1.4, 1.8]); }
   b.put(LEAF, x, h + 1.6, z, GREENS[seed % 4], [2.4, 1.6, 2]);
 }
@@ -40,13 +44,15 @@ export function* jungleLanding(c) {
   for (const [x, z] of [[X + 2, -5], [X + 11, -7], [X + 15, -4.5]]) { props.put(CYL, x, 2.6, z, '#a07a4a', [.22, 5.2, .22], [0, 0, .12]); for (let i = 0; i < 6; i++) props.put(LEAF, x + .4 + Math.cos(i) * 1.2, 5.3, z + Math.sin(i), '#4fcf6a', [1.4, .2, .45], [0, i, -.35]); }
   for (let k = 0; k < 22; k++) { const x = X + 18 + k * 14 + (k % 3) * 3, z = -7 - (k % 4) * 4; jungleTree(props, x, z, 8 + (k % 5) * 2, k); }
   for (let k = 0; k < 40; k++) fern(props, X + 18 + k * 8 + (k % 3), -3.4 - (k % 3) * .8, .8 + (k % 3) * .3);
-  for (let k = 0; k < 24; k++) props.put(SPH, X + 20 + k * 13, .25, -3 - (k % 2) * .6, ['#ff4f8a', '#ffd23f', '#ff9a2e', '#b07cff'][k % 4], .18); // jungle flowers
+  for (let k = 0; k < 24; k++) { const fx = X + 20 + k * 13, fz = -3 - (k % 2) * .6, fc = ['#ff4f8a', '#ff9a2e', '#b07cff', '#ff6fd8'][k % 4]; // jungle flowers
+    props.put(CYL, fx, .2, fz, '#3f9a3a', [.03, .4, .03]); props.put(LOW, fx, .42, fz, '#ffd23f', .09); // (build 276: real flowers, petals round a yellow middle, instead of one small dot)
+    for (let j = 0; j < 4; j++) props.put(LOW, fx + Math.cos(j * 1.571) * .14, .42, fz + Math.sin(j * 1.571) * .14, fc, [.13, .05, .09], [0, -j * 1.571, 0]); }
   yield;
   // THE VINE SWINGS over the mud pit (x +30 to +56): three vines; she grabs the first by walking into it (or tapping it)
   const VY = 9.5, VL = 5.6, VX = [X + 32, X + 40, X + 48], bar = K.makeBatch();
   bar.put(CYL, X + 40, VY, -1.2, '#6a4a2a', [.35, 22, .35], [0, 0, Math.PI / 2]); for (const x of [X + 29, X + 51]) bar.put(CYL, x, VY / 2, -1.6, '#6a4a2a', [.5, VY, .5]);
   bar.put(BOX, X + 40, -.02, -1, '#6a4a2a', [18, .06, 4]); // the mud pit (soft: she lands softly and can try again)
-  for (const x of [X + 28, X + 52]) bar.put(BOX, x, .9, -1, '#7a5a3a', [3, 1.8, 2.4]); // a stump at each end
+  for (const x of [X + 28, X + 52]) { bar.put(CYL, x, .9, -1, '#9a6e44', [1.5, 1.8, 1.3]); bar.put(CYL, x, 1.81, -1, '#e0bc84', [1.35, .02, 1.15]); bar.put(CYL, x, 1.82, -1, '#b88a58', [.7, .02, .6]); } // a stump at each end (build 276: round, with rings on top; it was a dark box)
   const vineM = new THREE.MeshStandardMaterial({ color: '#4a8a2a', roughness: .8 }), vines = VX.map(x => { const piv = new THREE.Group(); piv.position.set(x, VY, -1); add(piv); const v = new THREE.Mesh(CYL, vineM); v.scale.set(.06, VL, .06); v.position.y = -VL / 2; piv.add(v); const lf = new THREE.Mesh(LEAF, vineM); lf.scale.set(.3, .15, .2); lf.position.y = -VL; piv.add(lf); piv.userData.dynamic = true; return piv; });
   for (const a of [X + 26.5, X + 50.5]) G.platforms.push({ a, b: a + 3, y: 1.8, layer: 'space', z: -1, step: true, stepMax: 1.9 }); // (the two stumps: she hops up onto them)
   let R = null; const grab = i => { if (P.ride || P.layer !== 'space') return; if (i === 0) fact('🌿 Jungle vines are strong climbing plants. Monkeys swing on them from tree to tree!', 'vines'); R = { type: 'vine', t: 0, noExit: true, stick: true, i, ang: -.7, w: 0 }; R.onJump = () => { if (R && R.w > .2 && R.ang > -.1) R.leap = true; else if (R) say('🌿 Wait for the swing forward... then JUMP!'); }; P.ride = R; P.vx = P.vy = 0; Sound.whoosh && Sound.whoosh(); if (i === 0) say('🌿 Hold on to the vine! Wheee! JUMP when you swing forward to reach the next one!'); };

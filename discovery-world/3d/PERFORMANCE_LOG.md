@@ -4,6 +4,18 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 276, the jungle's trees, stumps and flowers (desktop, software rendering; `tests/perf/compare.cjs jungle`; not iPhone numbers)
+- Against build 275, 4 runs each time (two in each order).
+- First version, much bigger and lower canopies (trees 6 to 11 m): all spots +6.8 % (40: 44.8 → 48.8, 300: 41.4 → 45.0 ms).
+  Not accepted.
+- Second version, thicker trunks 7.5 to 14 m tall with slightly bigger canopies: all spots +6.3 % (240: 45.6 → 50.1 ms).
+  Not accepted. Draw calls were the same and triangles fewer in both: the cost is the screen area the leaves and trunks fill.
+- Shipped version, the trees at their old size and height with only a warm trunk colour, plus the round stumps and the petal
+  flowers (fewer triangles than the old dots): 20 → 300 means 46.6 → 46.2 (40), 46.2 → 45.2 (140), 48.8 → 49.4 (162),
+  46.6 → 45.0 (240), 43.6 → 42.6 (300) ms; all spots −1.9 %. Verdict: the same speed.
+- **Lesson for the graphics work:** on this game, more screen area covered by scenery costs more than more triangles. Make
+  things look better with colour, shape and detail at the same size, not by making them bigger.
+
 ## Build 275, the Moon's poles and the Treasure Cove beach (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 274 (the only differences are these two changes), runs in both orders.
 - The Moon (half as many coaster posts), 4 runs (7 measurements each). Means (274 → 275): 20 40.9 → 40.4, 30 41.9 → 41.0,

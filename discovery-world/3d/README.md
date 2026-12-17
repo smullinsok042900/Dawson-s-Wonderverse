@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 276: the jungle's trees, stumps and flowers
+- The jungle's trees have warm-brown trunks (they looked like black poles), the mud pit's ends are round tree stumps, and the flowers have petals.
+
 ## 3D build 275: the Moon's poles thinned, the Treasure Cove becomes a beach
 - The Moon's coaster has half as many support poles, in soft grey, so the background is no longer a forest of white poles.
 - The Treasure Cove has palm trees, sandstone rocks, shells, starfish and beach umbrellas, and a big seashell: press 🐾 to hear the sea.

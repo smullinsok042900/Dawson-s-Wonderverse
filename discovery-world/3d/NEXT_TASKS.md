@@ -22,6 +22,8 @@ do not belong; improve performance and graphics quality substantially; improve e
   - memory: the JS heap and the number of textures and shaders after walking Earth and three planets must not grow
     from build to build (iPhone 11 has 4 GB, and Safari closes a tab that uses too much);
   - the adaptive quality steps down cleanly on the phone profiles.
+  - (build 276 lesson) more screen area covered by scenery costs more than more triangles: improve looks with colour,
+    shape and detail at the same size, not by making things bigger.
   - First run (build 274, `tools/phone-check.cjs`): all pass; with the 4× slower processor the longest single task is
     0.5–0.7 s, on arriving at a planet: split that work into smaller pieces (the next speed task).
   These are desktop (software rendering) results that imitate a phone, NOT iPhone results. The real test is ⚙️ →
@@ -35,8 +37,8 @@ do not belong; improve performance and graphics quality substantially; improve e
   - plain flat-coloured block buildings (Ice Palace, Mars canyon, the volcano stairs, the toy house): give them shading;
   - coaster support poles: the Moon done (build 275); Venus and the Sun looked fine in the pictures;
   - long empty stretches (Saturn 180–280, Neptune about 230, Venus 230+) and the plain islands (the cove nearly empty,
-    the jungle's dark boxes): fill them with things to do. The Treasure Cove is done (build 275: a real beach); next the
-    jungle, then the empty stretches.
+    the jungle's dark boxes): fill them with things to do. The Treasure Cove is done (build 275: a real beach) and the
+    jungle's look (build 276); next the empty stretches (Saturn 180–280, Neptune about 230, Venus 230+).
 
 ## NEXT EXPANSION: HER CHARACTER'S DRESS-UP, EXPANDED AND UPGRADED (the family's request, 2026-12-17)
 Part of the expansion after the review: the 👗 customization of her own character must grow and look better. Today it has
