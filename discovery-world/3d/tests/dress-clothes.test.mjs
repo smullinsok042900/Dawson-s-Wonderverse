@@ -65,3 +65,14 @@ test('clothes and a pattern together are painted into the one patterned body (no
   assert.equal(P.mesh.geometry.attributes.position, P0.mesh.geometry.attributes.position, 'the shape is shared');
   assert.match(P.mesh.geometry.userData.patKey, /^spots.*~dress\.sneakers\.$/);
 });
+
+test('eye colours: every friend can take another iris colour, with the same eyes and the same draws', () => {
+  for (const kind of KINDS) {
+    const A = D.buildCharacter(kind, {}), B = D.buildCharacter(kind, { eye: ACC.EYE_COLOURS[10] });
+    const iris = P => P.eyes.map(e => e.userData.gaze.children[0].material);
+    assert.equal(A.eyes.length, B.eyes.length, kind); assert.equal(drawn(A.root), drawn(B.root), kind);
+    assert.ok(iris(B).every(m => m === iris(B)[0]) && iris(B)[0] !== iris(A)[0], `${kind}: the chosen colour is used for both eyes`);
+    assert.equal(iris(B)[0].type, iris(A)[0].type, 'the same kind of material: no new shader');
+  }
+  assert.equal(new Set(ACC.EYE_COLOURS).size, ACC.EYE_COLOURS.length);
+});

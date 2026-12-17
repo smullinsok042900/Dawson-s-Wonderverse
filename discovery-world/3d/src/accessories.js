@@ -119,6 +119,13 @@ export const CATS = [
 ];
 // (build 266, the family's request: "more customization options for the characters") a COLOURS shelf too: big round paint
 //  pots, one tap paints her friend that colour (the same colours as the 🎨 panel, and more); kept for each friend.
+// (second slice) eye colours: the friend's own, or one of these
+export const EYE_COLOURS = ['#8a4ae0', '#2f6fff', '#30c8e0', '#1f8f6f', '#3fb84a', '#ffd23f', '#ff9a2e', '#c97a2e', '#8a5a32', '#e03a4f', '#ff6fae', '#6a6a7a'];
+export function eyePic(col) { const key = 'eye|' + col; if (patPics.has(key)) return patPics.get(key); if (typeof document === 'undefined') return '';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(48, 48, 40, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 3; g.stroke();
+  const gr = g.createRadialGradient(48, 52, 4, 48, 52, 26); gr.addColorStop(0, '#1a1020'); gr.addColorStop(.35, '#1a1020'); gr.addColorStop(.4, col); gr.addColorStop(1, col); g.fillStyle = gr; g.beginPath(); g.arc(48, 52, 26, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(38, 42, 8, 10, .4, 0, 7); g.fill(); g.beginPath(); g.arc(58, 62, 4, 0, 7); g.fill();
+  const url = cv.toDataURL(); patPics.set(key, url); return url; }
 export const COLOURS = ['#ff9fd2', '#ff6f91', '#ff9a6b', '#ffd45e', '#fff3a6', '#7be08a', '#3fcf9e', '#9fe6ff', '#5aa8ff', '#b58cff', '#c9a6ff', '#ffffff', '#c98a5a', '#6a6a7a'];
 
 const built = new Map(); let G0 = null;
@@ -290,7 +297,7 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   const shelf = (k, c) => c[2].filter(id => fits(k, id)); // (only the things that fit this friend)
   let kidsEl = null, kidsKey = '', tabX = 0;
   function render() {
-    const k = api.kind(), o = outfit(), shelves = [...CATS.filter(c => shelf(k, c).length), ...(api.setLook && clothesHere().length ? [['clothes', null, []]] : []), ...(api.setColour ? [['colours', null, []]] : []), ...(api.setLook ? [['patterns', null, []]] : [])];
+    const k = api.kind(), o = outfit(), shelves = [...CATS.filter(c => shelf(k, c).length), ...(api.setLook && clothesHere().length ? [['clothes', null, []]] : []), ...(api.setColour ? [['colours', null, []]] : []), ...(api.setLook ? [['patterns', null, []], ['eyes', null, []]] : [])];
     if (!shelves.some(c => c[0] === cat)) cat = shelves[0] ? shelves[0][0] : 'hats';
     const keep = kidsEl ? kidsEl.scrollLeft : 0; panel.innerHTML = '';
     // the friends (the strip keeps where it was scrolled)
@@ -299,7 +306,7 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     panel.appendChild(kids); kids.scrollLeft = keep;
     // the shelves, and the red take-everything-off button
     const tabs = document.createElement('div'); tabs.className = 'dShelves'; const row = document.createElement('div'); row.className = 'dTabs'; tabs.appendChild(row);
-    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : c[0] === 'clothes' ? '<span class="dEmo">👕</span>' : c[0] === 'patterns' ? `<img src="${patPic('spots', api.colour(), '#ffffff')}" alt="">` : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
+    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : c[0] === 'clothes' ? '<span class="dEmo">👕</span>' : c[0] === 'eyes' ? `<img src="${eyePic(api.eye() || '#8a4ae0')}" alt="">` : c[0] === 'patterns' ? `<img src="${patPic('spots', api.colour(), '#ffffff')}" alt="">` : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
     row.scrollLeft = tabX;
     if (api.setLook) { const dice = document.createElement('button'); dice.className = 'dDice'; dice.textContent = '🎲'; dice.setAttribute('aria-label', 'surprise me'); tap(dice, surprise); tabs.appendChild(dice); } // (dress-up expansion: a surprise outfit)
     const off = document.createElement('button'); off.className = 'dOff'; off.innerHTML = img('partyhat'); off.setAttribute('aria-label', 'take everything off');
@@ -310,6 +317,11 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     if (cat === 'colours') { const cur = api.colour(); // (build 266) paint pots: one tap paints her friend
       for (const col of [api.colour0(), ...COLOURS.filter(q => q !== api.colour0())]) { const b = document.createElement('button'); b.className = 'dItem dCol' + (col === cur ? ' on' : '') + (popId === col ? ' pop' : ''); b.innerHTML = `<span style="background:${col}"></span>`; b.setAttribute('aria-label', 'colour ' + col);
         tap(b, () => { if (api.colour() === col) { S('click'); return; } api.setColour(col); popId = col; S('tone', 700, .12, 'triangle', .06, 1.5); S('chime'); render(); }); grid.appendChild(b); }
+      panel.appendChild(grid); popId = null; return; }
+    if (cat === 'eyes') { // (second slice) eye colours: the first card is her friend's own eyes (its picture)
+      const cur = api.eye(), own = (api.kinds().find(q => q[0] === k) || [])[1];
+      for (const col of [null, ...EYE_COLOURS]) { const b = document.createElement('button'); b.className = 'dItem' + ((col || null) === (cur || null) ? ' on' : '') + (popId === 'eye:' + col ? ' pop' : ''); b.innerHTML = col ? `<img src="${eyePic(col)}" alt="">` : own ? `<img src="${own}" alt="">` : '<span class="dEmo">👀</span>'; b.setAttribute('aria-label', 'eyes ' + (col || 'own'));
+        tap(b, () => { if ((api.eye() || null) === col) { S('click'); return; } api.setLook({ eye: col }); api.rewear(); popId = 'eye:' + col; S('tone', 720, .12, 'triangle', .06, 1.5); S('chime'); render(); }); grid.appendChild(b); }
       panel.appendChild(grid); popId = null; return; }
     if (cat === 'clothes') { // (dress-up expansion, second slice) tops and dresses, then skirts, then shoes: one tap wears, a second takes off
       const cur = api.clothes(); let last = null;

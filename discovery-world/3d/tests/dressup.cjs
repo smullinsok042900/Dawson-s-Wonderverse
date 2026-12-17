@@ -47,6 +47,10 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
         const back = await ev(() => { const D = __DDW3; return D.world.styles && D.world.styles[D.player.creature]; });
         if (back !== pots[0].slice(7)) bad.push(`colours: the first pot did not bring back the own colour (${back})`);
         continue; }
+      if (cat === 'eyes') { // (dress-up, second slice) eye colours: one tap changes them, the first card brings back her own
+        for (const [id, want] of [['eyes #ff6fae', '#ff6fae'], ['eyes own', null]]) { await page.locator(`#dressPanel .dItem[aria-label="${id}"]`).tap(); await sleep(400);
+          const got = await ev(() => { const D = __DDW3; return (D.world.eyes || {})[D.player.creature] || null; }); if (got !== want) bad.push(`eyes: ${id} gave ${got}`); }
+        continue; }
       if (cat === 'patterns' || cat === 'clothes') { // (dress-up expansion) patterns repaint her body; clothes are painted on or hung round her middle
         const cards = await ev(() => [...document.querySelectorAll('#dressPanel .dItem:not(.dCol)')].map(e => e.getAttribute('aria-label')));
         if (cards.length < 3) bad.push(`${cat}: only ${cards.length} cards`);

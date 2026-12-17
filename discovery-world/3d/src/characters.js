@@ -310,6 +310,8 @@ function sproutSpec(body) {
 //  shape (spec), material, eyes and mouth (face), and their own way of moving (animate). The four first friends are unchanged.
 // (dress-up expansion) her chosen pattern ({ pattern, pat2 }) painted into the body's colours: the same mesh, no new draw call
 const withPattern = (geo, spec, body, style) => style.pattern || style.clothes ? patternedGeometry(geo, spec.bones.map(b => b.name), body, style.pattern, style.pat2, style.clothes) : geo; // (second slice: and her painted clothes)
+// (dress-up, second slice) her chosen eye colour ({ eye: '#hex' }) instead of the friend's own: the same eyes, another iris
+const eyeMaker = style => style.eye ? (r, iris, lid, light) => makeEye(r, style.eye, lid, light) : makeEye;
 export const FRIENDS = {};
 export function registerFriend(kind, def) { FRIENDS[kind] = def; }
 function buildFriend(kind, style) {
@@ -321,12 +323,13 @@ function buildFriend(kind, style) {
   const root = new THREE.Group(), bodyG = new THREE.Group(); root.add(bodyG); bodyG.add(mesh);
   const lidMat = new THREE.MeshPhysicalMaterial({ color: def.lid ? def.lid(body) : body, roughness: .5, sheen: .5, clearcoat: .4 });
   const P = { root, body: bodyG, mesh, B, eyes: [], extras: {} };
-  def.face(P, B, { makeEye, makeMouth, attach, lidMat, body });
+  def.face(P, B, { makeEye: eyeMaker(style), makeMouth, attach, lidMat, body });
   if (!P.mouth) P.mouth = new THREE.Group(); P.mouth.scale.setScalar(.001);
   root.traverse(o => { if (o.isMesh) o.userData.creature = true; });
   return P;
 }
 export function buildCharacter(kind, style = {}) {
+  const eyeFn = eyeMaker(style); // (dress-up, second slice: her chosen eye colour)
   if (FRIENDS[kind]) return buildFriend(kind, style);
   const def = { pip: '#f2c2ff', zuzu: '#ffd84a', jelly: '#7ef0c8', sprout: '#a3e88f' }[kind], body = style.body || def;
   const spec = kind === 'pip' ? pipSpec(body) : kind === 'zuzu' ? zuzuSpec(body) : kind === 'sprout' ? sproutSpec(body) : jellySpec(body);
@@ -344,7 +347,7 @@ export function buildCharacter(kind, style = {}) {
   const lidMat = new THREE.MeshPhysicalMaterial({ color: kind === 'jelly' ? shade(body, .9) : body, roughness: soft ? .8 : .3, sheen: soft ? 1 : 0, clearcoat: soft ? 0 : .8, transparent: kind === 'jelly', opacity: kind === 'jelly' ? .95 : 1 });
   const P = { root, body: bodyG, mesh, B, eyes: [], extras: {} };
   if (kind === 'pip') {
-    P.eyes = [1, -1].map(s => attach(B.head, makeEye(.128, '#8a4ae0', lidMat), s * .162, 1.345, .282)); // (build 21: seated into sockets, not stuck on)
+    P.eyes = [1, -1].map(s => attach(B.head, eyeFn(.128, '#8a4ae0', lidMat), s * .162, 1.345, .282)); // (build 21: seated into sockets, not stuck on)
     P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .28; e.rotation.x = -.05; });
     P.mouth = attach(B.head, makeMouth(.07), 0, 1.125, .375);
     // flying goggles on the forehead
@@ -366,7 +369,7 @@ export function buildCharacter(kind, style = {}) {
     instancedPuffs(P, B, puffG, tcols);
     mergeEyeStatics(P, B.head);
   } else if (kind === 'zuzu') {
-    P.eyes = [1, -1].map(s => attach(B.core, makeEye(.1, '#2f6fff', lidMat), s * .12, 1.0, .25));
+    P.eyes = [1, -1].map(s => attach(B.core, eyeFn(.1, '#2f6fff', lidMat), s * .12, 1.0, .25));
     P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .22; }); mergeEyeStatics(P, B.core);
     P.mouth = attach(B.core, makeMouth(.06), 0, .84, .3);
     const glow = new THREE.Mesh(new THREE.SphereGeometry(.075, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#fff6b0', emissive: '#ffe36e', emissiveIntensity: 1.6, roughness: .2, clearcoat: 1 })); attach(B.ant, glow, 0, .95 + .92, -.02);
@@ -374,7 +377,7 @@ export function buildCharacter(kind, style = {}) {
     const sg = (() => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .055 : .12; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: true, bevelThickness: .025, bevelSize: .02, bevelSegments: 3, curveSegments: 3 }); g.center(); return g; })();
     P.babies = ['#ff9fd2', '#9fe6ff', '#c9a6ff'].map(c => { const b = new THREE.Mesh(sg, new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: .3, roughness: .25, clearcoat: 1 })); bodyG.add(b); return b; });
   } else if (kind === 'sprout') {
-    P.eyes = [1, -1].map(s => attach(B.head, makeEye(.145, '#6a4ad8', lidMat), s * .17, 1.23, .29));
+    P.eyes = [1, -1].map(s => attach(B.head, eyeFn(.145, '#6a4ad8', lidMat), s * .17, 1.23, .29));
     P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .27; e.rotation.x = -.04; }); mergeEyeStatics(P, B.head);
     P.mouth = attach(B.head, makeMouth(.065), 0, 1.0, .38);
     // the flower on top: five soft petals around a sunny middle, on the end of the stem
@@ -385,7 +388,7 @@ export function buildCharacter(kind, style = {}) {
     const mid = new THREE.Mesh(cached('sproutMid', () => new THREE.SphereGeometry(.065, 18, 12)), new THREE.MeshPhysicalMaterial({ color: '#ffd23f', roughness: .45, emissive: '#ffb000', emissiveIntensity: .15 })); mid.scale.y = .7; mid.position.y = .02; fl.add(mid);
     fl.rotation.x = .35; // (the flower faces up and a little forward, so you can see it from the side)
   } else {
-    P.eyes = [1, -1].map(s => attach(B.body, makeEye(.12, '#1f8f6f', lidMat), s * .18, .72, .47));
+    P.eyes = [1, -1].map(s => attach(B.body, eyeFn(.12, '#1f8f6f', lidMat), s * .18, .72, .47));
     P.eyes.forEach((e, i) => { e.rotation.y = (i ? -1 : 1) * .25; }); mergeEyeStatics(P, B.body);
     P.mouth = attach(B.body, makeMouth(.07), 0, .58, .55);
     // a glowing heart-shaped core you can see through the jelly
