@@ -58,13 +58,63 @@ These run on the iPhone 11 landscape profile only, after the existing 4× CPU wa
 - the WebGL context loss (last, because it ends the page's 3D).
 - In every run: a list of unhandled promise rejections, which must be empty.
 
+## Second job: the planet-arrival long task (0.5–0.7 s under 4× CPU) and the mid-build leak
+No browser was run. Each commit can be accepted or dropped on its own, except 4 and 5, which build on 3. All numbers
+are desktop node (JavaScript only), not iPhone numbers.
+
+| # | Commit | What |
+|---|---|---|
+| 1 | `6a3a51b` | `planet-life.js` `populate`: no `getElementById` when the document lacks it (the same guard as on the main branch). The space-lifecycle tests pass again. |
+| 2 | `1ce1ee2` | **Leak when she flies away mid-build.** An area still being made is not yet in its planet's group, so `unbuild` cleared its steps but never freed it, and its taps kept it alive in `G.taps`. Planets now keep `pendingSubs` and free them with the planet. `tests/space-areas.test.mjs` uses Mercury's mirror maze; this test fails without the fix. |
+| 3 | `0202423` | **A walked-into area is made in parts, one per frame.** A section may be a list of parts (`partsOf`). The multi-builder sections (Jupiter, Uranus, Mercury, Neptune, Saturn, the Sun) are listed part by part, in the same order with the same kit, and the family friends (the `populate` wrapper) are a part of their own. The area's animations (`k.U`) are held until the area is attached, then run once on that frame, so no early part's animation runs before a later part exists. If a ride or jump puts her inside an unfinished area, it is finished on that frame. The area is still attached only in its last step. The forbidden builders are untouched; only the lists name them. |
+| 4 | `31f0f67` | **What spans a whole planet gets its own slices.** `PLANET_EXTRA[id].all` ran in the slice that merged the ground. It now has a `yield` per part, and the Moon's and the Sun's `all` are listed in parts. |
+| 5 | `8eb28ee` | **Shapes and pictures go to the GPU a piece per frame.** `compileGroup` prepared shaders, but geometry and textures were uploaded at the first draw, all at once: the frame after landing, or the frame an area appeared. Three.js has no geometry upload call. `main.js uploadSlices(root, host)` draws about 60 000 corners of the new meshes per piece into the tiny warm-up buffer. These meshes are on the warm-up layer only for that moment, are never culled, and shadows are not redrawn. The buffer is the same kind as `compileGroup`'s, so no new shader is made. Planets upload one piece per 16 ms during the flight, before `built` is set; areas upload one piece per frame between compile and attach. With no post-processing there are no pieces, as before. `G.uploads` counts them. |
+| 6 | `825bc94` | Mars's climbing park and zip wall are their own parts. |
+| 7 | `4a51864` | `tools/prof-steps.mjs` (the node timing harness), and per-planet long tasks in `ROBUST=1` phone check. |
+
+**Node-measured effect** (`node tools/prof-steps.mjs <planets> --rounds=5`, median of the longest single piece of work,
+before 1ce1ee2 → after 4a51864, desktop node; walking = the longest frame while walking through every area):
+- Walking: Jupiter 16.6 → 10.5, Saturn 10.5 → 7.4, Uranus 8.0 → 3.7, Neptune 5.7 → 2.5, the Sun 10.1 → 6.8,
+  Mercury 11.3 → 9.3, Mars 12.4 → 10.4 (after commit 6), Pluto 8.3 → 7.7 ms. Venus 17.3 → 16.4 ms: its log-ride area
+  is a single function.
+- Arrival slices: they were already at most ~9 ms, except the Moon (the first planet, with a cold JIT: about 21–27 ms).
+  The Moon's second visit is about 10 ms.
+- Under the phone check's 4× CPU throttle, multiply by about 4. The JavaScript side was **not** the 0.5–0.7 s. The node
+  numbers point to the browser-only work in the first frame: geometry and texture uploads (commit 5) and shadow-map
+  redraws. Commit 5 is the one that should move the phone check's longest task; it is a well-reasoned guess, not measured.
+
+**How the main session should measure (one browser job at a time):**
+1. `ROBUST=1 NODE_PATH=$(npm root -g) node tools/phone-check.cjs old.html new.html`. Per planet it prints
+   `MEASURE … <planet> (flight, arrival and walking into every area): longest task N ms, tasks over 100 ms: K,
+   upload pieces so far: U`. Compare old and new; the headline 4× CPU `longest` is in the existing MEASURE line too.
+   U should be > 0 in the new build.
+2. `tests/perf/compare.cjs mercury|venus|saturn|jupiter old.html new.html` for steady frame times. The expected
+   verdict is the same speed: uploads are extra draws only during the flight and the area's build frames.
+3. Run the existing planet tests, which walk into areas: `tests/perf/space-steady.cjs` (it calls `space.update` 12
+   times per section; a Mars section now takes about 4–6 steps plus its upload pieces), `tests/perf/family-friends.cjs`
+   (finished at once because she stands inside the area), `tests/mercury-maze.cjs`, `tests/venus-flume.cjs`,
+   `tests/saturn-rides.cjs`, `tests/sun-coaster.cjs`, `tests/moon-*.cjs`. If space-steady ever reports "sections did not
+   attach", raise its 12 updates; it also tells you how many upload pieces there were.
+4. JavaScript only, without a browser: `nice -n 19 node tools/prof-steps.mjs <planets> --rounds=5` in this checkout
+   and in a `git worktree add --detach` of the old commit.
+5. Unit tests: `node --test tests/space-areas.test.mjs tests/space-lifecycle.test.mjs`.
+   - In the whole suite, `story-friends.test.mjs` "every friend has exactly one home" fails (singerjuno too close to
+     craftorangescribble). It fails the same way before this work.
+
+**Left as is:**
+- **The single heaviest builders:** `venusLogRide` (about 16–27 ms node; its flume is one long loop with shared
+  locals) and the inline Mars/Pluto areas. Splitting them needs a cooperative `k.next()` inside each builder. The
+  volcano coaster (`islands2.js`) belongs to the islands helper.
+- **Not measured, not changed:** the first shadow-map redraw that includes a new planet, and the old planet's
+  synchronous `unbuild` (0.2–0.8 ms node).
+- **Behaviour changes to watch:**
+  - an area's animations start on the frame it is shown, not one or two frames earlier;
+  - arriving at a planet waits for its upload pieces (about 16 ms each; maybe 0.1–0.2 s on the Moon, the biggest),
+    during the countdown or flight.
+
 ## Findings NOT fixed (with reasons)
-- **The 0.5–0.7 s long task on arriving at a planet / walking into a new planet area** (`space.js:1248`: each
-  `PLANET_EXTRA[id].sections[s - 1](k)` builds a whole area in one step). This is NEXT_TASKS' "next speed task" for the
-  main session, and splitting it means changing many area builders, including the forbidden ones.
-- **An area that is still being built when the planet is freed leaks** (`space.js:1261` `areaSteps.length = 0`). Its
-  sub-group is added to the planet group only in the last step, so `unbuild` never sees it. This happens only if she flies
-  away within a few frames of walking into a new area, so it is rare. Fixing it means tracking the pending sub-groups.
+- (First job) the planet-arrival long task: taken on in the second job above.
+- (First job) the leak of an area still being built: fixed in the second job (`1ce1ee2`).
 - **`discover()` saves synchronously** (`main.js:174`). With commit 2 the expensive part is gone. Debouncing it with
   `saveSoon()` would open a 1.2 s window in which a kill loses a discovery, and the rules put saves first.
 - **A cleared paint wall comes back after a reload** (`main.js:1314`: when `world.painted` is false, the old saved `paint`
