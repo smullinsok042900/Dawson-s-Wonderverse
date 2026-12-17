@@ -6,6 +6,33 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 280 — VENUS'S VOLCANO GARDEN (whole-game review: Venus's last area had nothing to do)
+- Venus's last area (220–330 m) had only six boulders and two pets. Now it has the VOLCANO GARDEN (ATTRACTIONS row 25):
+  three little volcanoes beside the path (red, purple, gold) at 232, 239.5 and 260 m, away from the pets.
+  - The 🐾 at a volcano (or a tap) wakes it: a deep BOOM in its own pitch and three puffs of sparkles in its own colours.
+  - The first one says Venus has more volcanoes than any other planet. Waking all three gives a chime, sparkles from all
+    three and the fact that Venus is the hottest planet, even hotter than Mercury. Each volcano and all three are
+    discoveries, and they can be woken again any time.
+- Speed work: the first version (lit cones, separate craters) measured slower between the volcanoes. The shipped version is
+  one batch in the shared flat glow material with the light baked in. It looks the same in the pictures and costs nothing
+  measurable. No new shaders.
+- `tests/venus-volcano-garden.cjs` (new, the real keys): three volcanoes, the 🐾 wakes each one, all three is a discovery,
+  walking through with ▶ (nothing in her lane), no page errors. Still passing: `venus-brink`, `venus-duck`, `venus-flume`,
+  `venus-life`, `venus-melt`, `venus-stomp`, `venus-volcano`.
+- Found by the first smoke run of this build: the gold volcano stood at 268 m, 2 m from the flower pegasus friend's home
+  (270), so her 🐾 woke the volcano and not the friend. It is at 260 m now, and the new test checks that every volcano is
+  at least 6 m from every friend's and pet's home on Venus.
+- Also fixed, found by the non-browser tests (`node --test tests/*.test.mjs`, which had 6 failures and now pass 142/142):
+  - Juno the Singer (moved in build 274) stood 3.3 m from the orange scribble friend, so the 🐾 could pick the wrong
+    one. She is at 837.5 m now, clear of every friend and activity. `friend-hello` and `chalk-friends` still pass.
+  - Five planet tests failed only because the tests' stand-in page has no `getElementById`; `planet-life.js` now checks.
+- `review-paw-targets`: its two Mercury crater-camera checks failed while five helper sessions were loading the machine
+  (on builds 274, 279 and 280 alike) and pass on a quiet machine: a timing effect of the load, not a change in the game.
+- `tests/perf/compare.cjs`: Venus now also measures spot 236.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 279, measured with the gold volcano at 268; it moved 8 m after): the same speed, all spots +0.6 %; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 279 — NEPTUNE'S DIAMOND RAIN (whole-game review: Neptune's empty stretch)
 - Neptune's last area began with about 35 m of empty ice before the skydive chamber. Now a dark storm cloud floats over
   the path there (ATTRACTIONS row 24).

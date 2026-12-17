@@ -848,11 +848,44 @@ function venusLogRide(k, X) {
   };
   k.tapIt(pool, () => k.fact('🌊 The splash pool! Real Venus is far too hot for water, so this water is pretend!', 'venuspool'), pc.x, 'venuspool');
 }
+// (build 280, the whole-game review: Venus's last area had no activity at all) THE VOLCANO GARDEN. Venus has more
+// volcanoes than any other planet. Three little volcanoes stand beside the path; the 🐾 at one (or a tap) makes it puff up
+// a fountain of sparkles in its own colours with its own deep BOOM. Waking all three is a spoken fact and a discovery.
+// The cones and their glowing craters are one batch (the shared flat glow material): one draw call, no new shaders.
+function venusVolcanoGarden(k, X) {
+  const P = k.P, z = -2.7, b = makeBatch();
+  const VS = [{ id: 'red', x: X + 232, h: 1.7, col: '#8a4a34', sp: ['#ff5a2e', '#ffb03a', '#ffe36e'], f: 98 },
+              { id: 'purple', x: X + 239.5, h: 2.3, col: '#6a4a6e', sp: ['#c86bff', '#ff7ad9', '#ffffff'], f: 131 },
+              { id: 'gold', x: X + 260, h: 2, /* (not 268: the flower pegasus friend lives at 270, and the 🐾 picks the nearest) */ col: '#8a6a3a', sp: ['#ffd23f', '#fff2a0', '#ff9a2e'], f: 165 }];
+  for (const v of VS) { const r = .55 + v.h * .45;
+    b.put(new THREE.CylinderGeometry(.38, r, v.h, 10), v.x, v.h / 2, z, v.col); b.put(new THREE.CylinderGeometry(r + .25, r + .45, .25, 10), v.x, .12, z, '#c9a070');
+    b.put(new THREE.SphereGeometry(.3, 6, 4), v.x - r * .7, .25, z + r * .5, '#7a5a40', [1.2, .7, 1]); b.put(new THREE.SphereGeometry(.25, 6, 4), v.x + r * .8, .2, z - .2, '#9a7a50', [1, .6, 1]);
+    b.put(new THREE.CylinderGeometry(.3, .3, .06, 10), v.x, v.h + .01, z, v.sp[0]); }
+  /* (one batch in the shared flat glow material, with the light baked into its colours: sunny tops and sides, darker
+     backs. Measured: lit cones and a separate crater batch were 1-3 ms slower where she stands between them) */
+  const vg = b.geometry(), nA = vg.attributes.normal, cA = vg.attributes.color, pA = vg.attributes.position;
+  for (let i = 0; i < cA.count; i++) { const hot = pA.getY(i) > .3 && VS.some(v => Math.abs(pA.getY(i) - v.h - .04) < .05 && Math.abs(pA.getX(i) - v.x) < .35); if (hot) continue;
+    const l = .58 + .32 * Math.max(0, nA.getY(i)) + .3 * Math.max(0, nA.getZ(i)) + .12 * Math.max(0, -nA.getX(i)); cA.setXYZ(i, cA.getX(i) * l, cA.getY(i) * l, cA.getZ(i) * l); }
+  const vm = new THREE.Mesh(vg, glowMat()); k.add(vm);
+  const woke = new Set(); let cool = 0;
+  const erupt = v => { if (P.layer !== 'space' || cool > 0) return; cool = .7;
+    k.Sound.tone(v.f, .6, 'sine', .09, .5); k.Sound.noise(.7, 80, 500, .05); k.Sound.bell(v.f * 4, .03, .15);
+    for (let j = 0; j < 3; j++) setTimeout(() => k.api.burst(v.x, v.h + .2, z, v.sp, 14, 3.2 + j * .6), j * 160);
+    const was = woke.size; woke.add(v.id); k.disc('venusvolcano_' + v.id);
+    if (woke.size === VS.length && was < VS.length) setTimeout(() => { k.Sound.chime(); for (const w of VS) k.api.burst(w.x, w.h + .4, z, w.sp, 20, 4.5);
+      k.say('🌋 You woke all three volcanoes! Venus is the hottest planet of all, even hotter than Mercury!', true); k.disc('venusvolcanoes'); }, 900);
+    else if (!was) k.say('🌋 BOOM! Venus has more volcanoes than any other planet! Find the other volcanoes!', true); };
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false }));
+  for (const v of VS) { k.G.interact.push({ x: v.x, y: 0, layer: 'space', icon: '🌋', action: 'Wake the volcano', hintY: v.h + .9, run: () => erupt(v) });
+    const h = hit.clone(); h.scale.set(2.4, v.h + .6, 2.4); h.position.set(v.x, v.h / 2, z); k.add(h); k.tapIt(h, () => erupt(v)); }
+  k.U.push(dt => { cool = Math.max(0, cool - dt); });
+  k.G.volcanoGarden = { list: VS, woke, mesh: vm };
+}
 const venus = {
   all(k) { populate(k, [['mistlamb', 14, -2.8], ['nimbus', 28, -2.6], ['airfish', 44, -2.8], ['coral', 58, -3.4], ['dewdrop', 74, -2.8], ['puffo', 88, -2.8], ['puffbird', 102, -3], ['cloudkit', 250, -3], ['sunsetfly', 290, -3]]); }, // (build 110) Venus friends and pets (planet-life.js)
   sections: [
     k => { venusLogRide(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the giant log ride
-    k => { const X = k.s0; for (let i = 0; i < 6; i++) k.sball(X + 14 + i * 15, .4, -7 - (i % 3) * 2, 2 + (i % 2), 1.2, 1.6, '#d8a060', { r: .9 }); k.rocketSign(X + 100); },
+    k => { const X = k.s0; for (let i = 0; i < 6; i++) k.sball(X + 14 + i * 15, .4, -7 - (i % 3) * 2, 2 + (i % 2), 1.2, 1.6, '#d8a060', { r: .9 }); venusVolcanoGarden(k, X - 220); k.rocketSign(X + 100); },   // area 3: (build 280) the Volcano Garden
   ],
 };
 

@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 280: Venus's Volcano Garden
+- Venus's last stretch has three little volcanoes. Press 🐾 at each one: it puffs up sparkles in its own colours with a deep BOOM. Wake all three for a surprise.
+
 ## 3D build 279: Neptune's Diamond Rain
 - Before Neptune's skydive chamber: a dark storm cloud. Press 🐾 under it and it rumbles and rains six sparkly diamonds; walk over them to collect them all.
 

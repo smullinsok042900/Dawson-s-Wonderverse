@@ -39,8 +39,27 @@ do not belong; improve performance and graphics quality substantially; improve e
   - long empty stretches (Saturn 180–280, Neptune about 230, Venus 230+) and the plain islands (the cove nearly empty,
     the jungle's dark boxes): fill them with things to do. The Treasure Cove is done (build 275: a real beach) and the
     jungle's look (build 276); Saturn 165–220 has the Moon Garden (build 277) and the raceway end
-    the Hexagon Hop (build 278), Neptune 220–255 the Diamond Rain (build 279);
-    next Venus 230+.
+    the Hexagon Hop (build 278), Neptune 220–255 the Diamond Rain (build 279),
+    Venus 230–270 the Volcano Garden (build 280). Next: look again for any other empty stretch.
+
+## THE FAMILY'S ADDED REQUESTS (2026-12-17, evening)
+- **Improve the existing 3D graphics and environments in the entire game** (not only new things): every planet, island,
+  dimension and Earth district. Same sizes, no new shaders, never slower: baked shading, better colours and shapes,
+  merged meshes. First batch waits on branch `helper/gfx` (volcano stairs, Mars canyon 7 meshes → 1, Ice Palace, toy
+  house, snow edges, beach flicker): measure and accept each one separately.
+- **Character animations smoother and more realistic:** her walk, run, jump, landing, idle, turning, sitting on rides;
+  the friends' and pets' movement too. Ease in and out, a little squash and stretch, weight on landing, head and ear
+  follow-through, feet that do not slide. No per-frame allocations; check on the iPhone 11/12 profiles.
+- **Touch controls improved for a five-year-old:** bigger, forgiving touch areas on the D-pad, JUMP and 🐾; a thumb that
+  slides off a button keeps working; no accidental double-tap zoom, pinch or scrolling; two fingers at once (walk and
+  jump) always work; taps on things in the world reach the nearest sensible target; nothing important near the notch or
+  the home bar. Check with the iPhone 11/12 profiles in `tools/phone-check.cjs` (finger-size and hit checks).
+- **Play Together stays interactive everywhere:** players see and affect each other on attractions, the boat, the train,
+  the rocket, while travelling and in houses. First batch waits on branch `helper/mp` (a serious fix: positions past
+  x 9000 were refused by the database rules, so friends in dimensions and islands froze; tickle; go to a friend).
+- **Waiting helper branches to verify in the browser, measure and ship, one at a time:** `helper/mp`, `helper/mobile`
+  (8 iPhone fixes), `helper/gfx`, `helper/expand` (jungle puddles, turtle conch wave, cove tide pools), `helper/dressup`
+  (patterns, 🎲 surprise, 10 new wearables). Each has its own `HELPER_*_NOTES.md` with what to check.
 
 ## NEXT EXPANSION: HER CHARACTER'S DRESS-UP, EXPANDED AND UPGRADED (the family's request, 2026-12-17)
 Part of the expansion after the review: the 👗 customization of her own character must grow and look better. Today it has

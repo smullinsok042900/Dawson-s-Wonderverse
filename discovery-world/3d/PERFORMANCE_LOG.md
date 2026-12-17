@@ -4,6 +4,17 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 280, Venus's Volcano Garden (desktop, software rendering; `tests/perf/compare.cjs venus`; not iPhone numbers)
+- The comparison's Venus spots now include 236 (between the first two volcanoes); 270 is at the third.
+- First version, lit cones plus a separate crater batch (2 draw calls): against build 279, 4 runs: all spots +1.0 %, at 236
+  45.2 → 47.0 ms (+3.9 %), steadily 1–3 ms slower in every run. Not accepted.
+- Shipped version: cones and craters in one batch in the shared flat glow material with the light baked into the colours.
+  Against build 279, 4 runs, two in each order: 40 45.5 → 46.8, 60 45.8 → 46.0, 100 45.0 → 44.8, 160 54.2 → 54.0, 236 46.0 → 47.2,
+  270 44.8 → 44.2 ms; all spots +0.6 %. Spot 236's mean comes from one slow run (50 ms) that also slowed spot 270; the
+  other three runs were −1, +1 and +1 ms. Draw calls at 236: 44 → 47 (the volcanoes, and the 🐾 hint marker).
+- Timing frames on the spot with the volcanoes shown and hidden: 236 41.1 vs 41.8 ms, 270 38.6 vs 38.8 ms (no cost to see).
+- Verdict: the same speed.
+
 ## Build 279, Neptune's Diamond Rain (desktop, software rendering; `tests/perf/compare.cjs neptune`; not iPhone numbers)
 - The comparison's Neptune spots now include 236 (the new cloud); before, they jumped from 186 to 320.
 - First version, a big cloud of seven lit puffs: at 236, 41.9 → 46.3 ms (+10.6 %, one slow run; the typical frame 42 → 44 ms).
