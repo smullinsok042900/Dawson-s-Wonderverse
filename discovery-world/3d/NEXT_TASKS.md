@@ -4,6 +4,16 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## FIRST: THE WHOLE-GAME REVIEW (the family's request, 2026-12-17; everything else is on hold until it is done)
+"Put everything else on hold and run through the entire game thoroughly": fix anything broken or not working the way it
+should; fix controls and buttons that do not work right; fix out-of-place and overlapping objects and remove ones that
+do not belong; improve performance and graphics quality substantially; improve every activity and attraction.
+- Tool: `tools/audit-world.cjs` visits Earth and every place in space, takes a picture every 25 m and runs automatic
+  checks (the scene audit, 🐾 targets she can never reach, solid props in her walking lane, page errors).
+- Order: 1) fix what the audit and the pictures show (bugs, controls, overlaps, misplaced things); 2) speed first, then
+  graphics, using the adaptive quality levels so weaker devices never get slower; 3) improve the attractions.
+- The ATTRACTIONS third round (next: row 9) waits until this is done.
+
 ## CHECK ON THE IPHONE: Uranus's Ice Palace waits for her (build 273)
 On Uranus, in the Ice Palace, sit on the ice throne and wait: she stays; JUMP hops her down. In the crystal hall, ring a
 wrong crystal partway: the ones already rung stay, and the next one glows.
