@@ -32,7 +32,17 @@ function ball(mat, r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, lo) {
 }
 // a spring for wobbly parts
 const spring = () => ({ x: 0, v: 0 });
-function stepSpring(s, target, k, damp, dt) { s.v += (target - s.x) * k * dt; s.v *= Math.exp(-damp * dt); s.x += s.v * dt; return s.x; }
+// (animation pass) a slow frame is cut into small steps, so a spring can never blow up (the test browser draws 1-2 frames a second)
+function stepSpring(s, target, k, damp, dt) {
+  let n = dt > .034 ? Math.min(8, Math.ceil(dt * 30)) : 1; const h = Math.min(dt, .25) / n, e = Math.exp(-damp * h);
+  while (n-- > 0) { s.v += (target - s.x) * k * h; s.v *= e; s.x += s.v * h; }
+  if (s.x !== s.x || s.v !== s.v) s.x = s.v = 0;
+  return s.x;
+}
+// (animation pass) smoothing that is the same at any frame rate: `ease` is the share of the way to go this frame;
+// `follow` is a critically damped follower (exact for any dt: it starts and ends softly and never overshoots)
+const ease = (dt, rate) => 1 - Math.exp(-dt * rate), clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
+function follow(o, target, w, dt) { const d = o.x - target, e = Math.exp(-w * dt), j = (o.v + w * d) * dt; o.x = target + (d + j) * e; o.v = (o.v - w * j) * e; if (o.x !== o.x || o.v !== o.v) { o.x = target; o.v = 0; } return o.x; }
 
 const EYE_WHITE = toy('#ffffff', { r: .2, cc: 1 }), IRIS = toy('#2a0f45', { r: .15, cc: 1 }), SHINE = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 const MOUTH = new THREE.MeshStandardMaterial({ color: '#5a1a4a', roughness: .6 }), CHEEK = toy('#ff8fc4', { r: .6, cc: 0, opacity: .75 });
@@ -142,12 +152,16 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, squash: spring(), turn: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
   function update(dt, s) {
-    A.t += dt; const speed = Math.abs(s.vx || 0);
-    A.run += ((s.grounded && !s.seated ? Math.min(1, speed / 5) : 0) - A.run) * Math.min(1, dt * 10);
-    A.phase += dt * (kind === 'jelly' ? 9 : 10) * (s.grounded ? Math.min(1.2, speed / 5) : 0);
+    dt = dt > 0 ? Math.min(dt, .25) : 0; // (a long gap between frames is one quarter-second step at most)
+    A.t += dt; const speed = Math.abs(s.vx || 0), onFoot = s.grounded && !s.seated, calm = s.calm ? .4 : 1;
+    // (animation pass) the walk blends in and out (never snaps), and the steps match the ground she covers: the stride
+    //  LENGTH (A.amp) and the step RATE both grow with the square root of the speed, so feet x rate follows the speed
+    const sp = Math.min(1.6, speed / 5);
+    A.amp += ((onFoot ? Math.sqrt(Math.min(1, sp)) : 0) - A.amp) * ease(dt, 10); if (A.amp < .003) A.amp = 0; A.run = A.amp * A.amp;
+    A.phase += dt * (kind === 'jelly' ? 9 : 10) * (onFoot ? Math.sqrt(sp) * Math.min(1, sp * 6) : 0);
     // landing squash (bigger fall = bigger squish) and take-off stretch
     if (!A.prevGround && s.grounded && A.prevVy < -2) A.squash.v -= Math.min(18, -A.prevVy * 1.4);
     if (A.prevGround && !s.grounded && (s.vy || 0) > 3) A.squash.v += 9;
@@ -164,15 +178,22 @@ export function makeCreature(kind, style = {}) {
     P.body.scale.set(Math.max(.5, sx), Math.max(.35, sy), Math.max(.5, sx));
     const r = A.react, hopY = r > 0 ? Math.sin((1 - r) * Math.PI) * .55 : 0, actHop = act === 'hop' ? Math.max(0, Math.sin(ak * 4)) * .35 : 0;
     // face the way you walk, but keep the face toward the camera
-    const look = act === 'look' ? 0 : null;
+    // (animation pass) the turn-around is a soft start, a quick swing and a soft stop (no flip); after a happy spin she is
+    //  already facing the right way, so she never unwinds the whole turn again
+    const look = act === 'look' ? 0 : null, spinning = r > 0 || act === 'twirl', T = A.turnS;
     const target = look ?? ((s.facing || 1) * (A.run > .15 || !s.grounded ? 1.05 : .5)) + (r > 0 && kind !== 'jelly' ? (1 - r) * Math.PI * 2 : 0) + (act === 'twirl' ? ak / 1.6 * Math.PI * 2 : 0);
-    A.turn += (target - A.turn) * Math.min(1, dt * (r > 0 || act === 'twirl' ? 20 : 9)); P.root.rotation.y = A.turn;
-    P.body.position.y = hopY + actHop; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.run;
-    animateCharacter(kind, P, A, s, dt, { run: A.run, phase: A.phase, sq, r, act, ak, air: !s.grounded });
+    if (!spinning) { if (T.x - target > Math.PI) T.x -= TAU; else if (T.x - target < -Math.PI) T.x += TAU; }
+    A.turn = follow(T, target, spinning ? 30 : 16, dt); P.root.rotation.y = A.turn;
+    // (animation pass) she leans into speeding up, leans back when she stops or turns round, and banks into the turn
+    const vF = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8); A.vS += (vF - A.vS) * ease(dt, 5);
+    A.lean += ((s.seated ? 0 : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04) - A.lean) * ease(dt, 12);
+    A.bank += ((spinning ? 0 : clamp(-T.v * .03, -.14, .14) * calm) - A.bank) * ease(dt, 14);
+    P.body.position.y = hopY + actHop; P.body.rotation.x = A.lean; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank;
+    animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.phase, sq, r, act, ak, air: !s.grounded });
     A.react = Math.max(0, A.react - dt * 1.1);
   }
   return {
-    kind, root: P.root, parts: P, update,
+    kind, root: P.root, parts: P, update, anim: A, /* (animation pass) the live blend values, for the tests: __DDW3.G.anim */
     tickle() { A.react = 1; A.act = null; A.idle = 0; A.squash.v += kind === 'jelly' ? -16 : 8; },
     cheer() { A.squash.v += 8; A.react = Math.max(A.react, .6); },
   };

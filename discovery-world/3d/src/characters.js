@@ -401,7 +401,13 @@ export function buildCharacter(kind, style = {}) {
 
 // ---------------------------------------------------------------- animation
 const spring = () => ({ x: 0, v: 0 });
-function stepSpring(s, target, k, damp, dt) { s.v += (target - s.x) * k * dt; s.v *= Math.exp(-damp * dt); s.x += s.v * dt; return s.x; }
+// (animation pass) a slow frame is cut into small steps, so a spring can never blow up
+function stepSpring(s, target, k, damp, dt) {
+  let n = dt > .034 ? Math.min(8, Math.ceil(dt * 30)) : 1; const h = Math.min(dt, .25) / n, e = Math.exp(-damp * h);
+  while (n-- > 0) { s.v += (target - s.x) * k * h; s.v *= e; s.x += s.v * h; }
+  if (s.x !== s.x || s.v !== s.v) s.x = s.v = 0;
+  return s.x;
+}
 
 export function animateCharacter(kind, P, A, s, dt, extra) {
   const { run, phase, sq, r, act, ak, air } = extra, B = P.B, sin = Math.sin, t = A.t;
