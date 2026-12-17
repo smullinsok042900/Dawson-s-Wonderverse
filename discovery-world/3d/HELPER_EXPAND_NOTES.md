@@ -78,3 +78,18 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   triangles (12 dominoes with pips + the bell), 1 draw call. Corners rewritten only while they fall, rise or the bell swings.
 - **Test:** `tests/toy-dominoes.cjs`.
 - **Measure:** `node tests/perf/compare.cjs toy old.html new.html`, spot **255** (added to `PLANET.toy`).
+
+## 5. Squishy Jelly World: the Rainbow Jelly Mould
+- **Where:** jelly world area 2, world x = jelly X + 196 … + 208 (a table at z −2.2 with the plate at X + 202, the 🐾 at
+  X + 202). Past the jelly slide (ends X + 187) and the gummy bear (X + 180) the path was empty up to the trampolines.
+- **What:** each 🐾 (🍮), or a tap, pours one layer: the jug lifts, tips and pours a coloured stream, and a fluted layer of
+  jelly rises in the mould (a little wobble and boing after each). Three layers and a cherry pops on top: chime and the
+  jelly fact (mostly water held in a tiny net). A JUMP next to it makes it wibble-wobble. The 🐾 (😋) then eats it
+  (slurp, slurp, slurp) and she can make another one, in new colours. Discoveries `jellypour`, `jellymould`,
+  `jellywobble`, `jellyslurp`.
+- **Files:** `src/expansion-next.js` `jellyMould(k, b)`; one call in `bridge()` in `src/jelly.js`. Test hooks
+  `G.jellyMould` and `HOOKS.jellyMould` (`J, go, layers, busy, pours, rounds, wobbling, lay, cherry, mesh`).
+- **Cost:** table and plate in the area's existing shiny batch (+88 triangles, 0 draw calls); movers mesh ~1,700
+  triangles, 1 draw call (the jug is always shown). Colours change through the movers' own colour buffer, no new paint.
+- **Test:** `tests/jelly-mould.cjs`.
+- **Measure:** `node tests/perf/compare.cjs jelly old.html new.html`, spot **202** (added to `PLANET.jelly`).

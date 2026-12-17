@@ -273,3 +273,55 @@ export function toyDominoes(k, b) {
     M.flush(); });
   HOOKS.dominoes = k.G.dominoes = { x0, bx, ds, push, get phase() { return ph; }, get pushes() { return pushes; }, get rings() { return rings; }, fallen: () => ds.filter(d => d.st === 'down').length, mesh: M.mesh };
 }
+
+// =================================================================================================================
+// 🍮 SQUISHY JELLY WORLD: THE RAINBOW JELLY MOULD (area 2, x +196 to +208: past the jelly slide and the gummy bear the
+// path was empty up to the trampolines). A little table with a plate and a jug of jelly stands beside the path. Each 🐾
+// (or a tap) pours one layer: the jug lifts, tips, a colourful stream pours, and a layer of jelly fills the mould. Three
+// layers and a cherry pops on top: the jelly fact. Then she JUMPS next to it and it wibble-wobbles (it wobbles after each
+// pour too). The 🐾 then gobbles it up (slurp, slurp, slurp) and she can make another one, in new colours each time.
+// Table and plate in the area's batch; the jug, the three layers and the cherry: one mesh.
+// =================================================================================================================
+export function jellyMould(k, b) {
+  const P = k.P, S = k.Sound, J = k.s0 + 92, Z = -2.2, TOP = .74, LH = .4, R = [1, .82, .64];
+  const PAL = [[1, .25, .35], [1, .82, .2], [.35, .9, .4], [1, .55, .15], [.7, .45, 1], [.35, .7, 1]], HEX = ['#ff4060', '#ffd23f', '#5fe068', '#ff8c26', '#b073ff', '#59b3ff'];
+  b.put(BOX, J + .4, TOP / 2 - .02, Z, '#ffb0d0', [3.4, TOP - .04, 1.7]); b.put(BOX, J + .4, TOP - .02, Z, '#ffffff', [3.5, .04, 1.8]); b.put(DISC, J, TOP + .01, Z, '#f4f4ff', [1.25, .03, 1.25]);
+  const defs = [
+    b2 => { b2.put(CYL, 0, .35, 0, '#ffd0e8', [.28, .7, .28]); b2.put(CYL, 0, .72, 0, '#ff9fc8', [.3, .06, .3]); b2.put(CONE, -.3, .62, 0, '#ffd0e8', [.1, .22, .1], [0, 0, Math.PI / 2]); b2.put(new THREE.TorusGeometry(.17, .04, 4, 10, Math.PI), .3, .38, 0, '#ff9fc8', 1, [0, 0, -Math.PI / 2]); }, // 0: the jug (pivot at its base)
+    ...R.map((r, i) => b2 => { b2.put(CYL, 0, LH / 2, 0, '#ffffff', [r, LH, r]); for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2; b2.put(CYL, Math.cos(a) * r * .96, LH / 2, Math.sin(a) * r * .96, '#ffffff', [r * .2, LH, r * .2]); } if (i === 2) b2.put(LOW, 0, LH, 0, '#ffffff', [r, .16, r]); }), // 1-3: the layers (white: painted by tint)
+    b2 => { b2.put(LOW, 0, .14, 0, '#e8102e', .15); b2.put(CYL, .05, .36, 0, '#3f8a2a', [.015, .22, .015], [0, 0, -.3]); b2.put(TINY, .04, .2, .1, '#ffffff', .035); }, // 4: the cherry
+  ];
+  const M = movers(defs, J + .5, 1.5, Z, 4); k.add(M.mesh);
+  const JUG = [J + 1.5, TOP, Z];
+  let settle = 0, n = 0, rounds = 0, pours = 0, busy = null, bt = 0, wob = 0, cherry = 0, eaten = 0, wasAir = false, told = false, pal = 0;
+  const lay = [0, 0, 0];
+  const place = t => { let y = TOP; const q = Math.sin(t * 14) * wob * .12;
+    for (let i = 0; i < 3; i++) { if (lay[i] <= 0) { M.hide(1 + i); continue; } const sq = 1 - q * (i % 2 ? -1 : 1) * .8, sx = 1 + q * (i % 2 ? -1 : 1) * .5; M.set(1 + i, J + q * .15 * i, y, Z, sx, lay[i] * sq, sx); y += LH * lay[i] * sq; }
+    if (cherry > 0) M.set(4, J + q * .3, y + Math.max(0, 1 - cherry) * .6, Z, Math.min(1, cherry), Math.min(1, cherry), Math.min(1, cherry)); else M.hide(4); };
+  const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - J) > 8 || busy) return;
+    if (n < 3) { busy = 'pour'; bt = 0; pours++; M.tint(1 + n, ...PAL[(pal + n) % 6], 1); S.tone(500, .4, 'sine', .03, .6); k.disc('jellypour');
+      k.say(n === 0 ? (rounds ? '🍮 Let\'s make another jelly! Pour!' : '🍮 Let\'s make a rainbow jelly! Pour the first layer!') : n === 1 ? '🍮 Pour! Another layer!' : '🍮 And the last layer!', true); return; }
+    busy = 'eat'; bt = 0; k.say('😋 Slurp, slurp, slurp! Yummy jelly!', true); };
+  k.G.interact.push({ x: J, y: 0, layer: 'space', get icon() { return n < 3 ? '🍮' : '😋'; }, get action() { return n < 3 ? 'Pour the jelly' : 'Eat the jelly'; }, need: () => !busy, hintY: 2.6, run: go });
+  hitBox(k, J + .4, 1, Z, 3.4, 2, 1.8, go);
+  M.set(0, ...JUG); M.flush();
+  k.U.push((dt, t) => {
+    if (!near(P, J, 40)) return; dt = Math.min(dt, .1); let moving = wob > 0 || (cherry > 0 && cherry < 1);
+    if (busy === 'pour') { bt += dt; moving = true; const u = Math.min(1, bt / .35), back = Math.max(0, Math.min(1, (bt - 1.6) / .35)), tilt = bt < .35 ? 0 : bt < 1.6 ? Math.min(1, (bt - .35) / .3) : 1 - back;
+      const jx = JUG[0] + (J + .75 - JUG[0]) * u * (1 - back), jy = TOP + (1.9 - TOP) * u * (1 - back); M.set(0, jx, jy, Z, 1, 1, 1, 0, tilt * 1.9);
+      if (bt > .55 && bt < 1.6) { lay[n] = Math.min(1, (bt - .55) / 1.05); if (Math.random() < dt * 30) k.api.burst(jx - .55, jy + .45, Z, [HEX[(pal + n) % 6], '#ffffff'], 2, .4); if (Math.random() < dt * 6) S.tone(300 + Math.random() * 200, .06, 'sine', .02, 1.5); }
+      if (bt >= 1.95) { M.set(0, ...JUG); lay[n] = 1; n++; busy = null; wob = .8; S.boing && S.boing();
+        if (n === 3) { cherry = .01; S.chime(); k.api.burst(J, TOP + 1.7, Z, [...HEX, '#ffffff'], 24, 2.6);
+          k.say('🍒 Your rainbow jelly is finished! Jelly is mostly water, held in a tiny net, so it wobbles but does not spill. JUMP next to it to make it wobble!', true); k.disc('jellymould'); } } }
+    if (busy === 'eat') { bt += dt; moving = true; const i = 2 - Math.floor(bt / .55);
+      if (bt < .3) cherry = Math.max(0, 1 - bt / .3); else cherry = 0;
+      if (i >= 0 && i <= 2) { const f = 1 - (bt % .55) / .55; lay[i] = Math.min(lay[i], f); if (Math.random() < dt * 10) k.api.burst(J, TOP + LH * (i + 1), Z + .5, [HEX[(pal + i) % 6], '#ffffff'], 2, 1); if (Math.floor(bt / .55) !== Math.floor((bt - dt) / .55) || bt <= dt) S.tone(600, .25, 'sine', .04, .45); /* (a slurp for each layer) */ }
+      if (bt >= 1.75) { lay[0] = lay[1] = lay[2] = 0; cherry = 0; n = 0; busy = null; rounds++; eaten++; pal = (pal + 3) % 6; for (let j = 0; j < 3; j++) M.tint(1 + j, 1, 1, 1, 0); k.say('😋 All gone! Make another jelly!', true); k.disc('jellyslurp'); } }
+    if (cherry > 0 && cherry < 1 && !busy) cherry = Math.min(1, cherry + dt * 2.5);
+    // a jump next to it: she lands, and the jelly wibble-wobbles
+    if (!P.ride && Math.abs(P.x - J) < 3.5) { if (P.y > .5) wasAir = true; else if (wasAir && P.y < .15) { wasAir = false; if (lay[0] > .5) { wob = 1; S.boing && S.boing(); S.tone(220, .3, 'sine', .04, 1.8, .05); if (n === 3 && !told) { told = true; k.say('🍮 Wibble wobble! Jump again!', true); k.disc('jellywobble'); } } } } else wasAir = false;
+    if (wob > 0) { wob = Math.max(0, wob - dt * .7); if (!wob) settle = 1; }
+    if (moving || busy || settle) { place(t); settle = busy ? 1 : 0; }
+    M.flush(); });
+  HOOKS.jellyMould = k.G.jellyMould = { J, go, get layers() { return n; }, get busy() { return busy; }, get pours() { return pours; }, get rounds() { return rounds; }, get wobbling() { return wob > 0; }, lay, get cherry() { return cherry; }, mesh: M.mesh };
+}
