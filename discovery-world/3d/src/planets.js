@@ -126,14 +126,14 @@ function moonHome(k, X, dome, door, wins) {
 
 // ---------- 🌕 THE MOON: crater valley and the explorer station; moon mountains and the hidden cave ----------
 const moon = {
-  all(k) { buildMoonCoaster(k); // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it
+  all: [k => buildMoonCoaster(k), k => { // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it (mobile review: the coaster and the rest are two parts, made on different slices)
     populate(k, [['rocky', 35, -3] /* (whole-game review: was 30, on the alien, whose 🐾 it hid) */, ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 298, -3.4] /* (whole-game review: was 304, on the moon buggy, which 🐾 could never start) */]); // (build 107) Moon friends and pets to befriend (planet-life.js)
  // footprints in the moon dust wherever you walk (one shared instanced mesh: 40 prints, the oldest fades away)
     const N = 40, prints = new THREE.InstancedMesh(new THREE.CircleGeometry(.16, 12), toy('#8a8a96', { r: 1 }), N); prints.count = 0; prints.frustumCulled = false; k.add(prints);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), s = new THREE.Vector3(1, 1.5, 1), v = new THREE.Vector3(); let last = null, n = 0, side = 1;
     k.U.push(() => { const P = k.P; if (!P.grounded || P.y > .05 || P.layer !== 'space') return; if (last === null) last = P.x; if (Math.abs(P.x - last) < .55) return; last = P.x; side = -side;
       v.set(P.x, .015, P.z + side * .14); m.compose(v, q, s); prints.setMatrixAt(n % N, m); n++; prints.count = Math.min(N, n); prints.instanceMatrix.needsUpdate = true; if (n === 12) k.fact('👣 Look! Your footprints stay in the moon dust. There is no wind on the Moon to blow them away.', 'moonsteps'); });
-  },
+  }],
   sections: [
     // ----- area 2: CRATER VALLEY and the EXPLORER STATION -----
     k => { const X = k.s0;
