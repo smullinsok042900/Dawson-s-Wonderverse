@@ -227,6 +227,28 @@ export function initMultiplayer(G, api) {
     body.querySelectorAll('.mpDot[data-p]').forEach(d => { const id = d.dataset.p; d.classList.toggle('talk', vc.speaking(id)); d.classList.toggle('blocked', vc.isBlocked(id)); d.classList.toggle('vc', voiceIds.has(id)); });
     const me = body.querySelector('.mpDot.me'); if (me) me.classList.toggle('talk', vc.meSpeaking());
   }
+  // ----- (helper/mp) GO TO A FRIEND: one big picture per friend who is somewhere else (🚂 on Earth, 🚀 on another planet or
+  //  island). Tapping it takes you there the way the game travels anyway (the map's train trip, or the rocket). Nothing new
+  //  is sent: where a friend is comes from what they already send. Not offered while riding, sailing, in open space or in
+  //  a cave room (the game has its own ways out of those).
+  const EARTHY = ['', 'in', 'castle'];
+  function goPlan(o) {
+    const st = o.interp.at(performance.now()); if (!st) return null; const myL = P.layer || '';
+    if (P.ride || !(EARTHY.includes(myL) || myL === 'space')) return null;
+    if (EARTHY.includes(st.l)) { if (myL === 'space') return api.flyTo ? { icon: '🚀', go: () => api.flyTo('earth') } : null; if (st.l === myL && Math.abs(st.x - P.x) < 25) return null; return api.travelTo && st.l === '' ? { icon: '🚂', go: () => api.travelTo(st.x - 2) } : null; }
+    if (st.l === 'space') { const i = placeOf(st.x), pl = G.space && G.space.places && G.space.places[i]; if (!pl || (myL === 'space' && placeOf(P.x) === i)) return null; return api.flyTo ? { icon: '🚀', go: () => api.flyTo(pl[0]) } : null; }
+    return null;
+  }
+  function goRow() {
+    const list = [...others.values()].map(o => ({ o, plan: goPlan(o) })).filter(q => q.plan);
+    if (!list.length) return '';
+    return `<div class="mpGo">${list.map(({ o, plan }) => `<button class="mpWave mpGoB" data-a="go:${o.id}" aria-label="go to your friend" style="background:${COLOURS[o.colour % 4]}">${plan.icon}</button>`).join('')}</div>`;
+  }
+  function goToFriend(id) {
+    const o = others.get(id), plan = o && goPlan(o); if (!plan) { Sound.click(); return; }
+    panel.classList.remove('show'); Sound.chime(); say(plan.icon + ' Off to your friend!', true);
+    try { plan.go(); } catch (e) { console.warn('Play Together: go to friend', e); }
+  }
   function talkRow() {
     vcKey = [vc.on, vc.muted, voiceAllowed(), vc.volume].join();
     if (!vc.on) return `<div class="vcRow"><button class="vcBig${voiceAllowed() ? '' : ' locked'}" data-a="talk" aria-label="Turn on talking">🎤${voiceAllowed() ? '<b>▶</b>' : '<b>🔒</b>'}</button></div>`;
@@ -245,7 +267,7 @@ export function initMultiplayer(G, api) {
     if (view === 'join') { body.innerHTML = `<div class="mpSlots">${[0, 1, 2, 3].map(k => `<span class="mpSlot">${pressed[k] != null ? ANIMALS[pressed[k]][0] : ''}</span>`).join('')}<button class="mpBack" data-a="back" aria-label="undo">⌫</button></div><div class="mpKeys">${ANIMALS.map((a, i) => `<button class="mpKey" data-k="${i}" aria-label="${a[1]}">${a[0]}</button>`).join('')}</div>`; }
     if (view === 'room') { const list = [{ c: myColour, me: true }, ...[...others.values()].map(o => ({ c: o.colour, id: o.id }))];
       body.innerHTML = `<div class="mpCode" aria-label="room code">${pics(room)}</div><div class="mpLetters">${room}</div><div class="mpPlayers">${list.map(p => `<span class="mpDot${p.me ? ' me' : ''}${p.id && vc.isBlocked(p.id) ? ' blocked' : ''}${p.id && voiceIds.has(p.id) ? ' vc' : ''}"${p.id ? ` data-p="${p.id}" role="button" aria-label="friend: tap to stop or start hearing them"` : ''} style="background:${COLOURS[p.c % 4]}"></span>`).join('')}${online ? '' : '<span class="mpOff">📶</span>'}</div>` +
-        `<div class="mpShare" aria-hidden="true">🧱🎨🐾👋</div>` + talkRow() +
+        `<div class="mpShare" aria-hidden="true">🧱🎨🐾👋</div>` + goRow() + talkRow() +
         `<div class="mpDoors"><button class="mpWave" data-a="wave" aria-label="Wave to your friends">👋</button><button class="mpWave${G.bubbles && G.bubbles.off() ? ' mpBubOff' : ''}" data-a="bubbles" aria-label="Magic bubbles on or off">🫧</button><button class="mpLeave" data-a="leave" aria-label="Leave the room">🚪</button></div>`; }
     body.querySelectorAll('[data-a]').forEach(b => tap(b, () => action(b.dataset.a)));
     body.querySelectorAll('.mpDot[data-p]').forEach(d => tap(d, () => { if (!vc.on) return; const id = d.dataset.p, was = vc.isBlocked(id); vc.block(id, !was); Sound.click(); say(was ? '🔊 You can hear this friend again.' : '🚫 You will not hear this friend, and they will not hear you.', true); render('room'); }));
@@ -264,10 +286,11 @@ export function initMultiplayer(G, api) {
     if (a === 'talkoff') { talkOff(); render('room'); }
     if (a === 'mute') toggleMute();
     if (/^vol\d$/.test(a)) { vc.setVolume(+a[3]); Sound.click(); }
+    if (/^go:/.test(a)) goToFriend(a.slice(3));
   }
   async function ensure() { if (T) return true; if (!make) return false; T = make(); T.onStatus = on => { const was = online; online = on; if (room && was !== on) { say(on ? '✅ Connected again!' : '📶 Lost the connection… trying again', true); render(panel.classList.contains('show') ? 'room' : undefined); } };
     T.onPlayer = (id, s) => onPlayer(id, s); T.onShared = (key, obj) => onShared(key, obj); T.onEvent = evt => onEvent(evt); T.onLive = (key, obj) => onLive(key, obj);
-    T.onVoice = (id, on) => { if (!room) return; if (on) voiceIds.add(id); else voiceIds.delete(id); vc.want(id, on); voiceChanged(); }; T.onSignal = (from, msg) => { if (room) vc.onSignal(from, msg); };
+    T.onVoice = (id, on) => { if (!room || !okId(id)) return; if (on) voiceIds.add(id); else voiceIds.delete(id); vc.want(id, on); voiceChanged(); }; T.onSignal = (from, msg) => { if (room) vc.onSignal(from, msg); };
     try { await T.connect(); return true; } catch (e) { T = null; say(roomProblem(e), true); return false; } }
   async function roomBusy() { return false; } // (with 20,736 codes and family-only use, a fresh random code is all but always free; joining checks for full rooms)
   async function joinRoom(code, created) {
@@ -297,8 +320,10 @@ export function initMultiplayer(G, api) {
   tap(btn, () => { if (G.activityOpen) return; render(); panel.classList.add('show'); Sound.click(); api.voice && api.voice.speak(room ? 'Your room. Tap the hand to wave, or the door to leave.' : 'Play together! Make a room, or join one.'); });
 
   // ----- the other players -----
+  const okId = id => typeof id === 'string' && /^[\w-]{1,60}$/.test(id); /* (helper/mp: a player id goes into the room panel's HTML: only plain ids, whatever the database rules allow) */
   function onPlayer(id, s) {
-    if (!s) { removeOther(id); return; }
+    if (!okId(id)) return;
+    if (!s || typeof s !== 'object') { removeOther(id); return; }
     let o = others.get(id); const now = performance.now();
     if (!o) { o = { id, interp: makeInterp(), colour: s.k ?? 0, kind: null, model: null, ring: null, mark: null, waveM: null, waveAt: 0, petSig: '', petCodes: '', petModels: [], seen: now }; others.set(id, o); say('👋 A friend joined the room!', true); Sound.chime(); if (panel.classList.contains('show')) render('room'); if (voiceIds.has(id)) vc.want(id, true); }
     o.seen = now; o.colour = s.k ?? o.colour;
@@ -316,14 +341,17 @@ export function initMultiplayer(G, api) {
   }
   function buildModel(o, kind) {
     if (o.model) { scene.remove(o.model.root); freeLater(o.model.root); } /* (build 107: free a friend's old model) */
-    o.kind = kind; o.model = makeCreature(kind); o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; }); scene.add(o.model.root);
+    untap(o);
+    o.kind = kind; o.model = makeCreature(kind); o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; q.userData.creature = false; /* (helper/mp: a friend is not MY creature: a tap tickles them, not me) */ }); scene.add(o.model.root);
+    o.model.root.userData.tap = () => tickleFriend(o); if (G.taps) G.taps.push(o.model.root); /* (helper/mp: tap a friend to tickle them) */
     if (!o.ring) { const col = COLOURS[o.colour % 4];
       o.ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .08, 8, 32), toy(col, { em: col, ei: .5 })); o.ring.rotation.x = Math.PI / 2; o.ring.userData = { dynamic: true, c: o.colour }; scene.add(o.ring);
       o.mark = new THREE.Mesh(new THREE.OctahedronGeometry(.22), toy(col, { em: col, ei: .7 })); o.mark.userData.dynamic = true; scene.add(o.mark);
       o.waveM = waveSprite(); o.talkM = waveSprite('🗣️'); }
     api.compile && api.compile(o.model.root);
   }
-  function removeOther(id, quiet) { const o = others.get(id); if (!o) return; if (G.bubbles) G.bubbles.drop(o); others.delete(id); vc.drop(id); voiceIds.delete(id); for (const m of [o.model && o.model.root, o.ring, o.mark, o.waveM, o.talkM]) if (m) scene.remove(m); if (o.model) freeLater(o.model.root); /* (build 107: free a friend who left) */
+  function untap(o) { if (o.model && G.taps) { const k = G.taps.indexOf(o.model.root); if (k >= 0) G.taps.splice(k, 1); } }
+  function removeOther(id, quiet) { const o = others.get(id); if (!o) return; untap(o); if (G.bubbles) G.bubbles.drop(o); others.delete(id); vc.drop(id); voiceIds.delete(id); for (const m of [o.model && o.model.root, o.ring, o.mark, o.waveM, o.talkM]) if (m) scene.remove(m); if (o.model) freeLater(o.model.root); /* (build 107: free a friend who left) */
     for (const pet of o.petModels || []) { scene.remove(pet.root); freePet(pet.root); } /* (helper/mp: free a friend's pets too) */
     for (const m of [o.waveM, o.talkM]) if (m) m.material.dispose(); /* (their picture is shared: only the small material goes) */
     if (o.boat) scene.remove(o.boat); // (helper/mp: their boat on the ocean; its shapes are shared)
@@ -386,6 +414,21 @@ export function initMultiplayer(G, api) {
     say('👋 You wave to your friends!', true); Sound.chime();
     api.burst && api.burst(P.x, P.y + 2.2, P.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 18, 2.4);
   }
+  // ----- (helper/mp) TICKLE A FRIEND: tap their creature: they giggle and wiggle, with hearts, on every screen -----
+  let tickledAt = -1e9; const tickleSeen = new Map();
+  const hearts = (x, y, z) => api.burst && api.burst(x, y + (G.headTop || 1.8) + .3, z, ['#ff6fae', '#ff8fc8', '#ffd84a', '#ffffff'], 14, 2.2);
+  function tickleFriend(o) {
+    const now = performance.now(); if (!room || !T || !o.model || now - tickledAt < 1200) return; tickledAt = now;
+    if (o.model.tickle) o.model.tickle(); Sound.giggle && Sound.giggle(); const R = o.model.root.position; hearts(R.x, R.y, R.z);
+    if (T.sendEvent) T.sendEvent({ t: 'wave', to: 'hi:' + o.id });
+  }
+  function seenTickle(e) {
+    const now = performance.now(); if (now - (tickleSeen.get(e.by) || -1e9) < 800) return; tickleSeen.set(e.by, now);
+    const to = e.to.slice(3), from = others.get(e.by);
+    if (from && from.model && from.model.root.visible && from.model.tickle) from.model.tickle();
+    if (T && to === T.id) { hearts(P.x, P.y, P.z || 0); Sound.giggle && Sound.giggle(); say('💖 Hee hee! A friend tickles you!', true); if (api.tickleMe) try { api.tickleMe(); } catch (err) { } return; }
+    const t = others.get(to); if (t && t.model && t.model.root.visible) { if (t.model.tickle) t.model.tickle(); const R = t.model.root.position; hearts(R.x, R.y, R.z); }
+  }
   function showWave(id) {
     const o = others.get(id), now = performance.now();
     const x = o && o.model ? o.model.root.position.x : P.x, y = (o && o.model ? o.model.root.position.y : P.y) + (G.headTop || 2) + .8, z = o && o.model ? o.model.root.position.z : P.z;
@@ -416,6 +459,7 @@ export function initMultiplayer(G, api) {
     if (e.by && T && e.by === T.id) return;
     if (e.at && (T && T.serverNow ? T.serverNow() : Date.now()) - e.at > 20000) return; /* (helper/mp: on the room's clock, so a phone with a wrong clock still sees waves) */ // (an old one from before you joined)
     if (e.t === 'bubble') { seenBubble(e); return; }
+    if (e.t === 'wave' && e.to) { seenTickle(e); return; } /* (helper/mp) */
     showWave(e.by);
   }
 

@@ -81,3 +81,8 @@ test('a friend sailing anywhere on the open ocean fits the rules and comes back 
     const u = unpackPos(p); assert.equal(u.l, 'ocean'); assert.ok(Math.abs(u.x - x) < .02 && Math.abs(u.z - z) < .1, JSON.stringify({ x, z, u }));
   }
 });
+
+test('a tickle rides in a wave aimed at one friend; nothing else can be put in it', () => {
+  assert.deepEqual(sanitizeEvent({ t: 'wave', by: 'u1', to: 'hi:u2', at: 5 }), { t: 'wave', by: 'u1', at: 5, to: 'hi:u2' });
+  for (const bad of ['hello there', 'hi:', 'hi:a b', 'hi:' + 'x'.repeat(57), 42]) assert.equal(sanitizeEvent({ t: 'wave', by: 'u1', to: bad }).to, undefined);
+});

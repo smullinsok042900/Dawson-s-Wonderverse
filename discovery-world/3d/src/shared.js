@@ -102,6 +102,9 @@ export function sanitizeEvent(raw) {
   if (!raw || typeof raw !== 'object' || (raw.t !== 'wave' && raw.t !== 'bubble')) return null;
   const e = { t: raw.t, by: typeof raw.by === 'string' ? raw.by.slice(0, 60) : '', at: Number(raw.at) || 0 };
   if (raw.t === 'bubble') e.to = typeof raw.to === 'string' ? raw.to.slice(0, 60) : '';
+  // (helper/mp) a TICKLE: a wave aimed at one friend ('hi:<their id>'): the friend giggles and hearts pop over them. It
+  //  rides in the wave the rules already accept (an older game just shows a wave); anything else in 'to' is dropped.
+  if (raw.t === 'wave' && typeof raw.to === 'string' && /^hi:[\w-]{1,56}$/.test(raw.to)) e.to = raw.to;
   return e;
 }
 
