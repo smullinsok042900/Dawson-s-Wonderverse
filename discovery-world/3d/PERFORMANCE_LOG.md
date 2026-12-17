@@ -4,6 +4,25 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 274, the whole-game review, first fixes (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Measured against a CONTROL (build 273's code with only the build number changed), runs in both orders.
+- Mercury (Quartz-Kit, Sunny and the crater camera moved), 6 runs (8 measurements of each build). Means (control → 274):
+  60 44.8 → 43.2, 100 43.1 → 43.1, 150 60.0 → 58.8, 180 46.1 → 47.8 ms; all spots −0.6 %. At spot 180, one measurement of
+  56 ms; the medians are the same (47 → 47).
+- The Treasure Cove (the map moved), 2 runs (5 measurements each): 20 39.2 → 36.4, 30 36.2 → 35.8, 130 34.6 → 34.6,
+  235 34.4 → 34.4 ms; all spots −2.2 %.
+- The Art Plaza (the new easel, 6 shared-material blocks), 2 runs: 813 65.0 → 64.0, 845 65.0 → 65.0, 860 65.0 → 62.0,
+  880 64.5 → 62.0 ms; all spots −2.5 %.
+- **The new phone check** (`tools/phone-check.cjs`, Playwright's iPhone 11 and iPhone 12 profiles; desktop software
+  rendering imitating a phone, NOT iPhone numbers), a walk over Earth, the Moon, Saturn and the jungle with the processor
+  slowed 4×. 273 → 274: iPhone 11 profile median 78 → 63 ms, 95th percentile 157 → 140, longest single task 724 → 652 ms;
+  iPhone 12 profile median 59 → 61, 95th percentile 167 → 140, longest 723 → 528 ms. Memory the same: JS heap about
+  170–182 MB, 164 textures, about 1330 geometries, 134 shader programs. All buttons on screen, none covered, JUMP works,
+  portrait shows the turn-sideways tip. To improve: the longest single task (0.5–0.7 s with the slow processor) comes
+  when a planet is built on arrival.
+- Verdict: the same speed. The moves change no drawing work; the easel adds a few small blocks of materials already in
+  use (no new shaders).
+
 ## Build 273, Uranus's Ice Palace waits for her (desktop, software rendering; `tests/perf/compare.cjs uranus`; not iPhone numbers)
 - Measured against a CONTROL: build 272's code with only the build number changed, so the only difference is the palace
   change. Six runs, three in each order (6 measurements of each build). Means (control → 273): 60 42.3 → 43.3,

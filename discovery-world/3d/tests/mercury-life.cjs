@@ -1,5 +1,6 @@
 // (build 109) LIVING CREATURES AND PETS ON MERCURY: Mo, Sunny and Pip-Pebble and six pets are there; Mo copies her walking
 // and jumping; Sunny spins and shines; a pet (Quartz) is befriended with ✋ and follows her on Mercury and home to Earth.
+// (build 274: Sunny and Quartz moved 7 m right, off the Sun and the day/night dome; the test stands by them as before)
 // usage: NODE_PATH=$(npm root -g) node tests/mercury-life.cjs [index.html]   (desktop, software rendering)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
@@ -21,11 +22,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const m0 = await find('mirrormo'); await ev(x => { __DDW3.player.x = x; }, X + 22); await sleep(4000); const m1 = await find('mirrormo');
   check('tap Mo: Mo copies her (she goes left, Mo goes right, like a mirror)', m0 && m1 && m1.x - m0.x > 1, JSON.stringify({ m0: m0 && +m0.x.toFixed(1), m1: m1 && +m1.x.toFixed(1) }));
   // Sunny spins and shines
-  await ev(x => { __DDW3.player.x = x; }, X + 56); await sleep(2000); await ev(() => __DDW3.G.interact.find(i => i.disc === 'pal_sunny').run()); await sleep(700);
+  await ev(x => { __DDW3.player.x = x; }, X + 63); await sleep(2000); await ev(() => __DDW3.G.interact.find(i => i.disc === 'pal_sunny').run()); await sleep(700);
   const sun = await ev(() => { let s = __DDW3.G.me().root; while (s.parent) s = s.parent; let g = null; s.traverse(o => { if (o.userData && o.userData.kind === 'sunny' && o.userData.body) g = o; }); return g ? +g.userData.body.rotation.z.toFixed(2) : null; });
   check('tap Sunny: she spins and shines', sun != null && Math.abs(sun) > .5, `rotation ${sun}`);
   // Quartz: ✋ and she is a friend, following on Mercury and home
-  await ev(x => { __DDW3.player.x = x; }, X + 42); await sleep(2500); await ev(() => __DDW3.G.interact.find(i => i.disc === 'pet_quartzkit').run()); await sleep(500);
+  await ev(x => { __DDW3.player.x = x; }, X + 49); await sleep(2500); await ev(() => __DDW3.G.interact.find(i => i.disc === 'pet_quartzkit').run()); await sleep(500);
   await page.locator('#befriend button[aria-label=pat]').tap(); await sleep(1800);
   const fr = await ev(() => ({ pal: __DDW3.G.expansion.isPal('quartzkit'), follows: __DDW3.G.expansion._followers().includes('quartzkit') }));
   await ev(x => { __DDW3.player.x = x; }, X + 120); await sleep(4000);

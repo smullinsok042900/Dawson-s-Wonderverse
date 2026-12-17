@@ -6,6 +6,46 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 274 — THE WHOLE-GAME REVIEW, FIRST FIXES (things on top of each other, buttons that did not answer)
+The family asked for a thorough run through the whole game before anything else. `tools/audit-world.cjs` visited Earth
+and every place in space (a picture every 25 m, the scene audit, solid props in her lane, page errors) and checked every
+🐾 target: which ones she could never get with the paw because another thing sat on the same spot. No page errors
+anywhere. What it found, and the fixes:
+- **Friends and buttons that stood on top of each other** (the paw always picked the other one):
+  - the Moon: Rocky stood on the moon-buggy button (Rocky moved 5 m along);
+  - Mercury: Quartz-Kit and Sunny stood on the dome and the crater lookout (each moved 7 m along);
+  - Saturn: the rings button was on the alien (moved 4 m);
+  - Uranus: the one-tap ice stairs were on the ❄️ tunnel door (moved 1.5 m);
+  - the Treasure Cove: the map post, the map and its red crosses stood on the alien (moved 4 m);
+  - Earth: Juno the Singer stood on the first chalk friend (moved 3 m).
+- **Double buttons**: the first jungle vine had two (the fact won, so the swing never started; now the swing starts and
+  says the fact), the brick pile and the Block Builder had two, and the rainbow kite's post added a second, empty one.
+- **Mercury's crater lookout** kept the camera on the crater after she walked away; now it eases back to her when she
+  walks 6 m off.
+- **The volcano telescope** could be started from 2–3.5 m away and then stopped at once; now she steps to the eyepiece
+  (from farther away the voice says to climb the lookout).
+- **Out of place on Earth** (from the pictures):
+  - the "lone pink pole" in the castle plaza (x 422) was the old rainbow gate from when the world ended there: it stood
+    across the path, so the side camera saw only its edge. It now faces the camera, a rainbow arch just behind the path;
+  - the Art Plaza's Gallery button was an empty picture frame hanging in the air (x 798): it now stands on a wooden easel
+    with a little painting in it (made of the shared blocks, no new shaders).
+- After the fixes the paw check finds no unreachable target on Earth (111), the Moon, Mercury, Saturn, Uranus, the Toy
+  Universe, the jungle and the cove.
+- `tests/review-paw-targets.cjs` (new, the real keys and taps): the buggy, Rocky, Quartz-Kit, Sunny, the dome, the
+  crater camera coming back, the cove map, the jungle vine swing (and its fact), the telescope from the far end of the
+  lookout and JUMP stopping it. On build 273, 8 of its checks fail.
+- Tests that needed the new positions: `mercury-life` (where she stands to meet Sunny and Quartz-Kit), `islands` (she
+  looks through the telescope from the lookout). `chalk-friends` failed on builds 273 and 274 alike: it read the message
+  8 frames after she arrived, but the greeting comes about a second later; it now waits for the greeting (up to 15 s).
+- Still passing: `parks`, `sky-kite`, `islands`, `cove-parrot`, `moon-life`, `mercury-life`, `multiverse`, `ocean`,
+  `saturn-rings`, `chalk-friends`.
+- **Speed** (`tests/perf/compare.cjs`, against a control build): the same speed (Mercury −0.6 %, the Treasure Cove −2.2 %, the Art Plaza −2.5 %); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- **iPhone 11 and iPhone 12** (the family's request): new `tools/phone-check.cjs` opens the game with those phones' screen
+  profiles, checks every button and JUMP, and measures a walk with the processor slowed 4×: all pass, memory the same as
+  build 273 (desktop imitation, not a real iPhone; see `PERFORMANCE_LOG.md`).
+- Not measured on an iPhone.
+
 ## Checkpoint: build 273 — URANUS'S ICE PALACE WAITS FOR HER (ATTRACTIONS row 8, third round)
 - **The ice throne** stood her up by itself after 3 seconds. Now she sits as long as she likes; JUMP, 🐾 or ◀ ▶ hops her
   down, and after 4 seconds a voice says once: "Press JUMP to hop down from the throne."

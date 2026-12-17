@@ -127,7 +127,7 @@ function moonHome(k, X, dome, door, wins) {
 // ---------- 🌕 THE MOON: crater valley and the explorer station; moon mountains and the hidden cave ----------
 const moon = {
   all(k) { buildMoonCoaster(k); // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it
-    populate(k, [['rocky', 30, -3], ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 304, -3.4]]); // (build 107) Moon friends and pets to befriend (planet-life.js)
+    populate(k, [['rocky', 35, -3] /* (whole-game review: was 30, on the alien, whose 🐾 it hid) */, ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 298, -3.4] /* (whole-game review: was 304, on the moon buggy, which 🐾 could never start) */]); // (build 107) Moon friends and pets to befriend (planet-life.js)
  // footprints in the moon dust wherever you walk (one shared instanced mesh: 40 prints, the oldest fades away)
     const N = 40, prints = new THREE.InstancedMesh(new THREE.CircleGeometry(.16, 12), toy('#8a8a96', { r: 1 }), N); prints.count = 0; prints.frustumCulled = false; k.add(prints);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), s = new THREE.Vector3(1, 1.5, 1), v = new THREE.Vector3(); let last = null, n = 0, side = 1;
@@ -509,7 +509,7 @@ function mercuryMirrorMaze(k, X) {
   k.tapIt(hall, () => k.fact('🪞 The funhouse mirror maze! Look in the mirrors, and tap the mirror doors to open them.', 'mercuryfunhouse'), x0, 'mercuryfunhouse');
 }
 const mercury = {
-  all(k) { populate(k, [['cinderpuff', 14, -2.8], ['mirrormo', 28, -2.4], ['quartzkit', 44, -3], ['sunny', 58, -3.6], ['glowpebble', 74, -2.8], ['pebblefolk', 88, -3], ['flicker', 102, -2.6], ['sparkmouse', 200, -3], ['lanternowl', 210, -3.4]]); /* (spread out: at most two or three in view at once) */ }, // (build 109) Mercury friends and pets (planet-life.js)
+  all(k) { populate(k, [['cinderpuff', 14, -2.8], ['mirrormo', 28, -2.4], ['quartzkit', 51, -3], ['sunny', 65, -3.6] /* (whole-game review: were 44 and 58, on the day/night dome and the Sun, whose 🐾 they took) */, ['glowpebble', 74, -2.8], ['pebblefolk', 88, -3], ['flicker', 102, -2.6], ['sparkmouse', 200, -3], ['lanternowl', 210, -3.4]]); /* (spread out: at most two or three in view at once) */ }, // (build 109) Mercury friends and pets (planet-life.js)
   sections: [
     k => { mercuryMirrorMaze(k, k.s0); mercuryMazePlus(k); mercuryRotatingWalls(k); /* (build 99) */ mercuryMirrorSparkles(k); /* (build 213) */ k.rocketSign(k.s0 + 4); },     // area 2: the funhouse mirror maze + (build 74) the gallery, light-beam puzzle, hidden door
     k => { mercuryFunhouse(k); mercuryBumperCars(k); /* (build 214) */ k.rocketSign(k.s0 + 108); }, // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)

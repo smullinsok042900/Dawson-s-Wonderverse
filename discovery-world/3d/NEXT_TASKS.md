@@ -13,6 +13,34 @@ do not belong; improve performance and graphics quality substantially; improve e
 - Order: 1) fix what the audit and the pictures show (bugs, controls, overlaps, misplaced things); 2) speed first, then
   graphics, using the adaptive quality levels so weaker devices never get slower; 3) improve the attractions.
 - The ATTRACTIONS third round (next: row 9) waits until this is done.
+- **iPhone 11 and iPhone 12 must run well (the family's request, 2026-12-17).** Every build in the review is also checked as
+  a phone:
+  - Playwright's "iPhone 11" and "iPhone 12" device profiles (their screen sizes, touch and Safari's identity): the
+    game starts, every button can be tapped with a finger, nothing overlaps the controls in portrait or landscape;
+  - the speed comparison again with the processor slowed down 4× (`Emulation.setCPUThrottlingRate`), so a change
+    that costs main-thread time shows up even on this fast machine;
+  - memory: the JS heap and the number of textures and shaders after walking Earth and three planets must not grow
+    from build to build (iPhone 11 has 4 GB, and Safari closes a tab that uses too much);
+  - the adaptive quality steps down cleanly on the phone profiles.
+  - First run (build 274, `tools/phone-check.cjs`): all pass; with the 4× slower processor the longest single task is
+    0.5–0.7 s, on arriving at a planet: split that work into smaller pieces (the next speed task).
+  These are desktop (software rendering) results that imitate a phone, NOT iPhone results. The real test is ⚙️ →
+  Performance Test → Copy Test Results on the iPhone 11 and the iPhone 12; ask the family for those reports at each
+  milestone and fix whatever they show first.
+- Done (build 274): the 🐾 targets she could never reach, double buttons, Mercury's crater camera, the volcano telescope,
+  the edge-on rainbow gate (the "pink pole") and the empty floating gallery frame.
+- Still to do from the audit pictures:
+  - hard straight snow and grass edges (Earth, about x −280);
+  - a beach plane fighting with the ground band (hidden by plants; low priority);
+  - plain flat-coloured block buildings (Ice Palace, Mars canyon, the volcano stairs, the toy house): give them shading;
+  - "forests" of coaster support poles (the Moon, Venus, the Sun): thin them out;
+  - long empty stretches (Saturn 180–280, Neptune about 230, Venus 230+) and the plain islands (the cove nearly empty,
+    the jungle's dark boxes): fill them with things to do.
+
+## CHECK ON THE IPHONE: the paw reaches everything (build 274)
+On the Moon, press 🐾 by the buggy: the buggy starts (Rocky stands a little farther on). On Mercury, walk to Sunny and to
+Quartz-Kit and press 🐾: they answer. At the crater lookout, walk away: the camera comes back. In the jungle, the first
+vine swings.
 
 ## CHECK ON THE IPHONE: Uranus's Ice Palace waits for her (build 273)
 On Uranus, in the Ice Palace, sit on the ice throne and wait: she stays; JUMP hops her down. In the crystal hall, ring a

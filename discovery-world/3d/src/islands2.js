@@ -173,6 +173,9 @@ function telescope(k, b, ex, TOP) {
     return; }
   if (SCOPE.on || P.ride || P.layer !== 'space') return;
   const E = SCOPE.E, d0 = new THREE.Vector3(k.X + VOLCANO.cx, 40, VOLCANO.cz).sub(E), yaw0 = Math.atan2(d0.x, -d0.z), pit0 = Math.atan2(d0.y, Math.hypot(d0.x, d0.z));
+  // (whole-game review) the 🐾 reaches the telescope from 3.2 m away, but looking stops when she is more than 2 m from the
+  //  eyepiece: from 2 to 3.2 m it started and stopped at once (nothing seemed to happen). She now steps up to the eyepiece.
+  if (Math.abs(P.x - E.x) > 3.5 || Math.abs(P.y - (E.y - 1.5)) > 3) { k.say('🔭 Climb up the lookout to look through the telescope!', true); return; } P.x = E.x;
   const R = { type: 'telescope', t: 0, noExit: true, stick: true, yaw: yaw0, pitch: pit0, hold: 0, tick: 0 }; P.ride = R; P.vx = P.vy = 0; SCOPE.on = R; SCOPE.mesh.visible = true;
   for (const t of SCOPE.things) t.got = false;
   let ring = document.getElementById('scopeRing'); if (!ring) { ring = document.createElement('div'); ring.id = 'scopeRing'; ring.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vmin, rgba(10,8,20,.9) 40vmin)'; document.body.appendChild(ring); }
@@ -451,11 +454,11 @@ export function* coveLanding(c) {
   for (let i = 0; i < 26; i++) props.put(SPH, X + 16 + i * 12 + (i % 3) * 3, .6, -6 - (i % 3) * 3, ['#7a7068', '#8a8078', '#6a6058'][i % 3], [2.2, 1.6, 1.8]); // the cove's big rocks
   // the old wrecked boat on the sand, tipped over, and the TREASURE MAP on a post
   props.put(SPH, X + 24, .5, -4.2, '#8a5a3a', [3.4, 1.1, 1.3]); props.put(BOX, X + 24, 1.4, -4.2, '#a8743a', [5.6, .14, 1.9], [0, 0, .12]); props.put(CYL, X + 24.6, 2.8, -4.2, '#6a4a2a', [.1, 3, .1], [0, 0, .5]);
-  props.put(CYL, X + 30, .7, -2, '#8a5a3a', [.08, 1.4, .08]);
-  const map = new THREE.Mesh(BOX, new THREE.MeshStandardMaterial({ color: '#f3e0b0', roughness: .8 })); map.scale.set(1, .7, .05); map.position.set(X + 30, 1.6, -1.95); add(map);
-  const xm = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#d8202a' })); xm.scale.set(.25, .05, .02); xm.position.set(X + 30.2, 1.6, -1.9); xm.rotation.z = .8; add(xm); const xm2 = xm.clone(); xm2.rotation.z = -.8; add(xm2);
+  props.put(CYL, X + 34, .7, -2, '#8a5a3a', [.08, 1.4, .08]); /* (whole-game review: the map post was at X + 30, the alien's spot, where 🐾 always greeted the alien) */
+  const map = new THREE.Mesh(BOX, new THREE.MeshStandardMaterial({ color: '#f3e0b0', roughness: .8 })); map.scale.set(1, .7, .05); map.position.set(X + 34, 1.6, -1.95); add(map);
+  const xm = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#d8202a' })); xm.scale.set(.25, .05, .02); xm.position.set(X + 34.2, 1.6, -1.9); xm.rotation.z = .8; add(xm); const xm2 = xm.clone(); xm2.rotation.z = -.8; add(xm2);
   const read = () => { Sound.chime(); say('🗺️ A treasure map! Three red crosses mark the treasure. Walk along the cove and dig at each cross!'); k.disc('treasuremap'); c.G.coveMap = true; };
-  c.G.interact.push({ x: X + 30, y: 0, layer: 'space', icon: '🗺️', action: 'Treasure map', hintY: 2.6, run: read }); c.tapIt(map, read);
+  c.G.interact.push({ x: X + 34, y: 0, layer: 'space', icon: '🗺️', action: 'Treasure map', hintY: 2.6, run: read }); c.tapIt(map, read);
   U.push((dt, t) => { map.rotation.y = Math.sin(t * 1.5) * .05; });
   return H;
 }

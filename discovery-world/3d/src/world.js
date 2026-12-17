@@ -435,8 +435,9 @@ export function buildWorld(G) {
   for (const [x, y] of [[-3.4, 3.8], [3.4, 3.8], [-3.4, 1.4], [3.4, 1.4]]) { block(x, y, 2.02, 1.6, 1.3, .2, '#ffffff', { parent: H, r: .3 }); const g = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1), new THREE.MeshStandardMaterial({ color: '#fff3a6', emissive: '#ffd76a', emissiveIntensity: .5 })); g.position.set(x, y + .65, 2.14); H.add(g); }
   G.houseWindows = H;
   tap(door, () => G.enterHouse(), {});
-  // right edge of the world: a rainbow gate
-  for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(3 - i * .3, .2, 12, 40, Math.PI), M(RAINBOW[i])); t.position.set(422, 0, -1.5); t.rotation.y = Math.PI / 2; add(t); }
+  // the rainbow gate at the end of the castle plaza (once the right edge of the world). (build 274) It stood ACROSS the path,
+  // so the side camera saw it edge-on, as a lone pink pole; now it faces the camera, an arch just behind the path.
+  for (let i = 0; i < 6; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(3 - i * .3, .2, 12, 40, Math.PI), M(RAINBOW[i])); t.position.set(422, 0, -3.6); add(t); }
 
   // =================== FLUFFKIN HOUSE (inside, at x 1000) ===================
   const IN = { ox: 1000, w: 30, f2: 4.4, slab: .3 };

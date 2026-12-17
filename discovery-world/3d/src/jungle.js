@@ -49,7 +49,7 @@ export function* jungleLanding(c) {
   for (const x of [X + 28, X + 52]) bar.put(BOX, x, .9, -1, '#7a5a3a', [3, 1.8, 2.4]); // a stump at each end
   const vineM = new THREE.MeshStandardMaterial({ color: '#4a8a2a', roughness: .8 }), vines = VX.map(x => { const piv = new THREE.Group(); piv.position.set(x, VY, -1); add(piv); const v = new THREE.Mesh(CYL, vineM); v.scale.set(.06, VL, .06); v.position.y = -VL / 2; piv.add(v); const lf = new THREE.Mesh(LEAF, vineM); lf.scale.set(.3, .15, .2); lf.position.y = -VL; piv.add(lf); piv.userData.dynamic = true; return piv; });
   for (const a of [X + 26.5, X + 50.5]) G.platforms.push({ a, b: a + 3, y: 1.8, layer: 'space', z: -1, step: true, stepMax: 1.9 }); // (the two stumps: she hops up onto them)
-  let R = null; const grab = i => { if (P.ride || P.layer !== 'space') return; R = { type: 'vine', t: 0, noExit: true, stick: true, i, ang: -.7, w: 0 }; R.onJump = () => { if (R && R.w > .2 && R.ang > -.1) R.leap = true; else if (R) say('🌿 Wait for the swing forward... then JUMP!'); }; P.ride = R; P.vx = P.vy = 0; Sound.whoosh && Sound.whoosh(); if (i === 0) say('🌿 Hold on to the vine! Wheee! JUMP when you swing forward to reach the next one!'); };
+  let R = null; const grab = i => { if (P.ride || P.layer !== 'space') return; if (i === 0) fact('🌿 Jungle vines are strong climbing plants. Monkeys swing on them from tree to tree!', 'vines'); R = { type: 'vine', t: 0, noExit: true, stick: true, i, ang: -.7, w: 0 }; R.onJump = () => { if (R && R.w > .2 && R.ang > -.1) R.leap = true; else if (R) say('🌿 Wait for the swing forward... then JUMP!'); }; P.ride = R; P.vx = P.vy = 0; Sound.whoosh && Sound.whoosh(); if (i === 0) say('🌿 Hold on to the vine! Wheee! JUMP when you swing forward to reach the next one!'); };
   for (const [i, v] of vines.entries()) tapIt(v, () => grab(i), VX[i], i === 0 ? 'jungleswing' : undefined);
   const SG = K.makeBatch(); star(kit, SG, X + 52, 4.5, 'vinestar'); add(SG.mesh(K.shinyMat())); add(bar.mesh(K.shinyMat()));
   U.push((dt, t) => { for (const [i, v] of vines.entries()) if (!R || R.i !== i) v.rotation.z = Math.sin(t * 1.3 + i) * .12;
@@ -61,7 +61,8 @@ export function* jungleLanding(c) {
     if (R.leap) { const from = R.i, r = R; R = null; P.ride = null; if (from < 2) { pathRide(kit, [[hx, hy - 1.2], [(hx + VX[from + 1]) / 2, hy + .6], [VX[from + 1] + Math.sin(-.6) * VL, VY - Math.cos(-.6) * VL - 1.2]], { z: -1, speed: 9, done: () => grab(from + 1) }); Sound.boing && Sound.boing(); }
       else { pathRide(kit, [[hx, hy - 1.2], [X + 51, 4], [X + 52, 1.8]], { z: -1, speed: 8, done: () => { P.y = 1.8; P.grounded = true; say('🌿 You made it across the mud! What a swinger!'); kit.disc('jungleswing'); } }); }
       void r; } });
-  tapIt(vines[0], () => fact('🌿 Jungle vines are strong climbing plants. Monkeys swing on them from tree to tree!', 'vines'), VX[0], 'vines');
+  // (whole-game review) the vine fact used to be a second tap action on the first vine, which replaced the swing: tapping
+  //  that vine only said the fact. Now the fact comes the first time she grabs a vine.
   return H;
 }
 

@@ -187,7 +187,7 @@ export function uranusIcePalace(k) {
   const stairs = new THREE.Mesh(new THREE.BoxGeometry(6.4, 6, 1.6), new THREE.MeshBasicMaterial({ visible: false })); stairs.position.set(x(66.5), 3, -4.4); k.add(stairs);
   const climb = () => { if (P.ride || P.layer !== 'space' || P.x < x(60) || P.x > x(74)) return; const up = P.y < 1; if (!up && Math.abs(P.y - F2) > 1) return; k.disc('uranusstairs', '🧊 Up and down the ice stairs!');
     rideTo(k, 'icestairs', R => { const f = Math.min(1, R.t / 2.2), g = up ? f : 1 - f; P.x = x(63.5 + g * 6); P.y = Math.min(F2, Math.ceil(g * 10) * .6); P.z = -4.4 * Math.min(1, R.t * 3) * (f < .97 ? 1 : 0); P.facing = up ? 1 : -1; return f >= 1; }, () => { P.y = up ? F2 : 0; P.x = x(up ? 70.5 : 62.5); P.z = 0; }); };
-  k.tapIt(stairs, climb, x(66), 'uranusstairsup'); G.interact.push({ x: x(68), y: F2, layer: 'space', disc: 'uranusstairsdown', run: climb, hintY: 2.4 });
+  k.tapIt(stairs, climb, x(64.5), 'uranusstairsup'); /* (whole-game review: was x(66), on the ❄️ tunnel door, whose 🐾 it hid) */ G.interact.push({ x: x(68), y: F2, layer: 'space', disc: 'uranusstairsdown', run: climb, hintY: 2.4 });
   const path = new THREE.CatmullRomCurve3([[107.2, 6.4, -1.2], [109, 6, -2.5], [109.5, 4.5, -5], [108, 3, -7.5], [105, 1.8, -7.5], [104.5, 1, -4.5], [106.5, .7, -1.5], [108.5, .7, -.6]].map(([a, y, z]) => V3(x(a), y, z)), false, 'catmullrom', .35);
   slideTube(k, path, { segs: 90, r: .9, cols: ['#bfe6ff', '#ffffff'], bands: 14 });
   let cool = 0; k.U.push(dt => { cool = Math.max(0, cool - dt); if (!cool && P.layer === 'space' && !P.ride && P.grounded && Math.abs(P.y - F2) < .2 && P.x > x(106.6) && P.vx > .3) { cool = 2; G.startSlide(path, { vmax: 8 }); k.disc('uranusslide', '🧊 Down the ice slide!'); } });

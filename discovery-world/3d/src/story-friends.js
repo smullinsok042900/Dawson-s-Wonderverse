@@ -185,7 +185,7 @@ export const STORY_FRIENDS = {
 
 // where each one lives (streamed with its district, like the family's drawing friends)
 export const STORY_FRIEND_HOMES = [
-  { kind: 'singerjuno', district: 'artplaza', x: 856.5, z: -4.4 },
+  { kind: 'singerjuno', district: 'artplaza', x: 853.2, z: -4.4 }, /* (whole-game review: was 856.5, on the first chalk friend, whose 🐾 it took) */
   { kind: 'singerrosa', district: 'artplaza', x: 843.5, z: -4.6 },
   { kind: 'singermina', district: 'artplaza', x: 870.5, z: -4.6 },
   { kind: 'stripycat', district: 'toytown', x: 604, z: -4.6 },

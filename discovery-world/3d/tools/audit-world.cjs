@@ -4,6 +4,7 @@
 //  - 🐾 targets she can never reach (another target always wins wherever she stands)
 //  - solid props that stand in her walking lane at body height (they would overlap her)
 //  - page errors and console warnings
+// PAWONLY=1: only the 🐾 check (no pictures, no drawing), much faster
 // usage: NODE_PATH=$(npm root -g) node tools/audit-world.cjs index.html OUTDIR [place,place,...|earth]
 const { chromium } = require('playwright'); const path = require('node:path'); const fs = require('node:fs'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
@@ -14,7 +15,7 @@ const { chromium } = require('playwright'); const path = require('node:path'); c
   page.on('pageerror', e => errs.push({ where: cur, msg: 'PE ' + e.message })); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push({ where: cur, msg: m.type() + ' ' + m.text().slice(0, 200) }); });
   let cur = 'start';
   const ev = (f, a) => page.evaluate(f, a), until = (fn, a, ms = 30000) => page.waitForFunction(fn, a, { timeout: ms, polling: 100 }).then(() => true, () => false);
-  await page.goto('file://' + file + '?test', { timeout: 600000 }); await page.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await page.locator('#playBtn').click(); await sleep(2500);
+  await page.goto('file://' + file + '?test' + (process.env.PAWONLY ? '&norender' : ''), { timeout: 600000 }); await page.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await page.locator('#playBtn').click(); await sleep(2500);
   const report = {};
   // checks run in the page at one stop
   const stopChecks = () => ev(() => {
@@ -28,13 +29,14 @@ const { chromium } = require('playwright'); const path = require('node:path'); c
       if (Math.abs(box.min.x - P.x) > 30 && Math.abs(box.max.x - P.x) > 30) return;
       if (box.min.z < .35 && box.max.z > -.35 && box.min.y < P.y + 1.5 && box.max.y > P.y + .3) res.blockers.push({ x: +((box.min.x + box.max.x) / 2).toFixed(1), y0: +box.min.y.toFixed(2), y1: +box.max.y.toFixed(2), z0: +box.min.z.toFixed(2), z1: +box.max.z.toFixed(2), geo: o.geometry && o.geometry.type, name: o.name, col: m.color ? '#' + m.color.getHexString() : '' }); });
     return res; });
-  const pawCheck = () => ev(() => { const D = __DDW3, P = D.player, G = D.G, L = P.layer, items = G.interact.filter(it => it.layer === L && typeof it.x === 'number'), lost = [];
+  const pawCheck = () => ev(() => { const D = __DDW3, P = D.player, G = D.G, L = P.layer, items = G.interact.filter(it => it.layer === L && typeof it.x === 'number' && !(Object.getOwnPropertyDescriptor(it, 'x') || {}).get), lost = []; // (targets that follow her are skipped)
     for (const it of items) { const y = it.y || 0; let won = false;
       for (let px = it.x - 3; px <= it.x + 3 && !won; px += .1) { let best = null, d = 3.2; for (const o of items) { const dd = Math.abs(o.x - px); if (dd < d && Math.abs((o.y || 0) - y) < 3) { d = dd; best = o; } } if (best === it) won = true; }
-      if (!won) lost.push({ disc: it.disc, icon: it.icon, x: +it.x.toFixed(1), y }); }
+      if (!won) { const by = items.filter(o => o !== it && Math.abs(o.x - it.x) < .6 && Math.abs((o.y || 0) - y) < 3).map(o => o.disc || o.icon || o.action || '?'); lost.push({ disc: it.disc || it.icon || it.action || '?', x: +it.x.toFixed(1), y, by }); } }
     return { items: items.length, unreachable: lost }; });
   const visit = async (name, xs, put) => { cur = name; const R = report[name] = { stops: [] };
     for (const x of xs) { await put(x); await sleep(1800); await until(() => !__DDW3.player.ride, null, 5000);
+      if (process.env.PAWONLY) continue;
       const shot = path.join(out, `${name}_${String(Math.round(x)).padStart(5, '0')}.jpg`); await page.screenshot({ path: shot, type: 'jpeg', quality: 70 });
       const c = await stopChecks(); R.stops.push({ x: Math.round(x), ...c }); }
     R.paw = await pawCheck(); fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ report, errs }, null, 1)); console.log(name, 'done', R.paw.unreachable.length, 'unreachable 🐾;', errs.length, 'errors so far'); };

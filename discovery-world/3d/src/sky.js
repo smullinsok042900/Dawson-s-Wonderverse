@@ -144,7 +144,7 @@ export function buildSky(G) {
     const start = () => { const P = G.player; if (!P || P.ride || P.layer !== '' || Math.abs(P.y - SKY.y) > .6 || Math.abs(P.x - AX) > 3.5) return;
       R = { type: 'kite', t: 0, noExit: true, stick: true, n: 0 }; R.onJump = () => { if (R && R.t > .8) R.hop = true; }; P.ride = R; P.vx = P.vy = 0; ang = -.5; len = 3.2; for (const q of kstars) { q.got = false; q.m.visible = true; }
       A().Sound && A().Sound.whoosh && A().Sound.whoosh(); A().discover && A().discover('skykite', '🪁 The rainbow kite! Fly it across the sky!'); A().toast && A().toast('🪁 Hold on! ◀ ▶ to swing, ▲ to fly higher, ▼ to come lower. Catch the stars! JUMP to let go.'); };
-    tapIt(kite, start, AX, 'skykite', 3.4); tapIt(post, start, AX, null);
+    tapIt(kite, start, AX, 'skykite', 3.4); post.traverse(o => { if (o.isMesh) o.userData.tap = start; }); G.taps.push(post); /* (whole-game review: the post is tappable too, but no longer adds a second 🐾 target at the kite's spot) */
     ups.push((dt, t) => { const P = G.player; if (!P) return; for (const q of kstars) if (!q.got && q.m.visible) q.m.rotation.y = t * 2;
       if (floatDown) { if (P.ride || P.grounded || P.layer !== '') floatDown = false; else P.vy = Math.max(P.vy, -3); }
       if (!R) { ang = -.35 + Math.sin(t * .7) * .1; len = 1.6; place(); return; } // (resting low over its post, easy to see and tap)
