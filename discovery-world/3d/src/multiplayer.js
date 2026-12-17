@@ -61,7 +61,7 @@ function relayTransport(url) {
       else if (m.type === 'clock') T.offset = m.t - Date.now(); };
     ws.onclose = () => { T.onStatus(false); if (wantOpen) { clearTimeout(timer); timer = setTimeout(open, 1000); } res(false); }; ws.onerror = () => { }; });
   T.connect = async () => { wantOpen = true; await open(); return id; };
-  T.join = async (code, state) => { wantOpen = true; if (!ws || ws.readyState > 1) await open(); return new Promise(res => { room = code; last = state; T._joined = m => res({ ok: !m.full, full: !!m.full }); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', room, id, state })); else res({ ok: false }); }); };
+  T.join = async (code, state) => { wantOpen = true; if (!ws || ws.readyState > 1) await open(); return new Promise(res => { room = code; last = state; T._joined = m => { if (m.full) room = null; res({ ok: !m.full, full: !!m.full }); }; /* (helper/mp: a full room is not re-joined on the next reconnect) */ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', room, id, state })); else { room = null; res({ ok: false }); } }); };
   T.send = state => { last = state; if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'state', state })); };
   T.setShared = (key, obj) => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'obj', key, obj })); };
   T.sendEvent = evt => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'evt', evt })); };
@@ -78,7 +78,7 @@ function firebaseTransport(cfg) {
   let fb = null, me = null, meRef = null, room = null, last = null, voiceOn = false; const offs = [];
   T.connect = async () => {
     const url = new URL('mp-firebase.js', location.href).href; const M = await import(/* fetched only now */ url); const [{ initializeApp }, A, D] = [M.appMod, M.authMod, M.dbMod];
-    const app = initializeApp(cfg, 'ddw3-mp'); const auth = A.getAuth(app); const cred = await A.signInAnonymously(auth); const db = D.getDatabase(app);
+    const app = (M.appMod.getApps ? M.appMod.getApps().find(a => a.name === 'ddw3-mp') : null) || initializeApp(cfg, 'ddw3-mp'); /* (helper/mp: a second try after a failed sign-in reuses the app; making it twice threw 'duplicate-app' until a reload) */ const auth = A.getAuth(app); const cred = await A.signInAnonymously(auth); const db = D.getDatabase(app);
     fb = { D, db }; me = cred.user.uid; T.id = me;
     // (the connection comes and goes on phones: when it comes back, put myself back in the room)
     offs.push(D.onValue(D.ref(db, '.info/connected'), s => { const on = !!s.val(); T.onStatus(on); if (on && room) putMe(); }));
@@ -93,7 +93,7 @@ function firebaseTransport(cfg) {
     const { D, db } = fb; const base = `${ROOM_PATH}/${code}`, playersRef = D.ref(db, `${base}/players`);
     const snap = await D.get(playersRef); const n = snap.exists() ? Object.keys(snap.val()).filter(k => k !== me).length : 0;
     if (n >= MAX_PLAYERS) return { ok: false, full: true };
-    room = code; last = state; await putMe();
+    room = code; last = state; try { await putMe(); } catch (e) { room = null; meRef = null; throw e; } /* (helper/mp: a refused join leaves no room behind, so a reconnect does not put a ghost of me in it) */
     const each = s => { if (s.key !== me) T.onPlayer(s.key, s.val()); };
     offs.push(D.onChildAdded(playersRef, each), D.onChildChanged(playersRef, each), D.onChildRemoved(playersRef, s => { if (s.key !== me) T.onPlayer(s.key, null); }));
     // (build 56) the room's shared world: what everyone has built and painted in it
@@ -135,7 +135,7 @@ function firebaseTransport(cfg) {
   T.serverNow = () => Date.now() + (T.offset || 0);
   T.setVoice = async on => { voiceOn = !!on; if (fb && room) await putVoice(voiceOn); };
   T.signal = (to, msg) => { if (!fb || !room || typeof to !== 'string' || !/^[\w-]{1,60}$/.test(to)) return; const { D, db } = fb; D.push(D.ref(db, `${ROOM_PATH}/${room}/sig/${to}`), { f: me, d: JSON.stringify(msg), at: D.serverTimestamp() }).catch(() => { }); };
-  T.leave = () => { for (const f of offs.splice(1)) try { f(); } catch (e) { } if (fb && room) { const { D, db } = fb; if (voiceOn) putVoice(false).catch(() => { }); D.remove(D.ref(db, `${ROOM_PATH}/${room}/sig/${me}`)).catch(() => { }); } voiceOn = false; if (meRef) { fb.D.onDisconnect(meRef).cancel(); fb.D.remove(meRef).catch(() => { }); } meRef = null; room = null; };
+  T.leave = () => { for (const f of offs.splice(2)) try { f(); } catch (e) { } if (fb && room) { const { D, db } = fb; if (voiceOn) putVoice(false).catch(() => { }); D.remove(D.ref(db, `${ROOM_PATH}/${room}/sig/${me}`)).catch(() => { }); } voiceOn = false; if (meRef) { fb.D.onDisconnect(meRef).cancel(); fb.D.remove(meRef).catch(() => { }); } meRef = null; room = null; };
   T.drop = () => { if (fb) { fb.D.goOffline(fb.db); setTimeout(() => fb.D.goOnline(fb.db), 1500); } };
   return T;
 }
@@ -391,7 +391,7 @@ export function initMultiplayer(G, api) {
     const e = sanitizeEvent(evt || {});
     if (!e) return;
     if (e.by && T && e.by === T.id) return;
-    if (e.at && Date.now() - e.at > 20000) return; // (an old one from before you joined)
+    if (e.at && (T && T.serverNow ? T.serverNow() : Date.now()) - e.at > 20000) return; /* (helper/mp: on the room's clock, so a phone with a wrong clock still sees waves) */ // (an old one from before you joined)
     if (e.t === 'bubble') { seenBubble(e); return; }
     showWave(e.by);
   }
