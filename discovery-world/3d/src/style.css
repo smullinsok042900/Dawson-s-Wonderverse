@@ -628,15 +628,19 @@ html.calm #learn .lgone span,html.calm #learn .lconf{visibility:hidden}
    - The arrow pad is one big button (main.js `padSteer`): the whole 176 px disc plus an invisible 24 px ring around it.
      It is drawn full size on a phone now (it used to be drawn at 92%), anchored to its own corner.
    - JUMP and 🐾 reach 16 px further towards the screen edges and half-way into the gap between them.
-   - The small top buttons reach a few px sideways and 10 px downwards (about 52 × 62 px to hit, 46 px to see). */
+   - The small top buttons reach 2 px sideways (the gap between them is 5 px), 6 px up and 10 px down (about 48 × 60 px
+     to hit, 44-46 px to see).
+   (An inset is measured from the padding box, i.e. INSIDE the border: the numbers below add the border back, so the
+   reach past the visible edge is: pad 24 px all round; JUMP 14 up, 16 right, 16 down, 7 left; 🐾 14 up, 7 right,
+   16 down, 6 left; top buttons 6 up, 2 sideways, 10 down.) */
 .dpad{transform:scale(var(--ui));transform-origin:bottom left}
 @media (max-height:360px){.dpad{transform:scale(calc(.84 * var(--ui)));transform-origin:bottom left}}
-.dpad::before{content:"";position:absolute;inset:-24px;border-radius:50%}
+.dpad::before{content:"";position:absolute;inset:-28px;border-radius:50%}
 .ctrl.jump{position:relative}
-.ctrl.jump::before{content:"";position:absolute;inset:-14px -16px -16px -7px;border-radius:30px}
-.ctrl.paw::before{content:"";position:absolute;inset:-14px -7px -16px -6px;border-radius:40px}
+.ctrl.jump::before{content:"";position:absolute;inset:-17px -19px -23px -10px;border-radius:30px}
+.ctrl.paw::before{content:"";position:absolute;inset:-17px -10px -23px -9px;border-radius:40px}
 :where(button.pill){position:relative}
-button.pill::after{content:"";position:absolute;inset:-6px -3px -10px -3px}
+button.pill::after{content:"";position:absolute;inset:-8px -4px -14px -4px}
 /* 3. NO ACCIDENTS (with the guards in main.js): pictures can't be dragged out or long-pressed, text never resizes itself,
    and the page behind the game can't be pulled about. Panels that scroll keep scrolling (and stop at their own ends). */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
