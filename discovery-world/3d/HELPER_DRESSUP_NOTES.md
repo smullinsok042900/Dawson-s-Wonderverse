@@ -1,4 +1,104 @@
-# Helper notes: dress-up expansion, first slice (branch helper/dressup)
+# Helper notes: dress-up expansion (branch helper/dressup)
+
+# Second slice: whole outfits, eye colours, fewer draw calls (commits e85c1b5, 4d7038d, ca5efb6)
+
+Like the first slice, this was checked without a browser, and index.html and version.json are not committed.
+- `nice -n 19 node build.mjs` succeeds.
+- `node --test tests/*.test.mjs` gives 181 passes out of 187. The 6 failures are the same ones that already fail on
+  24de5d0 (space-lifecycle and the friends' homes).
+- New tests: `tests/dress-worn.test.mjs`, `tests/dress-clothes.test.mjs`. They build the real characters in node through
+  `tools/node-dress-kit.mjs`.
+- The kit also has `raster()`, a small software renderer. The clothes were looked at in pictures of all 12 friends
+  drawn with it (front and back), but **not** in the game's own renderer.
+
+## What was added
+1. **Fewer draw calls (e85c1b5)**, in `accessories.js` (`regroup`, `joinedGeometry`).
+   - Worn things that hang from the same bone are drawn as one joined mesh, with the same shared `shinyMat`, so no new
+     shader. A hat and glasses on the head, or a necklace, cape and skirt on the spine, become one draw (and one shadow).
+   - Things that move by themselves stay as they are: flapping wings, the balloon and umbrella that bob, and the helmet with
+     its glass bubble.
+   - `P.worn[slot]` is still the real thing, in place but hidden, so `cheer()`, the fit checks and Play Together work as
+     before.
+   - Counted in node (fur shells are not part of the node build):
+
+     | friend | 4 things worn, before | now | with a tutu as well |
+     |---|---|---|---|
+     | Pip | 22 | 20 | 21 |
+     | Jelly | 18 | 15 | 16 |
+     | Glimmer | 26 | 24 | 24 |
+
+     Every friend saves 1–3 draws when wearing several things. The bare character is unchanged (14–22 meshes); it was not
+     reduced further, because the eyes and lids move and the rest uses different materials.
+2. **Whole outfits (4d7038d)**: a new shelf, 👕.
+   - Tops and dresses: T-shirt 👕, sailor top 🎽, spotty dress 👗, sparkly gown 👸, sweater 🧶, raincoat 🧥,
+     overalls 👖, swimsuit 🩱.
+   - Skirts: skirt 🌷, tutu 🩰.
+   - Shoes: sneakers 👟, boots 🥾, rain boots ☔, slippers 🐾, striped socks 🧦.
+   - The cards are emoji pictures. A rainbow divider separates tops, skirts and shoes. One tap wears a thing; a second tap
+     takes it off.
+   - **Tops and shoes are painted** into the colours of her sculpted body (`src/dress-clothes.js`: `paintClothes`,
+     `measureBody`). Where the paint goes comes from her own body: the bone each part follows, the height of her middle,
+     and where her face is (from `FIT`). Nothing is ever painted on her face. This costs **0 draw calls** and shares the
+     patterned body from slice 1 (`patternedGeometry`), which is painted in this order: pattern, then clothes.
+   - **Skirts and tutus are real shapes**: an elliptical ring measured round her own middle, hung from the bone her middle
+     follows (`wearClothes`, `skirtMesh`, cached for each friend). They are joined with whatever else hangs from that bone:
+     0 or 1 extra draw.
+   - What fits whom:
+     - Zuzu (the star is nearly all face) and Zip get no tops or skirts.
+     - Puffle and Bloop have no feet or legs, so they get no shoes.
+     - Jelly's drips and Zuzu's lower points do take shoes.
+   - 🎲 also picks clothes, and the red button also takes clothes off. The pattern and colour stay.
+3. **Eye colours (ca5efb6)**: a new shelf with an eye picture.
+   - There are 12 iris colours; the first card shows her friend's own picture and gives back its own eyes.
+   - These are the same eyes with another iris (`characters.js` `eyeMaker`), so no new mesh or shader. Each new colour makes
+     one small iris texture, cached.
+   - Ear and tail styles were not done: they are part of each friend's sculpt and cannot be swapped cleanly.
+
+## Saves and Play Together
+- New fields in localStorage `world`, each cleaned on load:
+  - `clothes = { [kind]: { top, skirt, feet } }` (`cleanClothes`)
+  - `eyes = { [kind]: '#hex' }` (only colours from `EYE_COLOURS`)
+- Older saves have neither field, so she looks the same as before.
+- Play Together is unchanged: the outfit code still holds only the four accessory places, so it stays under 60 letters.
+  Friends see her accessories and colour, but not her clothes, pattern or eye colour. That would need new database fields
+  and rules; it was left out on purpose so older versions are not broken.
+- `tests/dressup.cjs` (the browser test, not run here) now:
+  - knows the patterns, clothes and eyes shelves;
+  - accepts the emoji pictures of the new accessories;
+  - unlocks all 8 planet surprises and expects 8 found.
+
+## Browser checks for the main session (second slice)
+1. Open 👗 on **Pip** and tap the 👕 tab.
+   - Tap 👗 (dress): a pink spotty dress is painted on her middle, and her face is untouched.
+   - Tap 🩰 (tutu): a pink tutu appears round her waist and stays there while she walks and jumps. Check from the side and
+     from behind (swipe to turn her).
+   - Tap 👟: red shoes. Tap each one again: it comes off.
+   - Look for legs poking through the skirt when she runs. This is expected a little; tell me if it is bad.
+2. Do the same on **Jelly** (see-through: the tutu should look right through the jelly), **Sprout**, **Bloop**, **Cosmo**
+   and **Glimmer**.
+   - On **Zuzu**: no tops or skirts are offered, only shoes.
+   - On **Puffle** and **Bloop**: no shoes are offered.
+3. Combine a pattern (stripes) with a dress: the stripes show around the dress, and the dress covers them.
+4. Eyes tab: tap a pink eye, and both of her eyes turn pink. Tap the first card (her own picture): her own eyes come back.
+   Do this on two friends.
+5. 🎲 several times: clothes come and go along with everything else. The red button takes the clothes and accessories off,
+   and her colour, pattern and eyes stay.
+6. Reload the game: clothes, eyes and pattern are kept for each friend. Load an old save: she looks exactly as before.
+7. Draw calls: with Pip wearing crown, sunglasses, scarf and cape, `__DDW3.info().calls` should be about 2 lower than on
+   24de5d0 (4 lower with shadows). Check the phone check and that `progs` does not go up.
+8. Run `NODE_PATH=$(npm root -g) node tests/dressup.cjs` and `node tests/dress-together.cjs` (browser).
+
+Test hooks:
+- `__DDW3.world.clothes`, `.eyes`, `.patterns`
+- `__DDW3.G.me().parts.worn.skirt`
+- `__DDW3.G.me().parts.wornDraw` (the joined meshes, `userData.joined` = their ids)
+- `__DDW3.G.me().parts.mesh.geometry.userData.patKey` (for example `"~dress.sneakers."`)
+- Panel buttons: `.dTab[aria-label=clothes]`, `.dTab[aria-label=eyes]`, `.dItem[aria-label=tutu]`,
+  `.dItem[aria-label="eyes #ff6fae"]`, `.dItem[aria-label="eyes own"]`
+
+---
+
+# First slice
 
 This slice is the first part of NEXT_TASKS "NEXT EXPANSION: HER CHARACTER'S DRESS-UP". It is not built or shipped:
 index.html and version.json were not committed. Everything was checked without a browser. `node build.mjs` succeeds.
