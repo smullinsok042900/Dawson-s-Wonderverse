@@ -1088,10 +1088,17 @@ canvas.addEventListener('pointerdown', e => {
   if (!started || G.activityOpen) return; Sound.unlocked = true; pointerRay(e);
   if (nearPaint()) { const h = ray.intersectObject(G.paint.mesh)[0]; if (h && !ray.intersectObjects(DOORS.map(d => d.sprite).filter(s => s.visible)).length) { painting = { id: e.pointerId, last: h.uv.clone() }; paintAt(h.uv, h.uv); canvas.setPointerCapture(e.pointerId); discover('paint', 'Paint with your finger! Pick a colour below.'); return; } }
   if (false && !stick && e.clientX < innerWidth * .5) { stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), active: false, dx: 0, dy: 0, cx: e.clientX, cy: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } return; }
-  worldTap(e);
+  // (touch controls) a thing under (or near) the finger answers at once. Empty ground is different: she walks there only
+  // if it was a TAP (the finger lifts within a second without sliding more than 18 px), so a resting hand, a finger sliding
+  // across the picture or a touch the phone cancels never sends her walking.
+  if (!worldTap(e)) { gtId = e.pointerId; gtPt.clientX = e.clientX; gtPt.clientY = e.clientY; gtAt = e.timeStamp; }
 });
+let gtId = null, gtAt = 0; const gtPt = { clientX: 0, clientY: 0 };
 // (build 23) forgiving taps: if the finger misses, look around it (small fingers rarely hit the exact centre);
 // every successful tap gets a little bounce, a sparkle and a pop. Tapping empty ground walks you there.
+// (touch controls) A near miss now picks the NEAREST thing: rings of 14, 28 and 44 px around the finger are searched
+// from the inside out, and within a ring the thing closest to the camera wins (it used to be the first one found going
+// round the ring). The list of tappable things is gathered once per tap into one reused array.
 let helloT = 0; G.helloBack = () => { helloT = 2.5; };
 const bounces = []; G.boings = bounces; // (the list of things boinging now, for the tests)
 // (animation pass 4) THE TAP BOING: what she taps squashes down, springs up taller and wobbles to rest like jelly (it used to
@@ -1106,36 +1113,62 @@ function bounceObj(o, h) { if (!o || !o.scale || (G.life && G.life.agents.some(a
   bounces.push({ o, t: 0, s0: o.scale.clone(), a: BOING * Math.max(.35, Math.min(1, 2.5 / Math.max(r, .01))), c, off: new THREE.Vector3() }); }
 function boingStep(b, y) { const o = b.o, w = 1 / Math.sqrt(y), s0 = b.s0; o.scale.set(s0.x * w, s0.y * y, s0.z * w);
   if (b.c) { o.position.sub(b.off); b.off.set((s0.x - o.scale.x) * b.c.x, (s0.y - o.scale.y) * b.c.y, (s0.z - o.scale.z) * b.c.z).applyQuaternion(o.quaternion); o.position.add(b.off); } }
-function tapAt(cx, cy, ring) {
-  pointerRay({ clientX: cx, clientY: cy });
-  const targets = [creature.root, ...G.taps, ...bubbles.map(b => b.m), ...DOORS.filter(d => d.sprite.visible).map(d => d.sprite)];
-  const hits = ray.intersectObjects(targets, true).filter(h=>isVisibleTarget(h.object,scene));
-  // tapping your creature always tickles it, even when it stands behind balls or bubbles
-  if (!ring && hits.some(h => h.object.userData.creature) && !hits.some(h => h.object.isSprite)) { creature.tickle(); Sound.giggle(); burst(player.x, player.y + 1.8, player.z, ['#ff8fc8', '#ffd84a', '#ff6fae'], 10, 2); discover('tickle', 'Hee hee! That tickles!'); return true; }
+const tapTargets = [], TAP_RINGS = [14, 28, 44], TAP_COS = [], TAP_SIN = []; for (let k = 0; k < 8; k++) { TAP_COS.push(Math.cos(k / 8 * Math.PI * 2)); TAP_SIN.push(Math.sin(k / 8 * Math.PI * 2)); }
+const tapPt = { clientX: 0, clientY: 0 }; let tapObj = null;
+G.tapStats = { direct: 0, near: 0, walk: 0 }; // (what the last taps did: for the automated touch tests)
+function gatherTapTargets() { tapTargets.length = 0; tapTargets.push(creature.root); for (const o of G.taps) tapTargets.push(o); for (const b of bubbles) tapTargets.push(b.m); for (const d of DOORS) if (d.sprite.visible) tapTargets.push(d.sprite); }
+function tickleTap() { creature.tickle(); Sound.giggle(); burst(player.x, player.y + 1.8, player.z, ['#ff8fc8', '#ffd84a', '#ff6fae'], 10, 2); discover('tickle', 'Hee hee! That tickles!'); }
+function tapFire(o, h) { o.userData.tap(h); bounceObj(o, h); burst(h.point.x, h.point.y, h.point.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 5, 1.2); Sound.tone(880, .06, 'sine', .035, 1.5); }
+// the nearest tappable thing under a point of the screen (its hit; the thing itself is left in tapObj), or null
+function tapFind(cx, cy, ring) {
+  tapPt.clientX = cx; tapPt.clientY = cy; pointerRay(tapPt);
+  const hits = ray.intersectObjects(tapTargets, true);
   for (const h of hits) {
+    if (!isVisibleTarget(h.object, scene)) continue;
     let o = h.object; while (o && !o.userData.tap && !o.userData.creature) o = o.parent;
     if (!o || (ring && o.userData.creature)) continue;
-    if (o.userData.creature) { creature.tickle(); Sound.giggle(); burst(player.x, player.y + 1.8, player.z, ['#ff8fc8', '#ffd84a', '#ff6fae'], 10, 2); discover('tickle', 'Hee hee! That tickles!'); return true; }
-    o.userData.tap(h); bounceObj(o, h); burst(h.point.x, h.point.y, h.point.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 5, 1.2); Sound.tone(880, .06, 'sine', .035, 1.5); return true;
+    tapObj = o; return h;
+  }
+  return null;
+}
+function tapAt(cx, cy) { // exactly under the finger
+  tapPt.clientX = cx; tapPt.clientY = cy; pointerRay(tapPt);
+  const hits = ray.intersectObjects(tapTargets, true); let me = false, sprite = false, first = null;
+  for (const h of hits) {
+    if (!isVisibleTarget(h.object, scene)) continue;
+    if (h.object.userData.creature) me = true; if (h.object.isSprite) sprite = true;
+    if (first) continue;
+    let o = h.object; while (o && !o.userData.tap && !o.userData.creature) o = o.parent;
+    if (o) { first = h; tapObj = o; }
+  }
+  // tapping your creature always tickles it, even when it stands behind balls or bubbles
+  if ((me && !sprite) || (first && tapObj.userData.creature)) { tickleTap(); return true; }
+  if (!first) return false;
+  tapFire(tapObj, first); return true;
+}
+// true when the tap reached something (then it must not also walk her there)
+function worldTap(e) {
+  const x = e.clientX, y = e.clientY; gatherTapTargets();
+  if (tapAt(x, y)) { G.tapStats.direct++; return true; }
+  for (const r of TAP_RINGS) {
+    let best = null, bestO = null;
+    for (let k = 0; k < 8; k++) { const h = tapFind(x + TAP_COS[k] * r, y + TAP_SIN[k] * r, true); if (h && (!best || h.distance < best.distance)) { best = h; bestO = tapObj; } }
+    if (best) { tapFire(bestO, best); G.tapStats.near++; return true; }
   }
   return false;
-}
-function worldTap(e) {
-  if (tapAt(e.clientX, e.clientY)) return;
-  for (const r of [22, 44]) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; if (tapAt(e.clientX + Math.cos(a) * r, e.clientY + Math.sin(a) * r, true)) return; }
-  walkToTap(e);
 }
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), GP = new THREE.Vector3();
 function walkToTap(e) {
   const P = player; if (!started || P.ride || P.stair || P.swim) return;
   pointerRay(e); groundPlane.constant = -(P.y + .05);
   if (!ray.ray.intersectPlane(groundPlane, GP) || Math.abs(GP.x - P.x) < .6 || Math.abs(GP.x - P.x) > 22) return;
-  G.walkTo = GP.x; G.walkStuck = 0; G.walkLastX = P.x;
+  G.walkTo = GP.x; G.walkStuck = 0; G.walkLastX = P.x; G.tapStats.walk++;
   burst(GP.x, P.y + .15, P.z + .3, ['#ffffff', '#9fe6ff'], 6, 1); Sound.tone(660, .05, 'sine', .03, 1.3);
 }
-canvas.addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { stickMove(e); return; } if (!painting || e.pointerId !== painting.id) return; pointerRay(e); const h = ray.intersectObject(G.paint.mesh)[0]; if (h) { paintAt(painting.last, h.uv); painting.last = h.uv.clone(); } });
+canvas.addEventListener('pointermove', e => { if (e.pointerId === gtId && Math.abs(e.clientX - gtPt.clientX) + Math.abs(e.clientY - gtPt.clientY) > 18) gtId = null; /* (a slide, not a tap) */ if (stick && e.pointerId === stick.id) { stickMove(e); return; } if (!painting || e.pointerId !== painting.id) return; pointerRay(e); const h = ray.intersectObject(G.paint.mesh)[0]; if (h) { paintAt(painting.last, h.uv); painting.last = h.uv.clone(); } });
 ['pointerup', 'pointercancel'].forEach(n => canvas.addEventListener(n, e => {
-  if (stick && e.pointerId === stick.id) { const tapped = !stick.active && performance.now() - stick.t0 < 1500 && n === 'pointerup'; /* a touch that didn't slide is a tap */ const at = { clientX: stick.cx, clientY: stick.cy }; stickEnd(); if (tapped) worldTap(at); return; }
+  if (stick && e.pointerId === stick.id) { const tapped = !stick.active && performance.now() - stick.t0 < 1500 && n === 'pointerup'; /* a touch that didn't slide is a tap */ const at = { clientX: stick.cx, clientY: stick.cy }; stickEnd(); if (tapped && !worldTap(at)) walkToTap(at); return; }
+  if (e.pointerId === gtId) { gtId = null; if (n === 'pointerup' && e.timeStamp - gtAt < 1000 && started && !G.activityOpen) walkToTap(gtPt); }
   if (painting && e.pointerId === painting.id) { painting = null; saveSoon(); }
 }));
 function paintAt(a, b) {
