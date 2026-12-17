@@ -961,18 +961,35 @@ function downAction() {
 // (build 23) the arrow pad steers like a joystick: put a thumb on any arrow and slide it around the pad to change
 // direction without lifting. "Up" (go in / stairs) needs a clearly upward thumb, so a sideways slide never goes through a door.
 const padSet = {}; let padPointer = null;
+// (touch controls) THE WHOLE PAD IS ONE BIG BUTTON: a small thumb does not have to land on an arrow. Wherever it comes
+// down on the round pad (or on the invisible ring just around it: style.css `.dpad::before`), the direction is where the
+// thumb is from the pad's centre. Resting between two arrows walks; sliding ◀ → ▶ without lifting turns round; the
+// little hub in the middle is a dead zone; and a thumb that slides OFF the pad keeps its last direction until it lifts.
+const padEl = document.querySelector('.dpad'), PAD_KEYS = ['left', 'right', 'up', 'down'], PAD_OF = { leftBtn: 'left', rightBtn: 'right', upBtn: 'up', downBtn: 'down' };
+let padCX = 0, padCY = 0, padR = 88; // (the pad's place on the screen, measured once per press: nothing is allocated while the thumb slides)
+function padMeasure() { const r = padEl.getBoundingClientRect(); padCX = r.left + r.width / 2; padCY = r.top + r.height / 2; padR = Math.max(20, r.width / 2); }
 function padSteer(e) {
-  const r = document.querySelector('.dpad').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, dead = r.width * .11;
+  const dx = e.clientX - padCX, dy = e.clientY - padCY, dead = padR * .22, off = padR * 1.3;
+  if (dx * dx + dy * dy > off * off) return; // off the pad: keep going the way she was going
   const H = Math.abs(dx) > dead && Math.abs(dx) > Math.abs(dy) * .6, V = Math.abs(dy) > dead && Math.abs(dy) > Math.abs(dx) * 1.2;
   padSet.left(H && dx < 0); padSet.right(H && dx > 0); padSet.up(V && dy < 0); padSet.down(V && dy > 0);
 }
+function padRelease() { padPointer = null; for (const k of PAD_KEYS) padSet[k] && padSet[k](false); }
 function hold(id, key, onPress) {
   const el = $(id); const set = v => { if (keys[key] === v) return; keys[key] = v; el.classList.toggle('pressed', v); if (v && onPress) onPress(); if (v) G.walkTo = null; };
   padSet[key] = set;
-  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) { } Sound.unlocked = true; if (key === 'left' || key === 'right') keys.scale = 1; padPointer = e.pointerId; set(true); });
-  el.addEventListener('pointermove', e => { if (e.pointerId === padPointer) padSteer(e); }); // (follows the finger, even through the middle of the pad)
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, e => { if (e.pointerId !== padPointer) return; padPointer = null; for (const k of ['left', 'right', 'up', 'down']) padSet[k] && padSet[k](false); }));
 }
+padEl.addEventListener('pointerdown', e => {
+  e.preventDefault(); Sound.unlocked = true;
+  if (padPointer !== null && padPointer !== e.pointerId) padRelease(); // (a second thumb on the pad takes over: the pad can never be left "busy")
+  padPointer = e.pointerId; try { padEl.setPointerCapture(e.pointerId); } catch (_) { }
+  keys.scale = 1; padMeasure();
+  const b = e.target && e.target.closest ? e.target.closest('.arrow') : null, k = b && PAD_OF[b.id];
+  if (k) { for (const o of PAD_KEYS) if (o !== k) padSet[o](false); padSet[k](true); } // straight onto an arrow: that arrow, at once
+  else padSteer(e); // between the arrows, on the rim or on the ring around the pad: by where the thumb is
+});
+padEl.addEventListener('pointermove', e => { if (e.pointerId === padPointer) padSteer(e); }); // (follows the thumb, even through the middle of the pad)
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => padEl.addEventListener(n, e => { if (e.pointerId === padPointer) padRelease(); }));
 hold('leftBtn', 'left'); hold('rightBtn', 'right'); hold('upBtn', 'up', () => upAction()); hold('downBtn', 'down', () => downAction());
 const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; $(id).classList.add('pressed'); setTimeout(() => $(id).classList.remove('pressed'), 140); fn(); });
 press('jumpBtn', jump); press('pawBtn', doAction);

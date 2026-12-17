@@ -622,3 +622,18 @@ html.calm #learn .lgone span,html.calm #learn .lconf{visibility:hidden}
 #coasterSkip.show{display:flex}
 #coasterReplay{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 132px);z-index:30;font-size:40px;min-width:76px;min-height:76px;border-radius:24px}
 #coasterReplay.show{display:flex}
+
+/* ---------- touch controls for small hands (iPhone 11 / iPhone 12, landscape) ----------
+   1. SIZE AND FORGIVENESS. The picture of each button stays where it was; what grows is the part a finger can hit.
+   - The arrow pad is one big button (main.js `padSteer`): the whole 176 px disc plus an invisible 24 px ring around it.
+     It is drawn full size on a phone now (it used to be drawn at 92%), anchored to its own corner.
+   - JUMP and 🐾 reach 16 px further towards the screen edges and half-way into the gap between them.
+   - The small top buttons reach a few px sideways and 10 px downwards (about 52 × 62 px to hit, 46 px to see). */
+.dpad{transform:scale(var(--ui));transform-origin:bottom left}
+@media (max-height:360px){.dpad{transform:scale(calc(.84 * var(--ui)));transform-origin:bottom left}}
+.dpad::before{content:"";position:absolute;inset:-24px;border-radius:50%}
+.ctrl.jump{position:relative}
+.ctrl.jump::before{content:"";position:absolute;inset:-14px -16px -16px -7px;border-radius:30px}
+.ctrl.paw::before{content:"";position:absolute;inset:-14px -7px -16px -6px;border-radius:40px}
+:where(button.pill){position:relative}
+button.pill::after{content:"";position:absolute;inset:-6px -3px -10px -3px}
