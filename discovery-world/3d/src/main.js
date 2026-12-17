@@ -991,11 +991,33 @@ padEl.addEventListener('pointerdown', e => {
 padEl.addEventListener('pointermove', e => { if (e.pointerId === padPointer) padSteer(e); }); // (follows the thumb, even through the middle of the pad)
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => padEl.addEventListener(n, e => { if (e.pointerId === padPointer) padRelease(); }));
 hold('leftBtn', 'left'); hold('rightBtn', 'right'); hold('upBtn', 'up', () => upAction()); hold('downBtn', 'down', () => downAction());
-const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; $(id).classList.add('pressed'); setTimeout(() => $(id).classList.remove('pressed'), 140); fn(); });
+// (touch controls) MANY FINGERS AT ONCE: the pad, JUMP and 🐾 each follow their OWN finger (pointer id), so walking,
+// jumping and using the paw together always work, and one finger lifting never lets go of another finger's button.
+// JUMP and 🐾 act the moment they are touched; they stay lit while that finger is down.
+const press = (id, fn) => {
+  const el = $(id); let pid = null, at = 0;
+  const up = e => { if (e.pointerId !== pid) return; pid = null; const left = 140 - (performance.now() - at); if (left > 0) setTimeout(() => { if (pid === null) el.classList.remove('pressed'); }, left); else el.classList.remove('pressed'); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; pid = e.pointerId; at = performance.now(); try { el.setPointerCapture(e.pointerId); } catch (_) { } el.classList.add('pressed'); if (!e.isTrusted) setTimeout(() => up(e), 140); /* (a made-up press from a test has no lift) */ fn(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, up));
+  pressOff.push(() => { pid = null; el.classList.remove('pressed'); });
+};
+const pressOff = [];
 press('jumpBtn', jump); press('pawBtn', doAction);
 addEventListener('keydown', e => { if (e.repeat || G.activityOpen) return; if (e.key === 'ArrowLeft') keys.left = true; if (e.key === 'ArrowRight') keys.right = true; if (e.key === ' ') jump(); if (e.key === 'ArrowUp') { keys.up = true; upAction(); } if (e.key === 'ArrowDown') { keys.down = true; downAction(); } if (e.key === 'e' || e.key === 'Enter') doAction(); });
 addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.left = false; if (e.key === 'ArrowRight') keys.right = false; if (e.key === 'ArrowUp') keys.up = false; if (e.key === 'ArrowDown') keys.down = false; });
-addEventListener('blur', () => { if (stick) stickEnd(); keys.left = keys.right = keys.up = keys.down = false; document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); });
+// (touch controls) LET GO OF EVERYTHING whenever the fingers can no longer be trusted, so she never keeps running by
+// herself: the app loses focus or goes to the background, iPhone cancels the touches (a call, the Home bar, a
+// notification, Control Centre), or the last finger has left the screen while the pad still thinks it is held.
+function releaseHeld() {
+  if (stick) stickEnd(); padRelease(); keys.left = keys.right = keys.up = keys.down = false; keys.scale = 1;
+  for (const f of pressOff) f(); document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed'));
+}
+addEventListener('blur', releaseHeld); addEventListener('pagehide', releaseHeld);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseHeld(); });
+addEventListener('touchcancel', releaseHeld, { passive: true });
+addEventListener('pointercancel', e => { if (e.pointerId === padPointer) padRelease(); }, { capture: true, passive: true });
+addEventListener('pointerup', e => { if (e.pointerId === padPointer) padRelease(); }, { capture: true, passive: true });
+addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null && e.isTrusted) padRelease(); }, { passive: true });
 
 function jump() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
