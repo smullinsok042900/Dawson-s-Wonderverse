@@ -169,7 +169,7 @@ export function makeCreature(kind, style = {}) {
     //  LENGTH (A.amp) and the step RATE both grow with the square root of the speed, so feet x rate follows the speed
     const sp = Math.min(1.6, speed / 5);
     A.amp += ((onFoot ? Math.sqrt(Math.min(1, sp)) : 0) - A.amp) * ease(dt, 10); if (A.amp < .003) A.amp = 0; A.run = A.amp * A.amp;
-    A.phase += dt * (kind === 'jelly' ? 9 : 10) * (onFoot ? Math.sqrt(sp) * Math.min(1, sp * 6) : 0);
+    A.phase += dtReal * (kind === 'jelly' ? 9 : 10) * (onFoot ? Math.sqrt(sp) * Math.min(1, sp * 6) : 0);
     // landing squash (bigger fall = bigger squish) and take-off stretch
     //  (animation pass) a jump starts from a quick crouch (the body is already squashed as she leaves the ground, then
     //  springs into the stretch); the landing squash springs back past its rest, which is the little recovery bounce
@@ -177,8 +177,9 @@ export function makeCreature(kind, style = {}) {
     if (!A.prevGround && s.grounded && A.prevVy < -2) A.squash.v -= Math.min(18, (-A.prevVy + 12 * dtReal) * 1.4); // (+ what she gained since the last frame, about half a frame of falling)
     if (A.prevGround && !s.grounded && vy > 3) { if (!s.seated) A.squash.x = Math.min(A.squash.x, -.4 * calm); A.squash.v += 9; }
     if (A.prevGround !== s.grounded || A.prevSeat !== !!s.seated) A.poseT = 0; A.poseT += dt; A.prevSeat = !!s.seated;
-    //  the double jump: a quick whole-body spin and one more stretch (in gentle movement: only the stretch)
-    { const j = s.jumps | 0; if (j === 2 && A.prevJumps !== 2 && !s.grounded) { A.flip = calm < 1 ? 0 : 1; A.squash.v += 6; } A.prevJumps = j; if (A.flip > 0) A.flip = s.grounded ? 0 : Math.max(0, A.flip - dt / .5); }
+    //  the double jump: a quick whole-body spin and one more stretch (in gentle movement: only the stretch); only from
+    //  her own second JUMP (1 -> 2), so a bounce pad that sets jumps straight to 2 does not spin her
+    { const j = s.jumps | 0; if (j === 2 && A.prevJumps === 1 && !s.grounded) { A.flip = calm < 1 ? 0 : 1; A.squash.v += 6; } A.prevJumps = j; if (A.flip > 0) A.flip = s.grounded ? 0 : Math.max(0, A.flip - dt / .5); }
     //  in the air: stretched while she rises fast, tucked at the top, reaching down a little as she falls
     A.air += ((s.grounded ? 0 : 1) - A.air) * ease(dt, 16); if (A.air < .003) A.air = 0;
     const up = clamp(vy / 8, 0, 1), fall = clamp(-vy / 8, 0, 1), apex = 1 - clamp(Math.abs(vy) / 5, 0, 1);

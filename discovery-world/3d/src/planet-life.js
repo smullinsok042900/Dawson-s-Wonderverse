@@ -370,7 +370,7 @@ export function animate(kind, g, t, moving) {
   const breathe = 1 + Math.sin(t * 2.2 + ph) * .03; body.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
   if (sp.move === 'float') body.position.y = (sp.hover || 1) + Math.sin(t * 2 + ph) * .12;
   else if (sp.move === 'hop' || sp.move === 'bounce') body.position.y = mv > .01 ? Math.abs(Math.sin(t * (sp.move === 'bounce' ? 7 : 10) + ph)) * (sp.hopH || .25) * mv : 0;
-  else if (sp.move === 'roll') { body.rotation.x = moving ? body.rotation.x + (dt > 0 ? dt * 7.2 : .12) : body.rotation.x * Math.exp(-(dt || 1 / 60) * 6.3); body.position.y = 0; }
+  else if (sp.move === 'roll') { body.rotation.x = moving ? body.rotation.x + dt * 7.2 : body.rotation.x * Math.exp(-dt * 6.3); body.position.y = 0; }
   else body.position.y = 0;
   if (sp.move === 'float') body.rotation.z = Math.sin(t * 1.6 + ph) * .12;
 }
