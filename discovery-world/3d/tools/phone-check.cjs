@@ -83,10 +83,13 @@ async function robust(p, ctx, tag) {
   const SAVE = 'dawsons-discovery-world-3d-v1', oops = () => p.evaluate(() => !document.getElementById('oops').hidden);
   const mem = () => p.evaluate(() => ({ tex: __DDW3.renderer.info.memory.textures, geos: __DDW3.renderer.info.memory.geometries, progs: __DDW3.renderer.info.programs.length, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1 }));
   const trip = async pl => {
+    await p.evaluate(() => { window.__longTasks.length = 0; });
     await p.evaluate(pl => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(q => q[0] === pl)), pl);
     await p.waitForFunction(() => __DDW3.player.layer === 'space' && !__DDW3.player.ride, null, { timeout: 240000 }).catch(() => {});
     const X = await p.evaluate(() => __DDW3.player.x);
     for (const dx of [60, 120, 180, 240, 300]) { await p.evaluate(a => { const P = __DDW3.player; P.ride = null; P.x = a; P.vx = 0; }, X - 12 + dx); await sleep(3000); } // (every area of the planet is built)
+    const lt = await p.evaluate(() => ({ longest: Math.round(Math.max(0, ...window.__longTasks)), over100: window.__longTasks.filter(d => d > 100).length, uploads: __DDW3.G.uploads || 0 }));
+    console.log(`MEASURE ${tag} ${pl} (flight, arrival and walking into every area): longest task ${lt.longest} ms, tasks over 100 ms: ${lt.over100}, upload pieces so far: ${lt.uploads}`);
   };
   const home = async () => { await p.evaluate(() => { __DDW3.G.space.goHome(); __DDW3.teleport(120, 0); }); await sleep(4000); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); };
   const rounds = [];
