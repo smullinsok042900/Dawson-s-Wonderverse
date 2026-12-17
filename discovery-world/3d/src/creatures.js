@@ -152,18 +152,19 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: 0, prevSeat: false, stretch: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: 0, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
+  const SIT_LEGS = .45; // (animation pass) how far the legs come forward when she sits on a ride (0 = stand as before)
   // (animation pass) a thin layer over the bone-by-bone animation, the same for every friend: each channel is one bone
   //  angle. `chPre` puts back what the animation wrote last frame (so a bone the animation does not drive never drifts),
   //  `chPost` blends over a change of pose (ground / air / seat) instead of popping, and adds a little on top.
   const ch = (bone, k) => bone ? { r: bone.rotation, k, raw: bone.rotation[k], out: bone.rotation[k], s: bone.rotation[k] } : null;
   const chPre = c => { if (c && c.r[c.k] === c.out) c.r[c.k] = c.raw; };
   const chPost = (c, add, k) => { if (!c) return; const raw = c.r[c.k]; c.raw = raw; c.s = raw === raw ? c.s + (raw - c.s) * k : c.s; c.out = c.r[c.k] = c.s + add; };
-  const PB = P.B || {}, C = { legLx: ch(PB.legL, 'x'), legRx: ch(PB.legR, 'x'), legLz: ch(PB.legL, 'z'), legRz: ch(PB.legR, 'z'), footL: ch(PB.footL, 'x'), footR: ch(PB.footR, 'x'), armLz: ch(PB.armL, 'z'), armRz: ch(PB.armR, 'z') }, CL = Object.values(C).filter(Boolean);
+  const PB = P.B || {}, C = { legLx: ch(PB.legL, 'x'), legRx: ch(PB.legR, 'x'), legLz: ch(PB.legL, 'z'), legRz: ch(PB.legR, 'z'), footL: ch(PB.footL, 'x'), footR: ch(PB.footR, 'x'), armLz: ch(PB.armL, 'z'), armRz: ch(PB.armR, 'z'), headX: ch(PB.head, 'x'), headY: ch(PB.head, 'y') }, CL = Object.values(C).filter(Boolean);
   function update(dt, s) {
     dt = dt > 0 ? Math.min(dt, .25) : 0; // (a long gap between frames is one quarter-second step at most)
-    A.t += dt; const speed = Math.abs(s.vx || 0), onFoot = s.grounded && !s.seated, calm = s.calm ? .4 : 1;
+    A.t += dt; const r0 = A.react, speed = Math.abs(s.vx || 0), onFoot = s.grounded && !s.seated, calm = s.calm ? .4 : 1;
     // (animation pass) the walk blends in and out (never snaps), and the steps match the ground she covers: the stride
     //  LENGTH (A.amp) and the step RATE both grow with the square root of the speed, so feet x rate follows the speed
     const sp = Math.min(1.6, speed / 5);
@@ -184,6 +185,17 @@ export function makeCreature(kind, style = {}) {
     A.stretch = A.air * ((up + fall * .6) * .07 - apex * .05) * calm;
     A.prevGround = s.grounded; A.prevVy = vy;
     if (kind === 'jelly' && A.run > .2) { const st = Math.floor(A.phase / Math.PI); if (st !== A.lastStep) { A.lastStep = st; A.squash.v -= 4.5 * A.run; } }
+    // (animation pass) follow-through: the ears / antennae and the tail are springs already; here they are pushed by what
+    //  the body does (a start, a stop, each footstep, a turn), so they arrive a moment after it. Kicks are bounded.
+    { const vF2 = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8), dv = clamp(vF2 - A.prevVF, -6, 6); A.prevVF = vF2;
+      if (dv) { A.earS.v -= dv * .6 * calm; A.tailS.v -= dv * .5 * calm; }
+      const st = Math.floor(A.phase / Math.PI); if (st !== A.stepN) { A.stepN = st; if (A.amp > .3) A.earS.v -= .9 * A.amp * calm; }
+      if (!(r0 > 0)) A.tailS.v += clamp(A.turnS.v * dt, -1.5, 1.5) * 2.5 * calm; }
+    // small idle fidgets (not with gentle movement on): an ear flick, a tail swish, a shift of weight, a double blink
+    if (A.run < .05 && s.grounded && !s.seated && !A.act) { A.fidT -= dt; if (A.fidT < 0) { A.fidT = 2.2 + Math.random() * 3; if (calm === 1) { const f = Math.random() * 4 | 0; if (f === 0) A.earS.v += Math.random() < .5 ? 5 : -5; else if (f === 1) A.tailS.v += Math.random() < .5 ? 6 : -6; else if (f === 2) A.shiftTo = A.shiftTo ? 0 : Math.random() < .5 ? 1 : -1; else A.blink = Math.min(A.blink, .4); } } } else { A.fidT = 2.5; A.shiftTo = 0; }
+    A.shift += (A.shiftTo - A.shift) * ease(dt, 2.5);
+    // on a ride she eases into a sitting pose and out again
+    A.sit += ((s.seated ? 1 : 0) - A.sit) * ease(dt, 7); if (A.sit < .003) A.sit = 0;
     // idle actions after standing still for a while
     if (A.run < .05 && s.grounded && !s.seated && !A.act) { A.idle += dt; if (A.idle > 4.5) { A.idle = 0; A.act = ({ pip: ['wave', 'look', 'hop'], sprout: ['wave', 'look', 'hop'], zuzu: ['twirl', 'look', 'hop'], jelly: ['jiggle', 'look', 'hop'] }[kind] || ['twirl', 'look', 'hop'])[Math.floor(Math.random() * 3)]; A.actT = 0; } } else if (A.run > .05 || !s.grounded) A.idle = 0;
     if (A.act) { A.actT += dt; if (A.actT > 1.6) A.act = null; }
@@ -191,7 +203,7 @@ export function makeCreature(kind, style = {}) {
     if (act === 'hop' && ak < .05) A.squash.v += 7;
     if (act === 'jiggle' && Math.floor(ak * 8) !== Math.floor((ak - dt) * 8)) A.squash.v += (Math.floor(ak * 8) % 2 ? 6 : -6);
     const sq = stepSpring(A.squash, 0, kind === 'jelly' ? 120 : 170, kind === 'jelly' ? 5 : 8, dt);
-    const sy = (1 + sq * SQ) * (1 + A.stretch), sx = (1 - sq * SQX) * (1 - A.stretch * .5);
+    const sy = (1 + sq * SQ) * (1 + A.stretch) * (1 + Math.sin(A.t * 2.2) * .007 * (1 - A.amp)), sx = (1 - sq * SQX) * (1 - A.stretch * .5); // (and a breath, when she stands)
     P.body.scale.set(Math.max(.5, sx), Math.max(.35, sy), Math.max(.5, sx));
     const r = A.react, hopY = r > 0 ? Math.sin((1 - r) * Math.PI) * .55 : 0, actHop = act === 'hop' ? Math.max(0, Math.sin(ak * 4)) * .35 : 0;
     // face the way you walk, but keep the face toward the camera
@@ -206,10 +218,13 @@ export function makeCreature(kind, style = {}) {
     A.lean += ((s.seated ? 0 : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04) - A.lean) * ease(dt, 12);
     A.bank += ((spinning ? 0 : clamp(-T.v * .03, -.14, .14) * calm) - A.bank) * ease(dt, 14);
     const fl = A.flip > 0 ? 1 - A.flip : 0; P.body.rotation.y = A.flip > 0 ? fl * fl * (3 - 2 * fl) * TAU * (s.facing || 1) : 0;
-    P.body.position.y = hopY + actHop + (s.grounded && sq > 0 ? sq * .06 * calm : 0); P.body.rotation.x = A.lean; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank;
+    P.body.position.y = hopY + actHop + (s.grounded && sq > 0 ? sq * .06 * calm : 0); P.body.rotation.x = A.lean; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp);
     for (let i = 0; i < CL.length; i++) chPre(CL[i]);
     animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.phase, sq, r, act, ak, air: !s.grounded });
-    { const k = A.poseT < .22 ? ease(dt, 20) : 1, leg = A.air * (up * .3 + fall * .22 - apex * .25) * calm, arm = A.air * ((apex + fall) * .25 - up * .3) * calm;
+    { const k = A.poseT < .22 ? ease(dt, 20) : 1, leg = A.air * (up * .3 + fall * .22 - apex * .25) * calm - A.sit * SIT_LEGS, arm = A.air * ((apex + fall) * .25 - up * .3) * calm;
+      // the head goes first: it turns toward where she is about to face, looks up as she rises, down as she falls, and nods on a landing
+      A.headLead += ((spinning || act === 'look' ? 0 : clamp((target - T.x) * .3, -.4, .4) * calm) - A.headLead) * ease(dt, 18);
+      chPost(C.headY, A.headLead - A.shift * .06 * (1 - A.amp), 1); chPost(C.headX, (A.air * (fall * .12 - up * .1) + clamp(-sq, 0, 1.2) * .1) * calm, 1);
       chPost(C.legLx, leg, k); chPost(C.legRx, leg, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, 0, k); chPost(C.footR, 0, k); chPost(C.armLz, arm, k); chPost(C.armRz, -arm, k); }
     A.react = Math.max(0, A.react - dt * 1.1);
   }
