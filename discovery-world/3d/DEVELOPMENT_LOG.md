@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 277 — SATURN'S MOON GARDEN (whole-game review: Saturn's empty stretch)
+- Saturn from about 165 to 220 m was empty sand. Now it holds the MOON GARDEN (ATTRACTIONS row 22): six of Saturn's real
+  moons on glowing stands at her height, each with its own look (hazy orange Titan, snowball Enceladus, Mimas with its giant
+  crater, two-coloured Iapetus, icy Rhea, potato-shaped Hyperion).
+  - The 🐾 at a moon (or a tap) rings its own note, a glow ring circles it, and the voice says one thing about it. Meeting
+    all six is a discovery ("Saturn has more than a hundred!").
+  - Beside Enceladus an ICE GEYSER: stepping onto it shoots her about 6 m up (Saturn's strong pull) to a star. It fires
+    when she steps on, not again each time she lands back on it; stepping off and on gives another go.
+  - Placed so every 🐾 reaches its own thing: the moons are spaced round the cloud monkey's craft home, and the geyser is
+    beside Enceladus, not in front of it (standing to greet the moon first launched her).
+  - The moons and stands are one batch (one draw call); the glow ring is one small mesh.
+- `tests/saturn-moon-garden.cjs` (new, the real keys): six moons greeted with 🐾, the discovery, the geyser height (6.2 m)
+  and the star caught, she lands, no repeat launches, another go by stepping off and on, walking through with ▶ (nothing in
+  her lane), no page errors. Still passing: `saturn-rides`, `saturn-race-stop`.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 276): the same speed, all spots −0.8 % (next to the garden −3.5 %, one more
+  draw call there for the glow ring); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 276 — THE JUNGLE'S TREES, STUMPS AND FLOWERS (whole-game review)
 - The jungle's 22 trees had dark trunks, so from the side they read as a row of black poles. The trunks are now warm brown.
   Two bigger versions were tried first and measured against build 275: much bigger, lower canopies (+6.8 %), then thicker

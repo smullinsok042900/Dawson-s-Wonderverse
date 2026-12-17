@@ -859,6 +859,52 @@ function saturnStarBlaster(k, X) {
   k.G.interact.push({ x: cx - 6.5, y: 0, layer: 'space', disc: 'saturnblastergentle', run: () => go('gentle'), hintY: 2.4 }, { x: cx + 6.5, y: 0, layer: 'space', disc: 'saturnblasterwild', run: () => go('wild'), hintY: 2.4 });
   k.tapIt(rig, () => go(), cx, 'saturnblaster'); k.tapIt(tw, go);
 }
+// (build 276, the whole-game review: Saturn from about 165 to 220 m was empty sand) SATURN'S MOON GARDEN. Six of Saturn's real
+// moons, each with its own look, sit on glowing stands at her height. The 🐾 at a moon (or a tap) rings its own note (the six
+// make a little tune walking along) and the voice says one thing about it; the moon she greets glows. Greeting all six is a
+// discovery. Beside icy Enceladus a GEYSER pad (Enceladus really sprays ice into space) shoots her up to a star.
+// The moons and stands are one batch (one draw call); the glow is one shared ring that moves to the moon she greets.
+function saturnMoonGarden(k, X) {
+  const P = k.P, z = -3.4, b = makeBatch(), ball = new THREE.SphereGeometry(1, 16, 12), cyl = new THREE.CylinderGeometry(1, 1, 1, 12);
+  const MOONS = [
+    ['titan', 1, '#e8a04a', .9, "Titan is Saturn's biggest moon. It has a thick orange sky, and lakes!", 392],
+    ['enceladus', 1, '#f4fbff', .55, 'Enceladus is a snowball moon. Its geysers spray ice into space! Step on the geyser!', 440],
+    ['mimas', 1, '#b8b8c4', .55, 'Mimas has one giant crater. It looks like a big round eye!', 494],
+    ['iapetus', 1, '#d8d0c0', .65, 'Iapetus is two colours: one side dark like chocolate, one side light like snow!', 523],
+    ['rhea', 1, '#c8ccd8', .7, 'Rhea is cold and icy, and very, very old.', 587],
+    ['hyperion', 1, '#c8a878', .5, 'Hyperion is shaped like a potato, full of holes like a sponge. It tumbles as it goes round!', 659],
+  ];
+  const list = MOONS.map(([id, , col, r, say, note], i) => {
+    const x = X + [60, 67, 74, 80.5, 90, 97][i], y = 1.5 + r; // (spaced round the cloud monkey's craft home at X + 85, so each 🐾 reaches its own)
+    b.put(cyl, x, .5, z, '#7a6aa8', [.14, 1, .14]); b.put(cyl, x, .06, z, '#c9a6ff', [.6, .12, .6]); b.put(cyl, x, 1.02, z, '#c9a6ff', [.32, .06, .32]);
+    if (id === 'iapetus') { b.put(ball, x, y, z, '#4a3a30', r, [0, 0, 0]); b.put(new THREE.SphereGeometry(1, 16, 12, 0, Math.PI), x, y, z + .01, col, r * 1.01, [0, -Math.PI / 2, 0]); }
+    else if (id === 'hyperion') { b.put(ball, x, y, z, col, [r * 1.3, r * .85, r], [.3, .5, .2]); for (let j = 0; j < 5; j++) b.put(ball, x + Math.cos(j * 1.3) * r * .9, y + Math.sin(j * 2.1) * r * .5, z + .5 * r, '#8a6a48', r * .18); }
+    else b.put(ball, x, y, z, col, r);
+    if (id === 'mimas') { b.put(ball, x - r * .35, y + r * .2, z + r * .82, '#8a8a98', r * .36); b.put(ball, x - r * .35, y + r * .2, z + r * .95, '#9a9aa8', r * .2); }
+    if (id === 'titan') b.put(ball, x, y, z, '#ffc878', r * 1.08); // (its hazy orange sky, a soft shell)
+    return { id, x, y, r, say, note, i };
+  });
+  // the Enceladus geyser pad (on the path, in front of Enceladus) and its star
+  const E = list[1], gx = E.x + 2.5; /* (beside Enceladus, so standing in front of the moon to greet it does not launch her) */ b.put(cyl, gx, .05, -1, '#bfeaff', [1, .1, .9]); b.put(cyl, gx, .11, -1, '#ffffff', [.45, .04, .4]);
+  k.add(b.mesh(shinyMat()));
+  const gb = makeBatch(); gb.put(new THREE.TorusGeometry(1, .06, 6, 28), 0, 0, 0, '#fff2a0'); const glow = gb.mesh(glowMat()); glow.visible = false; glow.userData.dynamic = true; k.add(glow);
+  const seen = new Set(); let glowT = 0, cool = 0, gFact = false, armed = true; // (the geyser fires when she steps ON it, not again each time she lands back on it)
+  const greet = m => { k.Sound.bell(m.note, .05); k.Sound.bell(m.note * 1.5, .025, .12); glow.position.set(m.x, m.y, z + .1); glow.scale.setScalar(m.r * 1.25); glow.visible = true; glowT = 2.5;
+    k.api.burst(m.x, m.y, z + .4, ['#ffffff', '#ffd23f', '#c9a6ff'], 10, 1.4); k.say('🪐 ' + m.say, true); const was = seen.size; seen.add(m.id); k.disc('saturnmoon_' + m.id);
+    if (seen.size === MOONS.length && was < MOONS.length) setTimeout(() => { k.Sound.chime(); k.api.burst(m.x, m.y + 1, z, ['#ffd23f', '#ffffff', '#ff6fd8', '#9fe6ff'], 30, 3); k.say('🌟 You met all six of Saturn\'s moons! Saturn has more than a hundred!', true); k.disc('saturnmoons'); }, 2600); };
+  for (const m of list) { k.G.interact.push({ x: m.x, y: 0, layer: 'space', icon: '🌕', action: 'Say hello to the moon', hintY: m.y + m.r + .6, run: () => greet(m) }); }
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false }));
+  for (const m of list) { const h = hit.clone(); h.scale.set(m.r * 2.4, m.r * 2.4 + 1, 1.4); h.position.set(m.x, m.y - .4, z); k.add(h); k.tapIt(h, () => greet(m)); }
+  const stars = starField(k, [[gx, 5.4, -.2]], () => k.say('⭐ You caught the geyser star! Step on the geyser again!', true));
+  k.U.push((dt, t) => {
+    if (glowT > 0) { glowT -= dt; glow.rotation.z = t * 1.5; if (glowT <= 0) glow.visible = false; }
+    cool = Math.max(0, cool - dt);
+    if (Math.abs(P.x - gx) > 1.4 || P.layer !== 'space') armed = true;
+    if (armed && !cool && P.layer === 'space' && P.grounded && !P.ride && Math.abs(P.x - gx) < 1 && P.y < .3) { armed = false; cool = .8; P.vy = 18; P.grounded = false; P.jumps = 2; // (Saturn's strong pull: 18 takes her about 6 m up)
+      k.Sound.noise(.6, 800, 3200, .05); k.api.burst(gx, .4, -1, ['#ffffff', '#bfeaff', '#e6f7ff'], 22, 3.4); k.disc('enceladusgeyser'); k.G.moonGarden.launches++;
+      if (!gFact) { gFact = true; k.say('💨 Whoosh! An ice geyser, just like on Enceladus!', true); } } });
+  k.G.moonGarden = { list, seen, gx, stars, launches: 0 };
+}
 function saturnRingRace(k, X) {
   const P = k.P, pad = X + 20, C = new THREE.Vector3(X + 60, 34, -64), RR = 40, tilt = .22;
   // a giant Saturn in the sky, with its real-looking rings, and the raceway running round on the rings
@@ -962,7 +1008,7 @@ function saturnRingRace(k, X) {
 const saturn = {
   all(k) { populate(k, [['halopup', 12, -2.8], ['ringo', 27, -2.8], ['skystar', 42, -3], ['zoomer', 57, -3], ['icechip', 72, -2.8], ['shimmer', 87, -3.4], ['cometkit', 102, -3], ['ringbird', 316, -3], ['gemmouse', 326, -2.8]]); }, // (build 113) Saturn friends and pets (planet-life.js)
   sections: [
-    k => { saturnStarBlaster(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the Star Blaster
+    k => { saturnStarBlaster(k, k.s0); saturnMoonGarden(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the Star Blaster and (build 276) the Moon Garden
     k => { saturnRingRace(k, k.s0); k.rocketSign(k.s0 + 104); },    // area 3: the Ring Raceway
   ],
 };

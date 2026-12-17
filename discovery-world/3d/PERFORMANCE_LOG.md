@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 277, Saturn's Moon Garden (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- Against build 276, 4 runs, two in each order (10 measurements of each build with the comparison's own extra rounds).
+  Means (276 → 277): 32 48.3 → 48.6, 62 49.5 → 48.3, 95 47.3 → 44.4, 150 48.0 → 46.3, 240 47.6 → 48.4, 320 45.7 → 48.1 ms;
+  all spots −0.8 %. Draw calls the same except next to the garden (150: 51 → 52, the glow ring).
+- Spot 320 (+5.3 %) is 110 m from the garden, which draws nothing there; its measurements are scattered in both builds
+  (43–54 and 43–56 ms). Spot 150, next to the garden, is −3.5 %.
+- Verdict: the same speed.
+
 ## Build 276, the jungle's trees, stumps and flowers (desktop, software rendering; `tests/perf/compare.cjs jungle`; not iPhone numbers)
 - Against build 275, 4 runs each time (two in each order).
 - First version, much bigger and lower canopies (trees 6 to 11 m): all spots +6.8 % (40: 44.8 → 48.8, 300: 41.4 → 45.0 ms).

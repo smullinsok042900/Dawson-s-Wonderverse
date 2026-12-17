@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 277: Saturn's Moon Garden
+- After the Star Blaster on Saturn: six of Saturn's moons to greet with 🐾 (each its own note and fact), and an ice geyser that shoots her up to a star.
+
 ## 3D build 276: the jungle's trees, stumps and flowers
 - The jungle's trees have warm-brown trunks (they looked like black poles), the mud pit's ends are round tree stumps, and the flowers have petals.
 
