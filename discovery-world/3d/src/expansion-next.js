@@ -173,3 +173,57 @@ export function conchWave(k, b) {
     lastX = P.x; M.flush(); });
   k.G.conchWave = { cx, xs, blow, get waves() { return waves; }, get got() { return got; }, get phase() { return ph; }, items: () => it.map(q => q.st), mesh: M.mesh };
 }
+
+// =================================================================================================================
+// 🦀 TREASURE COVE: THE TIDE POOL PEEK (area 3, x +288 to +304: past the lookout rock the cove was empty sand up to the
+// boat sign). Three little rock pools lie beside the path. The 🐾 by a pool (or a tap on it) peeks in, and its friend
+// comes up to say hello: a CRAB that scuttles sideways clacking its claws, an OCTOPUS that changes colour and puffs a
+// little ink cloud, and a CLOWNFISH that swims out of its sea anemone. Each says one thing about itself. Meeting all three:
+// a chime and the fact about tide pools. Peek again any time. Rocks and water in the area's batch; the friends: one mesh.
+// =================================================================================================================
+export function tidePoolPeek(k, b) {
+  const P = k.P, S = k.Sound, s = k.s0, xs = [s + 68, s + 76, s + 84], Z = -2.4, WY = .05;
+  const ROCK = ['#9a8a78', '#b09c86', '#8a7c6c'];
+  for (const [j, x] of xs.entries()) { for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2; b.put(TINY, x + Math.cos(a) * 1.25, .1, Z + Math.sin(a) * .9, ROCK[(i + j) % 3], [.36, .22 + (i % 3) * .05, .3], [0, a, 0]); }
+    b.put(DISC, x, WY - .02, Z, '#2fa8c8', [1.15, .04, .82]); b.put(DISC, x, WY - .01, Z, '#5fd0e8', [.7, .04, .45]);
+    b.put(TINY, x - .7, .06, Z + .45, ['#ff7aa8', '#ffd23f', '#9a6cff'][j], [.12, .05, .1]); b.put(TINY, x + .6, .07, Z - .5, '#fff1dc', [.1, .05, .08]); }
+  const defs = [
+    b2 => { b2.put(LOW, 0, 0, 0, '#ff5a3a', [.32, .14, .24]); for (const e of [-.08, .08]) { b2.put(CYL, e, .14, .12, '#ff5a3a', [.02, .14, .02]); b2.put(TINY, e, .22, .12, '#ffffff', .045); b2.put(TINY, e, .22, .155, '#1a1a2a', .022); }
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) b2.put(CYL, sd * (.24 + i * .02), -.06, -.1 + i * .1, '#e84a2a', [.02, .2, .02], [0, 0, sd * 1.1]); }, // 0: the crab's body
+    ...[-1, 1].map(sd => b2 => { b2.put(CYL, 0, .06, 0, '#ff5a3a', [.03, .14, .03], [0, 0, -sd * .6]); b2.put(LOW, sd * .06, .16, 0, '#ff6a4a', [.09, .07, .06]); b2.put(TINY, sd * .12, .19, 0, '#ff8a6a', [.06, .03, .04], [0, 0, sd * .5]); }), // 1, 2: its claws (pivot at the shoulder)
+    b2 => { b2.put(LOW, 0, .22, 0, '#9a5ad8', [.26, .3, .24]); for (const e of [-.09, .09]) { b2.put(TINY, e, .26, .2, '#ffffff', .06); b2.put(TINY, e, .26, .24, '#1a1a2a', .03); }
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b2.put(LOW, Math.cos(a) * .24, -.02, Math.sin(a) * .2, '#b07ae8', [.15, .05, .05], [0, -a, 0]); } }, // 3: the octopus
+    b2 => { b2.put(CYL, 0, .06, 0, '#e86a9a', [.2, .12, .2]); for (let i = 0; i < 14; i++) { const a = i * 2.4, r = .06 + (i % 3) * .05; b2.put(CONE, Math.cos(a) * r, .26, Math.sin(a) * r, i % 2 ? '#ff9fc8' : '#ffc8e0', [.04, .3, .04], [Math.sin(a) * .3, 0, -Math.cos(a) * .3]); } }, // 4: the sea anemone (it opens and closes)
+    b2 => { b2.put(LOW, 0, 0, 0, '#ff8a1e', [.17, .1, .06]); b2.put(TINY, -.02, 0, 0, '#ffffff', [.025, .1, .065]); b2.put(TINY, .08, 0, 0, '#ffffff', [.02, .08, .062]); b2.put(CONE, -.2, 0, 0, '#ff8a1e', [.07, .1, .03], [0, 0, Math.PI / 2]); b2.put(TINY, .12, .03, .05, '#1a1a2a', .02); }, // 5: the clownfish
+  ];
+  const M = movers(defs, xs[1], .5, Z, 10); k.add(M.mesh);
+  const FRIEND = [
+    { id: 'crab', say: '🦀 A crab! Crabs walk sideways, and they wear their bones on the outside, like a suit of armour!', dur: 3.8 },
+    { id: 'octopus', say: '🐙 An octopus! It has eight arms and three hearts, and it can change colour to hide!', dur: 3.8 },
+    { id: 'clownfish', say: '🐠 A clownfish! It lives safely inside a sea anemone. The anemone\'s wavy arms sting other fish, but not the clownfish!', dur: 4.2 },
+  ];
+  const pools = xs.map((x, i) => ({ x, i, t: -1, peeks: 0 })), seen = new Set(); let rounds = 0, finale = false;
+  const anem = op => M.set(4, xs[2] + .25, WY, Z - .15, .6 + .4 * op, .4 + .6 * op, .6 + .4 * op);
+  anem(0); M.flush();
+  const peek = q => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - q.x) > 8 || q.t >= 0) return; q.t = 0; q.peeks++;
+    S.noise(.35, 900, 2400, .03); k.api.burst(q.x, .3, Z, ['#ffffff', '#bff4ff'], 8, 1.2); k.say(FRIEND[q.i].say, true); k.disc('tidepool_' + FRIEND[q.i].id);
+    if (!seen.has(q.i)) { seen.add(q.i); if (seen.size === 3) finale = true; } };
+  for (const q of pools) { k.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: ['🦀', '🐙', '🐠'][q.i], action: 'Peek in the tide pool', hintY: 1.6, run: () => peek(q) }); hitBox(k, q.x, .3, Z, 2.6, .8, 2, () => peek(q)); }
+  const sink = (u0, u1, t) => t < u0 ? 0 : t > u1 ? 1 : (t - u0) / (u1 - u0);
+  const show = (q, dt, t) => { const T = q.t += dt, x = q.x, F = FRIEND[q.i], end = T >= F.dur;
+    if (q.i === 0) { const up = Math.min(1, T / .5) * (1 - sink(F.dur - .5, F.dur, T)), cx = x + (T > .5 && T < F.dur - .5 ? Math.sin((T - .5) * 2.4) * .6 : 0), y = WY - .25 + up * .4, clack = Math.sin(T * 18) * .35 * (T > .5 && T < F.dur - .5);
+      if (end) { M.hide(0); M.hide(1); M.hide(2); } else { M.set(0, cx, y, Z + .1, 1, 1, 1, 0, Math.sin(T * 12) * .06); M.set(1, cx - .3, y + .05, Z + .2, 1, 1, 1, 0, .4 + clack); M.set(2, cx + .3, y + .05, Z + .2, 1, 1, 1, 0, -.4 - clack); }
+      if (T > .5 && T < F.dur - .5 && Math.floor(T / .35) !== Math.floor((T - dt) / .35)) S.tone(1500 + Math.random() * 300, .03, 'square', .02, .6); }
+    if (q.i === 1) { const up = Math.min(1, T / .6) * (1 - sink(F.dur - .6, F.dur, T)), c = T > .6 && T < 3 ? (1 - Math.cos((T - .6) * Math.PI / 1.2)) / 2 : 0;
+      if (end) { M.hide(3); M.tint(3, 1, 1, 1, 0); } else { M.set(3, x, WY - .35 + up * .4, Z, 1 + Math.sin(T * 6) * .05, 1 - Math.sin(T * 6) * .05, 1 + Math.sin(T * 6) * .05, T * .6); M.tint(3, 1.7, 1.5, .35, c); }
+      if (T >= 1.8 && T - dt < 1.8) { S.tone(300, .35, 'sine', .05, .4); k.api.burst(x + .3, .25, Z + .2, ['#2a2040', '#3a3060', '#4a4070'], 16, 1.2); } }
+    if (q.i === 2) { const op = Math.min(1, T / .6) * (1 - sink(F.dur - .6, F.dur, T)); anem(op);
+      const sw = T > .6 && T < F.dur - .6, a = T * 2.2; if (sw) M.set(5, x + .25 + Math.cos(a) * .55, WY + .2 + Math.sin(T * 3) * .05, Z - .15 + Math.sin(a) * .4, 1, 1, 1, -a - Math.PI / 2); else M.hide(5);
+      if (sw && Math.random() < dt * 4) { k.api.burst(x + .25 + Math.cos(a) * .55, .3, Z + Math.sin(a) * .4, ['#ffffff', '#bff4ff'], 2, .6); S.tone(1000 + Math.random() * 500, .04, 'sine', .015, 1.4); } }
+    if (end) { q.t = -1; if (finale) { finale = false; rounds++; seen.clear(); S.chime(); k.api.burst(xs[1], 1.6, Z, ['#ffffff', '#ffd23f', '#5fd0e8', '#ff7aa8'], 26, 3);
+      k.say('🌊 You met all the tide pool friends! Tide pools are little ponds the sea leaves behind in the rocks when the tide goes out.', true); k.disc('covetidepools'); } } };
+  k.U.push((dt, t) => { if (!near(P, xs[1], 40)) return; dt = Math.min(dt, .1); let any = false;
+    for (const q of pools) if (q.t >= 0) { any = true; show(q, dt, t); }
+    if (any) M.flush(); });
+  k.G.tidePools = { xs, peek: i => peek(pools[i]), pools: () => pools.map(q => ({ x: q.x, showing: q.t >= 0, peeks: q.peeks })), seen, get rounds() { return rounds; }, mesh: M.mesh };
+}

@@ -45,3 +45,19 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   triangles, 1 draw call (the conch is always shown). Corners rewritten only while the conch, wave or a treasure moves.
 - **Test:** `tests/turtle-conch-wave.cjs`.
 - **Measure:** `node tests/perf/compare.cjs turtle old.html new.html`, spot **180** (added to `PLANET.turtle`).
+
+## 3. Treasure Cove: the Tide Pool Peek
+- **Where:** Treasure Cove area 3, world x = cove X + 288, 296, 304 (three rock pools at z −2.4, beside the lane).
+  Past the lookout rock (X + 278) the cove was empty sand up to the boat sign (X + 320).
+- **What:** the 🐾 by a pool (🦀 / 🐙 / 🐠), or a tap on it, peeks in (a splash of bubbles) and its friend comes up: a
+  CRAB that scuttles sideways clacking its claws (clicks), an OCTOPUS that turns from purple to orange and back and puffs
+  an ink cloud (a bloop), a CLOWNFISH that swims round and round out of its opening sea anemone (bubble plinks). Each says
+  one fact about itself, then goes back in by itself. Meeting all three: chime, sparkles and the tide-pool fact.
+  Discoveries `tidepool_crab`, `tidepool_octopus`, `tidepool_clownfish`, `covetidepools` (the finale can come again after
+  a new round of all three). Peek again any time.
+- **Files:** `src/expansion-next.js` `tidePoolPeek(k, b)`; one call in `tidepools` in `src/islands2.js` (before the
+  area's batch is meshed). Test hook `G.tidePools` (`xs, peek(i), pools(), seen, rounds, mesh`).
+- **Cost:** rocks and water in the area's existing shiny batch (+~1,800 triangles, 0 draw calls); movers mesh ~2,300
+  triangles, 1 draw call (the anemone is always shown). Corners rewritten only while a friend is showing.
+- **Test:** `tests/cove-tidepools.cjs`.
+- **Measure:** `node tests/perf/compare.cjs cove old.html new.html`, spot **296** (added to `PLANET.cove`).
