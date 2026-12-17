@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { populate } from './planet-life.js';
 import { pathRide, star, tubeAlong } from './upside.js';
+import { junglePuddles } from './expansion-next.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 12), SPH = new THREE.SphereGeometry(1, 14, 10), CONE = new THREE.ConeGeometry(1, 1, 8), LEAF = new THREE.SphereGeometry(1, 8, 6);
 const LOW = new THREE.SphereGeometry(1, 6, 4); // (build 276) a low-poly round shape for small things (about 36 triangles)
@@ -69,6 +70,7 @@ export function* jungleLanding(c) {
       void r; } });
   // (whole-game review) the vine fact used to be a second tap action on the first vine, which replaced the swing: tapping
   //  that vine only said the fact. Now the fact comes the first time she grabs a vine.
+  junglePuddles(kit, props, X); // (helper/expand) the rain stick and the puddle splash, x +80 to +100 (expansion-next.js)
   return H;
 }
 

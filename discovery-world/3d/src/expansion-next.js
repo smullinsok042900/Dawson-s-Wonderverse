@@ -1,0 +1,122 @@
+// ===================================================================
+// expansion-next.js (helper/expand): NEW ACTIVITIES for the places that had little to do (the whole-game review: "long
+// empty stretches ... and the plain islands: fill them with things to do"). Each one is a simple, joyful action with its
+// own sounds, sparkles and one spoken fact; it can be played again and again; nothing to lose, no timer, no reading.
+//
+// SPEED (iPhone 11/12): every activity draws in at most ONE extra draw call. Its still parts go into the area's own batch
+// (already drawn), and everything that moves is ONE "movers" mesh: all its moving pieces merged into a single geometry in
+// the shared flat glow paint (glowMat, light baked into the colours from each face's direction, like Neptune's Diamond
+// Rain), each piece moved by rewriting its own corners only while something moves. A hidden piece is folded to a point
+// (no pixels drawn); when nothing is shown the mesh is hidden. No new materials, no new shader programs.
+// ===================================================================
+import * as THREE from 'three';
+import * as K from './spacekit.js';
+
+const TINY = new THREE.SphereGeometry(1, 6, 4), BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 12), LOW = new THREE.SphereGeometry(1, 8, 6), CONE = new THREE.ConeGeometry(1, 1, 8), DISC = new THREE.CylinderGeometry(1, 1, 1, 16), OCT = new THREE.OctahedronGeometry(1, 0);
+for (const g of [TINY, BOX, CYL, LOW, CONE, DISC, OCT]) g.userData.shared = true;
+const HIDE = () => new THREE.MeshBasicMaterial({ visible: false });
+
+/** paint the light into a geometry's colours from its normals (lighter on top, a little on the front): drawn unlit */
+export function bake(g, base = .62, up = .48, front = .14) {
+  const n = g.attributes.normal, c = g.attributes.color;
+  for (let i = 0; i < c.count; i++) { const l = base + up * Math.max(0, n.getY(i)) + front * Math.max(0, n.getZ(i)) + .05 * n.getX(i); c.setXYZ(i, Math.min(1, c.getX(i) * l), Math.min(1, c.getY(i) * l), Math.min(1, c.getZ(i) * l)); }
+  c.needsUpdate = true; return g;
+}
+
+/** ONE mesh of moving pieces. defs: [(batch) => void, ...], each built round its own origin (its pivot). Every piece starts
+ *  hidden. set(i, x, y, z, sx, sy, sz, ry, rz) places piece i (scale, then a turn about z, then about y); hide(i) folds it
+ *  away; tint(i, r, g, b, k) multiplies its colours towards (r, g, b) by k; flush() uploads what changed (call once a frame). */
+export function movers(defs, cx, cy, cz, radius, glow = []) {
+  const geos = defs.map((d, i) => { const b = K.makeBatch(); d(b); const g = b.geometry(); if (!glow.includes(i)) bake(g); return g; });
+  let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), L = new Float32Array(nv * 3), C0 = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), R = [];
+  let v = 0, j = 0;
+  for (const g of geos) { const n = g.attributes.position.count, ia = g.index.array; L.set(g.attributes.position.array, v * 3); nor.set(g.attributes.normal.array, v * 3); C0.set(g.attributes.color.array, v * 3);
+    for (let q = 0; q < ia.length; q++) idx[j + q] = ia[q] + v; R.push([v, v + n]); v += n; j += ia.length; g.dispose(); }
+  col.set(C0);
+  const geo = new THREE.BufferGeometry(), pA = new THREE.BufferAttribute(pos, 3), cA = new THREE.BufferAttribute(col, 3);
+  pA.setUsage(THREE.DynamicDrawUsage); cA.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', pA); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', cA); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), radius); // (fixed: covers everywhere the pieces go)
+  const mesh = new THREE.Mesh(geo, K.glowMat()); mesh.userData.dynamic = true; mesh.visible = false;
+  let dirtyP = false, dirtyC = false; const shown = R.map(() => false);
+  const M = {
+    mesh, count: R.length, shown,
+    set(i, x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rz = 0) {
+      const [a, b] = R[i], cY = Math.cos(ry), sY = Math.sin(ry), cZ = Math.cos(rz), sZ = Math.sin(rz);
+      for (let q = a * 3; q < b * 3; q += 3) { const lx = L[q] * sx, ly = L[q + 1] * sy, lz = L[q + 2] * sz, x1 = lx * cZ - ly * sZ, y1 = lx * sZ + ly * cZ;
+        pos[q] = x + x1 * cY + lz * sY; pos[q + 1] = y + y1; pos[q + 2] = z - x1 * sY + lz * cY; }
+      shown[i] = sx !== 0 || sy !== 0 || sz !== 0; dirtyP = true;
+    },
+    hide(i) { if (!shown[i]) return; const [a, b] = R[i]; for (let q = a * 3; q < b * 3; q++) pos[q] = 0; shown[i] = false; dirtyP = true; },
+    tint(i, r, g, bl, k) { const [a, b] = R[i]; for (let q = a * 3; q < b * 3; q += 3) { col[q] = Math.min(1, C0[q] * (1 + (r - 1) * k)); col[q + 1] = Math.min(1, C0[q + 1] * (1 + (g - 1) * k)); col[q + 2] = Math.min(1, C0[q + 2] * (1 + (bl - 1) * k)); } dirtyC = true; },
+    flush() { if (dirtyP) { pA.needsUpdate = true; dirtyP = false; mesh.visible = shown.some(Boolean); } if (dirtyC) { cA.needsUpdate = true; dirtyC = false; } },
+  };
+  for (let i = 0; i < R.length; i++) { shown[i] = true; M.hide(i); } M.flush();
+  return M;
+}
+const hitBox = (k, x, y, z, w, h, d, fn) => { const m = new THREE.Mesh(BOX, HIDE()); m.scale.set(w, h, d); m.position.set(x, y, z); k.add(m); k.tapIt(m, fn); return m; };
+const near = (P, x, r) => P.layer === 'space' && Math.abs(P.x - x) < r;
+
+// =================================================================================================================
+// 🌧️ JUNGLE ISLAND: THE RAIN STICK AND THE PUDDLE SPLASH (the landing, x +80 to +100: after the vine swings the jungle
+// floor was empty). A rain stick stands on a forked stick beside the path. The 🐾 by it (or a tap) shakes it: it rattles
+// like rain, a little cloud gathers over the path and it RAINS; five puddles fill up along her lane. She splashes in
+// each one (walk in, or jump in for a big splash): each splash plays a rising plink and a frog's ribbit, and the flower
+// beside that puddle opens. All five: a little rainbow and the fact. Shake it again for more rain (the flowers close
+// up and wait for the rain). Static parts in the landing's batch; the stick, cloud, puddles, flowers and rainbow: one mesh.
+// =================================================================================================================
+export function junglePuddles(k, props, X) {
+  const P = k.P, S = k.Sound, sx = X + 90, sz = -2.3, xs = [X + 80, X + 84.5, X + 89, X + 93.5, X + 98], FZ = -1.7, CY = 5.6;
+  // still parts (the landing's one shiny batch): the stick's forked stand, and the flowers' stems and leaves
+  props.put(CYL, sx - .3, .45, sz, '#7a5434', [.07, .9, .07], [0, 0, .25]); props.put(CYL, sx + .3, .45, sz, '#7a5434', [.07, .9, .07], [0, 0, -.25]);
+  for (const x of xs) { props.put(CYL, x, .3, FZ, '#3f9a3a', [.04, .6, .04]); props.put(LOW, x - .16, .2, FZ, '#4fbf4a', [.2, .05, .1], [0, 0, .5]); props.put(LOW, x + .16, .28, FZ, '#4fbf4a', [.2, .05, .1], [0, 0, -.5]); }
+  const PETAL = ['#ff4f8a', '#ffb02e', '#b07cff', '#ff6fd8', '#ff5a5a'];
+  const defs = [
+    b => { b.put(CYL, 0, 0, 0, '#c8925a', [.12, 2.4, .12]); for (let i = 0; i < 6; i++) b.put(CYL, 0, -1 + i * .4, 0, '#8a5a2a', [.13, .06, .13]); b.put(LOW, 0, 1.22, 0, '#ffd23f', .14); b.put(LOW, 0, -1.22, 0, '#ffd23f', .14); }, // 0: the rain stick (pivot in its middle)
+    b => { [[-1.4, 0, 0, .9], [-.2, .3, .1, 1.15], [1.2, .05, -.1, 1], [.1, .8, 0, .7]].forEach(([x, y, z, r], i) => b.put(LOW, x, y, z, i % 2 ? '#8a98b8' : '#a8b4cc', [r, r * .7, r])); }, // 1: the rain cloud
+    ...xs.map(() => b => { b.put(DISC, 0, 0, 0, '#4f8ac8', [.85, .04, .55]); b.put(DISC, 0, .005, 0, '#8fc8f0', [.55, .04, .32]); }), // 2-6: the puddles
+    ...xs.map((_, i) => b => { b.put(TINY, 0, 0, 0, '#ffd23f', .1); for (let j = 0; j < 5; j++) { const a = j / 5 * Math.PI * 2; b.put(TINY, Math.cos(a) * .17, 0, Math.sin(a) * .17, PETAL[i], [.14, .05, .09], [0, -a, 0]); } }), // 7-11: the flowers
+    b => { ['#ff4f6a', '#ff9a2e', '#ffd23f', '#3fc65a', '#3fa8ff', '#9a6cff'].forEach((c, i) => b.put(new THREE.TorusGeometry(3.3 - i * .14, .07, 4, 24, Math.PI), 0, 0, 0, c)); }, // 12: the rainbow
+  ];
+  const M = movers(defs, X + 89, 2.5, -1, 13, [12]); k.add(M.mesh);
+  const PUD = i => 2 + i, FLO = i => 7 + i;
+  const pud = xs.map(() => ({ s: 0, want: 0, splash: 0 })), flo = xs.map(() => ({ s: .35, want: .35 }));
+  let rains = 0, splashed = 0, done = 0, rainT = 0, shake = 0, bowT = 0, cloudS = 0, wasAir = false, lastX = P.x;
+  const out = () => pud.some(p => p.want > 0);
+  const rain = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - sx) > 9) return;
+    shake = 1.6; for (let j = 0; j < 14; j++) S.noise(.07, 3000, 7000, .025, j * .09 + Math.random() * .04); // (the pebbles inside rattle down: shhh-shhh)
+    if (rainT > 0 || out()) { k.say('🌧️ Shh-shh-shh! Splash in the puddles!', true); return; }
+    rains++; splashed = 0; rainT = 3.6; bowT = 0; for (let i = 0; i < xs.length; i++) { pud[i].want = 0; flo[i].want = .35; }
+    S.noise(2.6, 500, 2400, .03, .4);
+    k.say(rains === 1 ? '🌧️ Shh-shh-shh... the rain stick makes it RAIN! Splash in all the puddles!' : '🌧️ More rain! Splash in the puddles!', true); k.disc('junglerain'); };
+  k.G.interact.push({ x: sx, y: 0, layer: 'space', icon: '🌧️', action: 'Shake the rain stick', hintY: 2.8, run: rain });
+  hitBox(k, sx, 1.2, sz, 1.4, 2.8, 1.2, rain);
+  M.set(0, sx, 1.25, sz, 1, 1, 1, 0, 1.1); for (let i = 0; i < xs.length; i++) M.set(FLO(i), xs[i], .62, FZ, .35); M.flush();
+  const splash = i => { const p = pud[i], big = wasAir; p.want = 0; p.splash = .5; splashed++;
+    S.noise(.3, 700, 2600, .05); S.bell(523 * Math.pow(1.122, splashed + 1), .04, .05); S.tone(170, .08, 'square', .025, 1.7, .18); S.tone(200, .09, 'square', .025, 1.7, .32); // splash, a rising plink, and ribbit
+    k.api.burst(xs[i], .2, 0, ['#8fc8f0', '#ffffff', '#4f8ac8'], big ? 22 : 12, big ? 3 : 2); flo[i].want = 1.15; k.api.burst(xs[i], .8, FZ, ['#ffffff', PETAL[i], '#ffd23f'], 8, 1.4);
+    if (splashed === 1 && rains === 1) k.say('💦 SPLASH! Look, the flower opened!', true);
+    if (splashed === xs.length) { done++; bowT = 7; setTimeout(() => S.chime(), 300); k.api.burst(X + 89, 2.5, -3.6, ['#ff4f6a', '#ffd23f', '#3fc65a', '#3fa8ff', '#9a6cff'], 26, 3);
+      k.say('🌈 You splashed every puddle, and all the flowers opened! A rainforest gets rain almost every day. All that rain makes the jungle grow so big and green!', true); k.disc('junglepuddles'); } };
+  k.U.push((dt, t) => {
+    if (!near(P, X + 89, 40)) return; dt = Math.min(dt, .1);
+    if (shake > 0) { shake = Math.max(0, shake - dt); M.set(0, sx, 1.25, sz, 1, 1, 1, 0, 1.1 * (shake > .2 ? Math.cos(shake * 9) : 1)); }
+    // the cloud gathers while it rains, then drifts away
+    const cw = rainT > 0 ? 1 : 0; if (cloudS !== cw) { cloudS += Math.sign(cw - cloudS) * Math.min(Math.abs(cw - cloudS), dt * 1.6); if (cloudS > .01) M.set(1, X + 89, CY + Math.sin(t) * .1, -1.4, cloudS * 1.6, cloudS * 1.6, cloudS * 1.2); else { cloudS = 0; M.hide(1); } }
+    else if (cloudS > 0) M.set(1, X + 89 + Math.sin(t * .5) * .3, CY + Math.sin(t) * .1, -1.4, 1.6, 1.6, 1.2);
+    if (rainT > 0) { rainT -= dt; for (let j = 0; j < 3; j++) if (Math.random() < dt * 14) k.api.burst(X + 89 + (Math.random() - .5) * 18, CY - .6, -1 + (Math.random() - .5) * 2.4, ['#bfe8ff', '#9fd0ff'], 1, .2);
+      const u = 1 - rainT / 3.6; for (let i = 0; i < xs.length; i++) if (u > .15 + i * .12 && pud[i].want === 0 && pud[i].s === 0 && !pud[i].filled) { pud[i].want = 1; pud[i].filled = true; S.tone(900 + i * 80, .05, 'sine', .02, .6); } }
+    else for (const p of pud) p.filled = false;
+    for (let i = 0; i < xs.length; i++) { const p = pud[i];
+      if (p.splash > 0) { p.splash -= dt; p.s = Math.max(0, p.s - dt * 2.4); if (p.s > 0) M.set(PUD(i), xs[i], .025, 0, p.s * (1 + (.5 - p.splash) * .6), 1, p.s); else M.hide(PUD(i)); }
+      else if (p.s !== p.want) { p.s += Math.sign(p.want - p.s) * Math.min(Math.abs(p.want - p.s), dt * 1.5); if (p.s > 0) M.set(PUD(i), xs[i], .025, 0, p.s, 1, p.s); else M.hide(PUD(i)); }
+      const f = flo[i]; if (f.s !== f.want) { f.s += Math.sign(f.want - f.s) * Math.min(Math.abs(f.want - f.s), dt * 2.2); if (f.want > 1 && f.s >= f.want) f.want = 1; M.set(FLO(i), xs[i], .62, FZ, f.s, f.s, f.s, f.s * 2); } } // (still once open: nothing is rewritten while nothing moves)
+    if (bowT > 0) { bowT -= dt; const s = Math.min(1, bowT * 2, (7 - bowT) * 2); M.set(12, X + 89, 0, -4, s, s, s); if (bowT <= 0) M.hide(12); }
+    // splash: walking (or landing) into a filled puddle
+    if (!P.ride && P.y < .3) { const from = Math.abs(P.x - lastX) < 4 ? lastX : P.x, a = Math.min(from, P.x) - .8, b2 = Math.max(from, P.x) + .8; /* (swept from where she was last frame: a slow frame cannot step over a puddle; a jump of the camera cannot splash them all) */ for (let i = 0; i < xs.length; i++) if (pud[i].want > 0 && pud[i].s > .5 && xs[i] > a && xs[i] < b2) splash(i); }
+    wasAir = P.y > .6; lastX = P.x;
+    M.flush(); });
+  k.G.junglePuddles = { sx, xs, rain, get rains() { return rains; }, get splashed() { return splashed; }, get done() { return done; }, get raining() { return rainT > 0; },
+    puddles: () => pud.map((p, i) => ({ x: xs[i], s: +p.s.toFixed(2), out: p.want > 0 })), flowers: () => flo.map(f => +f.s.toFixed(2)), mesh: M.mesh };
+}
