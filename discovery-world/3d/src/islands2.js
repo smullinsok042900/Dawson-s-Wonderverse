@@ -17,6 +17,7 @@ import { toy } from './creatures.js';
 import { rideTo } from './jupiter-world.js';
 import { buildVolcanoCoaster } from './volcano-coaster.js';
 import { LAGOON, VOLCANO } from './volcano-course.js';
+import { conchWave } from './expansion-next.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 14), SPH = new THREE.SphereGeometry(1, 14, 10), CONE = new THREE.ConeGeometry(1, 1, 14), LEAF = new THREE.SphereGeometry(1, 8, 6);
 const LOW = new THREE.SphereGeometry(1, 6, 4); // (build 275) a low-poly round shape for small or far beach things (about 40 triangles)
@@ -416,6 +417,7 @@ function turtleRide(k) { // area 2: THE BIG SEA TURTLE: she rides on its back al
   k.U.push((dt, t) => { if (riding) { turtle.position.set(P.x - .2, -.4 + Math.sin(t * 2.4) * .06, TZ); turtle.rotation.set(Math.sin(t * 1.7) * .03, 0, Math.sin(t * 2) * .04); turtle.userData.paddle(t * 1.3); if (Math.random() < dt * 8 && k.api.burst) k.api.burst(P.x - 2.4, .15, TZ, ['#ffffff', '#dff6ff'], 2, .8); }
     else { turtle.position.set(tx, -.38 + Math.sin(t * 1.5) * .04, TZ); turtle.rotation.set(0, Math.sin(t * .4) * .15, 0); turtle.userData.paddle(t * .4); } });
   for (const [i, x] of [tx + 15, tx + 32, tx + 50].entries()) star(k, b, x, 2.5, 'starfish' + i);
+  conchWave(k, b); // (helper/expand) the conch shell wave, x +170 to +190 (expansion-next.js)
   k.add(b.mesh(K.shinyMat()));
 }
 function sandcastle(k) { // area 3: THE SANDCASTLE, (build 222) CARRY THE SAND: fill the bucket at the wet sand, carry it to the castle, JUMP to pat it on

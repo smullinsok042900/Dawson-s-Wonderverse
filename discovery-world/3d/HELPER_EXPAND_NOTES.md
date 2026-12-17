@@ -28,3 +28,20 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   while something moves, within 40 m.
 - **Test:** `tests/jungle-puddles.cjs`.
 - **Measure:** `node tests/perf/compare.cjs jungle old.html new.html`, spot **92** (added to `PLANET.jungle`).
+
+## 2. Turtle Beach: the Conch Shell Wave
+- **Where:** Turtle Beach area 2, world x = turtle X + 170 … + 190 (conch on a driftwood stand at X + 180, z −2.4;
+  treasures land in her lane at X + 170, 174.5, 179, 183.5, 188). The big turtle swims out at sea; the sand along her
+  lane after the turtle's 🐾 (X + 120) was empty.
+- **What:** the 🐾 (🐚) by the conch, or a tap, blows it like a horn (a low "toooo-oot", the shell wobbles); a foamy wave
+  rolls up the beach to her feet with a roar, splashes, and slides back, leaving five sea treasures on the sand (pink
+  scallop, spiral shell, starfish, sand dollar, green sea glass). Walking over one picks it up (sparkle, its own rising
+  note). All five: chime and the spoken fact (waves wash shells up; every shell was once a little sea animal's home).
+  Discoveries `turtleconch`, `turtleseatreasures`. While treasures are out the conch just toots and the voice says to
+  pick them up; afterwards it calls another wave. No timer.
+- **Files:** `src/expansion-next.js` `conchWave(k, b)`; one call in `turtleRide` in `src/islands2.js` (before the
+  area's batch is meshed). Test hook `G.conchWave` (`cx, xs, blow, waves, got, phase, items(), mesh`).
+- **Cost:** driftwood stand in the area's existing shiny batch (+108 triangles, 0 draw calls); movers mesh ~1,700
+  triangles, 1 draw call (the conch is always shown). Corners rewritten only while the conch, wave or a treasure moves.
+- **Test:** `tests/turtle-conch-wave.cjs`.
+- **Measure:** `node tests/perf/compare.cjs turtle old.html new.html`, spot **180** (added to `PLANET.turtle`).

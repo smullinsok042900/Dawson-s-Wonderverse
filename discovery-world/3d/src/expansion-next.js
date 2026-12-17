@@ -120,3 +120,56 @@ export function junglePuddles(k, props, X) {
   k.G.junglePuddles = { sx, xs, rain, get rains() { return rains; }, get splashed() { return splashed; }, get done() { return done; }, get raining() { return rainT > 0; },
     puddles: () => pud.map((p, i) => ({ x: xs[i], s: +p.s.toFixed(2), out: p.want > 0 })), flowers: () => flo.map(f => +f.s.toFixed(2)), mesh: M.mesh };
 }
+
+// =================================================================================================================
+// 🐚 TURTLE BEACH: THE CONCH SHELL WAVE (area 2, x +170 to +190: the turtle swims out at sea, and the sand along her lane
+// was empty). A big conch shell rests on a driftwood stand by the path. The 🐾 by it (or a tap) blows it like a horn:
+// TOOO-OOT! A big foamy wave rolls up the beach right to her feet, splashes, and slides back, leaving five sea treasures on
+// the sand in her lane: a pink scallop, a spiral shell, a starfish, a sand dollar and a piece of green sea glass. Walking
+// over one picks it up (a sparkle and its own note). All five: the fact. The treasures wait (no timer); blow again for
+// another wave. Static stand in the area's batch; conch, wave and treasures: one mesh.
+// =================================================================================================================
+export function conchWave(k, b) {
+  const P = k.P, S = k.Sound, s = k.s0, cx = s + 70, cz = -2.4, xs = [s + 60, s + 64.5, s + 69, s + 73.5, s + 78], WX = s + 69, Z0 = -5.6, Z1 = -.5;
+  b.put(CYL, cx - .35, .3, cz, '#b89a78', [.08, .6, .08], [.2, 0, .2]); b.put(CYL, cx + .35, .3, cz, '#b89a78', [.08, .6, .08], [-.2, 0, -.2]); b.put(BOX, cx, .62, cz, '#c8aa88', [1.1, .08, .3]); // (a little driftwood stand)
+  const defs = [
+    b2 => { b2.put(LOW, 0, 0, 0, '#ffcfa8', [.5, .3, .32]); b2.put(CONE, -.55, .02, 0, '#f4b890', [.2, .5, .2], [0, 0, Math.PI / 2]); for (let i = 0; i < 3; i++) b2.put(TINY, -.1 - i * .17, .2, 0, '#e8a07a', [.08, .08, .22]); b2.put(LOW, .38, 0, 0, '#ff8fb0', [.14, .2, .22]); }, // 0: the conch
+    b2 => { b2.put(CYL, 0, 0, 0, '#dff6ff', [.3, 22, .3], [0, 0, Math.PI / 2]); b2.put(BOX, 0, -.12, -1.2, '#7fd0f0', [22, .06, 2.4]); for (let i = 0; i < 18; i++) b2.put(TINY, -10.5 + i * 1.24, .22 + (i % 3) * .05, .05, '#ffffff', [.32, .16, .22]); }, // 1: the wave (its crest and the water behind)
+    b2 => { b2.put(LOW, 0, 0, 0, '#ffa8c8', [.3, .07, .26]); for (let i = 0; i < 4; i++) b2.put(TINY, -.15 + i * .1, .05, .02, '#ff7aa8', [.025, .03, .22], [0, (i - 1.5) * .3, 0]); }, // 2: a pink scallop
+    b2 => { b2.put(CONE, 0, .12, 0, '#fff1dc', [.15, .42, .15], [0, 0, -1.3]); for (let i = 0; i < 3; i++) b2.put(TINY, -.1 + i * .1, .12 + i * .02, 0, '#d8a878', [.03, .12 - i * .03, .12 - i * .03]); }, // 3: a spiral shell
+    b2 => { for (let a = 0; a < 5; a++) { const r = a * 1.2566; b2.put(BOX, Math.cos(r) * .16, .03, Math.sin(r) * .16, '#ff7a4a', [.34, .06, .11], [0, -r, 0]); } b2.put(TINY, 0, .05, 0, '#ffb02e', .09); }, // 4: a starfish
+    b2 => { b2.put(DISC, 0, .02, 0, '#f4ead0', [.26, .03, .26]); for (let a = 0; a < 5; a++) { const r = a * 1.2566; b2.put(TINY, Math.cos(r) * .11, .04, Math.sin(r) * .11, '#d8c8a0', [.06, .01, .03], [0, -r, 0]); } }, // 5: a sand dollar
+    b2 => { b2.put(OCT, 0, .08, 0, '#5fe0a8', [.17, .1, .13], [0, .4, 0]); b2.put(OCT, .02, .1, .02, '#bff8e0', [.08, .05, .06]); }, // 6: green sea glass
+  ];
+  const M = movers(defs, WX, 1, -2.6, 14, [6]); k.add(M.mesh);
+  const it = xs.map((x, i) => ({ x, i, st: 'none', t: 0 })), NOTE = [523, 587, 659, 784, 880];
+  let waves = 0, got = 0, ph = 'idle', wt = 0, wob = 0, told = false, lastX = P.x;
+  const out = () => it.some(q => q.st === 'sand' || q.st === 'pop');
+  const horn = () => { S.tone(196, 1.1, 'triangle', .06, 1.02); S.tone(294, 1, 'sine', .025, 1.01, .05); S.tone(392, .6, 'sine', .012, 1, .1); wob = 1.1; };
+  const blow = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 9) return; if (wob > 0) return;
+    horn(); if (ph !== 'idle' || out()) { k.say('🐚 Toot! Pick up the sea treasures on the sand!', true); return; }
+    waves++; got = 0; ph = 'in'; wt = 0; S.noise(1.6, 200, 900, .05, .4); /* (the wave's roar) */ for (const q of it) { q.st = 'none'; M.hide(2 + q.i); }
+    k.say(waves === 1 ? '🐚 TOOO-OOT! The big conch shell calls a wave! Here it comes!' : '🐚 TOOO-OOT! Another wave!', true); k.disc('turtleconch'); };
+  k.G.interact.push({ x: cx, y: 0, layer: 'space', icon: '🐚', action: 'Blow the conch shell', hintY: 1.8, run: blow });
+  hitBox(k, cx, .7, cz, 1.6, 1.2, 1, blow);
+  M.set(0, cx, .9, cz); M.flush();
+  const take = q => { q.st = 'pop'; q.t = 0; got++; S.bell(NOTE[got - 1], .05); k.api.burst(q.x, .5, 0, ['#ffffff', '#ffd23f', '#bff4ff', '#ffa8c8'], 12, 1.8);
+    if (got === xs.length) { setTimeout(() => S.chime(), 300); k.api.burst(P.x, 1.4, 0, ['#ffffff', '#ffa8c8', '#ffd23f', '#5fe0a8', '#7fd0f0'], 26, 3);
+      k.say('🐚 You found all five sea treasures! Waves wash shells up onto the beach. Every shell was once the home of a little sea animal!', true); k.disc('turtleseatreasures'); } };
+  k.U.push((dt, t) => {
+    if (!near(P, WX, 40)) { lastX = P.x; return; } dt = Math.min(dt, .1);
+    if (wob > 0) { wob = Math.max(0, wob - dt); M.set(0, cx, .9 + Math.sin(wob * 3) * .15, cz, 1 + Math.sin(wob * 20) * .06 * wob, 1, 1, 0, Math.sin(wob * 14) * .15 * wob); }
+    if (ph !== 'idle') { wt += dt; let z, sq = 1;
+      if (ph === 'in') { const u = Math.min(1, wt / 1.5); z = Z0 + (Z1 - Z0) * (1 - (1 - u) * (1 - u)); sq = .5 + u * .6; if (Math.random() < dt * 20) k.api.burst(WX + (Math.random() - .5) * 20, .4, z, ['#ffffff', '#dff6ff'], 2, 1.2);
+        if (u >= 1) { ph = 'out'; wt = 0; S.noise(.8, 400, 2600, .06); for (let j = 0; j < 8; j++) k.api.burst(WX - 10 + j * 2.9, .5, Z1, ['#ffffff', '#bff4ff', '#7fd0f0'], 6, 2.4); } }
+      else { const u = Math.min(1, wt / 1.8); z = Z1 + (Z0 - Z1) * u * u; sq = 1.1 - u * .7;
+        for (const q of it) if (q.st === 'none' && u > .15 + q.i * .1) { q.st = 'rise'; q.t = 0; S.tone(1200 + q.i * 120, .05, 'sine', .02, .7); k.api.burst(q.x, .3, 0, ['#ffffff', '#bff4ff'], 4, 1); }
+        if (u >= 1) { ph = 'idle'; M.hide(1); if (!told) { told = true; k.say('🌊 The wave left treasures on the sand! Walk over them to pick them up!', true); } } }
+      if (ph !== 'idle') M.set(1, WX, .12, z, 1, sq, 1); }
+    for (const q of it) {
+      if (q.st === 'rise') { q.t += dt; const u = Math.min(1, q.t / .5); M.set(2 + q.i, q.x, .02 + Math.sin(u * Math.PI) * .25, 0, 1.5 * u, 1.5 * u, 1.5 * u, q.i + u * 3); if (u >= 1) q.st = 'sand'; }
+      else if (q.st === 'pop') { q.t += dt; const u = Math.min(1, q.t / .45); M.set(2 + q.i, q.x, .1 + u * 1.4, 0, 1.5 * (1 - u), 1.5 * (1 - u), 1.5 * (1 - u), q.i + u * 9); if (u >= 1) { q.st = 'got'; M.hide(2 + q.i); } } }
+    if (!P.ride && P.y < 1.6) { const from = Math.abs(P.x - lastX) < 4 ? lastX : P.x, a = Math.min(from, P.x) - .8, b3 = Math.max(from, P.x) + .8; for (const q of it) if (q.st === 'sand' && q.x > a && q.x < b3) take(q); }
+    lastX = P.x; M.flush(); });
+  k.G.conchWave = { cx, xs, blow, get waves() { return waves; }, get got() { return got; }, get phase() { return ph; }, items: () => it.map(q => q.st), mesh: M.mesh };
+}
