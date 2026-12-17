@@ -323,19 +323,23 @@ export function initMultiplayer(G, api) {
     api.compile && api.compile(o.model.root);
   }
   function removeOther(id, quiet) { const o = others.get(id); if (!o) return; if (G.bubbles) G.bubbles.drop(o); others.delete(id); vc.drop(id); voiceIds.delete(id); for (const m of [o.model && o.model.root, o.ring, o.mark, o.waveM, o.talkM]) if (m) scene.remove(m); if (o.model) freeLater(o.model.root); /* (build 107: free a friend who left) */
-    for (const pet of o.petModels || []) scene.remove(pet.root);
+    for (const pet of o.petModels || []) { scene.remove(pet.root); freePet(pet.root); } /* (helper/mp: free a friend's pets too) */
+    for (const m of [o.waveM, o.talkM]) if (m) m.material.dispose(); /* (their picture is shared: only the small material goes) */
     if (o.deepRk) scene.remove(o.deepRk); // (build 127: their rocket in open space; its shape is shared, nothing to free)
     if (o.ring) { o.ring.geometry.dispose(); o.ring.material.dispose(); o.mark.geometry.dispose(); o.mark.material.dispose(); }
     if (!quiet) { say('👋 A friend left the room.', true); if (o.model && o.model.root.visible) api.burst && api.burst(o.model.root.position.x, o.model.root.position.y + 1, o.model.root.position.z, [COLOURS[o.colour % 4], '#ffffff'], 14, 2.5); }
     if (panel.classList.contains('show') && room) render('room'); }
 
   // ----- a friend's pets walk just behind them -----
+  // (helper/mp) a friend's pet that goes away frees its own shapes (each pet is built with its own); its pictures are the
+  //  cached plush ones every pet and buddy shares, so they stay (freeLater would free those too)
+  const freePet = root => requestAnimationFrame(() => requestAnimationFrame(() => { const seen = new Set(); root.traverse(q => { const g = q.geometry; if (g && !seen.has(g) && !(g.userData && g.userData.shared)) { seen.add(g); g.dispose(); } if (q.isSkinnedMesh && q.skeleton && !seen.has(q.skeleton)) { seen.add(q.skeleton); q.skeleton.dispose(); } }); }));
   function syncPeerPets(o) {
     const codes = String(o.petSig || '').split(',').filter(c => /^[0-6][0-3][0-2][0-2]$/.test(c)).slice(0, LIMITS.remotePets);
     const sig = codes.join(',');
     if (sig === o.petCodes) return;
     o.petCodes = sig;
-    for (const pet of o.petModels) { scene.remove(pet.root); }
+    for (const pet of o.petModels) { scene.remove(pet.root); freePet(pet.root); }
     o.petModels = [];
     for (const code of codes) {
       const rec = recipeFromKey(code); if (!rec) continue;
