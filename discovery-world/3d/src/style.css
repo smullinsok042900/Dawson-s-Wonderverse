@@ -649,3 +649,11 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 .dpad .ctrl.arrow.pressed{box-shadow:0 1px 0 #4a2a99,0 0 14px 4px #ffe36ecc}
 button.tapped{filter:brightness(1.15)}
 #top button.tapped,.mpT.tapped,.tsT.tapped,.mpX.tapped{transform:scale(.92);box-shadow:0 0 0 4px #ffe36e}
+/* 6. SAFE AREAS AND NO OVERLAPS. The notch / Home-bar distances are read once into --sat --sar --sab --sal (so the
+   automated phone check can pretend to be a phone with a notch by setting them), and the top bar and the bottom controls
+   keep clear of them in both sideways directions. The paint colours used to run UNDER the arrow pad on a phone (the
+   first colour could not be picked on a 844 px wide screen): they now wrap onto two rows between the pad and 🐾. */
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+#top{top:max(8px,var(--sat));left:max(10px,var(--sal));right:max(10px,var(--sar))}
+#bottom{bottom:max(10px,var(--sab));padding:0 max(14px,var(--sar)) 0 max(14px,var(--sal))}
+#paintTools{bottom:calc(max(10px,var(--sab)) + 96px);flex-wrap:wrap;justify-content:center;row-gap:7px;width:max-content;max-width:calc(100vw - 2 * (max(14px,var(--sal),var(--sar)) + 200px * var(--ui) + 12px))}
