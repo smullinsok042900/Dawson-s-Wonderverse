@@ -905,6 +905,32 @@ function saturnMoonGarden(k, X) {
       if (!gFact) { gFact = true; k.say('💨 Whoosh! An ice geyser, just like on Enceladus!', true); } } });
   k.G.moonGarden = { list, seen, gx, stars, launches: 0 };
 }
+// (build 278, the whole-game review: Saturn after the raceway pad was empty sand) HEXAGON HOP. Saturn's north pole has a
+// giant storm shaped like a hexagon. Six hexagon tiles lie on the path: stepping on one lights it in its own colour with a
+// rising note; lighting all six starts a little "hexagon storm" of sparkles, the voice tells her about the real one, and it
+// is a discovery. Then the tiles go dim again for another go. The six tiles are ONE batch: lighting a tile changes the
+// colours of its own corners in place (one draw call, no new shaders).
+function saturnHexHop(k, X) {
+  const P = k.P, z = -.15, xs = [0, 1, 2, 3, 4, 5].map(i => X + 38 + i * 6.5), R = 1.5, b = makeBatch(), hex = new THREE.CylinderGeometry(R, R, .12, 6);
+  const DIM = new THREE.Color('#cdb8ea'), RIM = '#8a6aa8', LIT = ['#ff5a7a', '#ff9a2e', '#ffd23f', '#5fd36a', '#3fa8ff', '#b07cff'].map(c => new THREE.Color(c));
+  for (const x of xs) { b.put(new THREE.CylinderGeometry(R + .18, R + .18, .08, 6), x, .03, z, RIM); b.put(hex, x, .08, z, '#cdb8ea'); }
+  const mesh = b.mesh(shinyMat()); k.add(mesh); mesh.userData.dynamic = true;
+  const geo = mesh.geometry, pos = geo.attributes.position, colA = geo.attributes.color;
+  const vtx = xs.map(x => { const out = []; for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - x) < R + .01 && pos.getY(i) > .05) out.push(i); return out; }); // (each tile's own top corners, not its rim)
+  const paint = (t, c) => { for (const i of vtx[t]) colA.setXYZ(i, c.r, c.g, c.b); colA.needsUpdate = true; };
+  const on = xs.map(() => false); let n = 0, resetT = 0, done = 0, was = -1;
+  const reset = () => { for (let t = 0; t < xs.length; t++) { on[t] = false; paint(t, DIM); } n = 0; };
+  k.U.push(dt => {
+    if (resetT > 0 && (resetT -= dt) <= 0) reset();
+    if (P.layer !== 'space' || P.ride || P.y > .5) { was = -1; return; }
+    const t = xs.findIndex(x => Math.abs(P.x - x) < R * .85); if (t === was) return; was = t; if (t < 0 || on[t] || resetT > 0) return;
+    on[t] = true; n++; paint(t, LIT[t]); k.Sound.bell(392 * Math.pow(1.122, n), .05); k.api.burst(xs[t], .4, z, ['#ffffff', '#' + LIT[t].getHexString()], 8, 1.4);
+    if (n === 1 && !done) k.say('⬡ Step on all six hexagons to light them up!', true);
+    if (n === xs.length) { done++; resetT = 6; setTimeout(() => k.Sound.chime(), 350);
+      for (let j = 0; j < 6; j++) setTimeout(() => k.api.burst(xs[j], 1.2, z, ['#ffffff', '#ffd23f', '#9fe6ff', '#ff6fd8'], 14, 3), 120 * j);
+      k.say("⬡ A hexagon storm! Saturn's north pole really has a giant storm shaped like a hexagon, bigger than the Earth!", true); k.disc('saturnhexagon'); } });
+  k.G.hexHop = { xs, on, get n() { return n; }, get done() { return done; }, color: t => { const i = vtx[t][0]; return [colA.getX(i), colA.getY(i), colA.getZ(i)]; } };
+}
 function saturnRingRace(k, X) {
   const P = k.P, pad = X + 20, C = new THREE.Vector3(X + 60, 34, -64), RR = 40, tilt = .22;
   // a giant Saturn in the sky, with its real-looking rings, and the raceway running round on the rings
@@ -1009,7 +1035,7 @@ const saturn = {
   all(k) { populate(k, [['halopup', 12, -2.8], ['ringo', 27, -2.8], ['skystar', 42, -3], ['zoomer', 57, -3], ['icechip', 72, -2.8], ['shimmer', 87, -3.4], ['cometkit', 102, -3], ['ringbird', 316, -3], ['gemmouse', 326, -2.8]]); }, // (build 113) Saturn friends and pets (planet-life.js)
   sections: [
     k => { saturnStarBlaster(k, k.s0); saturnMoonGarden(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the Star Blaster and (build 276) the Moon Garden
-    k => { saturnRingRace(k, k.s0); k.rocketSign(k.s0 + 104); },    // area 3: the Ring Raceway
+    k => { saturnRingRace(k, k.s0); saturnHexHop(k, k.s0); k.rocketSign(k.s0 + 104); },    // area 3: the Ring Raceway and (build 278) Hexagon Hop
   ],
 };
 

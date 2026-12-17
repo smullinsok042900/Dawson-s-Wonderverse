@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 278 — SATURN'S HEXAGON HOP (whole-game review: Saturn's raceway end)
+- Saturn after the Ring Raceway pad (about 250–310 m) was empty sand. Now it holds the HEXAGON HOP (ATTRACTIONS row 23):
+  six lavender hexagon tiles on the path, 6.5 m apart.
+  - Stepping on a tile lights it in its own colour with a rising note and a little sparkle. Lighting all six starts a
+    "hexagon storm" of sparkles over every tile, a chime, and the voice says that Saturn's north pole really has a giant
+    hexagon-shaped storm. It is a discovery; after 6 seconds the tiles go dim again for another go.
+  - No reading needed, nothing to lose, no timer to beat (the 6 seconds is only the celebration before the reset).
+  - The six tiles and their rims are ONE batch: lighting a tile changes the colours of its own top corners in place, so
+    it is one draw call and no new shader.
+  - A first version used sand-coloured tiles that were hard to see in the pictures; they are lavender now.
+- `tests/saturn-hex-hop.cjs` (new, the real ▶): six tiles, walking over them lights all six and gives the discovery, each lit
+  tile has its own colour, they go dim again, another go works, walking through the stretch (nothing in her lane), no page
+  errors. Still passing: `saturn-rides`, `saturn-race-stop`, `saturn-moon-garden`.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 277): the same speed, all spots −1.2 %, draw calls the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 277 — SATURN'S MOON GARDEN (whole-game review: Saturn's empty stretch)
 - Saturn from about 165 to 220 m was empty sand. Now it holds the MOON GARDEN (ATTRACTIONS row 22): six of Saturn's real
   moons on glowing stands at her height, each with its own look (hazy orange Titan, snowball Enceladus, Mimas with its giant

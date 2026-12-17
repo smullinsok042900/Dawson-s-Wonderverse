@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 278, Saturn's Hexagon Hop (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- Against build 277, 4 runs, two in each order (8 measurements of each build).
+  Means (277 → 278): 32 47.5 → 45.8, 62 47.9 → 47.4, 95 44.1 → 44.6, 150 46.1 → 46.5, 240 48.2 → 45.6, 320 44.2 → 45.0 ms;
+  all spots −1.2 %. Draw calls the same (the six tiles are one batch; lighting a tile changes its colours in place).
+- Verdict: the same speed.
+
 ## Build 277, Saturn's Moon Garden (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
 - Against build 276, 4 runs, two in each order (10 measurements of each build with the comparison's own extra rounds).
   Means (276 → 277): 32 48.3 → 48.6, 62 49.5 → 48.3, 95 47.3 → 44.4, 150 48.0 → 46.3, 240 47.6 → 48.4, 320 45.7 → 48.1 ms;
