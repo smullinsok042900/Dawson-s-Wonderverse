@@ -1333,7 +1333,11 @@ function save() {
     if (world.wear) d.wear = world.wear; if (world.wearFound) d.wearFound = world.wearFound; if (world.patterns) d.patterns = world.patterns; if (world.clothes) d.clothes = world.clothes; if (world.eyes) d.eyes = world.eyes; /* (dress-up expansion: patterns) */ /* (build 101: dress-up, for each friend) */
     if (world.painted) { const v = G.paint.tex.version; if (paintURL === null || v !== paintVer) { paintURL = G.paint.canvas.toDataURL('image/jpeg', .82); paintVer = v; } d.paint = paintURL; } /* (mobile review: the 1400x560 picture is encoded again only when it changed (every change sets tex.needsUpdate, which counts tex.version): before, every save, i.e. every discovery, encoded it on the main thread) */
     else { const old = load(); if (old && old.paint) d.paint = old.paint; }
-    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+    const json = JSON.stringify(d);
+    // (mobile review) Safari's storage is small (about 5 MB for the whole site, shared with the Wonderverse pages). If it is
+    // full, the save was silently lost. The friends' start-screen pictures (a cache that is drawn again at the next start)
+    // are then given up to make room, and the save is tried once more.
+    try { localStorage.setItem(SAVE_KEY, json); } catch (e) { localStorage.removeItem(PORTRAIT_KEY); localStorage.setItem(SAVE_KEY, json); G.saveRoomMade = (G.saveRoomMade || 0) + 1; }
   } catch (e) { }
 }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
