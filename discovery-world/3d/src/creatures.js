@@ -253,7 +253,7 @@ export function makeFluff(color) {
       k.tick(dt, t, mood === 'follow');
       if (mood === 'sleep') k.eyes.forEach(e => setLids(e, 0, 0));
       k.B.earL.rotation.z = -.2 - Math.sin(t * 6) * .12; k.B.earR.rotation.z = .2 + Math.sin(t * 6) * .12;
-      root.rotation.y += ((facing ? facing * .8 : Math.sin(t * .7) * .4) - root.rotation.y) * Math.min(1, dt * 6);
+      root.rotation.y += ((facing ? facing * .8 : Math.sin(t * .7) * .4) - root.rotation.y) * ease(dt, 6);
     },
   };
 }

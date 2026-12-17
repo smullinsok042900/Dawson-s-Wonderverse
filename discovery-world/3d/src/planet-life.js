@@ -365,10 +365,12 @@ export function creatureMesh(kind) {
 // how a pet moves while following her (the 🐾 friends call this every frame)
 export function animate(kind, g, t, moving) {
   const sp = SPECIES[kind], body = g.userData.body; if (!sp || !body) return; const ph = (g.userData.ph ??= Math.random() * 6);
+  // (animation pass) starting and stopping fades the hop in and out (it used to drop to the ground in one frame), at any frame rate
+  const U = g.userData, dt = Math.min(.1, Math.max(0, t - (U.pt ?? t))); U.pt = t; const mv = U.mv = (U.mv ?? 0) + ((moving ? 1 : 0) - (U.mv ?? 0)) * (1 - Math.exp(-dt * 9));
   const breathe = 1 + Math.sin(t * 2.2 + ph) * .03; body.scale.set(1 / Math.sqrt(breathe), breathe, 1 / Math.sqrt(breathe));
   if (sp.move === 'float') body.position.y = (sp.hover || 1) + Math.sin(t * 2 + ph) * .12;
-  else if (sp.move === 'hop' || sp.move === 'bounce') body.position.y = moving ? Math.abs(Math.sin(t * (sp.move === 'bounce' ? 7 : 10) + ph)) * (sp.hopH || .25) : 0;
-  else if (sp.move === 'roll') { body.rotation.x = moving ? body.rotation.x + .12 : body.rotation.x * .9; body.position.y = 0; }
+  else if (sp.move === 'hop' || sp.move === 'bounce') body.position.y = mv > .01 ? Math.abs(Math.sin(t * (sp.move === 'bounce' ? 7 : 10) + ph)) * (sp.hopH || .25) * mv : 0;
+  else if (sp.move === 'roll') { body.rotation.x = moving ? body.rotation.x + (dt > 0 ? dt * 7.2 : .12) : body.rotation.x * Math.exp(-(dt || 1 / 60) * 6.3); body.position.y = 0; }
   else body.position.y = 0;
   if (sp.move === 'float') body.rotation.z = Math.sin(t * 1.6 + ph) * .12;
 }
@@ -457,7 +459,7 @@ export function populate(k, spots) {
       if (c.lead && Math.abs(c.x - c.tx) < .4 && Math.abs(P.x - c.x) < 4) { c.lead = null; c.x0 = c.x; }
       const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), v = sp.v * (c.run ? 2.5 : 1), moving = d > .15 && sp.move !== 'none';
       if (moving) { const s = Math.min(d, v * dt) / d; c.x += dx * s; c.z += dz * s; }
-      const face = near && !moving ? Math.atan2(P.x - c.x, 2.5 - c.z) : moving ? Math.atan2(dx, dz) : c.yaw ?? 0; c.yaw = (c.yaw ?? 0) + (((face - (c.yaw ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 5);
+      const face = near && !moving ? Math.atan2(P.x - c.x, 2.5 - c.z) : moving ? Math.atan2(dx, dz) : c.yaw ?? 0; c.yaw = (c.yaw ?? 0) + (((face - (c.yaw ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * (1 - Math.exp(-dt * 5));
       const g = c.g; g.position.set(c.x, gY(c.x, c.z), c.z); g.rotation.y = c.yaw;
       animate(c.kind, g, t, moving);
       if (sp.move === 'bounce') { const hb = c.bounceBig > 0 ? 1.6 : .25; if (c.bounceBig > 0) c.bounceBig -= dt; g.userData.body.position.y = Math.abs(Math.sin(t * (c.bounceBig > 0 ? 4 : 6))) * hb; if (c.bounceBig > 0 && P.vy > 3 && near) { c.bounceBig = 2.2; } }
