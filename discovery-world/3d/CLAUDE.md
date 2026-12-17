@@ -12,6 +12,8 @@ the build workflow in `.github/workflows/build-3d.yml`, which rebuilds this game
 - **The game must never get slower.** Measure before and after every change (`PERFORMANCE_LOG.md`). If a change makes any
   measured view slower, adds long tasks or freezes, or adds new shader programs on walking into an area, fix it or drop it.
   Performance, freezes and loading come before new features.
+- **Target phones: iPhone 11 and iPhone 12** (the family's request, 2026-12-17): every change must keep the game quick on
+  them; check each build with the phone profiles and slowed processor described in `NEXT_TASKS.md`.
 - **Never claim iPhone results from desktop tests.** Say "desktop (software rendering)" for anything measured here.
 - **Content:**
   - no reading needed: pictures, sounds and the spoken voice only;

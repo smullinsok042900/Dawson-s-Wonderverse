@@ -127,7 +127,7 @@ function moonHome(k, X, dome, door, wins) {
 // ---------- 🌕 THE MOON: crater valley and the explorer station; moon mountains and the hidden cave ----------
 const moon = {
   all(k) { buildMoonCoaster(k); // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it
-    populate(k, [['rocky', 30, -3], ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 304, -3.4]]); // (build 107) Moon friends and pets to befriend (planet-life.js)
+    populate(k, [['rocky', 35, -3] /* (whole-game review: was 30, on the alien, whose 🐾 it hid) */, ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 298, -3.4] /* (whole-game review: was 304, on the moon buggy, which 🐾 could never start) */]); // (build 107) Moon friends and pets to befriend (planet-life.js)
  // footprints in the moon dust wherever you walk (one shared instanced mesh: 40 prints, the oldest fades away)
     const N = 40, prints = new THREE.InstancedMesh(new THREE.CircleGeometry(.16, 12), toy('#8a8a96', { r: 1 }), N); prints.count = 0; prints.frustumCulled = false; k.add(prints);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), s = new THREE.Vector3(1, 1.5, 1), v = new THREE.Vector3(); let last = null, n = 0, side = 1;
@@ -509,7 +509,7 @@ function mercuryMirrorMaze(k, X) {
   k.tapIt(hall, () => k.fact('🪞 The funhouse mirror maze! Look in the mirrors, and tap the mirror doors to open them.', 'mercuryfunhouse'), x0, 'mercuryfunhouse');
 }
 const mercury = {
-  all(k) { populate(k, [['cinderpuff', 14, -2.8], ['mirrormo', 28, -2.4], ['quartzkit', 44, -3], ['sunny', 58, -3.6], ['glowpebble', 74, -2.8], ['pebblefolk', 88, -3], ['flicker', 102, -2.6], ['sparkmouse', 200, -3], ['lanternowl', 210, -3.4]]); /* (spread out: at most two or three in view at once) */ }, // (build 109) Mercury friends and pets (planet-life.js)
+  all(k) { populate(k, [['cinderpuff', 14, -2.8], ['mirrormo', 28, -2.4], ['quartzkit', 51, -3], ['sunny', 65, -3.6] /* (whole-game review: were 44 and 58, on the day/night dome and the Sun, whose 🐾 they took) */, ['glowpebble', 74, -2.8], ['pebblefolk', 88, -3], ['flicker', 102, -2.6], ['sparkmouse', 200, -3], ['lanternowl', 210, -3.4]]); /* (spread out: at most two or three in view at once) */ }, // (build 109) Mercury friends and pets (planet-life.js)
   sections: [
     k => { mercuryMirrorMaze(k, k.s0); mercuryMazePlus(k); mercuryRotatingWalls(k); /* (build 99) */ mercuryMirrorSparkles(k); /* (build 213) */ k.rocketSign(k.s0 + 4); },     // area 2: the funhouse mirror maze + (build 74) the gallery, light-beam puzzle, hidden door
     k => { mercuryFunhouse(k); mercuryBumperCars(k); /* (build 214) */ k.rocketSign(k.s0 + 108); }, // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)
@@ -654,11 +654,47 @@ function neptuneSkydive(k, X) {
         if (Math.random() < .1) k.api.burst(P.x, P.y - .4, P.z, ['#ffffff', '#cfefff'], 2, 1.2); return R.t > 15 && y <= .95; }, () => { on = false; P.x = cx - R0 - 1.6; P.y = 0; P.z = 0; k.say('🪂 You flew! Tap the chamber to fly again!', true); }, { noExit: true }); };
   k.tapIt(glass, go, cx, 'neptuneskydivego'); k.tapIt(fan, go);
 }
+// (build 279, the whole-game review: Neptune's last area began with 35 m of empty ice) DIAMOND RAIN. Scientists think it
+// may rain diamonds deep inside Neptune. A dark storm cloud floats over the path: the 🐾 under it (or a tap on it) makes it
+// rumble and rain six sparkling diamonds into her lane. They stay on the ice until she walks over them (no hurry, no timer);
+// collecting all six is a spoken fact and a discovery, and the cloud can rain again. The cloud is one batch; the six
+// diamonds share one geometry and one material that the game already uses, and are hidden when none are out.
+function neptuneDiamondRain(k, X) {
+  const P = k.P, cx = X + 18, cy = 6.2, cz = -1.2, b = makeBatch(), LOWB = new THREE.SphereGeometry(1, 8, 6);
+  /* (four puffs, kept small: a big cloud fills the screen, and screen area is what costs on the phones) */
+  [[-1.6, 0, 0, 1.1], [-.2, .35, .1, 1.4], [1.4, .1, -.1, 1.2], [.2, .95, .1, .8]].forEach(([dx, dy, dz, r], i) => b.put(LOWB, cx + dx, cy + dy, cz + dz, i === 3 ? '#55679e' : i % 2 ? '#3b4c8c' : '#2f3f7a', [r, r * .72, r]));
+  /* (flat glow material with the light baked into its colours, lighter on top and darker below: no lighting per pixel,
+     so the cloud costs far less; measured: lit, it cost 1-2 ms a frame here on the desktop) */
+  const cg = b.geometry(), nA = cg.attributes.normal, cA = cg.attributes.color;
+  for (let i = 0; i < cA.count; i++) { const l = .62 + .5 * Math.max(0, nA.getY(i)) + .12 * Math.max(0, nA.getZ(i)); cA.setXYZ(i, cA.getX(i) * l, cA.getY(i) * l, cA.getZ(i) * l); }
+  const cloud = new THREE.Mesh(cg, glowMat()); cloud.userData.dynamic = true; k.add(cloud);
+  const db = makeBatch(); db.put(new THREE.OctahedronGeometry(.4), 0, 0, 0, '#8fe9ff', [1, 1.35, 1]); const dg = db.geometry(), dm = glowMat();
+  const offs = [-7, -4.5, -2.2, 2.2, 4.5, 7], ds = offs.map(o => { const m = new THREE.Mesh(dg, dm); m.visible = false; m.userData.dynamic = true; k.add(m); return { m, x: cx + o, y: 0, vy: 0, wait: 0, st: 'none' }; });
+  let got = 0, rains = 0, rumbleT = 0, said = false;
+  const out = () => ds.some(d => d.st === 'fall' || d.st === 'ground');
+  const rain = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 9 || out() || rumbleT > 0) return;
+    rumbleT = 1.2; rains++; got = 0; k.Sound.noise(1, 60, 260, .06); k.Sound.tone(90, .8, 'sine', .05, .6);
+    ds.forEach((d, i) => { d.st = 'fall'; d.y = cy - .4; d.vy = 0; d.wait = .5 + i * .22; d.m.visible = false; d.m.position.set(d.x, d.y, 0); });
+    k.say(said ? '💎 More diamond rain!' : '💎 Diamond rain! Walk over the diamonds to collect them!', true); said = true; };
+  k.G.interact.push({ x: cx, y: 0, layer: 'space', icon: '💎', action: 'Make it rain diamonds', hintY: 2.4, run: rain });
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false })); hit.scale.set(5.4, 2.4, 3); hit.position.set(cx, cy + .2, cz); k.add(hit); k.tapIt(hit, rain);
+  k.U.push((dt, t) => {
+    if (rumbleT > 0) { rumbleT -= dt; cloud.position.x = Math.sin(t * 40) * .06 * Math.min(1, rumbleT); if (rumbleT <= 0) cloud.position.x = 0; } else cloud.position.y = Math.sin(t * .8) * .15;
+    for (const d of ds) {
+      if (d.st === 'fall') { if (d.wait > 0) { d.wait -= dt; if (d.wait <= 0) d.m.visible = true; continue; }
+        d.vy -= 14 * dt; d.y += d.vy * dt; if (d.y <= .45) { d.y = .45; d.st = 'ground'; k.Sound.bell(1400 + (d.x - cx) * 40, .02); k.api.burst(d.x, .3, 0, ['#ffffff', '#bff4ff'], 6, 1.2); } }
+      if (d.st === 'ground' || d.st === 'fall') { d.m.position.set(d.x, d.st === 'ground' ? .45 + Math.sin(t * 2.4 + d.x) * .08 : d.y, 0); d.m.rotation.y = t * 2 + d.x; }
+      if (d.st === 'ground' && P.layer === 'space' && !P.ride && Math.abs(P.x - d.x) < .9 && P.y < 1.6) {
+        d.st = 'got'; d.m.visible = false; got++; k.Sound.bell(523 * Math.pow(1.122, got), .05); k.api.burst(d.x, .8, 0, ['#ffffff', '#bff4ff', '#9fe6ff'], 12, 1.8);
+        if (got === ds.length) { setTimeout(() => k.Sound.chime(), 300); k.api.burst(P.x, 1.4, 0, ['#ffffff', '#bff4ff', '#ffd23f', '#9fe6ff'], 28, 3);
+          k.say('💎 You collected all six diamonds! Scientists think it really may rain diamonds deep inside Neptune!', true); k.disc('neptunediamonds'); } } } });
+  k.G.diamondRain = { cx, ds, cloud, get got() { return got; }, get rains() { return rains; }, rain };
+}
 const neptune = {
   all(k) { populate(k, [['gloworb', 12, -2.8], ['whirly', 27, -2.6], ['windpup', 36, -3], ['glowjelly', 54, -3.6], ['bluejelly', 76, -2.8], ['windwhale', 88, -3.8], ['seadragon', 102, -3], ['wavebun', 316, -3], ['stormcat', 326, -2.8]]); }, // (build 115) Neptune friends and pets (planet-life.js); none at the windsock (+44) or the geyser (+64)
   sections: [
     k => { neptuneWindSwings(k, k.s0); neptuneDoubleSwing(k, k.s0); neptuneBungee2(k, k.s0); k.rocketSign(k.s0 + 4); },  // (build 71: the bungee you control)   // area 2: the wind swings and the bungee tower
-    k => { neptuneSkydive(k, k.s0); neptuneSkyDive(k, k.s0); k.rocketSign(k.s0 + 100); },  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
+    k => { neptuneSkydive(k, k.s0); neptuneSkyDive(k, k.s0); neptuneDiamondRain(k, k.s0); k.rocketSign(k.s0 + 100); },  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
   ],
 };
 
@@ -812,11 +848,44 @@ function venusLogRide(k, X) {
   };
   k.tapIt(pool, () => k.fact('🌊 The splash pool! Real Venus is far too hot for water, so this water is pretend!', 'venuspool'), pc.x, 'venuspool');
 }
+// (build 280, the whole-game review: Venus's last area had no activity at all) THE VOLCANO GARDEN. Venus has more
+// volcanoes than any other planet. Three little volcanoes stand beside the path; the 🐾 at one (or a tap) makes it puff up
+// a fountain of sparkles in its own colours with its own deep BOOM. Waking all three is a spoken fact and a discovery.
+// The cones and their glowing craters are one batch (the shared flat glow material): one draw call, no new shaders.
+function venusVolcanoGarden(k, X) {
+  const P = k.P, z = -2.7, b = makeBatch();
+  const VS = [{ id: 'red', x: X + 232, h: 1.7, col: '#8a4a34', sp: ['#ff5a2e', '#ffb03a', '#ffe36e'], f: 98 },
+              { id: 'purple', x: X + 239.5, h: 2.3, col: '#6a4a6e', sp: ['#c86bff', '#ff7ad9', '#ffffff'], f: 131 },
+              { id: 'gold', x: X + 260, h: 2, /* (not 268: the flower pegasus friend lives at 270, and the 🐾 picks the nearest) */ col: '#8a6a3a', sp: ['#ffd23f', '#fff2a0', '#ff9a2e'], f: 165 }];
+  for (const v of VS) { const r = .55 + v.h * .45;
+    b.put(new THREE.CylinderGeometry(.38, r, v.h, 10), v.x, v.h / 2, z, v.col); b.put(new THREE.CylinderGeometry(r + .25, r + .45, .25, 10), v.x, .12, z, '#c9a070');
+    b.put(new THREE.SphereGeometry(.3, 6, 4), v.x - r * .7, .25, z + r * .5, '#7a5a40', [1.2, .7, 1]); b.put(new THREE.SphereGeometry(.25, 6, 4), v.x + r * .8, .2, z - .2, '#9a7a50', [1, .6, 1]);
+    b.put(new THREE.CylinderGeometry(.3, .3, .06, 10), v.x, v.h + .01, z, v.sp[0]); }
+  /* (one batch in the shared flat glow material, with the light baked into its colours: sunny tops and sides, darker
+     backs. Measured: lit cones and a separate crater batch were 1-3 ms slower where she stands between them) */
+  const vg = b.geometry(), nA = vg.attributes.normal, cA = vg.attributes.color, pA = vg.attributes.position;
+  for (let i = 0; i < cA.count; i++) { const hot = pA.getY(i) > .3 && VS.some(v => Math.abs(pA.getY(i) - v.h - .04) < .05 && Math.abs(pA.getX(i) - v.x) < .35); if (hot) continue;
+    const l = .58 + .32 * Math.max(0, nA.getY(i)) + .3 * Math.max(0, nA.getZ(i)) + .12 * Math.max(0, -nA.getX(i)); cA.setXYZ(i, cA.getX(i) * l, cA.getY(i) * l, cA.getZ(i) * l); }
+  const vm = new THREE.Mesh(vg, glowMat()); k.add(vm);
+  const woke = new Set(); let cool = 0;
+  const erupt = v => { if (P.layer !== 'space' || cool > 0) return; cool = .7;
+    k.Sound.tone(v.f, .6, 'sine', .09, .5); k.Sound.noise(.7, 80, 500, .05); k.Sound.bell(v.f * 4, .03, .15);
+    for (let j = 0; j < 3; j++) setTimeout(() => k.api.burst(v.x, v.h + .2, z, v.sp, 14, 3.2 + j * .6), j * 160);
+    const was = woke.size; woke.add(v.id); k.disc('venusvolcano_' + v.id);
+    if (woke.size === VS.length && was < VS.length) setTimeout(() => { k.Sound.chime(); for (const w of VS) k.api.burst(w.x, w.h + .4, z, w.sp, 20, 4.5);
+      k.say('🌋 You woke all three volcanoes! Venus is the hottest planet of all, even hotter than Mercury!', true); k.disc('venusvolcanoes'); }, 900);
+    else if (!was) k.say('🌋 BOOM! Venus has more volcanoes than any other planet! Find the other volcanoes!', true); };
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false }));
+  for (const v of VS) { k.G.interact.push({ x: v.x, y: 0, layer: 'space', icon: '🌋', action: 'Wake the volcano', hintY: v.h + .9, run: () => erupt(v) });
+    const h = hit.clone(); h.scale.set(2.4, v.h + .6, 2.4); h.position.set(v.x, v.h / 2, z); k.add(h); k.tapIt(h, () => erupt(v)); }
+  k.U.push(dt => { cool = Math.max(0, cool - dt); });
+  k.G.volcanoGarden = { list: VS, woke, mesh: vm };
+}
 const venus = {
   all(k) { populate(k, [['mistlamb', 14, -2.8], ['nimbus', 28, -2.6], ['airfish', 44, -2.8], ['coral', 58, -3.4], ['dewdrop', 74, -2.8], ['puffo', 88, -2.8], ['puffbird', 102, -3], ['cloudkit', 250, -3], ['sunsetfly', 290, -3]]); }, // (build 110) Venus friends and pets (planet-life.js)
   sections: [
     k => { venusLogRide(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the giant log ride
-    k => { const X = k.s0; for (let i = 0; i < 6; i++) k.sball(X + 14 + i * 15, .4, -7 - (i % 3) * 2, 2 + (i % 2), 1.2, 1.6, '#d8a060', { r: .9 }); k.rocketSign(X + 100); },
+    k => { const X = k.s0; for (let i = 0; i < 6; i++) k.sball(X + 14 + i * 15, .4, -7 - (i % 3) * 2, 2 + (i % 2), 1.2, 1.6, '#d8a060', { r: .9 }); venusVolcanoGarden(k, X - 220); k.rocketSign(X + 100); },   // area 3: (build 280) the Volcano Garden
   ],
 };
 
@@ -858,6 +927,78 @@ function saturnStarBlaster(k, X) {
   for (const [m, md] of [[gpad, 'gentle'], [snail, 'gentle'], [wpad, 'wild'], [rkt, 'wild']]) k.tapIt(m, () => go(md));
   k.G.interact.push({ x: cx - 6.5, y: 0, layer: 'space', disc: 'saturnblastergentle', run: () => go('gentle'), hintY: 2.4 }, { x: cx + 6.5, y: 0, layer: 'space', disc: 'saturnblasterwild', run: () => go('wild'), hintY: 2.4 });
   k.tapIt(rig, () => go(), cx, 'saturnblaster'); k.tapIt(tw, go);
+}
+// (build 276, the whole-game review: Saturn from about 165 to 220 m was empty sand) SATURN'S MOON GARDEN. Six of Saturn's real
+// moons, each with its own look, sit on glowing stands at her height. The 🐾 at a moon (or a tap) rings its own note (the six
+// make a little tune walking along) and the voice says one thing about it; the moon she greets glows. Greeting all six is a
+// discovery. Beside icy Enceladus a GEYSER pad (Enceladus really sprays ice into space) shoots her up to a star.
+// The moons and stands are one batch (one draw call); the glow is one shared ring that moves to the moon she greets.
+function saturnMoonGarden(k, X) {
+  const P = k.P, z = -3.4, b = makeBatch(), ball = new THREE.SphereGeometry(1, 16, 12), cyl = new THREE.CylinderGeometry(1, 1, 1, 12);
+  const MOONS = [
+    ['titan', 1, '#e8a04a', .9, "Titan is Saturn's biggest moon. It has a thick orange sky, and lakes!", 392],
+    ['enceladus', 1, '#f4fbff', .55, 'Enceladus is a snowball moon. Its geysers spray ice into space! Step on the geyser!', 440],
+    ['mimas', 1, '#b8b8c4', .55, 'Mimas has one giant crater. It looks like a big round eye!', 494],
+    ['iapetus', 1, '#d8d0c0', .65, 'Iapetus is two colours: one side dark like chocolate, one side light like snow!', 523],
+    ['rhea', 1, '#c8ccd8', .7, 'Rhea is cold and icy, and very, very old.', 587],
+    ['hyperion', 1, '#c8a878', .5, 'Hyperion is shaped like a potato, full of holes like a sponge. It tumbles as it goes round!', 659],
+  ];
+  const list = MOONS.map(([id, , col, r, say, note], i) => {
+    const x = X + [60, 67, 74, 80.5, 90, 97][i], y = 1.5 + r; // (spaced round the cloud monkey's craft home at X + 85, so each 🐾 reaches its own)
+    b.put(cyl, x, .5, z, '#7a6aa8', [.14, 1, .14]); b.put(cyl, x, .06, z, '#c9a6ff', [.6, .12, .6]); b.put(cyl, x, 1.02, z, '#c9a6ff', [.32, .06, .32]);
+    if (id === 'iapetus') { b.put(ball, x, y, z, '#4a3a30', r, [0, 0, 0]); b.put(new THREE.SphereGeometry(1, 16, 12, 0, Math.PI), x, y, z + .01, col, r * 1.01, [0, -Math.PI / 2, 0]); }
+    else if (id === 'hyperion') { b.put(ball, x, y, z, col, [r * 1.3, r * .85, r], [.3, .5, .2]); for (let j = 0; j < 5; j++) b.put(ball, x + Math.cos(j * 1.3) * r * .9, y + Math.sin(j * 2.1) * r * .5, z + .5 * r, '#8a6a48', r * .18); }
+    else b.put(ball, x, y, z, col, r);
+    if (id === 'mimas') { b.put(ball, x - r * .35, y + r * .2, z + r * .82, '#8a8a98', r * .36); b.put(ball, x - r * .35, y + r * .2, z + r * .95, '#9a9aa8', r * .2); }
+    if (id === 'titan') b.put(ball, x, y, z, '#ffc878', r * 1.08); // (its hazy orange sky, a soft shell)
+    return { id, x, y, r, say, note, i };
+  });
+  // the Enceladus geyser pad (on the path, in front of Enceladus) and its star
+  const E = list[1], gx = E.x + 2.5; /* (beside Enceladus, so standing in front of the moon to greet it does not launch her) */ b.put(cyl, gx, .05, -1, '#bfeaff', [1, .1, .9]); b.put(cyl, gx, .11, -1, '#ffffff', [.45, .04, .4]);
+  k.add(b.mesh(shinyMat()));
+  const gb = makeBatch(); gb.put(new THREE.TorusGeometry(1, .06, 6, 28), 0, 0, 0, '#fff2a0'); const glow = gb.mesh(glowMat()); glow.visible = false; glow.userData.dynamic = true; k.add(glow);
+  const seen = new Set(); let glowT = 0, cool = 0, gFact = false, armed = true; // (the geyser fires when she steps ON it, not again each time she lands back on it)
+  const greet = m => { k.Sound.bell(m.note, .05); k.Sound.bell(m.note * 1.5, .025, .12); glow.position.set(m.x, m.y, z + .1); glow.scale.setScalar(m.r * 1.25); glow.visible = true; glowT = 2.5;
+    k.api.burst(m.x, m.y, z + .4, ['#ffffff', '#ffd23f', '#c9a6ff'], 10, 1.4); k.say('🪐 ' + m.say, true); const was = seen.size; seen.add(m.id); k.disc('saturnmoon_' + m.id);
+    if (seen.size === MOONS.length && was < MOONS.length) setTimeout(() => { k.Sound.chime(); k.api.burst(m.x, m.y + 1, z, ['#ffd23f', '#ffffff', '#ff6fd8', '#9fe6ff'], 30, 3); k.say('🌟 You met all six of Saturn\'s moons! Saturn has more than a hundred!', true); k.disc('saturnmoons'); }, 2600); };
+  for (const m of list) { k.G.interact.push({ x: m.x, y: 0, layer: 'space', icon: '🌕', action: 'Say hello to the moon', hintY: m.y + m.r + .6, run: () => greet(m) }); }
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ visible: false }));
+  for (const m of list) { const h = hit.clone(); h.scale.set(m.r * 2.4, m.r * 2.4 + 1, 1.4); h.position.set(m.x, m.y - .4, z); k.add(h); k.tapIt(h, () => greet(m)); }
+  const stars = starField(k, [[gx, 5.4, -.2]], () => k.say('⭐ You caught the geyser star! Step on the geyser again!', true));
+  k.U.push((dt, t) => {
+    if (glowT > 0) { glowT -= dt; glow.rotation.z = t * 1.5; if (glowT <= 0) glow.visible = false; }
+    cool = Math.max(0, cool - dt);
+    if (Math.abs(P.x - gx) > 1.4 || P.layer !== 'space') armed = true;
+    if (armed && !cool && P.layer === 'space' && P.grounded && !P.ride && Math.abs(P.x - gx) < 1 && P.y < .3) { armed = false; cool = .8; P.vy = 18; P.grounded = false; P.jumps = 2; // (Saturn's strong pull: 18 takes her about 6 m up)
+      k.Sound.noise(.6, 800, 3200, .05); k.api.burst(gx, .4, -1, ['#ffffff', '#bfeaff', '#e6f7ff'], 22, 3.4); k.disc('enceladusgeyser'); k.G.moonGarden.launches++;
+      if (!gFact) { gFact = true; k.say('💨 Whoosh! An ice geyser, just like on Enceladus!', true); } } });
+  k.G.moonGarden = { list, seen, gx, stars, launches: 0 };
+}
+// (build 278, the whole-game review: Saturn after the raceway pad was empty sand) HEXAGON HOP. Saturn's north pole has a
+// giant storm shaped like a hexagon. Six hexagon tiles lie on the path: stepping on one lights it in its own colour with a
+// rising note; lighting all six starts a little "hexagon storm" of sparkles, the voice tells her about the real one, and it
+// is a discovery. Then the tiles go dim again for another go. The six tiles are ONE batch: lighting a tile changes the
+// colours of its own corners in place (one draw call, no new shaders).
+function saturnHexHop(k, X) {
+  const P = k.P, z = -.15, xs = [0, 1, 2, 3, 4, 5].map(i => X + 38 + i * 6.5), R = 1.5, b = makeBatch(), hex = new THREE.CylinderGeometry(R, R, .12, 6);
+  const DIM = new THREE.Color('#cdb8ea'), RIM = '#8a6aa8', LIT = ['#ff5a7a', '#ff9a2e', '#ffd23f', '#5fd36a', '#3fa8ff', '#b07cff'].map(c => new THREE.Color(c));
+  for (const x of xs) { b.put(new THREE.CylinderGeometry(R + .18, R + .18, .08, 6), x, .03, z, RIM); b.put(hex, x, .08, z, '#cdb8ea'); }
+  const mesh = b.mesh(shinyMat()); k.add(mesh); mesh.userData.dynamic = true;
+  const geo = mesh.geometry, pos = geo.attributes.position, colA = geo.attributes.color;
+  const vtx = xs.map(x => { const out = []; for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - x) < R + .01 && pos.getY(i) > .05) out.push(i); return out; }); // (each tile's own top corners, not its rim)
+  const paint = (t, c) => { for (const i of vtx[t]) colA.setXYZ(i, c.r, c.g, c.b); colA.needsUpdate = true; };
+  const on = xs.map(() => false); let n = 0, resetT = 0, done = 0, was = -1;
+  const reset = () => { for (let t = 0; t < xs.length; t++) { on[t] = false; paint(t, DIM); } n = 0; };
+  k.U.push(dt => {
+    if (resetT > 0 && (resetT -= dt) <= 0) reset();
+    if (P.layer !== 'space' || P.ride || P.y > .5) { was = -1; return; }
+    const t = xs.findIndex(x => Math.abs(P.x - x) < R * .85); if (t === was) return; was = t; if (t < 0 || on[t] || resetT > 0) return;
+    on[t] = true; n++; paint(t, LIT[t]); k.Sound.bell(392 * Math.pow(1.122, n), .05); k.api.burst(xs[t], .4, z, ['#ffffff', '#' + LIT[t].getHexString()], 8, 1.4);
+    if (n === 1 && !done) k.say('⬡ Step on all six hexagons to light them up!', true);
+    if (n === xs.length) { done++; resetT = 6; setTimeout(() => k.Sound.chime(), 350);
+      for (let j = 0; j < 6; j++) setTimeout(() => k.api.burst(xs[j], 1.2, z, ['#ffffff', '#ffd23f', '#9fe6ff', '#ff6fd8'], 14, 3), 120 * j);
+      k.say("⬡ A hexagon storm! Saturn's north pole really has a giant storm shaped like a hexagon, bigger than the Earth!", true); k.disc('saturnhexagon'); } });
+  k.G.hexHop = { xs, on, get n() { return n; }, get done() { return done; }, color: t => { const i = vtx[t][0]; return [colA.getX(i), colA.getY(i), colA.getZ(i)]; } };
 }
 function saturnRingRace(k, X) {
   const P = k.P, pad = X + 20, C = new THREE.Vector3(X + 60, 34, -64), RR = 40, tilt = .22;
@@ -962,8 +1103,8 @@ function saturnRingRace(k, X) {
 const saturn = {
   all(k) { populate(k, [['halopup', 12, -2.8], ['ringo', 27, -2.8], ['skystar', 42, -3], ['zoomer', 57, -3], ['icechip', 72, -2.8], ['shimmer', 87, -3.4], ['cometkit', 102, -3], ['ringbird', 316, -3], ['gemmouse', 326, -2.8]]); }, // (build 113) Saturn friends and pets (planet-life.js)
   sections: [
-    k => { saturnStarBlaster(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the Star Blaster
-    k => { saturnRingRace(k, k.s0); k.rocketSign(k.s0 + 104); },    // area 3: the Ring Raceway
+    k => { saturnStarBlaster(k, k.s0); saturnMoonGarden(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the Star Blaster and (build 276) the Moon Garden
+    k => { saturnRingRace(k, k.s0); saturnHexHop(k, k.s0); k.rocketSign(k.s0 + 104); },    // area 3: the Ring Raceway and (build 278) Hexagon Hop
   ],
 };
 

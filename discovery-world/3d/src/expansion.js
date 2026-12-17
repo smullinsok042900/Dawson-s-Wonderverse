@@ -652,7 +652,12 @@ export function initExpansion(G, api) {
     // (stage 10) the gallery yard: painted paving, planters, easels, a drying rack and bunting
     () => { G.artPlazaDetail = buildArtPlazaDetail({ add: c.add }); },
     () => lifeHere(c, [['chalkpink', 827, -2.7]]), // The daughter's pink chalk creature: tap to twirl and dance.
-    () => { const frame = c.toy('🖼️', 1.3, 798, 2, -2); c.tap(frame, () => api.gallery?.(), 798, { icon: '🖼️', label: 'Gallery', action: 'Open gallery', disc: 'gallery' }); },
+    () => { const frame = c.toy('🖼️', 1.3, 798, 2, -2);
+      // (build 274) the gallery frame hung empty in the air: it now stands on a wooden easel with a little painting in it
+      for (const s of [-1, 1]) c.block(798 + s * .42, 0, -2.18, .1, 1.42, .1, '#b07a4a', { r: .03 });
+      c.block(798, 0, -2.6, .1, 1.5, .1, '#9a6a3e', { r: .03 }); c.block(798, 1.3, -2.02, 1.2, .08, .26, '#b07a4a', { r: .03 });
+      c.block(798, 1.6, -1.8, .8, .8, .03, '#9fdcff'); c.block(798, 1.6, -1.77, .8, .28, .03, '#6fd07a'); c.block(798.2, 2.1, -1.77, .18, .18, .03, '#ffd23f', { r: .09 });
+      c.tap(frame, () => api.gallery?.(), 798, { icon: '🖼️', label: 'Gallery', action: 'Open gallery', disc: 'gallery' }); },
     // the sticker wall: tap anywhere on it to stick a picture there (they're remembered)
     () => { const STK = ['⭐', '❤️', '🌈', '🦄', '🐱', '🌸', '🚀', '🍦', '🐞', '🌙', '🎈', '🦋'];
       const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;

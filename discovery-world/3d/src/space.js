@@ -271,12 +271,14 @@ export function initSpace(G, api) {
           if (show < 0) {
             if (!G.mercuryCraterSeen && !PL.ride && (!G.camOverride || G.camOverride.overlook) &&
               Math.hypot(PL.x - cx, (PL.z || 0) - cz) < 24) {
-              show = 0; G.mercuryCraterSeen = 1;
+              show = 0; G.mercuryCraterSeen = 1; G.overlookX = PL.x;
               fact('🕳️ Look at that giant crater! Mercury is covered in craters.', 'mercurycrater');
             } else { if (G.camOverride && G.camOverride.overlook) G.camOverride = null; return; }
           }
           show += dt;
-          if (show >= 6) { G.camOverride = null; show = -2; return; }
+          // (whole-game review) the camera used to stay on the crater for 6 s even if she walked on, so she walked out of
+          //  the picture: it now comes straight back to her once she walks 6 m away or gets on a ride
+          if (show >= 6 || PL.ride || Math.abs(PL.x - G.overlookX) > 6) { if (show < 4.9 && show >= 0) show = Math.max(show, 6 - 1.1 * Math.min(1, show / 1.1)); if (show >= 6 || PL.ride) { G.camOverride = null; show = -2; return; } }
           const a = Math.min(1, show / 1.1), b = Math.min(1, Math.max(0, (6 - show) / 1.1)), w = Math.min(a, b), e = w * w * (3 - 2 * w);
           const px = PL.x, py = PL.y + 3.2, pz = 9.5, tp = [cx - 18, 9, 10], tl = [cx - 2, PL.y - 2, cz];
           G.camOverride = { overlook: 1, pos: [px + (tp[0] - px) * e, py + (tp[1] - py) * e, pz + (tp[2] - pz) * e],
@@ -724,7 +726,7 @@ export function initSpace(G, api) {
         const rm = inSky(new THREE.Mesh(rq, new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false, fog: false })), MID + 20, -168, -330);
         rm.rotation.set(-.2, 0, .1); rm.renderOrder = -5; if (r0 === 231) ringB = rm;
       }
-      tapIt(ringB, () => fact('💍 Saturn\'s rings are made of millions of pieces of ice and rock!', 'saturnrings')); G.interact.push({ x: X + 30, y: 0, layer: 'space', disc: 'saturnrings', run: () => fact('💍 Saturn\'s rings are made of millions of pieces of ice and rock!', 'saturnrings'), hintY: 3 });
+      tapIt(ringB, () => fact('💍 Saturn\'s rings are made of millions of pieces of ice and rock!', 'saturnrings')); G.interact.push({ x: X + 34, y: 0, layer: 'space', disc: 'saturnrings', /* (whole-game review: was X + 30, the alien's spot, so 🐾 never reached it) */ run: () => fact('💍 Saturn\'s rings are made of millions of pieces of ice and rock!', 'saturnrings'), hintY: 3 });
       inSky((yield* K.skyBodySteps('titan', 3.4, { size: 128 })), MID - 46, 15, -165); inSky(K.glow('#ffb050', 13, .3), MID - 46, 15, -168); inSky((yield* K.skyBodySteps('grey', 1.3, { size: 128 })), MID + 60, 11, -165);
       // five lumps of ring ice to hop along: clear, sparkling crystals that slowly turn
       const iceM = K.shinyMat(); let hops = 0;

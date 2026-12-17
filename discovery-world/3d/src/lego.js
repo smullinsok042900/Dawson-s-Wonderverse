@@ -87,8 +87,10 @@ export function brickHouse(k, x0, zf = -1) {
   function show() { if (!panel) return; for (const b of panel.querySelectorAll('.brickCell')) { const v = grid[b.dataset.r * COLS + +b.dataset.c]; b.style.background = !v ? '#f4ead8' : v === WIN ? '#bfe8ff' : v === DOOR ? '#8a5a3a' : COLORS[v - 1]; b.textContent = v === WIN ? '🪟' : v === DOOR && b.dataset.r === '0' ? '🚪' : ''; } }
   function closeBuilder() { panel.style.display = 'none'; G.activityOpen = false; rebuild(); k.disc && k.disc('brickhouse');
     k.say(doorCol() >= 0 ? '🏠 What a house! Walk to your door and tap 🚪 to go inside!' : (built ? '🏠 Lovely! Put a door 🚪 on so you can go inside!' : '🧱 Tap 🧱 to build your house!'), true); }
-  k.tapIt(pile, openBuilder, x0 - 2, 'brickbuild');
-  G.interact.push({ x: x0 - 2, y: 0, layer: 'space', icon: '🧱', action: 'Build your house!', hintY: 2.4, run: openBuilder, need: () => !inside });
+  // (whole-game review) the brick pile had two identical 🐾 targets at the same spot; the plain one always won, so the 🐾
+  //  button showed a plain paw instead of 🧱. Now there is one target, with the 🧱 picture.
+  k.tapIt(pile, openBuilder);
+  G.interact.push({ x: x0 - 2, y: 0, layer: 'space', disc: 'brickbuild', icon: '🧱', action: 'Build your house!', hintY: 2.4, run: openBuilder, need: () => !inside });
 
   // ---------- (build 149, the family's request: "like walking into an actual house") INSIDE: a real room ----------
   //  Going in, the front wall is not see-through any more: the camera steps INTO the house and frames the room (her own brick

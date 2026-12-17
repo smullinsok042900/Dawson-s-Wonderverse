@@ -6,6 +6,186 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 280 — VENUS'S VOLCANO GARDEN (whole-game review: Venus's last area had nothing to do)
+- Venus's last area (220–330 m) had only six boulders and two pets. Now it has the VOLCANO GARDEN (ATTRACTIONS row 25):
+  three little volcanoes beside the path (red, purple, gold) at 232, 239.5 and 260 m, away from the pets.
+  - The 🐾 at a volcano (or a tap) wakes it: a deep BOOM in its own pitch and three puffs of sparkles in its own colours.
+  - The first one says Venus has more volcanoes than any other planet. Waking all three gives a chime, sparkles from all
+    three and the fact that Venus is the hottest planet, even hotter than Mercury. Each volcano and all three are
+    discoveries, and they can be woken again any time.
+- Speed work: the first version (lit cones, separate craters) measured slower between the volcanoes. The shipped version is
+  one batch in the shared flat glow material with the light baked in. It looks the same in the pictures and costs nothing
+  measurable. No new shaders.
+- `tests/venus-volcano-garden.cjs` (new, the real keys): three volcanoes, the 🐾 wakes each one, all three is a discovery,
+  walking through with ▶ (nothing in her lane), no page errors. Still passing: `venus-brink`, `venus-duck`, `venus-flume`,
+  `venus-life`, `venus-melt`, `venus-stomp`, `venus-volcano`.
+- Found by the first smoke run of this build: the gold volcano stood at 268 m, 2 m from the flower pegasus friend's home
+  (270), so her 🐾 woke the volcano and not the friend. It is at 260 m now, and the new test checks that every volcano is
+  at least 6 m from every friend's and pet's home on Venus.
+- Also fixed, found by the non-browser tests (`node --test tests/*.test.mjs`, which had 6 failures and now pass 142/142):
+  - Juno the Singer (moved in build 274) stood 3.3 m from the orange scribble friend, so the 🐾 could pick the wrong
+    one. She is at 837.5 m now, clear of every friend and activity. `friend-hello` and `chalk-friends` still pass.
+  - Five planet tests failed only because the tests' stand-in page has no `getElementById`; `planet-life.js` now checks.
+- `review-paw-targets`: its two Mercury crater-camera checks failed while five helper sessions were loading the machine
+  (on builds 274, 279 and 280 alike) and pass on a quiet machine: a timing effect of the load, not a change in the game.
+- `tests/perf/compare.cjs`: Venus now also measures spot 236.
+- **Speed** (`tests/perf/compare.cjs venus`, against build 279, measured with the gold volcano at 268; it moved 8 m after): the same speed, all spots +0.6 %; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 279 — NEPTUNE'S DIAMOND RAIN (whole-game review: Neptune's empty stretch)
+- Neptune's last area began with about 35 m of empty ice before the skydive chamber. Now a dark storm cloud floats over
+  the path there (ATTRACTIONS row 24).
+  - The 🐾 under it (or a tap on the cloud) makes it shake and rumble and rain six sparkling diamonds into her lane.
+  - They land on the ice with a little ting and stay there until she walks over them: no hurry, no timer.
+  - Each one collected plays a rising note. All six give a chime, a sparkle and the spoken fact that scientists think it
+    may really rain diamonds deep inside Neptune. It is a discovery, and then the cloud can rain again.
+  - It does not rain again while diamonds are still on the ice.
+- Speed work: the first, bigger lit cloud measured slower at its spot (see `PERFORMANCE_LOG.md`). The shipped cloud is
+  smaller and uses the flat glow material the game already has, with its light baked into its colours, so it looks
+  rounded but costs almost nothing. The six diamonds share one shape and that same material, and are hidden when none are
+  out. No new shaders.
+- `tests/neptune-diamond-rain.cjs` (new, the real keys): the cloud is in the empty stretch, 🐾 makes it rain, six diamonds
+  land in her lane and stay, 🐾 does not rain again while they are out, walking over them with ▶ collects all six and
+  gives the discovery, it can rain again, walking through with ▶ (nothing in her lane), no page errors. Still passing:
+  `neptune-life`, `neptune-skydive-flare`, `neptune-skydive-star`, `neptune-skydive-wait`, `neptune-geyser`.
+- `tests/perf/compare.cjs`: Neptune now also measures spot 236.
+- **Speed** (`tests/perf/compare.cjs neptune`, against build 278): the same speed, all spots +0.5 %, at the cloud −3.2 %.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 278 — SATURN'S HEXAGON HOP (whole-game review: Saturn's raceway end)
+- Saturn after the Ring Raceway pad (about 250–310 m) was empty sand. Now it holds the HEXAGON HOP (ATTRACTIONS row 23):
+  six lavender hexagon tiles on the path, 6.5 m apart.
+  - Stepping on a tile lights it in its own colour with a rising note and a little sparkle. Lighting all six starts a
+    "hexagon storm" of sparkles over every tile, a chime, and the voice says that Saturn's north pole really has a giant
+    hexagon-shaped storm. It is a discovery; after 6 seconds the tiles go dim again for another go.
+  - No reading needed, nothing to lose, no timer to beat (the 6 seconds is only the celebration before the reset).
+  - The six tiles and their rims are ONE batch: lighting a tile changes the colours of its own top corners in place, so
+    it is one draw call and no new shader.
+  - A first version used sand-coloured tiles that were hard to see in the pictures; they are lavender now.
+- `tests/saturn-hex-hop.cjs` (new, the real ▶): six tiles, walking over them lights all six and gives the discovery, each lit
+  tile has its own colour, they go dim again, another go works, walking through the stretch (nothing in her lane), no page
+  errors. Still passing: `saturn-rides`, `saturn-race-stop`, `saturn-moon-garden`.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 277): the same speed, all spots −1.2 %, draw calls the same; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 277 — SATURN'S MOON GARDEN (whole-game review: Saturn's empty stretch)
+- Saturn from about 165 to 220 m was empty sand. Now it holds the MOON GARDEN (ATTRACTIONS row 22): six of Saturn's real
+  moons on glowing stands at her height, each with its own look (hazy orange Titan, snowball Enceladus, Mimas with its giant
+  crater, two-coloured Iapetus, icy Rhea, potato-shaped Hyperion).
+  - The 🐾 at a moon (or a tap) rings its own note, a glow ring circles it, and the voice says one thing about it. Meeting
+    all six is a discovery ("Saturn has more than a hundred!").
+  - Beside Enceladus an ICE GEYSER: stepping onto it shoots her about 6 m up (Saturn's strong pull) to a star. It fires
+    when she steps on, not again each time she lands back on it; stepping off and on gives another go.
+  - Placed so every 🐾 reaches its own thing: the moons are spaced round the cloud monkey's craft home, and the geyser is
+    beside Enceladus, not in front of it (standing to greet the moon first launched her).
+  - The moons and stands are one batch (one draw call); the glow ring is one small mesh.
+- `tests/saturn-moon-garden.cjs` (new, the real keys): six moons greeted with 🐾, the discovery, the geyser height (6.2 m)
+  and the star caught, she lands, no repeat launches, another go by stepping off and on, walking through with ▶ (nothing in
+  her lane), no page errors. Still passing: `saturn-rides`, `saturn-race-stop`.
+- **Speed** (`tests/perf/compare.cjs saturn`, against build 276): the same speed, all spots −0.8 % (next to the garden −3.5 %, one more
+  draw call there for the glow ring); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 276 — THE JUNGLE'S TREES, STUMPS AND FLOWERS (whole-game review)
+- The jungle's 22 trees had dark trunks, so from the side they read as a row of black poles. The trunks are now warm brown.
+  Two bigger versions were tried first and measured against build 275: much bigger, lower canopies (+6.8 %), then thicker
+  trunks 7.5 to 14 m tall with slightly bigger canopies (+6.3 %). Both filled more of the screen, and the screen area drawn
+  is what costs on the phones, so the trees keep their old size and height; only the colour changed (no cost).
+- The two dark boxes at the ends of the mud pit (the vine swing's start and landing) are round tree stumps with light
+  rings on top, the same size, so she lands on them exactly as before.
+- The 24 "jungle flowers" were single small dots. Now they are flowers: a stem, a yellow middle and four petals, on
+  low-poly shapes (fewer triangles than the old dots).
+- Tests: `ocean` (the vine swings across the mud onto the stump) and `review-paw-targets` (the first vine) still pass (with these stumps).
+- **Speed** (`tests/perf/compare.cjs jungle`, against build 275): the same speed, all spots −1.9 % (the two bigger tree versions were +6.8 % and +6.3 % and were not
+  kept); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 275 — THE MOON'S POLE FOREST THINNED, THE TREASURE COVE BECOMES A BEACH (whole-game review)
+- **The Moon**: the coaster's support posts stood every 128 track points in near-white, and the track loops many times
+  behind her, so the background was a "forest" of bright poles. Now every 256 points, in a soft moon grey: about half as
+  many, and they sit back against the sky. (Same batch, same material.)
+- **The Treasure Cove** was bare sand with 26 big dark-grey rocks. Now it is a real beach:
+  - 16 smaller sandstone rocks;
+  - 9 palm trees with coconuts along the back;
+  - 40 shells and starfish on the sand;
+  - three beach umbrellas with towels;
+  - a big pink seashell: 🐾 or a tap and she hears the sea (wave sounds, "Shhh... listen!", a new discovery).
+
+  All of it is in the landing's one batch (no new shaders, no new draw calls). The first version (12 palms, round shapes,
+  about 24,000 triangles against 7,300 for the old rocks) measured +3.0 % against build 274, so it was made lighter: low-poly
+  rocks, shells and coconuts, the palms' own light fronds, 9 palms (about 8,500 triangles). Then measured again.
+- **Tried and dropped:** soft shading baked into every planet batch (darker toward the base). At gentle values it could
+  not be seen (the toy blocks were 3 % darker on average), and stronger it only dulled the bright toy colours. Reverted.
+- **The profile of arriving at a planet** with the processor slowed 4× (`prof-arrive` in the scratch tools): no single slow
+  function; every frame is 150–300 ms and mostly drawing. So for the phones, the drawing work (pieces, triangles) is what
+  to reduce.
+- `tests/cove-beach.cjs` (new, the real keys): the 🐾 by the seashell plays the sea and says so, the treasure map still
+  answers, she walks with ▶ past all the new beach things. On build 274 it fails (no seashell). Still passing: `cove-parrot`, `islands`.
+- **Speed** (`tests/perf/compare.cjs`, against build 274): the Moon −0.8 % (7 measurements each), the Treasure Cove +0.9 % (every median within 1 ms; the first, heavier version was +3.0 % and was made lighter);
+  see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
+## Checkpoint: build 274 — THE WHOLE-GAME REVIEW, FIRST FIXES (things on top of each other, buttons that did not answer)
+The family asked for a thorough run through the whole game before anything else. `tools/audit-world.cjs` visited Earth
+and every place in space (a picture every 25 m, the scene audit, solid props in her lane, page errors) and checked every
+🐾 target: which ones she could never get with the paw because another thing sat on the same spot. No page errors
+anywhere. What it found, and the fixes:
+- **Friends and buttons that stood on top of each other** (the paw always picked the other one):
+  - the Moon: Rocky stood on the moon-buggy button (Rocky moved 5 m along);
+  - Mercury: Quartz-Kit and Sunny stood on the dome and the crater lookout (each moved 7 m along);
+  - Saturn: the rings button was on the alien (moved 4 m);
+  - Uranus: the one-tap ice stairs were on the ❄️ tunnel door (moved 1.5 m);
+  - the Treasure Cove: the map post, the map and its red crosses stood on the alien (moved 4 m);
+  - Earth: Juno the Singer stood on the first chalk friend (moved 3 m).
+- **Double buttons**: the first jungle vine had two (the fact won, so the swing never started; now the swing starts and
+  says the fact), the brick pile and the Block Builder had two, and the rainbow kite's post added a second, empty one.
+- **Mercury's crater lookout** kept the camera on the crater after she walked away; now it eases back to her when she
+  walks 6 m off.
+- **The volcano telescope** could be started from 2–3.5 m away and then stopped at once; now she steps to the eyepiece
+  (from farther away the voice says to climb the lookout).
+- **Out of place on Earth** (from the pictures):
+  - the "lone pink pole" in the castle plaza (x 422) was the old rainbow gate from when the world ended there: it stood
+    across the path, so the side camera saw only its edge. It now faces the camera, a rainbow arch just behind the path;
+  - the Art Plaza's Gallery button was an empty picture frame hanging in the air (x 798): it now stands on a wooden easel
+    with a little painting in it (made of the shared blocks, no new shaders).
+- After the fixes the paw check finds no unreachable target on Earth (111), the Moon, Mercury, Saturn, Uranus, the Toy
+  Universe, the jungle and the cove.
+- `tests/review-paw-targets.cjs` (new, the real keys and taps): the buggy, Rocky, Quartz-Kit, Sunny, the dome, the
+  crater camera coming back, the cove map, the jungle vine swing (and its fact), the telescope from the far end of the
+  lookout and JUMP stopping it. On build 273, 8 of its checks fail.
+- Tests that needed the new positions: `mercury-life` (where she stands to meet Sunny and Quartz-Kit), `islands` (she
+  looks through the telescope from the lookout). `chalk-friends` failed on builds 273 and 274 alike: it read the message
+  8 frames after she arrived, but the greeting comes about a second later; it now waits for the greeting (up to 15 s).
+- Still passing: `parks`, `sky-kite`, `islands`, `cove-parrot`, `moon-life`, `mercury-life`, `multiverse`, `ocean`,
+  `saturn-rings`, `chalk-friends`.
+- **Speed** (`tests/perf/compare.cjs`, against a control build): the same speed (Mercury −0.6 %, the Treasure Cove −2.2 %, the Art Plaza −2.5 %); see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- **iPhone 11 and iPhone 12** (the family's request): new `tools/phone-check.cjs` opens the game with those phones' screen
+  profiles, checks every button and JUMP, and measures a walk with the processor slowed 4×: all pass, memory the same as
+  build 273 (desktop imitation, not a real iPhone; see `PERFORMANCE_LOG.md`).
+- Not measured on an iPhone.
+
+## Checkpoint: build 273 — URANUS'S ICE PALACE WAITS FOR HER (ATTRACTIONS row 8, third round)
+- **The ice throne** stood her up by itself after 3 seconds. Now she sits as long as she likes; JUMP, 🐾 or ◀ ▶ hops her
+  down, and after 4 seconds a voice says once: "Press JUMP to hop down from the throne."
+- **The crystal hall**: ringing a wrong crystal started her over from the smallest. Now it keeps the crystals she already
+  rang, and the next one glows to show her (with a spoken hint now and then). No losing.
+- `tests/uranus-palace-wait.cjs` (new, the real keys): she is still on the throne after 6 seconds, the real JUMP and the
+  real ▶ hop her down; two right crystals, one wrong, then the rest: the wrong one keeps her two and the next one glows,
+  and the secret door opens. On build 272 it fails (she was stood up after 3 seconds). Still passing: `parks`,
+  `uranus-snowdance`, `uranus-bells`, `uranus-icecrystals`.
+- (This build was first finished in an earlier cloud machine that was replaced before it was pushed; it was redone and
+  re-tested from scratch here.)
+- **Speed** (`tests/perf/compare.cjs uranus`, against a control build): the same speed; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 272 — SATURN'S RACE: THE PAW STOPS IT (ATTRACTIONS row 6, third round)
 - **The Ring Raceway race** held her in for all three laps: with no keys the kart cruises on by itself, and only the free
   drive could be stopped. Now 🐾 stops the race too, whenever she wants: "Pit stop! What a drive!", the kart drives back

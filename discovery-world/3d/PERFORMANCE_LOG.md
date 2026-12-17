@@ -4,6 +4,96 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 280, Venus's Volcano Garden (desktop, software rendering; `tests/perf/compare.cjs venus`; not iPhone numbers)
+- The comparison's Venus spots now include 236 (between the first two volcanoes); 270 is at the third.
+- First version, lit cones plus a separate crater batch (2 draw calls): against build 279, 4 runs: all spots +1.0 %, at 236
+  45.2 → 47.0 ms (+3.9 %), steadily 1–3 ms slower in every run. Not accepted.
+- Shipped version: cones and craters in one batch in the shared flat glow material with the light baked into the colours.
+  Against build 279, 4 runs, two in each order: 40 45.5 → 46.8, 60 45.8 → 46.0, 100 45.0 → 44.8, 160 54.2 → 54.0, 236 46.0 → 47.2,
+  270 44.8 → 44.2 ms; all spots +0.6 %. Spot 236's mean comes from one slow run (50 ms) that also slowed spot 270; the
+  other three runs were −1, +1 and +1 ms. Draw calls at 236: 44 → 47 (the volcanoes, and the 🐾 hint marker).
+- Timing frames on the spot with the volcanoes shown and hidden: 236 41.1 vs 41.8 ms, 270 38.6 vs 38.8 ms (no cost to see).
+- Verdict: the same speed.
+
+## Build 279, Neptune's Diamond Rain (desktop, software rendering; `tests/perf/compare.cjs neptune`; not iPhone numbers)
+- The comparison's Neptune spots now include 236 (the new cloud); before, they jumped from 186 to 320.
+- First version, a big cloud of seven lit puffs: at 236, 41.9 → 46.3 ms (+10.6 %, one slow run; the typical frame 42 → 44 ms).
+  Smaller, four lit puffs: 41.0 → 43.8 ms (+6.7 %), steady in all four runs. Not accepted.
+- Timing frames on the spot with the cloud shown and hidden: the lit cloud cost about 1–2 ms a frame; the 🐾 hint marker
+  next to it (+2 draw calls, there for every 🐾 item) cost almost nothing.
+- Shipped version: the cloud uses the flat glow material with its light baked into the colours (lighter on top, darker
+  underneath), so no lighting is worked out per pixel. Against build 278, 4 runs, two in each order: 64 51.0 → 52.6, 95
+  51.4 → 52.0, 150 49.4 → 50.4, 186 47.0 → 47.2, 236 43.2 → 41.8, 320 41.0 → 40.4 ms; all spots +0.5 % (spot 64, 170 m from
+  the change, +3.1 % from one slow sample of 60 ms). Draw calls at 236: 32 → 35 (the cloud and the 🐾 hint marker).
+- Verdict: the same speed.
+
+## Build 278, Saturn's Hexagon Hop (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- Against build 277, 4 runs, two in each order (8 measurements of each build).
+  Means (277 → 278): 32 47.5 → 45.8, 62 47.9 → 47.4, 95 44.1 → 44.6, 150 46.1 → 46.5, 240 48.2 → 45.6, 320 44.2 → 45.0 ms;
+  all spots −1.2 %. Draw calls the same (the six tiles are one batch; lighting a tile changes its colours in place).
+- Verdict: the same speed.
+
+## Build 277, Saturn's Moon Garden (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
+- Against build 276, 4 runs, two in each order (10 measurements of each build with the comparison's own extra rounds).
+  Means (276 → 277): 32 48.3 → 48.6, 62 49.5 → 48.3, 95 47.3 → 44.4, 150 48.0 → 46.3, 240 47.6 → 48.4, 320 45.7 → 48.1 ms;
+  all spots −0.8 %. Draw calls the same except next to the garden (150: 51 → 52, the glow ring).
+- Spot 320 (+5.3 %) is 110 m from the garden, which draws nothing there; its measurements are scattered in both builds
+  (43–54 and 43–56 ms). Spot 150, next to the garden, is −3.5 %.
+- Verdict: the same speed.
+
+## Build 276, the jungle's trees, stumps and flowers (desktop, software rendering; `tests/perf/compare.cjs jungle`; not iPhone numbers)
+- Against build 275, 4 runs each time (two in each order).
+- First version, much bigger and lower canopies (trees 6 to 11 m): all spots +6.8 % (40: 44.8 → 48.8, 300: 41.4 → 45.0 ms).
+  Not accepted.
+- Second version, thicker trunks 7.5 to 14 m tall with slightly bigger canopies: all spots +6.3 % (240: 45.6 → 50.1 ms).
+  Not accepted. Draw calls were the same and triangles fewer in both: the cost is the screen area the leaves and trunks fill.
+- Shipped version, the trees at their old size and height with only a warm trunk colour, plus the round stumps and the petal
+  flowers (fewer triangles than the old dots): 20 → 300 means 46.6 → 46.2 (40), 46.2 → 45.2 (140), 48.8 → 49.4 (162),
+  46.6 → 45.0 (240), 43.6 → 42.6 (300) ms; all spots −1.9 %. Verdict: the same speed.
+- **Lesson for the graphics work:** on this game, more screen area covered by scenery costs more than more triangles. Make
+  things look better with colour, shape and detail at the same size, not by making them bigger.
+
+## Build 275, the Moon's poles and the Treasure Cove beach (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 274 (the only differences are these two changes), runs in both orders.
+- The Moon (half as many coaster posts), 4 runs (7 measurements each). Means (274 → 275): 20 40.9 → 40.4, 30 41.9 → 41.0,
+  50 40.7 → 40.9, 66 41.1 → 40.3, 79 40.7 → 41.0 ms; all spots −0.8 %.
+- The Treasure Cove, first version (12 palms, round shapes, about 24,000 triangles against 7,300 for the old rocks),
+  4 runs: all spots +3.0 % (spot 30 medians 36.5 → 38.5). Not accepted: made lighter (low-poly rocks, shells, coconuts and
+  fronds, 9 palms, about 8,500 triangles). The lighter version, 4 runs (7 measurements each): 20 37.4 → 38.0,
+  30 36.9 → 37.3, 130 35.7 → 38.1 (two measurements of 41 and 43; medians 36 → 37), 235 38.3 → 36.1 ms; all spots +0.9 %,
+  every median within 1 ms. Draw calls the same (35/34/29/29).
+- Verdict: the same speed, within this machine's run-to-run spread (a control build with no change measured ±0.7–2.8 %).
+- Tried and dropped: baked soft shading in every planet batch (no cost per frame, but it could not be seen).
+
+## Build 274, the whole-game review, first fixes (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Measured against a CONTROL (build 273's code with only the build number changed), runs in both orders.
+- Mercury (Quartz-Kit, Sunny and the crater camera moved), 6 runs (8 measurements of each build). Means (control → 274):
+  60 44.8 → 43.2, 100 43.1 → 43.1, 150 60.0 → 58.8, 180 46.1 → 47.8 ms; all spots −0.6 %. At spot 180, one measurement of
+  56 ms; the medians are the same (47 → 47).
+- The Treasure Cove (the map moved), 2 runs (5 measurements each): 20 39.2 → 36.4, 30 36.2 → 35.8, 130 34.6 → 34.6,
+  235 34.4 → 34.4 ms; all spots −2.2 %.
+- The Art Plaza (the new easel, 6 shared-material blocks), 2 runs: 813 65.0 → 64.0, 845 65.0 → 65.0, 860 65.0 → 62.0,
+  880 64.5 → 62.0 ms; all spots −2.5 %.
+- **The new phone check** (`tools/phone-check.cjs`, Playwright's iPhone 11 and iPhone 12 profiles; desktop software
+  rendering imitating a phone, NOT iPhone numbers), a walk over Earth, the Moon, Saturn and the jungle with the processor
+  slowed 4×. 273 → 274: iPhone 11 profile median 78 → 63 ms, 95th percentile 157 → 140, longest single task 724 → 652 ms;
+  iPhone 12 profile median 59 → 61, 95th percentile 167 → 140, longest 723 → 528 ms. Memory the same: JS heap about
+  170–182 MB, 164 textures, about 1330 geometries, 134 shader programs. All buttons on screen, none covered, JUMP works,
+  portrait shows the turn-sideways tip. To improve: the longest single task (0.5–0.7 s with the slow processor) comes
+  when a planet is built on arrival.
+- Verdict: the same speed. The moves change no drawing work; the easel adds a few small blocks of materials already in
+  use (no new shaders).
+
+## Build 273, Uranus's Ice Palace waits for her (desktop, software rendering; `tests/perf/compare.cjs uranus`; not iPhone numbers)
+- Measured against a CONTROL: build 272's code with only the build number changed, so the only difference is the palace
+  change. Six runs, three in each order (6 measurements of each build). Means (control → 273): 60 42.3 → 43.3,
+  80 42.0 → 42.3, 95 40.2 → 40.8, 185 56.5 → 57.0, 270 43.2 → 43.3, 320 38.8 → 38.8 ms; all spots +1.0 %, every spot
+  within 1 ms (the comparison reports whole milliseconds). Draw calls the same (56–67).
+- This cloud machine is much faster than the one before (about 40 ms a frame here against about 130 ms), so these numbers
+  are not comparable with earlier rows.
+- Verdict: the same speed. The new code runs only while she sits on the throne or when a crystal is tapped, and neither
+  happens in the measured spots.
+
 ## Build 272, Saturn's race: the paw stops it (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
 - Against build 271, eight runs, four in each order (11 measurements of each build). Means (271 → 272): 32 132.1 → 133.1,
   62 133.8 → 141.5, 95 128.0 → 128.5, 150 135.0 → 134.0, 240 130.8 → 128.0, 320 124.8 → 126.2 ms; all spots +0.9 %.

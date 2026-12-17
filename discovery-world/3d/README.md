@@ -12,6 +12,32 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 280: Venus's Volcano Garden
+- Venus's last stretch has three little volcanoes. Press 🐾 at each one: it puffs up sparkles in its own colours with a deep BOOM. Wake all three for a surprise.
+
+## 3D build 279: Neptune's Diamond Rain
+- Before Neptune's skydive chamber: a dark storm cloud. Press 🐾 under it and it rumbles and rains six sparkly diamonds; walk over them to collect them all.
+
+## 3D build 278: Saturn's Hexagon Hop
+- After the Ring Raceway on Saturn: six hexagon tiles on the path light up as she steps on them, each with a rising note; all six start a sparkly "hexagon storm" and the voice tells her about Saturn's real hexagon-shaped storm.
+
+## 3D build 277: Saturn's Moon Garden
+- After the Star Blaster on Saturn: six of Saturn's moons to greet with 🐾 (each its own note and fact), and an ice geyser that shoots her up to a star.
+
+## 3D build 276: the jungle's trees, stumps and flowers
+- The jungle's trees have warm-brown trunks (they looked like black poles), the mud pit's ends are round tree stumps, and the flowers have petals.
+
+## 3D build 275: the Moon's poles thinned, the Treasure Cove becomes a beach
+- The Moon's coaster has half as many support poles, in soft grey, so the background is no longer a forest of white poles.
+- The Treasure Cove has palm trees, sandstone rocks, shells, starfish and beach umbrellas, and a big seashell: press 🐾 to hear the sea.
+
+## 3D build 274: the whole-game review, first fixes
+- Friends and buttons that stood on top of each other were moved apart (the Moon, Mercury, Saturn, Uranus, the Treasure Cove and Earth), so the 🐾 reaches every one; double buttons on the jungle vine, the brick pile and the kite were fixed; Mercury's crater camera comes back to her, and the volcano telescope starts from the lookout.
+- The castle plaza's rainbow gate now faces you (it looked like a lone pink pole), and the Art Plaza's gallery frame stands on an easel with a painting.
+
+## 3D build 273: Uranus's Ice Palace waits for her
+- The ice throne no longer stands her up after 3 seconds (JUMP, 🐾 or ◀ ▶ hops down), and a wrong crystal in the crystal hall no longer starts her over: the next crystal glows.
+
 ## 3D build 272: Saturn's race, the paw stops it
 - On Saturn's Ring Raceway, 🐾 now stops a race whenever she wants (it used to hold her in for all three laps).
 

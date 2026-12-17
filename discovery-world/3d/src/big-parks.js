@@ -134,15 +134,20 @@ export function uranusIcePalace(k) {
   b.put(G0.box, x(70), .8, -4.6, deep, [2.4, 1.6, 1.2]); b.put(G0.box, x(70), 2.6, -5.1, ice, [2.4, 3, .3]); gb.put(G0.oct, x(70), 4.4, -5, '#ffd23f', .5); b.put(G0.box, x(70), .05, -2.5, '#6aa8e8', [5, .1, 4]);
   const throne = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3, 1.4), new THREE.MeshBasicMaterial({ visible: false })); throne.position.set(x(70), 1.5, -4.6); k.add(throne);
   k.tapIt(throne, () => { if (!near(P, x(70), 0, 6, 1.5)) return; S.chime(); k.api.burst(x(70), 3, -4, ['#ffd23f', '#ffffff', '#9fd8ff'], 24, 2); k.fact('👑 You sit on the ice throne! You are the queen of the Ice Palace!', 'uranusthrone');
-    rideTo(k, 'throne', R => { P.x = x(70); P.y = 1.6; P.z = -4.2; P.facing = 1; return R.t > 3; }, () => { P.y = 0; P.z = 0; P.x = x(72.5); }); }, x(70), 'uranusthrone');
+    // (build 273) the throne waits for her (it used to stand her up after 3 seconds): JUMP, 🐾 or ◀ ▶ hops down; a voice hint once
+    rideTo(k, 'throne', R => { if (!R.onJump) { R.onJump = R.onPaw = () => { R.stop = true; }; G.throneRide = R; } P.x = x(70); P.y = 1.6; P.z = -4.2; P.facing = 1;
+      if (R.t > 4 && !R.hinted) { R.hinted = true; k.say('👑 Press JUMP to hop down from the throne.', true); }
+      const st = k.api.stick ? k.api.stick() : { x: 0 }; return R.stop || (R.t > .8 && Math.abs(st.x) > .5); }, () => { G.throneRide = null; P.y = 0; P.z = 0; P.x = x(72.5); }); }, x(70), 'uranusthrone');
   // ---- the CRYSTAL HALL (76–90): ring the crystals from the smallest to the biggest → a secret door opens ----
   const sizes = [.5, .7, .9, 1.1, 1.3], crys = sizes.map((s, i) => { const m = new THREE.Mesh(G0.oct, toy(['#9fe6ff', '#c9a6ff', '#ff9fd2', '#9fffd0', '#fff3a6'][i], { em: '#bfe6ff', ei: .3, cc: 1 })); m.scale.set(s * .6, s * 1.4, s * .6); m.position.set(x(78 + [2, 4.2, 0, 6.4, 8.6][i]), s * 1.4, -3.6); k.add(m); return m; });
-  let order = 0, open = 0, glowT = crys.map(() => 0);
+  let order = 0, open = 0, glowT = crys.map(() => 0), hintN = 0;
   const door = new THREE.Mesh(new THREE.BoxGeometry(2.4, 4, .3), toy(deep, { r: .2, cc: 1 })); door.position.set(x(88.5), 2, -5.25); k.add(door);
   crys.forEach((m, i) => k.tapIt(m, () => { glowT[i] = 1; S.tone(880 - i * 110, .4, 'sine', .07, 1); const want = sizes.indexOf([...sizes].sort((a, b) => a - b)[order]);
-    if (open) return; if (i === want) { order++; if (order === sizes.length) { open = .001; S.twinkle(); k.fact('✨ You rang them all, from small to big! A secret door opens to an ice tunnel!', 'uranussecret'); } } else { order = i === sizes.indexOf(sizes[0]) ? 1 : 0; if (!order) k.say('🔔 Try from the smallest crystal to the biggest!', true); } }));
+    if (open) return; if (i === want) { order++; if (order === sizes.length) { open = .001; S.twinkle(); k.fact('✨ You rang them all, from small to big! A secret door opens to an ice tunnel!', 'uranussecret'); } }
+    // (build 273) a wrong crystal keeps the ones she already rang (it used to start her over): the next crystal glows to show her
+    else { glowT[want] = 1; hintN++; if (hintN === 1 || hintN % 3 === 0) k.say('🔔 This one glows next: the next smallest crystal!', true); } }));
   G.interact.push({ x: x(82), y: 0, layer: 'space', disc: 'uranuscrystals', run: () => k.say('🔔 Ring the crystals, from the smallest to the biggest!', true), hintY: 2.4 });
-  G.icePalace = { ring: i => crys[i].userData.tap(), sizes, get open() { return open > 0; } };
+  G.icePalace = { ring: i => crys[i].userData.tap(), sizes, get open() { return open > 0; }, get order() { return order; }, glow: () => glowT.slice() };
   const tun = makeBatch(); for (let i = 0; i < 6; i++) tun.put(G0.torus, x(88.5), 1.6, -6 - i * 1.6, '#9fe6ff', [1.7, 2, 1], [0, 0, 0]); k.add(tun.mesh(glowMat()));
   const treasure = new THREE.Mesh(G0.oct, toy('#ffd23f', { em: '#ffb000', ei: .9 })); treasure.scale.set(.5, .7, .25); treasure.position.set(x(88.5), 1.4, -13); k.add(treasure);
   // ---- the BALLROOM (90–106): snow dancers twirl; tap them and they dance faster; the floor glows where you walk ----
@@ -182,7 +187,7 @@ export function uranusIcePalace(k) {
   const stairs = new THREE.Mesh(new THREE.BoxGeometry(6.4, 6, 1.6), new THREE.MeshBasicMaterial({ visible: false })); stairs.position.set(x(66.5), 3, -4.4); k.add(stairs);
   const climb = () => { if (P.ride || P.layer !== 'space' || P.x < x(60) || P.x > x(74)) return; const up = P.y < 1; if (!up && Math.abs(P.y - F2) > 1) return; k.disc('uranusstairs', '🧊 Up and down the ice stairs!');
     rideTo(k, 'icestairs', R => { const f = Math.min(1, R.t / 2.2), g = up ? f : 1 - f; P.x = x(63.5 + g * 6); P.y = Math.min(F2, Math.ceil(g * 10) * .6); P.z = -4.4 * Math.min(1, R.t * 3) * (f < .97 ? 1 : 0); P.facing = up ? 1 : -1; return f >= 1; }, () => { P.y = up ? F2 : 0; P.x = x(up ? 70.5 : 62.5); P.z = 0; }); };
-  k.tapIt(stairs, climb, x(66), 'uranusstairsup'); G.interact.push({ x: x(68), y: F2, layer: 'space', disc: 'uranusstairsdown', run: climb, hintY: 2.4 });
+  k.tapIt(stairs, climb, x(64.5), 'uranusstairsup'); /* (whole-game review: was x(66), on the ❄️ tunnel door, whose 🐾 it hid) */ G.interact.push({ x: x(68), y: F2, layer: 'space', disc: 'uranusstairsdown', run: climb, hintY: 2.4 });
   const path = new THREE.CatmullRomCurve3([[107.2, 6.4, -1.2], [109, 6, -2.5], [109.5, 4.5, -5], [108, 3, -7.5], [105, 1.8, -7.5], [104.5, 1, -4.5], [106.5, .7, -1.5], [108.5, .7, -.6]].map(([a, y, z]) => V3(x(a), y, z)), false, 'catmullrom', .35);
   slideTube(k, path, { segs: 90, r: .9, cols: ['#bfe6ff', '#ffffff'], bands: 14 });
   let cool = 0; k.U.push(dt => { cool = Math.max(0, cool - dt); if (!cool && P.layer === 'space' && !P.ride && P.grounded && Math.abs(P.y - F2) < .2 && P.x > x(106.6) && P.vx > .3) { cool = 2; G.startSlide(path, { vmax: 8 }); k.disc('uranusslide', '🧊 Down the ice slide!'); } });

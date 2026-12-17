@@ -55,7 +55,8 @@ const RESIDENTS = [
       await visit(x);
       assert.equal(await count(kind), 1, `${name} must live in its district exactly once`);
       assert.equal(await page.locator(`.creatureChoice[data-c="${kind}"]`).count(), 0, 'world resident is not a player choice');
-      assert.ok((await ev(() => document.querySelector('#toast').textContent)).includes(name), 'nearby resident greets the player');
+      // (build 274) wait for the greeting (it comes about a second after she arrives); a fixed 8 frames raced it
+      assert.ok(await page.waitForFunction(n => document.querySelector('#toast').textContent.includes(n), name, { timeout: 15000 }).then(() => true, () => false), 'nearby resident greets the player');
       const before = await model(kind); assert.ok(before.visible, 'resident is visible near the player');
       const p = before.screen;
       assert.ok(p.x > 0 && p.x < 844 && p.y > 0 && p.y < 290, 'resident has an unobstructed touch position above the controls');

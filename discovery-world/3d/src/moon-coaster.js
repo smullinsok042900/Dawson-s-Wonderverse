@@ -48,12 +48,14 @@ export function buildMoonCoaster(k) {
   for (let i0 = 0; i0 < N; i0 += 600) jobs.push(() => {
     for (let i = i0; i < Math.min(N, i0 + 600); i++) {
       if (i % 120 === 0) { V(i, pos, pA); glow.put(bead, pA.x, pA.y, pA.z, (i / 120) % 3 ? '#62f0ff' : '#ff6fd8', 1, ringRot(i)); }
-      if (i % 128 !== 0 || flag[i] === 'C' || flag[i] === 'T' || flag[i] === 'L' || flag[i] === 'S') continue;
+      // (build 275) every 256 points (was 128) and in a soft moon grey (was near-white): the whitish posts every few
+      // metres stood out against the black sky as a 'forest of poles' behind everything she did
+      if (i % 256 !== 0 || flag[i] === 'C' || flag[i] === 'T' || flag[i] === 'L' || flag[i] === 'S') continue;
       V(i, pos, pA); V(i, up, uA); if (uA.y < .35) continue;                        // (no posts under upside-down track)
       if (pA.z > -9) continue;                                                       // (never on the path or the activities)
       const g = ground(pA.x, pA.z), h = pA.y - .45 - g; if (h < 1.2) continue;
       const r = .18 + Math.min(.6, h * .004);
-      skel.put(post, pA.x, g + h / 2, pA.z, '#eef2ff', [r, h, r]);
+      skel.put(post, pA.x, g + h / 2, pA.z, '#8d96ad', [r, h, r]);
       skel.put(cyl, pA.x, g + .3, pA.z, '#8a93a8', [r * 2.2, .6, r * 2.2]);                     // the foot
       for (let y = 24; y < h - 6; y += 60) glow.put(ringCyl, pA.x, g + y, pA.z, '#62f0ff', [r * 1.35, .18, r * 1.35]); // glowing rings up the tall towers
       // (no diagonal braces: long slanted shapes are slow to draw on some phones)

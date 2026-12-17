@@ -1,0 +1,78 @@
+// (build 274) THE PHONE CHECK for iPhone 11 and iPhone 12 (the family's request, 2026-12-17).
+// Opens the game with Playwright's "iPhone 11" and "iPhone 12" profiles (their screen sizes, touch and Safari's identity), in
+// landscape and in portrait, and checks:
+//   - the game starts, the picture fills the screen, and no page errors;
+//   - every visible on-screen button is inside the screen, big enough for a finger (36 px or more), and not covered by
+//     another button (checked with elementFromPoint at its centre: a real tap there reaches it);
+//   - with the processor slowed down 4×, a walk across Earth and three planets: median and slowest frame times, long tasks;
+//   - memory afterwards: JS heap, textures, geometries, shader programs (must not grow from build to build);
+//   - the adaptive graphics level it settled on.
+// These are DESKTOP (software rendering) results that imitate a phone. They are NOT iPhone results: only ⚙️ → Performance
+// Test → Copy Test Results on the real phone counts.
+// usage: NODE_PATH=$(npm root -g) node tools/phone-check.cjs index.html [old.html]   (with two files: prints both, old first)
+const { chromium, devices } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const files = process.argv.slice(2); if (!files.length) { console.log('usage: node tools/phone-check.cjs index.html [old.html]'); process.exit(2); }
+const PROFILES = ['iPhone 11 landscape', 'iPhone 12 landscape', 'iPhone 11', 'iPhone 12'];
+const PLANETS = ['moon', 'saturn', 'jungle'];
+let failed = 0; const check = (ok, what, info) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + what + (info !== undefined ? '  — ' + JSON.stringify(info) : '')); };
+
+async function run(b, file, prof, walk) {
+  const ctx = await b.newContext({ ...devices[prof] }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { window.__longTasks = []; try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__longTasks.push(e.duration))).observe({ type: 'longtask', buffered: true }); } catch (e) {} });
+  await p.goto('file://' + path.resolve(file), { timeout: 600000 }); await p.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 });
+  const vp = devices[prof].viewport, tag = `${path.basename(file)} ${prof}`;
+  if (vp.height > vp.width) { // the game is played sideways: in portrait the phone shows the turn-sideways tip (over the play button)
+    check(await p.locator('#rotate').isVisible(), `${tag}: portrait shows the turn-sideways tip`);
+    check(!errs.length, `${tag}: no page errors`, errs.slice(0, 3)); await ctx.close(); return { errs: errs.length };
+  }
+  await p.locator('#playBtn').tap(); await p.waitForFunction(() => window.__DDW3 && __DDW3.player, null, { timeout: 60000 }); await sleep(4000);
+  // the picture fills the screen
+  const cv = await p.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), pw: __DDW3.renderer.domElement.width, ph: __DDW3.renderer.domElement.height }; });
+  check(Math.abs(cv.w - vp.width) <= 2 && Math.abs(cv.h - vp.height) <= 2, `${tag}: the picture fills the screen`, cv);
+  // the buttons: inside the screen, finger-sized, and a tap at the centre reaches the button itself
+  const btn = await p.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('button, [role=button], .btn, #joy, #stick')) {
+      const s = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < .05 || r.width < 1 || r.height < 1) continue;
+      let hidden = false; for (let a = el.parentElement; a; a = a.parentElement) { const t = getComputedStyle(a); if (t.display === 'none' || t.visibility === 'hidden' || +t.opacity < .05) { hidden = true; break; } } if (hidden) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2, top = document.elementFromPoint(cx, cy);
+      out.push({ id: el.id || el.className || el.textContent.trim().slice(0, 12), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height),
+        inside: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, reach: !!top && (top === el || el.contains(top) || top.contains(el)), by: top && top !== el && !el.contains(top) ? (top.id || top.className || top.tagName) : '' });
+    }
+    return out;
+  });
+  const outside = btn.filter(x => !x.inside), small = btn.filter(x => Math.min(x.w, x.h) < 36), covered = btn.filter(x => !x.reach);
+  check(btn.length > 3, `${tag}: on-screen buttons found`, btn.length);
+  check(!outside.length, `${tag}: every button is inside the screen`, outside.slice(0, 6));
+  check(!covered.length, `${tag}: a tap reaches every button (none covered)`, covered.slice(0, 6));
+  if (small.length) console.log(`NOTE ${tag}: buttons smaller than 36 px (fine for grown-up controls, check if Dawson uses them):`, JSON.stringify(small.slice(0, 8)));
+  // a real tap on the jump button makes her jump
+  const jumped = await p.evaluate(() => { const b = document.querySelector('#jumpBtn, [data-k=jump], .jump'); return b ? 1 : 0; });
+  if (jumped) { const y0 = await p.evaluate(() => __DDW3.player.y); await p.locator('#jumpBtn, [data-k=jump], .jump').first().tap(); const up = await p.waitForFunction(y => __DDW3.player.y > y + .3, y0, { timeout: 8000 }).then(() => true, () => false); check(up, `${tag}: tapping JUMP makes her jump`); }
+  let res = { errs: errs.length };
+  if (walk) {
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await p.evaluate(() => { window.__longTasks.length = 0; });
+    const frames = async () => p.evaluate(() => new Promise(r => { const f = []; let last = performance.now(); const t0 = last; const k = () => { const t = performance.now(); f.push(t - last); last = t; if (t - t0 < 4000) requestAnimationFrame(k); else r(f); }; requestAnimationFrame(k); }));
+    const all = [];
+    for (const x of [-40, 120, 300, 560, 840]) { await p.evaluate(x => __DDW3.teleport(x, 0), x); await sleep(2500); all.push(...await frames()); }
+    for (const pl of PLANETS) {
+      await p.evaluate(pl => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(q => q[0] === pl)), pl);
+      await p.waitForFunction(() => __DDW3.player.layer === 'space' && !__DDW3.player.ride, null, { timeout: 240000 }).catch(() => {});
+      const X = await p.evaluate(() => __DDW3.player.x); for (const dx of [30, 140]) { await p.evaluate(a => { const P = __DDW3.player; P.ride = null; P.x = a; P.vx = 0; }, X - 20 + dx); await sleep(2500); all.push(...await frames()); }
+    }
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    all.sort((a, c) => a - c); const q = f => all[Math.min(all.length - 1, Math.floor(all.length * f))];
+    const mem = await p.evaluate(() => ({ heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, tex: __DDW3.renderer.info.memory.textures, geos: __DDW3.renderer.info.memory.geometries, progs: __DDW3.renderer.info.programs.length, level: __DDW3.G.gfx.level, longTasks: window.__longTasks.length, longest: Math.round(Math.max(0, ...window.__longTasks)) }));
+    res = { ...res, frames: all.length, median: Math.round(q(.5)), p95: Math.round(q(.95)), worst: Math.round(all[all.length - 1]), ...mem };
+    console.log(`MEASURE ${tag} (4× slower processor, desktop software rendering): ` + JSON.stringify(res));
+  }
+  check(!errs.length, `${tag}: no page errors`, errs.slice(0, 3));
+  await ctx.close(); return res;
+}
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
+  for (const f of files) for (const prof of PROFILES) await run(b, f, prof, prof === 'iPhone 11 landscape' || prof === 'iPhone 12 landscape');
+  await b.close(); console.log(failed ? `${failed} FAILED` : 'ALL PASSED'); process.exit(failed ? 1 : 0);
+})();

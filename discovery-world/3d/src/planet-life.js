@@ -443,7 +443,7 @@ export function populate(k, spots) {
     else if (c.kind === 'crystalkid') { k.say('🎶 Ting ting! Chime sings for you!', true); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => { k.Sound.tone(f, .3, 'sine', .06, 1); k.api.burst(c.x, 1.3 + i * .2, c.z, ['#ff6fd8', '#62f0ff', '#ffe36e', '#7dffb0'][i], 6, 1.2); }, i * 220)); }
     else k.say(`😊 ${c.sp.voice}`, true);
   }
-  const toastEl = typeof document !== 'undefined' ? document.getElementById('toast') : null, bubbleBusy = () => !!(toastEl && toastEl.classList.contains('shown'));
+  const toastEl = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('toast') : null /* (build 280: the node tests' stand-in page has no getElementById) */, bubbleBusy = () => !!(toastEl && toastEl.classList.contains('shown'));
   // only creatures near the camera move; a few at a time
   k.U.push((dt, t) => {
     for (const c of list) {
