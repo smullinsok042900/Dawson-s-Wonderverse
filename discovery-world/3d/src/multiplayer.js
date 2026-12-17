@@ -62,7 +62,7 @@ function relayTransport(url) {
       else if (m.type === 'clock') T.offset = m.t - Date.now(); };
     ws.onclose = () => { T.onStatus(false); if (wantOpen) { clearTimeout(timer); timer = setTimeout(open, 1000); } res(false); }; ws.onerror = () => { }; });
   T.connect = async () => { wantOpen = true; await open(); return id; };
-  T.join = async (code, state) => { wantOpen = true; if (!ws || ws.readyState > 1) await open(); return new Promise(res => { room = code; last = state; T._joined = m => { if (m.full) room = null; res({ ok: !m.full, full: !!m.full }); }; /* (helper/mp: a full room is not re-joined on the next reconnect) */ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', room, id, state })); else { room = null; res({ ok: false }); } }); };
+  T.join = async (code, state) => { wantOpen = true; if (!ws || ws.readyState > 1) await open(); return new Promise(res => { room = code; last = state; T._joined = m => { if (m.full || m.denied) room = null; res({ ok: !m.full && !m.denied, full: !!m.full }); }; /* (helper/mp: a full room is not re-joined on the next reconnect) */ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', room, id, state })); else { room = null; res({ ok: false }); } }); };
   T.send = state => { last = state; if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'state', state })); };
   T.setShared = (key, obj) => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'obj', key, obj })); };
   T.sendEvent = evt => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'evt', evt })); };
