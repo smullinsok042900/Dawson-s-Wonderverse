@@ -73,7 +73,7 @@ export function mercuryFunhouse(k) {
     // (build 73 speed) the mirror shows a PICTURE of you, refreshed every third frame by a little camera at the mirror that
     // sees only you (one draw call on screen, instead of a whole second character: about 55 draw calls)
     const MW = 2.2, MH = 2.6, rt = new THREE.WebGLRenderTarget(176, 208), mcam = new THREE.PerspectiveCamera(40, MW / MH, .2, 20), LAYER = 5;
-    const pic = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false })); pic.scale.x = -1; pic.visible = false; k.add(pic); mcam.layers.set(LAYER);
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false })); pic.scale.x = -1; pic.visible = false; k.add(pic); mcam.layers.set(LAYER); (k.g.userData.ownedTextures ||= []).push(rt); /* (freed with the planet) */
     let said = false, fno = 0, tagged = null; const bg = new THREE.Color('#cfe3ff');
     k.U.push(() => { const inRoom = onPlanet(P) && P.x > x(a) - 4 && P.x < x(c) + 4 && P.y < F2 - .5; refl.visible = inRoom; pic.visible = inRoom;
       if (!inRoom) return; if (!said) { said = true; k.fact('🪞 The Hall of Infinite Mirrors! The mirror shows you, and the mirror in the mirror, again and again, forever!', 'mercuryinfinite'); }

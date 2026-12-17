@@ -489,7 +489,7 @@ function mercuryMirrorMaze(k, X) {
   // your reflection (build 73): a live PICTURE of you on the mirror you stand at, funnily stretched; a little camera at the
   // mirror sees only you and refreshes it every third frame (one draw call, instead of a whole second character)
   const MW = 2.2, MH = 2.6, rt = new THREE.WebGLRenderTarget(176, 208), mcam = new THREE.PerspectiveCamera(40, MW / MH, .2, 20), LAYER = 5, mbg = new THREE.Color('#e6f4ff');
-  const pic = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false })); pic.visible = false; k.add(pic); mcam.layers.set(LAYER);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false })); pic.visible = false; k.add(pic); mcam.layers.set(LAYER); (k.g.userData.ownedTextures ||= []).push(rt); /* (freed with the planet) */
   let fno = 0, tagged = null;
   k.U.push((dt, t) => {
     for (const d of doors) if (d.opened && d.open < 1) { d.open = Math.min(1, d.open + dt * 1.6); d.piv.rotation.y = .7 + d.open * (Math.PI / 2 - .7) ; d.piv.position.y = d.open * 3.2; }
