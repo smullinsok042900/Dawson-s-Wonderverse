@@ -132,12 +132,39 @@ export const fits = (kind, id) => { const sl = slotOf(id); return !!(sl && FIT[k
 // put on / take off: returns the worn objects; call again whenever the outfit changes (cheap: shared geometry)
 export function wear(P, kind, outfit = {}) {
   if (!P || !P.B) return; const fit = FIT[kind]; if (!fit) return;
-  P.worn = P.worn || {};
+  P.worn = P.worn || {}; let changed = !P.wornDraw;
   for (const [slot] of SLOTS) { const want = outfit[slot] && fits(kind, outfit[slot]) ? outfit[slot] : null, have = P.worn[slot];
     if (have && have.userData.acc === want) continue;
-    if (have) { have.parent && have.parent.remove(have); P.worn[slot] = null; }
+    if (have) { have.parent && have.parent.remove(have); P.worn[slot] = null; changed = true; }
     if (!want) continue; const src = itemMesh(want); if (!src) continue; const f = fit[slot], bone = P.B[f.b]; if (!bone) continue;
-    const m = src.clone(); m.userData = { ...src.userData }; m.scale.setScalar(f.s || 1); m.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); attach(bone, m, f.p[0], f.p[1], f.p[2]); P.worn[slot] = m; }
+    const m = src.clone(); m.userData = { ...src.userData }; m.scale.setScalar(f.s || 1); m.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); attach(bone, m, f.p[0], f.p[1], f.p[2]); P.worn[slot] = m; changed = true; }
+  if (changed) regroup(P);
+}
+// (second slice, speed: her character is drawn in every view) WORN THINGS THAT HANG FROM THE SAME BONE ARE DRAWN AS ONE MESH.
+// A hat and glasses both sit on the head bone; a necklace and a backpack both on the spine: they never move apart, so
+// their shapes are joined into one geometry in that bone's own space (one draw call and one shadow instead of one each).
+// Things that move by themselves (flapping wings, the bobbing balloon and umbrella) and the helmet with its glass bubble stay
+// as they were. P.worn[slot] is still the thing itself, in its place on the bone (hidden while the joined mesh draws it),
+// so everything that asks "what is she wearing, and where is it" works as before.
+const still = h => { const o = h.userData.opts || {}; return h.isMesh && !o.flap && !o.bob && !o.bubble; };
+const _n3 = new THREE.Matrix3();
+export function joinedGeometry(hs) {
+  let nv = 0, ni = 0; for (const h of hs) { nv += h.geometry.attributes.position.count; ni += h.geometry.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+  for (const h of hs) { h.updateMatrix(); const g = h.geometry, p = g.attributes.position.array, n = g.attributes.normal.array, e = h.matrix.elements, q = _n3.getNormalMatrix(h.matrix).elements, cnt = g.attributes.position.count, ix = g.index.array;
+    for (let i = 0; i < cnt; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], o = (vo + i) * 3;
+      pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const a = n[i * 3], b = n[i * 3 + 1], c = n[i * 3 + 2], nx = q[0] * a + q[3] * b + q[6] * c, ny = q[1] * a + q[4] * b + q[7] * c, nz = q[2] * a + q[5] * b + q[8] * c, l = Math.hypot(nx, ny, nz) || 1;
+      nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l; }
+    col.set(g.attributes.color.array, vo * 3); for (let i = 0; i < ix.length; i++) idx[io + i] = ix[i] + vo; vo += cnt; io += ix.length; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); return g;
+}
+function regroup(P) {
+  for (const m of P.wornDraw || []) { m.parent && m.parent.remove(m); m.geometry.dispose(); } P.wornDraw = [];
+  const groups = new Map();
+  for (const slot in P.worn) { const h = P.worn[slot]; if (!h) continue; h.visible = true; if (!still(h) || !h.parent) continue; if (!groups.has(h.parent)) groups.set(h.parent, []); groups.get(h.parent).push(h); }
+  for (const [bone, hs] of groups) { if (hs.length < 2) continue; // (one thing alone on its bone is drawn as itself, exactly as before)
+    const m = new THREE.Mesh(joinedGeometry(hs), shinyMat()); m.castShadow = true; m.receiveShadow = true; m.userData.joined = hs.map(h => h.userData.acc); bone.add(m); for (const h of hs) h.visible = false; P.wornDraw.push(m); }
 }
 // a little life: wings flap; the cape and scarf ends sway a bit when running (only what is worn, only while visible)
 export function tickWorn(P, t, run = 0) { if (!P || !P.worn) return; const w = P.worn.back; if (w && w.userData.opts && w.userData.opts.flap) w.scale.x = (w.userData.s0 || (w.userData.s0 = w.scale.x)) * (1 + Math.sin(t * (6 + run * 8)) * .12);
