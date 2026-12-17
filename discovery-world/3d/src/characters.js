@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { sculpt, makeSkeleton, attach, skin } from './sculpt.js';
 import { plushNormal } from './nature.js';
 import { addFur } from './fur.js';
+import { patternedGeometry } from './dress-patterns.js'; // (dress-up expansion: patterns painted into the body's own colours)
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 // (build 140) parts that never move apart are baked into one geometry: one draw call instead of several
 const _o = new THREE.Object3D();
@@ -307,11 +308,13 @@ function sproutSpec(body) {
 // ---------------------------------------------------------------- build
 // (build 101) MORE FRIENDS: new playable friends live in new-friends.js and register themselves here: their own sculpted
 //  shape (spec), material, eyes and mouth (face), and their own way of moving (animate). The four first friends are unchanged.
+// (dress-up expansion) her chosen pattern ({ pattern, pat2 }) painted into the body's colours: the same mesh, no new draw call
+const withPattern = (geo, spec, body, style) => style.pattern ? patternedGeometry(geo, spec.bones.map(b => b.name), body, style.pattern, style.pat2) : geo;
 export const FRIENDS = {};
 export function registerFriend(kind, def) { FRIENDS[kind] = def; }
 function buildFriend(kind, style) {
   const def = FRIENDS[kind], body = style.body || def.body, spec = def.spec(body);
-  const geo = cached(kind + body, () => sculpt(spec)); const sk = makeSkeleton(spec.bones), B = sk.bones;
+  const geo = withPattern(cached(kind + body, () => sculpt(spec)), spec, body, style); const sk = makeSkeleton(spec.bones), B = sk.bones;
   const mat = def.material ? def.material(body) : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .6, sheen: .6, sheenRoughness: .5, sheenColor: new THREE.Color('#ffffff'), clearcoat: .3 });
   const mesh = new THREE.SkinnedMesh(geo, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
   mesh.add(sk.root); mesh.updateMatrixWorld(true); sk.skeleton.calculateInverses(); mesh.bind(sk.skeleton, mesh.matrixWorld);
@@ -327,7 +330,7 @@ export function buildCharacter(kind, style = {}) {
   if (FRIENDS[kind]) return buildFriend(kind, style);
   const def = { pip: '#f2c2ff', zuzu: '#ffd84a', jelly: '#7ef0c8', sprout: '#a3e88f' }[kind], body = style.body || def;
   const spec = kind === 'pip' ? pipSpec(body) : kind === 'zuzu' ? zuzuSpec(body) : kind === 'sprout' ? sproutSpec(body) : jellySpec(body);
-  const geo = cached(kind + body, () => sculpt(spec));
+  const geo = withPattern(cached(kind + body, () => sculpt(spec)), spec, body, style);
   const sk = makeSkeleton(spec.bones), B = sk.bones;
   const mat = kind === 'sprout' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .62, sheen: .8, sheenRoughness: .5, sheenColor: new THREE.Color('#eaffd8'), normalMap: plushNormal(), normalScale: new THREE.Vector2(.25, .25) })
     : kind === 'pip' ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .78, sheen: 1, sheenRoughness: .45, sheenColor: new THREE.Color('#fff0fb'), normalMap: plushNormal(), normalScale: new THREE.Vector2(.45, .45) })
