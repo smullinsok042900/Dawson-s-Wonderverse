@@ -1324,14 +1324,14 @@ function updateWorldAnim(dt, t) {
 }
 
 // ---------------- save / load ----------------
-let saveTimer = 0;
+let saveTimer = 0, paintURL = null, paintVer = -1;
 function saveSoon() { saveTimer = 1.2; }
 function save() {
   if (G.perfTest || G.erasing) return; // (build 26: the performance test never saves)
   try {
     const d = { nursery: world.nursery, adventures: world.adventures, comfort: world.comfort, v: 1, creature: player.creature, x: (player.layer === 'room' || player.layer === 'tunnel') && G.outsideX != null ? G.outsideX /* (build 149: saved outside the door, never inside a far-away room) */ : player.layer === 'in' ? IN.door : player.layer === 'castle' ? KINGDOM.castle : Math.round(player.x * 10) / 10, disc: [...world.disc], bits: [...world.bits], secret: world.secret, fluffs: fluffs.map(f => f.state), sound: Sound.on, learn: world.learn || {}, learnTier: world.learnTier || 1, exp: world.exp || {}, pet: (world.pets || [])[0] || null, pets: world.pets || [], buddies: world.buddies || {}, petStay: world.petStay || [], dinoFollow: world.dinoFollow || [false, false, false], petDraft: world.petDraft || null, balloons: world.balloons || [], build: world.build, colorings: world.colorings, styles: world.styles || {}, sparkle: !!world.sparkle, kart: world.kart, crown: !!world.crown, wand: !!world.wand, dinoEggs: world.dinoEggs };
     if (world.wear) d.wear = world.wear; if (world.wearFound) d.wearFound = world.wearFound; if (world.patterns) d.patterns = world.patterns; if (world.clothes) d.clothes = world.clothes; if (world.eyes) d.eyes = world.eyes; /* (dress-up expansion: patterns) */ /* (build 101: dress-up, for each friend) */
-    if (world.painted) d.paint = G.paint.canvas.toDataURL('image/jpeg', .82);
+    if (world.painted) { const v = G.paint.tex.version; if (paintURL === null || v !== paintVer) { paintURL = G.paint.canvas.toDataURL('image/jpeg', .82); paintVer = v; } d.paint = paintURL; } /* (mobile review: the 1400x560 picture is encoded again only when it changed (every change sets tex.needsUpdate, which counts tex.version): before, every save, i.e. every discovery, encoded it on the main thread) */
     else { const old = load(); if (old && old.paint) d.paint = old.paint; }
     localStorage.setItem(SAVE_KEY, JSON.stringify(d));
   } catch (e) { }
