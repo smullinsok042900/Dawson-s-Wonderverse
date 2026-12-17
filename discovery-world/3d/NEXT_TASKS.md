@@ -4,12 +4,16 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+## CHECK ON THE IPHONE: Uranus's Ice Palace waits for her (build 273)
+On Uranus, in the Ice Palace, sit on the ice throne and wait: she stays; JUMP hops her down. In the crystal hall, ring a
+wrong crystal partway: the ones already rung stay, and the next one glows.
+
 ## CHECK ON THE IPHONE: Saturn's race, the paw stops it (build 272)
 On Saturn, start a race at the rocket kart and press 🐾 partway round: the kart drives back down and she steps off.
 
 ## NEXT: the third round of ATTRACTIONS (after build 271)
-The second round (builds 263–271, things that acted without her choosing) is complete through row 21. Start again from
-row 1, and consider "SPEED: her own character" below (about 33 draw calls in every view).
+The second round (builds 263–271, things that acted without her choosing) is complete through row 21. The third round
+has done rows 6 (build 272) and 8 (build 273); row 7 was already done. Next: row 9 (the Uranus skating rink), and consider "SPEED: her own character" below (about 33 draw calls in every view).
 
 ## CHECK ON THE IPHONE: the Sun's Light Lab waits for her (build 271)
 On the Sun, in the Light Lab, take hold of the prism, the solar panel or the magnifying glass and wait: she keeps hold;

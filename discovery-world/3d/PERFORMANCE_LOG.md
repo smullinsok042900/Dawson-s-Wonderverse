@@ -4,6 +4,16 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 273, Uranus's Ice Palace waits for her (desktop, software rendering; `tests/perf/compare.cjs uranus`; not iPhone numbers)
+- Measured against a CONTROL: build 272's code with only the build number changed, so the only difference is the palace
+  change. Six runs, three in each order (6 measurements of each build). Means (control → 273): 60 42.3 → 43.3,
+  80 42.0 → 42.3, 95 40.2 → 40.8, 185 56.5 → 57.0, 270 43.2 → 43.3, 320 38.8 → 38.8 ms; all spots +1.0 %, every spot
+  within 1 ms (the comparison reports whole milliseconds). Draw calls the same (56–67).
+- This cloud machine is much faster than the one before (about 40 ms a frame here against about 130 ms), so these numbers
+  are not comparable with earlier rows.
+- Verdict: the same speed. The new code runs only while she sits on the throne or when a crystal is tapped, and neither
+  happens in the measured spots.
+
 ## Build 272, Saturn's race: the paw stops it (desktop, software rendering; `tests/perf/compare.cjs saturn`; not iPhone numbers)
 - Against build 271, eight runs, four in each order (11 measurements of each build). Means (271 → 272): 32 132.1 → 133.1,
   62 133.8 → 141.5, 95 128.0 → 128.5, 150 135.0 → 134.0, 240 130.8 → 128.0, 320 124.8 → 126.2 ms; all spots +0.9 %.

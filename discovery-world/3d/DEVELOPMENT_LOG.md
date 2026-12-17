@@ -6,6 +6,21 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 273 — URANUS'S ICE PALACE WAITS FOR HER (ATTRACTIONS row 8, third round)
+- **The ice throne** stood her up by itself after 3 seconds. Now she sits as long as she likes; JUMP, 🐾 or ◀ ▶ hops her
+  down, and after 4 seconds a voice says once: "Press JUMP to hop down from the throne."
+- **The crystal hall**: ringing a wrong crystal started her over from the smallest. Now it keeps the crystals she already
+  rang, and the next one glows to show her (with a spoken hint now and then). No losing.
+- `tests/uranus-palace-wait.cjs` (new, the real keys): she is still on the throne after 6 seconds, the real JUMP and the
+  real ▶ hop her down; two right crystals, one wrong, then the rest: the wrong one keeps her two and the next one glows,
+  and the secret door opens. On build 272 it fails (she was stood up after 3 seconds). Still passing: `parks`,
+  `uranus-snowdance`, `uranus-bells`, `uranus-icecrystals`.
+- (This build was first finished in an earlier cloud machine that was replaced before it was pushed; it was redone and
+  re-tested from scratch here.)
+- **Speed** (`tests/perf/compare.cjs uranus`, against a control build): the same speed; see `PERFORMANCE_LOG.md`.
+- **Full smoke test** (desktop, software rendering, run alone, on this exact file before it went on the branch): 350/350 checks passed.
+- Not measured on an iPhone.
+
 ## Checkpoint: build 272 — SATURN'S RACE: THE PAW STOPS IT (ATTRACTIONS row 6, third round)
 - **The Ring Raceway race** held her in for all three laps: with no keys the kart cruises on by itself, and only the free
   drive could be stopped. Now 🐾 stops the race too, whenever she wants: "Pit stop! What a drive!", the kart drives back

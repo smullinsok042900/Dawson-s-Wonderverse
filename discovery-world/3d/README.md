@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 273: Uranus's Ice Palace waits for her
+- The ice throne no longer stands her up after 3 seconds (JUMP, 🐾 or ◀ ▶ hops down), and a wrong crystal in the crystal hall no longer starts her over: the next crystal glows.
+
 ## 3D build 272: Saturn's race, the paw stops it
 - On Saturn's Ring Raceway, 🐾 now stops a race whenever she wants (it used to hold her in for all three laps).
 
