@@ -1530,8 +1530,8 @@ function adapt(dt) {
   // The test is decisive: for 6 s the picture drops to the LOWEST level. If even that isn't faster, it is a cap: back to the
   // level it was, and no more lowering under the cap. If it IS faster, the device really was slow: one level lower than before.
   if (gfx.probe) { gfx.probe.t += dt; if (gfx.probe.t > 6) { const p = gfx.probe; gfx.probe = null; if (ema > p.ema0 * .85 && ema > .028) { gfx.capLock = true; applyGfx(p.from, '30 fps cap: lower quality didn\'t help'); } else { gfx.notCap = true; applyGfx(Math.min(5, p.from + 1), 'faster when lowered'); } gfx.since = 0; } return; }
-  if (ema > 1 / 48 && !capped30) { gfx.fast = 0; gfx.slow += dt;
-    if (gfx.slow > 2.5 && gfx.since > 4 && gfx.level < 5 && !gfx.probe) { if (gfx.since < 60 && gfx.changes.length && gfx.changes[gfx.changes.length - 1].includes('smooth')) { gfx.failed = gfx.level; gfx.failedAt = performance.now(); } const from = gfx.level, e0 = ema; if (near30 && from < 4 && !gfx.notCap) { applyGfx(5, 'is it a 30 fps cap? testing'); gfx.probe = { from, ema0: e0, t: 0 }; } else applyGfx(gfx.level + 1, Math.round(1 / ema) + ' fps'); } }
+  if (ema > 1 / 48 && !capped30) { gfx.fast = 0; gfx.slow += dt; const bad = ema > 1 / 22; /* (mobile review: under 22 fps, far below any 30 fps cap, it steps down twice as fast: from level 1 to 5 in about 8 s instead of 16) */
+    if (gfx.slow > (bad ? 1.2 : 2.5) && gfx.since > (bad ? 2 : 4) && gfx.level < 5 && !gfx.probe) { if (gfx.since < 60 && gfx.changes.length && gfx.changes[gfx.changes.length - 1].includes('smooth')) { gfx.failed = gfx.level; gfx.failedAt = performance.now(); } const from = gfx.level, e0 = ema; if (near30 && from < 4 && !gfx.notCap) { applyGfx(5, 'is it a 30 fps cap? testing'); gfx.probe = { from, ema0: e0, t: 0 }; } else applyGfx(gfx.level + 1, Math.round(1 / ema) + ' fps'); } }
   else { gfx.slow = Math.max(0, gfx.slow - dt * .5);
     // (build 33) a steady 30 fps cap (iPhone Low Power Mode) hides how much headroom there is. If each frame's own work is
     // small (well under the 33 ms the cap allows) for 20 s, step the picture quality back UP a level. A level that then
