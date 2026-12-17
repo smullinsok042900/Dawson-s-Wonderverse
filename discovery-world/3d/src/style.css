@@ -637,3 +637,9 @@ html.calm #learn .lgone span,html.calm #learn .lconf{visibility:hidden}
 .ctrl.paw::before{content:"";position:absolute;inset:-14px -7px -16px -6px;border-radius:40px}
 :where(button.pill){position:relative}
 button.pill::after{content:"";position:absolute;inset:-6px -3px -10px -3px}
+/* 3. NO ACCIDENTS (with the guards in main.js): pictures can't be dragged out or long-pressed, text never resizes itself,
+   and the page behind the game can't be pulled about. Panels that scroll keep scrolling (and stop at their own ends). */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,svg{-webkit-user-drag:none;user-drag:none}
+#top,#bottom,.dpad,.controls{touch-action:none}
+#advContent,#nurseryContent,#perfPanel .pp,#overlay{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}

@@ -1018,6 +1018,26 @@ addEventListener('touchcancel', releaseHeld, { passive: true });
 addEventListener('pointercancel', e => { if (e.pointerId === padPointer) padRelease(); }, { capture: true, passive: true });
 addEventListener('pointerup', e => { if (e.pointerId === padPointer) padRelease(); }, { capture: true, passive: true });
 addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null && e.isTrusted) padRelease(); }, { passive: true });
+// (touch controls) NO ACCIDENTS. The style sheet already switches off zooming, selecting and scrolling (touch-action,
+// user-select, -webkit-touch-callout, overscroll-behavior); these are the belt and braces for iPhone Safari:
+// - no long-press menu, no text selection, no dragging a picture out of the page (except in a real text box);
+// - a finger that slides on the game itself (the 3D picture, the controls, the top buttons) or two fingers anywhere
+//   never scroll, pull-to-refresh or pinch the page. One finger inside a panel still scrolls that panel.
+// - a top button, a ✖, a pet tile or a style button cannot be set off twice by one wobbly finger (0.35 s; touch only, so
+//   JUMP, 🐾, the arrows, the map pictures and the learning games stay as quick as she is).
+{
+  const typing = t => !!(t && t.closest && t.closest('textarea, input, [contenteditable], #mpCheck'));
+  for (const n of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!typing(e.target)) e.preventDefault(); });
+  document.addEventListener('touchmove', e => { const t = e.target; if (e.cancelable && (e.touches.length > 1 || (t && t.closest && t.closest('#game, #bottom, #top')))) e.preventDefault(); }, { passive: false });
+  let lastKey = '', lastAt = 0;
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    const b = e.target && e.target.closest ? e.target.closest('#top button, #petsPanel .mpT, .mpX, #stylePanel button') : null; if (!b) return;
+    const key = b.id || (b.parentNode && b.parentNode.id || '') + '|' + b.className.replace(/ (pressed|tapped|on)\b/g, '') + '|' + (b.dataset.k || b.dataset.c || b.dataset.i || ''), now = performance.now();
+    if (key === lastKey && now - lastAt < 350) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    lastKey = key; lastAt = now;
+  }, { capture: true });
+}
 
 function jump() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
