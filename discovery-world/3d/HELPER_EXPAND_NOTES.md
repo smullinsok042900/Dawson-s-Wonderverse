@@ -93,3 +93,19 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   triangles, 1 draw call (the jug is always shown). Colours change through the movers' own colour buffer, no new paint.
 - **Test:** `tests/jelly-mould.cjs`.
 - **Measure:** `node tests/perf/compare.cjs jelly old.html new.html`, spot **202** (added to `PLANET.jelly`).
+
+## 6. Wacky Gravity World: the Gravity Drop Towers
+- **Where:** wacky landing, world x = wacky X + 82, 90, 98 (three see-through towers at z −2.2, 6 m tall, a Moon, an
+  Earth and a Jupiter on top). After the slide down from the sky platform (ends X + 73) the meadow was empty up to the
+  boat sign (X + 112). Outside every gravity zone; 8 m from the third alien (X + 74).
+- **What:** the 🐾 by a tower (🌙 / 🌍 / 🪐), or a tap, lets go a heavy bowling ball and a light tennis ball. They fall
+  with that planet's real pull (from 5.4 m: about 2.5 s on the Moon, 1 s on Earth, 0.65 s on Jupiter; a falling whistle),
+  land together with a thud and a puff of dust, and the voice says so. After a drop the 🐾 lifts them back up and drops
+  again. All three towers: chime and the Galileo fact (heavy and light fall at the same speed; big planets pull harder).
+  Discoveries `drop_moon`, `drop_earth`, `drop_jupiter`, `wackydrop`.
+- **Files:** `src/expansion-next.js` `wackyDrop(k, props, X)`; one call at the end of `wackyLanding` in `src/wacky.js`.
+  Test hooks `G.wackyDrop` and `HOOKS.wackyDrop` (`T, st, drop, seen, drops, sets, mesh`).
+- **Cost:** towers and planets in the landing's existing `props` batch (+~2,550 triangles, 0 draw calls); movers mesh
+  ~1,050 triangles (six balls), 1 draw call. Corners rewritten only while balls fall, bounce or rise.
+- **Test:** `tests/wacky-drop.cjs`.
+- **Measure:** `node tests/perf/compare.cjs wacky old.html new.html`, spot **90** (added to `PLANET.wacky`).
