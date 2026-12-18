@@ -17,6 +17,7 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
   // A creates a room (the big pictures appear)
   await A.locator('#mpBtn').tap(); await sleep(300); await A.locator('#mpPanel .mpBig[data-a=create]').tap();
   const room = await A.evaluate(() => new Promise(res => { const f = () => __DDW3.G.mp.room ? res(__DDW3.G.mp.room) : setTimeout(f, 100); f(); }));
+  await until(A, () => document.querySelectorAll('#mpPanel .mpCode .mpPic').length === 4, null, 30000); /* (the room code is set as joining starts; the panel shows the pictures once the room has answered) */
   const pics = await A.locator('#mpPanel .mpCode .mpPic').count(); check('Create: a room with a four-picture code', /^[A-N]{4}$/.test(room) && pics === 4, `${room}, ${pics} pictures`);
   // B joins by pressing the same four pictures
   await B.locator('#mpBtn').tap(); await sleep(300); await B.locator('#mpPanel .mpBig[data-a=join]').tap(); await sleep(200);
