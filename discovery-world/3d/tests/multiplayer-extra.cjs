@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); ok ? pass++ : fail++; };
 (async () => {
-  const PORT = 18797, relay = start(PORT, { strict: true }), file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
+  const PORT = 18807, relay = start(PORT, { strict: true }), file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const open = async () => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); p.setDefaultTimeout(120000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(`file://${file}?test&mp=ws://127.0.0.1:${PORT}`, { timeout: 600000 }); await p.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await p.locator('#playBtn').tap(); await sleep(1500); return p; };

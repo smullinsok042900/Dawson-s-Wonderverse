@@ -242,7 +242,7 @@ export function initMultiplayer(G, api) {
   function goRow() {
     const list = [...others.values()].map(o => ({ o, plan: goPlan(o) })).filter(q => q.plan);
     if (!list.length) return '';
-    return `<div class="mpGo">${list.map(({ o, plan }) => `<button class="mpWave mpGoB" data-a="go:${o.id}" aria-label="go to your friend" style="background:${COLOURS[o.colour % 4]}">${plan.icon}</button>`).join('')}</div>`;
+    return list.map(({ o, plan }) => `<button class="mpWave mpGoB" data-a="go:${o.id}" aria-label="go to your friend" style="background:${COLOURS[o.colour % 4]}">${plan.icon}</button>`).join(''); /* (in the row of 👋 🫧 🚪, not a row of its own: a taller panel pushed 🚪 off a landscape phone's screen) */
   }
   function goToFriend(id) {
     const o = others.get(id), plan = o && goPlan(o); if (!plan) { Sound.click(); return; }
@@ -267,8 +267,8 @@ export function initMultiplayer(G, api) {
     if (view === 'join') { body.innerHTML = `<div class="mpSlots">${[0, 1, 2, 3].map(k => `<span class="mpSlot">${pressed[k] != null ? ANIMALS[pressed[k]][0] : ''}</span>`).join('')}<button class="mpBack" data-a="back" aria-label="undo">⌫</button></div><div class="mpKeys">${ANIMALS.map((a, i) => `<button class="mpKey" data-k="${i}" aria-label="${a[1]}">${a[0]}</button>`).join('')}</div>`; }
     if (view === 'room') { const list = [{ c: myColour, me: true }, ...[...others.values()].map(o => ({ c: o.colour, id: o.id }))];
       body.innerHTML = `<div class="mpCode" aria-label="room code">${pics(room)}</div><div class="mpLetters">${room}</div><div class="mpPlayers">${list.map(p => `<span class="mpDot${p.me ? ' me' : ''}${p.id && vc.isBlocked(p.id) ? ' blocked' : ''}${p.id && voiceIds.has(p.id) ? ' vc' : ''}"${p.id ? ` data-p="${p.id}" role="button" aria-label="friend: tap to stop or start hearing them"` : ''} style="background:${COLOURS[p.c % 4]}"></span>`).join('')}${online ? '' : '<span class="mpOff">📶</span>'}</div>` +
-        `<div class="mpShare" aria-hidden="true">🧱🎨🐾👋</div>` + goRow() + talkRow() +
-        `<div class="mpDoors"><button class="mpWave" data-a="wave" aria-label="Wave to your friends">👋</button><button class="mpWave${G.bubbles && G.bubbles.off() ? ' mpBubOff' : ''}" data-a="bubbles" aria-label="Magic bubbles on or off">🫧</button><button class="mpLeave" data-a="leave" aria-label="Leave the room">🚪</button></div>`; }
+        `<div class="mpShare" aria-hidden="true">🧱🎨🐾👋</div>` + talkRow() +
+        `<div class="mpDoors"><button class="mpWave" data-a="wave" aria-label="Wave to your friends">👋</button><button class="mpWave${G.bubbles && G.bubbles.off() ? ' mpBubOff' : ''}" data-a="bubbles" aria-label="Magic bubbles on or off">🫧</button>${goRow()}<button class="mpLeave" data-a="leave" aria-label="Leave the room">🚪</button></div>`; }
     body.querySelectorAll('[data-a]').forEach(b => tap(b, () => action(b.dataset.a)));
     body.querySelectorAll('.mpDot[data-p]').forEach(d => tap(d, () => { if (!vc.on) return; const id = d.dataset.p, was = vc.isBlocked(id); vc.block(id, !was); Sound.click(); say(was ? '🔊 You can hear this friend again.' : '🚫 You will not hear this friend, and they will not hear you.', true); render('room'); }));
     if (view === 'room') voiceChanged();
