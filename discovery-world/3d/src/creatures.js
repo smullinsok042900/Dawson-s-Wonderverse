@@ -152,7 +152,7 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: 0, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
   const SIT_LEGS = .45; // (animation pass) how far the legs come forward when she sits on a ride (0 = stand as before)
   // (animation pass) a thin layer over the bone-by-bone animation, the same for every friend: each channel is one bone
@@ -178,8 +178,9 @@ export function makeCreature(kind, style = {}) {
     if (A.prevGround && !s.grounded && vy > 3) { if (!s.seated) A.squash.x = Math.min(A.squash.x, -.4 * calm); A.squash.v += 9; }
     if (A.prevGround !== s.grounded || A.prevSeat !== !!s.seated) A.poseT = 0; A.poseT += dt; A.prevSeat = !!s.seated;
     //  the double jump: a quick whole-body spin and one more stretch (in gentle movement: only the stretch); only from
-    //  her own second JUMP (1 -> 2), so a bounce pad that sets jumps straight to 2 does not spin her
-    { const j = s.jumps | 0; if (j === 2 && A.prevJumps === 1 && !s.grounded) { A.flip = calm < 1 ? 0 : 1; A.squash.v += 6; } A.prevJumps = j; if (A.flip > 0) A.flip = s.grounded ? 0 : Math.max(0, A.flip - dt / .5); }
+    //  her own second JUMP (main.js counts it in P.djN, even when both taps land between two frames), so a bounce pad
+    //  that sets jumps straight to 2 does not spin her
+    { const j = s.dj | 0; if (A.prevJumps >= 0 && j !== A.prevJumps && !s.grounded && !s.seated) { A.flip = calm < 1 ? 0 : 1; A.squash.v += 6; } A.prevJumps = j; if (A.flip > 0) A.flip = s.grounded ? 0 : Math.max(0, A.flip - dt / .5); }
     //  in the air: stretched while she rises fast, tucked at the top, reaching down a little as she falls
     A.air += ((s.grounded ? 0 : 1) - A.air) * ease(dt, 16); if (A.air < .003) A.air = 0;
     const up = clamp(vy / 8, 0, 1), fall = clamp(-vy / 8, 0, 1), apex = 1 - clamp(Math.abs(vy) / 5, 0, 1);
