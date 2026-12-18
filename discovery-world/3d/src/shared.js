@@ -102,5 +102,48 @@ export function sanitizeEvent(raw) {
   if (!raw || typeof raw !== 'object' || (raw.t !== 'wave' && raw.t !== 'bubble')) return null;
   const e = { t: raw.t, by: typeof raw.by === 'string' ? raw.by.slice(0, 60) : '', at: Number(raw.at) || 0 };
   if (raw.t === 'bubble') e.to = typeof raw.to === 'string' ? raw.to.slice(0, 60) : '';
+  // (helper/mp) a TICKLE: a wave aimed at one friend ('hi:<their id>'): the friend giggles and hearts pop over them. It
+  //  rides in the wave the rules already accept (an older game just shows a wave); anything else in 'to' is dropped.
+  if (raw.t === 'wave' && typeof raw.to === 'string' && /^hi:[\w-]{1,56}$/.test(raw.to)) e.to = raw.to;
   return e;
+}
+
+// (helper/mp) WHERE a player is, packed to fit the database rules the family already published (firebase-rules.json:
+// x in (-2000, 9000), y in (-100, 300), z in (-100, 100), l shorter than 12 letters). The dimensions and islands lie past
+// x = 9000 (space.js: 5000 + 400 per place, 19 places), and the database refused every position sent from there: the
+// friend froze, was dropped as "left" after 20 s (their voice call too) and their outfit was never sent again. A place
+// that far is sent 8000 m nearer with a '^' on its layer; unpackPos undoes it. (An older game simply does not show a
+// friend whose layer it does not know, which is what it did anyway.) Heights and depths beyond the rules are clamped.
+export const POS = { xMin: -2000, xMax: 9000, yMin: -100, yMax: 300, zMin: -100, zMax: 100, far: 8000 };
+// (helper/mp) SAILING: the open ocean lies at x = 60000 (ocean.js OCEAN.ox), up to 1100 m from Home Harbour in x AND z.
+// A sailor is sent as their place on the sea: x = east-west from the harbour, y = north-south / 8 (0..275), layer
+// 'ocean*'; the boat floats, so its height is not needed. (tests/shared.test.mjs checks OX against ocean.js.)
+export const SEA = { ox: 60000, oz: 0, r: 1110, k: 8, seat: .66 };
+const inside = (v, lo, hi) => Math.max(lo + .01, Math.min(hi - .01, v));
+const r2 = v => Math.round(v * 100) / 100;
+export function packPos(x, y, z, l = '') {
+  x = Number(x) || 0; y = Number(y) || 0; z = Number(z) || 0; l = typeof l === 'string' ? l : '';
+  if (l === 'ocean') { const dz = Math.max(-SEA.r, Math.min(SEA.r, z - SEA.oz)); x = x - SEA.ox; y = (dz + SEA.r) / SEA.k; z = 0; l = 'ocean*'; }
+  if (x >= POS.xMax - .01 && l.length < 11) { x -= POS.far; l += '^'; }
+  return { x: r2(inside(x, POS.xMin, POS.xMax)), y: r2(inside(y, POS.yMin, POS.yMax)), z: r2(inside(z, POS.zMin, POS.zMax)), l };
+}
+export function unpackPos(s) {
+  let x = Number(s && s.x) || 0, l = s && typeof s.l === 'string' ? s.l.slice(0, 12) : '';
+  if (l.endsWith('^')) { l = l.slice(0, -1); x += POS.far; }
+  if (l === 'ocean*') return { x: x + SEA.ox, y: SEA.seat, z: (Number(s.y) || 0) * SEA.k - SEA.r + SEA.oz, l: 'ocean' };
+  return { x, y: Number(s && s.y) || 0, z: Number(s && s.z) || 0, l };
+}
+// (helper/mp) the player record the rules accept, so a test (and the relay's strict mode) can check what is sent
+export function playerOk(s) {
+  if (!s || typeof s !== 'object') return false;
+  const n = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v > lo && v < hi;
+  if (!n(s.x, POS.xMin, POS.xMax) || !n(s.y, POS.yMin, POS.yMax) || !n(s.z, POS.zMin, POS.zMax)) return false;
+  const str = (v, max) => v == null || (typeof v === 'string' && v.length < max);
+  if (s.f != null && s.f !== 1 && s.f !== -1) return false;
+  for (const k of ['g', 'r', 'h']) if (s[k] != null && typeof s[k] !== 'boolean') return false;
+  if (!str(s.l, 12) || !str(s.c, 12) || !str(s.ps, 60) || !str(s.a, 60) || !str(s.dk, 60)) return false;
+  if (s.k != null && !(typeof s.k === 'number' && s.k >= 0 && s.k < 4)) return false;
+  if (s.b != null && s.b !== 1) return false;
+  const known = ['x', 'y', 'z', 't', 'f', 'g', 'r', 'h', 'l', 'c', 'k', 'ps', 'a', 'dk', 'b'];
+  return Object.keys(s).every(k => known.includes(k) || s[k] == null);
 }

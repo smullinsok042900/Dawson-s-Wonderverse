@@ -28,7 +28,8 @@ import { FIREBASE_CONFIG, VOICE_CONFIG } from './mp-config.js';
 import { createVoice, voiceSupported, VOICE_ALLOWED_KEY, VOLUMES } from './voicechat.js';
 import { buildPet } from './friends.js';
 import { freeLater } from './dispose.js';
-import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch } from './shared.js';
+import { SPACE } from './space.js'; // (helper/mp: which planet a friend is on)
+import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch, packPos, unpackPos } from './shared.js';
 
 export const MAX_PLAYERS = 4;
 export const ANIMALS = [['🐶', 'dog'], ['🐱', 'cat'], ['🐰', 'bunny'], ['🦊', 'fox'], ['🐻', 'bear'], ['🐼', 'panda'], ['🐸', 'frog'], ['🐵', 'monkey'], ['🦁', 'lion'], ['🐷', 'pig'], ['🐮', 'cow'], ['🐔', 'chicken']];
@@ -61,7 +62,7 @@ function relayTransport(url) {
       else if (m.type === 'clock') T.offset = m.t - Date.now(); };
     ws.onclose = () => { T.onStatus(false); if (wantOpen) { clearTimeout(timer); timer = setTimeout(open, 1000); } res(false); }; ws.onerror = () => { }; });
   T.connect = async () => { wantOpen = true; await open(); return id; };
-  T.join = async (code, state) => { wantOpen = true; if (!ws || ws.readyState > 1) await open(); return new Promise(res => { room = code; last = state; T._joined = m => res({ ok: !m.full, full: !!m.full }); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', room, id, state })); else res({ ok: false }); }); };
+  T.join = async (code, state) => { wantOpen = true; if (!ws || ws.readyState > 1) await open(); return new Promise(res => { room = code; last = state; T._joined = m => { if (m.full || m.denied) room = null; res({ ok: !m.full && !m.denied, full: !!m.full }); }; /* (helper/mp: a full room is not re-joined on the next reconnect) */ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', room, id, state })); else { room = null; res({ ok: false }); } }); };
   T.send = state => { last = state; if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'state', state })); };
   T.setShared = (key, obj) => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'obj', key, obj })); };
   T.sendEvent = evt => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'evt', evt })); };
@@ -78,7 +79,7 @@ function firebaseTransport(cfg) {
   let fb = null, me = null, meRef = null, room = null, last = null, voiceOn = false; const offs = [];
   T.connect = async () => {
     const url = new URL('mp-firebase.js', location.href).href; const M = await import(/* fetched only now */ url); const [{ initializeApp }, A, D] = [M.appMod, M.authMod, M.dbMod];
-    const app = initializeApp(cfg, 'ddw3-mp'); const auth = A.getAuth(app); const cred = await A.signInAnonymously(auth); const db = D.getDatabase(app);
+    const app = (M.appMod.getApps ? M.appMod.getApps().find(a => a.name === 'ddw3-mp') : null) || initializeApp(cfg, 'ddw3-mp'); /* (helper/mp: a second try after a failed sign-in reuses the app; making it twice threw 'duplicate-app' until a reload) */ const auth = A.getAuth(app); const cred = await A.signInAnonymously(auth); const db = D.getDatabase(app);
     fb = { D, db }; me = cred.user.uid; T.id = me;
     // (the connection comes and goes on phones: when it comes back, put myself back in the room)
     offs.push(D.onValue(D.ref(db, '.info/connected'), s => { const on = !!s.val(); T.onStatus(on); if (on && room) putMe(); }));
@@ -86,14 +87,14 @@ function firebaseTransport(cfg) {
     return me;
   };
   const noA = st => { if (!T.noA || !st || (st.a == null && st.b == null && st.dk == null)) return st; const { a, b, dk, ...rest } = st; return rest; }; /* (build 127: and the open-space rocket; then a friend out there is simply not seen until they land) */ /* (build 106: and the bubble flag) */ /* (build 101: rules older than build 101 refuse the outfit field: then it is simply not sent) */
-  const putMe = () => { const { D, db } = fb; meRef = D.ref(db, `${ROOM_PATH}/${room}/players/${me}`); D.onDisconnect(meRef).remove(); const p = D.set(meRef, { ...noA(last), t: D.serverTimestamp() }).catch(e => { if (last && (last.a != null || last.b != null || last.dk != null) && !T.noA) { T.noA = true; return D.set(meRef, { ...noA(last), t: D.serverTimestamp() }); } throw e; }); if (voiceOn) p.then(() => putVoice(true)).catch(() => { }); return p; };
+  const putMe = () => { const { D, db } = fb; meRef = D.ref(db, `${ROOM_PATH}/${room}/players/${me}`); D.onDisconnect(meRef).remove(); const p = D.set(meRef, { ...noA(last), t: D.serverTimestamp() }).catch(e => { if (last && (last.a != null || last.b != null || last.dk != null) && !T.noA) { T.noA = true; return D.set(meRef, { ...noA(last), t: D.serverTimestamp() }).catch(e2 => { T.noA = false; throw e2; }); } throw e; }); /* (helper/mp: only rules that refuse the outfit switch it off; any other refusal does not) */ if (voiceOn) p.then(() => putVoice(true)).catch(() => { }); return p; };
   // (build 62) talking: who has it on (voice/<uid>), and each player's private inbox for setting up calls (sig/<uid>)
   const putVoice = async on => { const { D, db } = fb, ref = D.ref(db, `${ROOM_PATH}/${room}/voice/${me}`); if (on) { await D.set(ref, true); D.onDisconnect(ref).remove(); } else { D.onDisconnect(ref).cancel(); await D.remove(ref); } };
   T.join = async (code, state) => {
     const { D, db } = fb; const base = `${ROOM_PATH}/${code}`, playersRef = D.ref(db, `${base}/players`);
     const snap = await D.get(playersRef); const n = snap.exists() ? Object.keys(snap.val()).filter(k => k !== me).length : 0;
     if (n >= MAX_PLAYERS) return { ok: false, full: true };
-    room = code; last = state; await putMe();
+    room = code; last = state; try { await putMe(); } catch (e) { room = null; meRef = null; throw e; } /* (helper/mp: a refused join leaves no room behind, so a reconnect does not put a ghost of me in it) */
     const each = s => { if (s.key !== me) T.onPlayer(s.key, s.val()); };
     offs.push(D.onChildAdded(playersRef, each), D.onChildChanged(playersRef, each), D.onChildRemoved(playersRef, s => { if (s.key !== me) T.onPlayer(s.key, null); }));
     // (build 56) the room's shared world: what everyone has built and painted in it
@@ -113,7 +114,7 @@ function firebaseTransport(cfg) {
     offs.push(D.onChildAdded(inbox, s => { const v = s.val(); D.remove(s.ref).catch(quiet); if (!v || typeof v.d !== 'string' || v.d.length > 20000 || typeof v.f !== 'string') return; let msg; try { msg = JSON.parse(v.d); } catch (e) { return; } T.onSignal(v.f, msg); }, quiet));
     return { ok: true };
   };
-  T.send = state => { last = state; if (meRef) fb.D.update(meRef, { ...noA(state), t: fb.D.serverTimestamp() }).catch(() => { if ((state.a != null || state.b != null || state.dk != null) && !T.noA) { T.noA = true; fb.D.update(meRef, { ...noA(state), t: fb.D.serverTimestamp() }).catch(() => { }); } }); };
+  T.send = state => { last = state; if (meRef) fb.D.update(meRef, { ...noA(state), t: fb.D.serverTimestamp() }).catch(() => { if ((state.a != null || state.b != null || state.dk != null) && !T.noA && meRef) { T.noA = true; fb.D.update(meRef, { ...noA(state), t: fb.D.serverTimestamp() }).catch(() => { T.noA = false; }); } }); }; /* (helper/mp: if the plain record is refused too, the outfit was not the problem: keep sending it) */
   T.setShared = (key, obj) => {
     if (!fb || !room) return;
     const { D, db } = fb, ref = D.ref(db, `${ROOM_PATH}/${room}/objects/${key}`);
@@ -135,7 +136,7 @@ function firebaseTransport(cfg) {
   T.serverNow = () => Date.now() + (T.offset || 0);
   T.setVoice = async on => { voiceOn = !!on; if (fb && room) await putVoice(voiceOn); };
   T.signal = (to, msg) => { if (!fb || !room || typeof to !== 'string' || !/^[\w-]{1,60}$/.test(to)) return; const { D, db } = fb; D.push(D.ref(db, `${ROOM_PATH}/${room}/sig/${to}`), { f: me, d: JSON.stringify(msg), at: D.serverTimestamp() }).catch(() => { }); };
-  T.leave = () => { for (const f of offs.splice(1)) try { f(); } catch (e) { } if (fb && room) { const { D, db } = fb; if (voiceOn) putVoice(false).catch(() => { }); D.remove(D.ref(db, `${ROOM_PATH}/${room}/sig/${me}`)).catch(() => { }); } voiceOn = false; if (meRef) { fb.D.onDisconnect(meRef).cancel(); fb.D.remove(meRef).catch(() => { }); } meRef = null; room = null; };
+  T.leave = () => { for (const f of offs.splice(2)) try { f(); } catch (e) { } if (fb && room) { const { D, db } = fb; if (voiceOn) putVoice(false).catch(() => { }); D.remove(D.ref(db, `${ROOM_PATH}/${room}/sig/${me}`)).catch(() => { }); } voiceOn = false; if (meRef) { fb.D.onDisconnect(meRef).cancel(); fb.D.remove(meRef).catch(() => { }); } meRef = null; room = null; };
   T.drop = () => { if (fb) { fb.D.goOffline(fb.db); setTimeout(() => fb.D.goOnline(fb.db), 1500); } };
   return T;
 }
@@ -226,6 +227,28 @@ export function initMultiplayer(G, api) {
     body.querySelectorAll('.mpDot[data-p]').forEach(d => { const id = d.dataset.p; d.classList.toggle('talk', vc.speaking(id)); d.classList.toggle('blocked', vc.isBlocked(id)); d.classList.toggle('vc', voiceIds.has(id)); });
     const me = body.querySelector('.mpDot.me'); if (me) me.classList.toggle('talk', vc.meSpeaking());
   }
+  // ----- (helper/mp) GO TO A FRIEND: one big picture per friend who is somewhere else (🚂 on Earth, 🚀 on another planet or
+  //  island). Tapping it takes you there the way the game travels anyway (the map's train trip, or the rocket). Nothing new
+  //  is sent: where a friend is comes from what they already send. Not offered while riding, sailing, in open space or in
+  //  a cave room (the game has its own ways out of those).
+  const EARTHY = ['', 'in', 'castle'];
+  function goPlan(o) {
+    const st = o.interp.at(performance.now()); if (!st) return null; const myL = P.layer || '';
+    if (P.ride || !(EARTHY.includes(myL) || myL === 'space')) return null;
+    if (EARTHY.includes(st.l)) { if (myL === 'space') return api.flyTo ? { icon: '🚀', go: () => api.flyTo('earth') } : null; if (st.l === myL && Math.abs(st.x - P.x) < 25) return null; return api.travelTo && st.l === '' ? { icon: '🚂', go: () => api.travelTo(st.x - 2) } : null; }
+    if (st.l === 'space') { const i = placeOf(st.x), pl = G.space && G.space.places && G.space.places[i]; if (!pl || (myL === 'space' && placeOf(P.x) === i)) return null; return api.flyTo ? { icon: '🚀', go: () => api.flyTo(pl[0]) } : null; }
+    return null;
+  }
+  function goRow() {
+    const list = [...others.values()].map(o => ({ o, plan: goPlan(o) })).filter(q => q.plan);
+    if (!list.length) return '';
+    return `<div class="mpGo">${list.map(({ o, plan }) => `<button class="mpWave mpGoB" data-a="go:${o.id}" aria-label="go to your friend" style="background:${COLOURS[o.colour % 4]}">${plan.icon}</button>`).join('')}</div>`;
+  }
+  function goToFriend(id) {
+    const o = others.get(id), plan = o && goPlan(o); if (!plan) { Sound.click(); return; }
+    panel.classList.remove('show'); Sound.chime(); say(plan.icon + ' Off to your friend!', true);
+    try { plan.go(); } catch (e) { console.warn('Play Together: go to friend', e); }
+  }
   function talkRow() {
     vcKey = [vc.on, vc.muted, voiceAllowed(), vc.volume].join();
     if (!vc.on) return `<div class="vcRow"><button class="vcBig${voiceAllowed() ? '' : ' locked'}" data-a="talk" aria-label="Turn on talking">🎤${voiceAllowed() ? '<b>▶</b>' : '<b>🔒</b>'}</button></div>`;
@@ -244,7 +267,7 @@ export function initMultiplayer(G, api) {
     if (view === 'join') { body.innerHTML = `<div class="mpSlots">${[0, 1, 2, 3].map(k => `<span class="mpSlot">${pressed[k] != null ? ANIMALS[pressed[k]][0] : ''}</span>`).join('')}<button class="mpBack" data-a="back" aria-label="undo">⌫</button></div><div class="mpKeys">${ANIMALS.map((a, i) => `<button class="mpKey" data-k="${i}" aria-label="${a[1]}">${a[0]}</button>`).join('')}</div>`; }
     if (view === 'room') { const list = [{ c: myColour, me: true }, ...[...others.values()].map(o => ({ c: o.colour, id: o.id }))];
       body.innerHTML = `<div class="mpCode" aria-label="room code">${pics(room)}</div><div class="mpLetters">${room}</div><div class="mpPlayers">${list.map(p => `<span class="mpDot${p.me ? ' me' : ''}${p.id && vc.isBlocked(p.id) ? ' blocked' : ''}${p.id && voiceIds.has(p.id) ? ' vc' : ''}"${p.id ? ` data-p="${p.id}" role="button" aria-label="friend: tap to stop or start hearing them"` : ''} style="background:${COLOURS[p.c % 4]}"></span>`).join('')}${online ? '' : '<span class="mpOff">📶</span>'}</div>` +
-        `<div class="mpShare" aria-hidden="true">🧱🎨🐾👋</div>` + talkRow() +
+        `<div class="mpShare" aria-hidden="true">🧱🎨🐾👋</div>` + goRow() + talkRow() +
         `<div class="mpDoors"><button class="mpWave" data-a="wave" aria-label="Wave to your friends">👋</button><button class="mpWave${G.bubbles && G.bubbles.off() ? ' mpBubOff' : ''}" data-a="bubbles" aria-label="Magic bubbles on or off">🫧</button><button class="mpLeave" data-a="leave" aria-label="Leave the room">🚪</button></div>`; }
     body.querySelectorAll('[data-a]').forEach(b => tap(b, () => action(b.dataset.a)));
     body.querySelectorAll('.mpDot[data-p]').forEach(d => tap(d, () => { if (!vc.on) return; const id = d.dataset.p, was = vc.isBlocked(id); vc.block(id, !was); Sound.click(); say(was ? '🔊 You can hear this friend again.' : '🚫 You will not hear this friend, and they will not hear you.', true); render('room'); }));
@@ -263,10 +286,11 @@ export function initMultiplayer(G, api) {
     if (a === 'talkoff') { talkOff(); render('room'); }
     if (a === 'mute') toggleMute();
     if (/^vol\d$/.test(a)) { vc.setVolume(+a[3]); Sound.click(); }
+    if (/^go:/.test(a)) goToFriend(a.slice(3));
   }
   async function ensure() { if (T) return true; if (!make) return false; T = make(); T.onStatus = on => { const was = online; online = on; if (room && was !== on) { say(on ? '✅ Connected again!' : '📶 Lost the connection… trying again', true); render(panel.classList.contains('show') ? 'room' : undefined); } };
     T.onPlayer = (id, s) => onPlayer(id, s); T.onShared = (key, obj) => onShared(key, obj); T.onEvent = evt => onEvent(evt); T.onLive = (key, obj) => onLive(key, obj);
-    T.onVoice = (id, on) => { if (!room) return; if (on) voiceIds.add(id); else voiceIds.delete(id); vc.want(id, on); voiceChanged(); }; T.onSignal = (from, msg) => { if (room) vc.onSignal(from, msg); };
+    T.onVoice = (id, on) => { if (!room || !okId(id)) return; if (on) voiceIds.add(id); else voiceIds.delete(id); vc.want(id, on); voiceChanged(); }; T.onSignal = (from, msg) => { if (room) vc.onSignal(from, msg); };
     try { await T.connect(); return true; } catch (e) { T = null; say(roomProblem(e), true); return false; } }
   async function roomBusy() { return false; } // (with 20,736 codes and family-only use, a fresh random code is all but always free; joining checks for full rooms)
   async function joinRoom(code, created) {
@@ -296,8 +320,10 @@ export function initMultiplayer(G, api) {
   tap(btn, () => { if (G.activityOpen) return; render(); panel.classList.add('show'); Sound.click(); api.voice && api.voice.speak(room ? 'Your room. Tap the hand to wave, or the door to leave.' : 'Play together! Make a room, or join one.'); });
 
   // ----- the other players -----
+  const okId = id => typeof id === 'string' && /^[\w-]{1,60}$/.test(id); /* (helper/mp: a player id goes into the room panel's HTML: only plain ids, whatever the database rules allow) */
   function onPlayer(id, s) {
-    if (!s) { removeOther(id); return; }
+    if (!okId(id)) return;
+    if (!s || typeof s !== 'object') { removeOther(id); return; }
     let o = others.get(id); const now = performance.now();
     if (!o) { o = { id, interp: makeInterp(), colour: s.k ?? 0, kind: null, model: null, ring: null, mark: null, waveM: null, waveAt: 0, petSig: '', petCodes: '', petModels: [], seen: now }; others.set(id, o); say('👋 A friend joined the room!', true); Sound.chime(); if (panel.classList.contains('show')) render('room'); if (voiceIds.has(id)) vc.want(id, true); }
     o.seen = now; o.colour = s.k ?? o.colour;
@@ -305,8 +331,9 @@ export function initMultiplayer(G, api) {
     o.petSig = rk != null ? '' : typeof s.ps === 'string' ? s.ps : (Array.isArray(s.p) ? s.p.join(',') : '');
     const kind = api.CREATURES && api.CREATURES[s.c] ? s.c : 'pip'; /* (build 59: an unknown creature, e.g. from a newer game, shows as Pip) */
     o.outfit = typeof s.a === 'string' && s.a.length < 60 ? s.a : '';
-    const dkText = rk != null ? rk : typeof s.dk === 'string' ? s.dk : null, dk = dkText != null && dkText.length < 60 ? dkText.split(',').map(Number) : null, dkOk = dk && dk.length === 4 && dk.every(Number.isFinite) && s.l === 'deep'; /* (build 127) a friend's rocket in open space: exactly 4 numbers, or nothing */
-    o.interp.push(now, { x: dkOk ? dk[0] + (+s.x || 0) * 2 : +s.x || 0, y: dkOk ? dk[1] + (+s.y || 0) * 2 : +s.y || 0, z: dkOk ? dk[2] + (+s.z || 0) * 2 : +s.z || 0, dk: dkOk ? dk : 0, f: s.f || 1, g: !!s.g, r: !!s.r, l: s.l || '', h: !!s.h, c: kind, b: s.b === 1 ? 1 : 0 });
+    const u = unpackPos(s); /* (helper/mp: a friend in a dimension or on an island is sent 8000 m nearer, marked '^') */
+    const dkText = rk != null ? rk : typeof s.dk === 'string' ? s.dk : null, dk = dkText != null && dkText.length < 60 ? dkText.split(',').map(Number) : null, dkOk = dk && dk.length === 4 && dk.every(Number.isFinite) && u.l === 'deep'; /* (build 127) a friend's rocket in open space: exactly 4 numbers, or nothing */
+    o.interp.push(now, { x: dkOk ? dk[0] + u.x * 2 : u.x, y: dkOk ? dk[1] + u.y * 2 : u.y, z: dkOk ? dk[2] + u.z * 2 : u.z, dk: dkOk ? dk : 0, f: s.f === -1 ? -1 : 1, g: !!s.g, r: !!s.r, l: u.l, h: !!s.h, c: kind, b: s.b === 1 ? 1 : 0 });
     if (o.kind !== kind) buildModel(o, kind);
     if (o.model && o.model.parts && o.wornCode !== o.outfit + '|' + kind) { o.wornCode = o.outfit + '|' + kind; wear(o.model.parts, kind, outfitFrom(o.outfit)); } /* (build 101: dressed as they dressed themselves) */
     if (o.ring && o.ring.userData.c !== o.colour) { o.ring.material.color.set(COLOURS[o.colour % 4]); o.mark.material.color.set(COLOURS[o.colour % 4]); o.mark.material.emissive.set(COLOURS[o.colour % 4]); o.ring.userData.c = o.colour; }
@@ -314,27 +341,52 @@ export function initMultiplayer(G, api) {
   }
   function buildModel(o, kind) {
     if (o.model) { scene.remove(o.model.root); freeLater(o.model.root); } /* (build 107: free a friend's old model) */
-    o.kind = kind; o.model = makeCreature(kind); o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; }); scene.add(o.model.root);
+    untap(o);
+    o.kind = kind; o.model = makeCreature(kind); o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; q.userData.creature = false; /* (helper/mp: a friend is not MY creature: a tap tickles them, not me) */ }); scene.add(o.model.root);
+    o.model.root.userData.tap = () => tickleFriend(o); if (G.taps) G.taps.push(o.model.root); /* (helper/mp: tap a friend to tickle them) */
     if (!o.ring) { const col = COLOURS[o.colour % 4];
       o.ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .08, 8, 32), toy(col, { em: col, ei: .5 })); o.ring.rotation.x = Math.PI / 2; o.ring.userData = { dynamic: true, c: o.colour }; scene.add(o.ring);
       o.mark = new THREE.Mesh(new THREE.OctahedronGeometry(.22), toy(col, { em: col, ei: .7 })); o.mark.userData.dynamic = true; scene.add(o.mark);
       o.waveM = waveSprite(); o.talkM = waveSprite('🗣️'); }
     api.compile && api.compile(o.model.root);
   }
-  function removeOther(id, quiet) { const o = others.get(id); if (!o) return; if (G.bubbles) G.bubbles.drop(o); others.delete(id); vc.drop(id); voiceIds.delete(id); for (const m of [o.model && o.model.root, o.ring, o.mark, o.waveM, o.talkM]) if (m) scene.remove(m); if (o.model) freeLater(o.model.root); /* (build 107: free a friend who left) */
-    for (const pet of o.petModels || []) scene.remove(pet.root);
+  function untap(o) { if (o.model && G.taps) { const k = G.taps.indexOf(o.model.root); if (k >= 0) G.taps.splice(k, 1); } }
+  function removeOther(id, quiet) { const o = others.get(id); if (!o) return; untap(o); if (G.bubbles) G.bubbles.drop(o); others.delete(id); vc.drop(id); voiceIds.delete(id); for (const m of [o.model && o.model.root, o.ring, o.mark, o.waveM, o.talkM]) if (m) scene.remove(m); if (o.model) freeLater(o.model.root); /* (build 107: free a friend who left) */
+    for (const pet of o.petModels || []) { scene.remove(pet.root); freePet(pet.root); } /* (helper/mp: free a friend's pets too) */
+    for (const m of [o.waveM, o.talkM]) if (m) m.material.dispose(); /* (their picture is shared: only the small material goes) */
+    if (o.boat) scene.remove(o.boat); // (helper/mp: their boat on the ocean; its shapes are shared)
     if (o.deepRk) scene.remove(o.deepRk); // (build 127: their rocket in open space; its shape is shared, nothing to free)
     if (o.ring) { o.ring.geometry.dispose(); o.ring.material.dispose(); o.mark.geometry.dispose(); o.mark.material.dispose(); }
     if (!quiet) { say('👋 A friend left the room.', true); if (o.model && o.model.root.visible) api.burst && api.burst(o.model.root.position.x, o.model.root.position.y + 1, o.model.root.position.z, [COLOURS[o.colour % 4], '#ffffff'], 14, 2.5); }
     if (panel.classList.contains('show') && room) render('room'); }
 
+  // ----- (helper/mp) where a friend is: which planet (each place has its own stretch of x), and their boat on the ocean -----
+  const placeOf = x => { const i = Math.floor((x - SPACE.ox) / SPACE.gap); return x - SPACE.ox - i * SPACE.gap < SPACE.gap - 20 ? i : -1; };
+  let boatParts = null; const boatV = new THREE.Vector3();
+  function friendBoat(o, on, st, dt) {
+    if (!on) { if (o.boat) o.boat.visible = false; return; }
+    if (!o.boat) {
+      if (!boatParts) boatParts = { hull: new THREE.BoxGeometry(1.5, .55, 3.2), mast: new THREE.CylinderGeometry(.06, .06, 3, 6), sail: new THREE.ConeGeometry(1, 2.4, 3), wood: toy('#c98a4a'), cloth: toy('#fffaf0') };
+      const g = new THREE.Group(), B = boatParts; g.userData.dynamic = true;
+      const h = new THREE.Mesh(B.hull, B.wood); h.position.y = .1; const m = new THREE.Mesh(B.mast, B.wood); m.position.set(0, 1.7, -.4); const sl = new THREE.Mesh(B.sail, B.cloth); sl.scale.set(.9, 1, .08); sl.position.set(0, 1.9, -.4);
+      g.add(h, m, sl); g.traverse(q => { q.userData.dynamic = true; }); scene.add(g); o.boat = g; o.boatYaw = 0; o.boatAt = null; api.compile && api.compile(g);
+    }
+    o.boat.visible = true;
+    if (o.boatAt) { const dx = st.x - o.boatAt.x, dz = st.z - o.boatAt.z; if (dx * dx + dz * dz > .0025) { const want = Math.atan2(-dx, -dz); let d = want - o.boatYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); o.boatYaw += d * Math.min(1, dt * 3); } }
+    else o.boatAt = boatV.clone();
+    o.boatAt.set(st.x, 0, st.z);
+    o.boat.position.set(st.x, Math.sin(performance.now() / 600) * .1, st.z); o.boat.rotation.y = o.boatYaw;
+  }
   // ----- a friend's pets walk just behind them -----
+  // (helper/mp) a friend's pet that goes away frees its own shapes (each pet is built with its own); its pictures are the
+  //  cached plush ones every pet and buddy shares, so they stay (freeLater would free those too)
+  const freePet = root => requestAnimationFrame(() => requestAnimationFrame(() => { const seen = new Set(); root.traverse(q => { const g = q.geometry; if (g && !seen.has(g) && !(g.userData && g.userData.shared)) { seen.add(g); g.dispose(); } if (q.isSkinnedMesh && q.skeleton && !seen.has(q.skeleton)) { seen.add(q.skeleton); q.skeleton.dispose(); } }); }));
   function syncPeerPets(o) {
     const codes = String(o.petSig || '').split(',').filter(c => /^[0-6][0-3][0-2][0-2]$/.test(c)).slice(0, LIMITS.remotePets);
     const sig = codes.join(',');
     if (sig === o.petCodes) return;
     o.petCodes = sig;
-    for (const pet of o.petModels) { scene.remove(pet.root); }
+    for (const pet of o.petModels) { scene.remove(pet.root); freePet(pet.root); }
     o.petModels = [];
     for (const code of codes) {
       const rec = recipeFromKey(code); if (!rec) continue;
@@ -361,6 +413,21 @@ export function initMultiplayer(G, api) {
     if (T.sendEvent) T.sendEvent({ t: 'wave' });
     say('👋 You wave to your friends!', true); Sound.chime();
     api.burst && api.burst(P.x, P.y + 2.2, P.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 18, 2.4);
+  }
+  // ----- (helper/mp) TICKLE A FRIEND: tap their creature: they giggle and wiggle, with hearts, on every screen -----
+  let tickledAt = -1e9; const tickleSeen = new Map();
+  const hearts = (x, y, z) => api.burst && api.burst(x, y + (G.headTop || 1.8) + .3, z, ['#ff6fae', '#ff8fc8', '#ffd84a', '#ffffff'], 14, 2.2);
+  function tickleFriend(o) {
+    const now = performance.now(); if (!room || !T || !o.model || now - tickledAt < 1200) return; tickledAt = now;
+    if (o.model.tickle) o.model.tickle(); Sound.giggle && Sound.giggle(); const R = o.model.root.position; hearts(R.x, R.y, R.z);
+    if (T.sendEvent) T.sendEvent({ t: 'wave', to: 'hi:' + o.id });
+  }
+  function seenTickle(e) {
+    const now = performance.now(); if (now - (tickleSeen.get(e.by) || -1e9) < 800) return; tickleSeen.set(e.by, now);
+    const to = e.to.slice(3), from = others.get(e.by);
+    if (from && from.model && from.model.root.visible && from.model.tickle) from.model.tickle();
+    if (T && to === T.id) { hearts(P.x, P.y, P.z || 0); Sound.giggle && Sound.giggle(); say('💖 Hee hee! A friend tickles you!', true); if (api.tickleMe) try { api.tickleMe(); } catch (err) { } return; }
+    const t = others.get(to); if (t && t.model && t.model.root.visible) { if (t.model.tickle) t.model.tickle(); const R = t.model.root.position; hearts(R.x, R.y, R.z); }
   }
   function showWave(id) {
     const o = others.get(id), now = performance.now();
@@ -390,8 +457,9 @@ export function initMultiplayer(G, api) {
     const e = sanitizeEvent(evt || {});
     if (!e) return;
     if (e.by && T && e.by === T.id) return;
-    if (e.at && Date.now() - e.at > 20000) return; // (an old one from before you joined)
+    if (e.at && (T && T.serverNow ? T.serverNow() : Date.now()) - e.at > 20000) return; /* (helper/mp: on the room's clock, so a phone with a wrong clock still sees waves) */ // (an old one from before you joined)
     if (e.t === 'bubble') { seenBubble(e); return; }
+    if (e.t === 'wave' && e.to) { seenTickle(e); return; } /* (helper/mp) */
     showWave(e.by);
   }
 
@@ -522,7 +590,7 @@ export function initMultiplayer(G, api) {
       if (!P.ride && front < C.homeI + 70 && now - joinedAt > 20000 && Math.abs(P.x - (C.stationX - 4)) < 9 && P.y < 1.6 && Math.abs((P.z || 0) + 1) < 3 && G.startCoaster) {
         const seat = [1, 2, 3].find(k => !occupied.has(k)); if (seat != null) { joinedAt = now; trainOut = false; G.startCoaster(C, { i: front + 1, seat }); say('🎢 You hop on the coaster with your friend!', true); Sound.chime && Sound.chime(); } } }
   }
-  function myState() { const r = n => Math.round(n * 100) / 100; const dk = P.layer === 'deep' && G.deepRocket; /* (build 127) in open space: my place is sent as a half-size offset from my rocket (it stays within the database's limits; the tether keeps her < 110 m away), and the rocket as one short text */ return { x: dk ? r((P.x - dk[0]) / 2) : r(P.x), y: dk ? r((P.y - dk[1]) / 2) : r(P.y), z: dk ? r((P.z - dk[2]) / 2) : r(P.z), f: P.facing >= 0 ? 1 : -1, g: !!(P.grounded || P.ride), r: !!(P.ride && P.ride.type !== 'slide'), l: P.layer || '', dk: null, /* (build 134: no longer a field of its own: older database rules refused it, so friends never saw the rocket) */ h: !!G.playerHidden && !(P.ride && P.ride.type === 'coaster') /* (build 164: on a first-person coaster she is hidden only from her own camera; friends still see her in her seat) */, c: P.creature || 'pip', k: myColour, ps: dk ? '~' + dk.join(',') : myPets().join(','), /* (build 134) in open space the rocket rides in the pets text (`~x,y,z,turn`, under 60 letters), which every version of the rules accepts */ a: outfitCode((world.wear || {})[P.creature || 'pip']), b: G.bubbles && G.bubbles.stateFlag() ? 1 : null }; } /* (null: Firebase's update removes the flag again when the bubble pops) */ /* (build 106: b while inside a magic bubble) */
+  function myState() { const r = n => Math.round(n * 100) / 100; const dk = P.layer === 'deep' && G.deepRocket; /* (build 127) in open space: my place is sent as a half-size offset from my rocket (it stays within the database's limits; the tether keeps her < 110 m away), and the rocket as one short text */ const pos = packPos(dk ? (P.x - dk[0]) / 2 : r(P.x), dk ? (P.y - dk[1]) / 2 : r(P.y), dk ? (P.z - dk[2]) / 2 : r(P.z), P.layer || ''); /* (helper/mp: inside the database's limits everywhere, the dimensions and islands too) */ return { x: pos.x, y: pos.y, z: pos.z, f: P.facing >= 0 ? 1 : -1, g: !!(P.grounded || P.ride), r: !!(P.ride && P.ride.type !== 'slide'), l: pos.l, dk: null, /* (build 134: no longer a field of its own: older database rules refused it, so friends never saw the rocket) */ h: !!G.playerHidden && !(P.ride && P.ride.type === 'coaster') /* (build 164: on a first-person coaster she is hidden only from her own camera; friends still see her in her seat) */, c: P.creature || 'pip', k: myColour, ps: dk ? '~' + dk.join(',') : myPets().join(','), /* (build 134) in open space the rocket rides in the pets text (`~x,y,z,turn`, under 60 letters), which every version of the rules accepts */ a: outfitCode((world.wear || {})[P.creature || 'pip']), b: G.bubbles && G.bubbles.stateFlag() ? 1 : null }; } /* (null: Firebase's update removes the flag again when the bubble pops) */ /* (build 106: b while inside a magic bubble) */
   function myPets() { const list = Array.isArray(world.pets) ? world.pets : []; return list.slice(0, LIMITS.pets).map(petKey); }
   function update(dt) {
     if (G.bubbles && bubShown !== !!room) { bubShown = !!room; G.bubbles.showButton(bubShown); } /* (build 106: 🫧 only in a room) */
@@ -540,9 +608,11 @@ export function initMultiplayer(G, api) {
       const deepHere = st.l === 'deep' && P.layer === 'deep';
       if (deepHere && st.dk) { if (!o.deepRk && api.rocketMesh) { o.deepRk = api.rocketMesh(); scene.add(o.deepRk); } if (o.deepRk) { o.deepRk.visible = true; o.deepRk.position.set(st.dk[0], st.dk[1], st.dk[2]); o.deepRk.rotation.set(0, st.dk[3], 0); } }
       else if (o.deepRk) o.deepRk.visible = false;
-      const show = st.l === (P.layer || '') && !st.h && (deepHere ? Math.hypot(st.x - P.x, st.y - P.y, st.z - P.z) < 300 : Math.abs(st.x - P.x) < 80);
+      const oceanHere = st.l === 'ocean' && P.layer === 'ocean'; /* (helper/mp) both sailing the open ocean: far apart in x and z too */
+      const show = st.l === (P.layer || '') && !st.h && (st.l !== 'space' || placeOf(st.x) === placeOf(P.x)) /* (helper/mp: on the SAME planet, not the next one along) */ && (deepHere || oceanHere ? Math.hypot(st.x - P.x, st.y - P.y, st.z - P.z) < 300 : Math.abs(st.x - P.x) < 80);
+      friendBoat(o, oceanHere && show, st, dt);
       R.visible = o.ring.visible = o.mark.visible = show;
-      for (const pet of o.petModels) pet.root.visible = show;
+      for (const pet of o.petModels) pet.root.visible = show && !oceanHere; /* (helper/mp: pets stay ashore while their friend sails) */
       if (o.waveM) o.waveM.visible = show && now - (o.waveAt || 0) < 2200;
       const talking = vc.on && vc.speaking(o.id); if (o.talkM) o.talkM.visible = show && talking && !(o.waveM && o.waveM.visible);
       if (!show) { if (o.bubM && G.bubbles) G.bubbles.drop(o); continue; }

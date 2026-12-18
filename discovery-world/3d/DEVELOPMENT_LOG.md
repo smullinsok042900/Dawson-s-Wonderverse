@@ -6,6 +6,18 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 281 — PLAY TOGETHER FIXES (the multiplayer review), AND THE 🚪 ALWAYS REACHABLE
+- From the multiplayer review (`HELPER_MP_NOTES.md`): positions in the dimensions and islands fit the database rules; joining
+  retries after a failed sign-in and a refused join leaves no room behind; a leaving friend's pets and pictures are freed;
+  friends show only on the same planet, and a sailing friend shows in their boat; tickle a friend, and go to a friend with
+  one picture; the test relay has a strict mode that checks the database rules.
+- Found while testing: the room panel had grown taller and pushed the 🚪 leave button below the bottom of a sideways phone
+  (390 px high), so it could not be tapped. The panel now scrolls inside the screen and its ✕ sits inside it.
+- Tests (desktop, software rendering): `multiplayer.cjs` 20/20 (twice; build 280 also 20/20), `multiplayer-extra.cjs` 18/18,
+  `space-together.cjs` 7/7, node tests 147/147. `train-together.cjs` still fails "B rides in its seat" as it did on build 280.
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed.
+- Speed: see `PERFORMANCE_LOG.md`. Not measured on an iPhone.
+
 ## Checkpoint: build 280 — VENUS'S VOLCANO GARDEN (whole-game review: Venus's last area had nothing to do)
 - Venus's last area (220–330 m) had only six boulders and two pets. Now it has the VOLCANO GARDEN (ATTRACTIONS row 25):
   three little volcanoes beside the path (red, purple, gold) at 232, 239.5 and 260 m, away from the pets.

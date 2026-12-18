@@ -1872,7 +1872,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '280'; G.build = GAME_BUILD;
+const GAME_BUILD = '281'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
@@ -2007,7 +2007,9 @@ function trainArrived(i) {
 // (build 56) The room shares the WORLD too, so the game hands it the two things it can build for everyone (the Block
 // Builder wall and the big paint wall) and lets it draw what friends made.
 const mp = initMultiplayer(G, { rocketMesh: () => deepRocketMesh(), scene, player, world, makeCreature, CREATURES, toy, Sound, voice, toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), compile: g => compileGroup(g),
-  applyBlock: (i, t) => meadow.setBuildCell(i, t), applyPaint: segs => { for (const s of segs) paintRemote(s); }, applyClear: () => clearPaintRemote() });
+  applyBlock: (i, t) => meadow.setBuildCell(i, t), applyPaint: segs => { for (const s of segs) paintRemote(s); }, applyClear: () => clearPaintRemote(),
+  /* (helper/mp) go to a friend (the map's trip on Earth, the rocket to a planet), and giggle when a friend tickles you */
+  travelTo: x => travel(['👫', 'your friend', x]), flyTo: id => launchTo(id, true), tickleMe: () => creature && creature.tickle() });
 G.mp = mp;
 SHARE.block = (i, t) => mp.block(i, t);
 SHARE.paint = seg => mp.paint(seg);

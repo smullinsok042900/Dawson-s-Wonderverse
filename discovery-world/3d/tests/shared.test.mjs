@@ -57,3 +57,32 @@ test('a wave is the only moment a room shares', () => {
   assert.equal(sanitizeEvent(null), null);
   assert.equal(LIMITS.remotePets < LIMITS.pets, true);
 });
+
+// (helper/mp) every place in the game must fit the database rules the family published (x < 9000, |z| < 100, y < 300)
+import { POS, packPos, unpackPos, playerOk } from '../src/shared.js';
+test('a position anywhere (Earth, every planet, the dimensions and islands past x = 9000) fits the rules and comes back the same', () => {
+  const places = [[-392, 0, 0, ''], [150, 1.2, 3.2, ''], [5012, 0, 0, 'space'], [8600 + 300, 20, -4, 'space'], [9000, 0, 0, 'space'], [12200 + 329, 4, 2, 'space'], [4100, 0, 0, 'room']];
+  for (const [x, y, z, l] of places) {
+    const p = packPos(x, y, z, l), st = { ...p, f: 1, g: true, r: false, h: false, c: 'pip', k: 0, ps: '', a: '', t: 0 };
+    assert.ok(playerOk(st), `fits the rules: ${JSON.stringify(p)}`);
+    const u = unpackPos(p); assert.ok(Math.abs(u.x - x) < .02 && u.l === l && Math.abs(u.y - y) < .02 && Math.abs(u.z - z) < .02, JSON.stringify({ x, u }));
+  }
+  assert.equal(packPos(9100, 0, 0, 'space').l, 'space^');
+  const hi = packPos(10, 500, -150, ''); assert.ok(hi.y < POS.yMax && hi.z > POS.zMin && playerOk({ ...hi, t: 0 }));
+  assert.deepEqual(unpackPos({ x: 'bad', l: 42 }), { x: 0, y: 0, z: 0, l: '' });
+  assert.equal(playerOk({ x: 9500, y: 0, z: 0 }), false); assert.equal(playerOk({ x: 0, y: 0, z: 0, chat: 'hi' }), false);
+});
+
+import { SEA } from '../src/shared.js'; import { readFileSync } from 'node:fs';
+test('a friend sailing anywhere on the open ocean fits the rules and comes back in the same spot', () => {
+  assert.match(readFileSync(new URL('../src/ocean.js', import.meta.url), 'utf8'), new RegExp(`OCEAN = \\{ ox: ${SEA.ox}, oy: 0, oz: ${SEA.oz} \\}`));
+  for (const [x, z] of [[60000, 0], [60000 + 1100, 0], [60000 - 700, -800], [60000 + 30, 1100.4]]) {
+    const p = packPos(x, .7, z, 'ocean'); assert.ok(playerOk({ ...p, t: 0 }), JSON.stringify(p));
+    const u = unpackPos(p); assert.equal(u.l, 'ocean'); assert.ok(Math.abs(u.x - x) < .02 && Math.abs(u.z - z) < .1, JSON.stringify({ x, z, u }));
+  }
+});
+
+test('a tickle rides in a wave aimed at one friend; nothing else can be put in it', () => {
+  assert.deepEqual(sanitizeEvent({ t: 'wave', by: 'u1', to: 'hi:u2', at: 5 }), { t: 'wave', by: 'u1', at: 5, to: 'hi:u2' });
+  for (const bad of ['hello there', 'hi:', 'hi:a b', 'hi:' + 'x'.repeat(57), 42]) assert.equal(sanitizeEvent({ t: 'wave', by: 'u1', to: bad }).to, undefined);
+});

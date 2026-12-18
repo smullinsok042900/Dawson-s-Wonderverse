@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 281, Play Together fixes (desktop, software rendering; `tests/perf/compare.cjs venus`; not iPhone numbers)
+- Against build 280, 4 runs, two in each order: 40/60/100 +0.6 % or less, 160 51.5 → 52.8, 236 45.0 → 46.2, 270 43.2 → 44.0;
+  all spots +1.4 %, inside this machine's run-to-run noise (5–15 %). Helpers were running node work at the same time.
+- Nothing new runs per frame when not in a room: the changes are in the Play Together code (active only in a room), two
+  hooks in `main.js` and the room panel's CSS. Drawing code is unchanged, so this counts as the same speed.
+
 ## Build 280, Venus's Volcano Garden (desktop, software rendering; `tests/perf/compare.cjs venus`; not iPhone numbers)
 - The comparison's Venus spots now include 236 (between the first two volcanoes); 270 is at the third.
 - First version, lit cones plus a separate crater batch (2 draw calls): against build 279, 4 runs: all spots +1.0 %, at 236

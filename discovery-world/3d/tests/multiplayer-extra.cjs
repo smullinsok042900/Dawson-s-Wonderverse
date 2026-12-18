@@ -1,0 +1,87 @@
+// (helper/mp) PLAY TOGETHER everywhere: two independent browsers through the local relay in STRICT mode (it refuses what
+// the published database rules refuse, as Firebase does). Checks: a friend in a dimension or on an island is still sent
+// (the rules allow x < 9000 only) and keeps their outfit; one player on a planet and the other on Earth do not see each
+// other, and do on the same planet; friends on neighbouring planets do not see each other; sailing friends see each other
+// in a boat; tapping a friend tickles them on both screens; "go to a friend" (🚀) flies you to their planet; a room keeps
+// its world when everyone leaves; nothing from the room is in the saved game; no page errors.
+// usage: NODE_PATH=$(npm root -g) node tests/multiplayer-extra.cjs [index.html]
+const { chromium } = require('playwright'); const path = require('path'); const { start } = require('./mp-relay.cjs');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); ok ? pass++ : fail++; };
+(async () => {
+  const PORT = 18797, relay = start(PORT, { strict: true }), file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const open = async () => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); p.setDefaultTimeout(120000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(`file://${file}?test&mp=ws://127.0.0.1:${PORT}`, { timeout: 600000 }); await p.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await p.locator('#playBtn').tap(); await sleep(1500); return p; };
+  const until = (p, fn, arg, ms = 30000) => p.waitForFunction(fn, arg, { timeout: ms, polling: 150 }).then(() => true, () => false);
+  const goPlace = (p, id) => p.evaluate(id => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(q => q[0] === id)), id);
+  const onPlace = (p, id) => until(p, id => __DDW3.player.layer === 'space' && __DDW3.G.space.here() === id, id, 180000);
+  const friend = (p, id) => p.evaluate(id => { const o = __DDW3.G.mp.others.get(id); if (!o || !o.model) return null; const st = o.interp.at(performance.now()); const R = o.model.root; return { vis: R.visible, x: R.position.x, z: R.position.z, st: st && { x: st.x, z: st.z, l: st.l }, boat: !!(o.boat && o.boat.visible), pets: o.petModels.map(q => q.root.visible) }; }, id);
+  const relayState = id => { for (const r of relay.rooms.values()) { const me = r.get(id); if (me) return me.state; } return null; };
+  try {
+    const A = await open(), B = await open();
+    const save0 = await B.evaluate(() => localStorage.getItem('world') || '');
+    await A.evaluate(() => __DDW3.G.mp._action('create'));
+    const room = await A.evaluate(() => new Promise(res => { const f = () => __DDW3.G.mp.room ? res(__DDW3.G.mp.room) : setTimeout(f, 100); f(); }));
+    await B.evaluate(r => __DDW3.G.mp._join(r), room);
+    check('two players in one room (strict relay)', await until(A, () => __DDW3.G.mp.others.size === 1) && await until(B, () => __DDW3.G.mp.others.size === 1), room);
+    for (const p of [A, B]) await p.evaluate(() => document.getElementById('mpPanel').classList.remove('show'));
+    const idA = await A.evaluate(() => __DDW3.G.mp._id()), idB = await B.evaluate(() => __DDW3.G.mp._id());
+
+    // ---- B dresses up, then goes to a dimension (x past 9000): still sent, outfit too, and A (on Earth) does not see B there
+    await B.evaluate(() => { const P = __DDW3.player, w = __DDW3.world; w.wear = w.wear || {}; w.wear[P.creature || 'pip'] = { head: 'crown' }; });
+    await goPlace(B, 'toy'); const inToy = await onPlace(B, 'toy');
+    const bx = await B.evaluate(() => __DDW3.player.x);
+    check('B flies to the Toy dimension (past x = 9000): the room accepts every state B sends', inToy && bx > 9000 && await until(A, ([id, x]) => { const o = __DDW3.G.mp.others.get(id), st = o && o.interp.at(performance.now()); return st && st.l === 'space' && Math.abs(st.x - x) < 5; }, [idB, bx], 30000) && !relay.rejected, JSON.stringify({ bx, rejected: relay.rejected, why: (relay.rejections || []).slice(0, 2) }));
+    check('…and B\'s outfit is still sent from there', /crown/.test((relayState(idB) || {}).a || ''), JSON.stringify(relayState(idB)));
+    const fA = await friend(A, idB); check('A on Earth does not see B, who is in another world (nor B\'s pets)', fA && !fA.vis && fA.pets.every(v => !v), JSON.stringify(fA));
+    check('B is not dropped as "left" while away (after 25 s)', await (async () => { await sleep(25000); return A.evaluate(id => __DDW3.G.mp.others.has(id), idB); })());
+
+    // ---- A goes to the same dimension: A sees B there
+    await goPlace(A, 'toy'); await onPlace(A, 'toy');
+    await B.evaluate(() => { __DDW3.player.x = __DDW3.player.x + 3; });
+    check('A flies to the same dimension: A sees B there, in the right place', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && Math.abs(o.model.root.position.x - __DDW3.player.x) < 20; }, idB, 30000), JSON.stringify(await friend(A, idB)));
+
+    // ---- neighbouring planets: A at the far end of the Moon, B just arrived on Mercury (about 70–80 m along): not seen
+    await goPlace(A, 'moon'); await goPlace(B, 'mercury'); await onPlace(A, 'moon'); await onPlace(B, 'mercury');
+    await A.evaluate(() => { const P = __DDW3.player, bnd = __DDW3.G.spaceBounds; P.x = bnd[1] - 1; P.vx = 0; });
+    await sleep(2500); const nb = await friend(A, idB);
+    check('friends on neighbouring planets do not see each other', nb && !nb.vis, JSON.stringify({ nb, ax: await A.evaluate(() => __DDW3.player.x) }));
+
+    // ---- go to a friend: A taps the 🚀 picture for B in the room panel and lands on Mercury, where B is
+    await A.locator('#mpBtn').tap(); await sleep(400);
+    const goBtn = await A.locator(`#mpPanel [data-a="go:${idB}"]`).count();
+    check('the room panel shows a 🚀 picture to go to the friend on another planet', goBtn === 1 && /🚀/.test(await A.locator(`#mpPanel [data-a="go:${idB}"]`).textContent()));
+    if (goBtn) await A.locator(`#mpPanel [data-a="go:${idB}"]`).tap();
+    check('…tapping it flies A to the friend\'s planet, and A sees B there', await onPlace(A, 'mercury') && await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible; }, idB, 60000));
+
+    // ---- tickle: A taps B's creature: B gets the tickle (hearts and a giggle), A's own creature is not the one tickled
+    await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); o.model.root.userData.tap({ point: o.model.root.position }); }, idB);
+    check('A taps B: B is tickled (on B\'s screen)', await until(B, () => /tickles you/.test(document.getElementById('toast').textContent), null, 20000));
+    check('a friend\'s creature is tappable and is not taken for my own creature', await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); let mine = false; o.model.root.traverse(q => { if (q.userData.creature) mine = true; }); return !mine && __DDW3.G.taps.includes(o.model.root); }, idB));
+
+    // ---- back to Earth, both sail out: each sees the other in a boat, and the states fit the rules
+    for (const p of [A, B]) await p.evaluate(() => __DDW3.G.space.goHome());
+    await until(A, () => __DDW3.player.layer === '', null, 60000); await until(B, () => __DDW3.player.layer === '', null, 60000);
+    for (const p of [A, B]) await p.evaluate(() => __DDW3.G.ocean.enter('home'));
+    const sailing = await until(A, () => __DDW3.G.ocean.active(), null, 180000) && await until(B, () => __DDW3.G.ocean.active(), null, 180000);
+    const rej0 = relay.rejected || 0;
+    check('both sail the open ocean: A sees B sitting in a boat', sailing && await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && o.boat && o.boat.visible; }, idB, 60000), JSON.stringify(await friend(A, idB)));
+    await B.evaluate(() => __DDW3.G.ocean.sailTo('jungle')); await sleep(6000);
+    const sail = await friend(A, idB), bpos = await B.evaluate(() => ({ x: __DDW3.player.x, z: __DDW3.player.z }));
+    check('…B sails away: A sees B where B really is (and the room accepted every state)', sail && sail.st && Math.abs(sail.st.x - bpos.x) < 25 && Math.abs(sail.st.z - bpos.z) < 25 && (relay.rejected || 0) === rej0, JSON.stringify({ sail, bpos, rejected: relay.rejected }));
+    check('…B\'s pets are not drawn on the water', sail && sail.pets.every(v => !v));
+
+    // ---- the shared world stays in the room after everyone has left
+    await A.evaluate(() => __DDW3.G.mp.block(11, 3)); await until(B, () => __DDW3.world.build[11] === 3, null, 20000);
+    for (const p of [A, B]) await p.evaluate(() => __DDW3.G.mp._leave(true));
+    await B.evaluate(() => { __DDW3.world.build[11] = -1; });
+    await B.evaluate(r => __DDW3.G.mp._join(r), room);
+    check('a room keeps its world: everyone left, B joins again and the block is back', await until(B, () => __DDW3.world.build[11] === 3, null, 30000));
+
+    check('the saved game holds nothing from the room (no room code, no friend ids)', !(await B.evaluate(([r, a]) => { const w = localStorage.getItem('world') || ''; return w.includes(r) || w.includes(a); }, [room, idA])), `save was ${save0.length} letters`);
+    check('the room refused nothing that was sent', !relay.rejected, JSON.stringify((relay.rejections || []).slice(0, 3)));
+    check('no page errors', !A.errs.length && !B.errs.length, [...A.errs, ...B.errs].join(' | '));
+  } catch (e) { console.error(e); fail++; }
+  await b.close(); relay.close(); console.log(`${pass}/${pass + fail} multiplayer-extra checks passed`); process.exit(fail ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
