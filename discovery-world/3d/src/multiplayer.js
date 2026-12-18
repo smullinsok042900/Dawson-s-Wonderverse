@@ -152,7 +152,7 @@ export function makeInterp(delay = 150) {
     push(t, s) { buf.push({ t, s }); if (buf.length > 30) buf.shift(); },
     at(now) { const rt = now - delay; if (!buf.length) return null; while (buf.length > 2 && buf[1].t <= rt) buf.shift(); const a = buf[0], b = buf[1];
       if (!b || rt <= a.t) return { ...a.s }; const k = Math.min(1, (rt - a.t) / Math.max(1, b.t - a.t)); const o = { ...b.s }; for (const f of ['x', 'y', 'z']) o[f] = a.s[f] + (b.s[f] - a.s[f]) * k;
-      if (a.s.dk && b.s.dk) { o.dk = b.s.dk.map((v, i) => i < 3 ? a.s.dk[i] + (v - a.s.dk[i]) * k : a.s.dk[3] + Math.atan2(Math.sin(v - a.s.dk[3]), Math.cos(v - a.s.dk[3])) * k); } /* (build 127) a friend's rocket in open space glides smoothly too */ o.vx = (b.s.x - a.s.x) / Math.max(.03, (b.t - a.t) / 1000); o.vy = (b.s.y - a.s.y) / Math.max(.03, (b.t - a.t) / 1000); if (Math.abs(b.s.x - a.s.x) > 6) { o.x = b.s.x; o.vx = 0; } return o; },
+      if (a.s.dk && b.s.dk) { o.dk = b.s.dk.map((v, i) => i < 3 ? a.s.dk[i] + (v - a.s.dk[i]) * k : a.s.dk[3] + Math.atan2(Math.sin(v - a.s.dk[3]), Math.cos(v - a.s.dk[3])) * k); } /* (build 127) a friend's rocket in open space glides smoothly too */ o.vx = (b.s.x - a.s.x) / Math.max(.03, (b.t - a.t) / 1000); o.vy = (b.s.y - a.s.y) / Math.max(.03, (b.t - a.t) / 1000); if (Math.abs(b.s.x - a.s.x) > (a.s.r && b.s.r ? 6 + .045 * (b.t - a.t) : 6)) { o.x = b.s.x; o.vx = 0; } return o; }, /* (helper/mp: a jump of more than 6 m is a teleport, drawn at once; but a friend on a fast ride (the express train, 36 m/s) can cover that between two late messages: then it is still a glide) */
     size: () => buf.length };
 }
 
@@ -559,17 +559,21 @@ export function initMultiplayer(G, api) {
   // passengers sit in their own seats behind the driver and get off together when the driver gets off.
   let trainWith = null; const trainSnap = new THREE.Vector3();
   function trainRiders(now) { const out = []; for (const o of others.values()) { o.tsnap = null; if (P.layer !== '') continue; const st = o.interp.at(now); if (!st || !st.r || st.b || st.l !== '' || Math.abs(st.z - 3.2) > .8 || st.y > 1.4) continue; out.push({ o, st }); } return out; }
+  // (helper/mp) the friend who drives sits in the driver's seat of the train on this screen. The train moves to them in the
+  //  NEXT frame (the game moves the train before the room), so drawn where their message says they were, they sat a frame
+  //  ahead of their own train: up to 6.5 m at the express's speed on a slow screen (tests/train-together.cjs).
+  function driverSeat(TR, d) { const w = TR.seatWorld(0, trainSnap); d.o.snap = [w.x, w.y - .05, w.z]; }
   function trainTogether(now) {
     const TR = G.train; if (!TR || !TR.followFriend) return; const rs = trainRiders(now), mine = P.ride && P.ride.type === 'train';
     if (mine && !P.ride.passenger) { // I drive: friends riding with me sit in the seats behind me, in order
       const sx = TR.seatX(), near = rs.filter(r => Math.abs(r.st.x - sx) < 40) /* (a friend on the train while I drive is in MY train: on their screen it follows me; their position can trail by the network delay) */.sort((a, b) => Math.abs(a.st.x - sx) - Math.abs(b.st.x - sx));
       near.forEach((r, i) => { const w = TR.seatWorld(Math.min(3, i + 1), trainSnap); r.o.snap = [w.x, w.y - .05, w.z]; }); TR.followFriend(null); return; }
-    if (mine && P.ride.passenger) { const d = rs.find(r => r.o.id === trainWith); if (!d) { trainWith = null; TR.followFriend(null); return; } TR.followFriend(d.st.x, d.st.vx);
+    if (mine && P.ride.passenger) { const d = rs.find(r => r.o.id === trainWith); if (!d) { trainWith = null; TR.followFriend(null); return; } TR.followFriend(d.st.x, d.st.vx); driverSeat(TR, d);
       rs.filter(r => r !== d).sort((a, b) => Math.abs(a.st.x - d.st.x) - Math.abs(b.st.x - d.st.x)).forEach((r, i) => { const k = i + 1 >= P.ride.seat ? i + 2 : i + 1; const w = TR.seatWorld(Math.min(3, k), trainSnap); r.o.snap = [w.x, w.y - .05, w.z]; }); return; }
     // watching: the driver is the rider at the front (the way they are going); my train follows them
     if (!rs.length) { if (TR.following) TR.followFriend(null); trainWith = null; return; }
     const vx = rs.reduce((a, r) => a + (r.st.vx || 0), 0), d = rs.reduce((a, b) => (vx >= 0 ? (b.st.x > a.st.x ? b : a) : (b.st.x < a.st.x ? b : a)));
-    TR.followFriend(d.st.x, d.st.vx); trainWith = d.o.id;
+    TR.followFriend(d.st.x, d.st.vx); trainWith = d.o.id; driverSeat(TR, d);
     rs.filter(r => r !== d).sort((a, b) => Math.abs(a.st.x - d.st.x) - Math.abs(b.st.x - d.st.x)).forEach((r, i) => { const w = TR.seatWorld(Math.min(3, i + 1), trainSnap); r.o.snap = [w.x, w.y - .05, w.z]; });
   }
   // ----- (build 104) THE LOG RIDE TOGETHER (the Venus flume) -----
