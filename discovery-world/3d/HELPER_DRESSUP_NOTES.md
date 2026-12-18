@@ -1,5 +1,36 @@
 # Helper notes: dress-up expansion (branch helper/dressup)
 
+# Browser verification (2026-12-18, desktop with software rendering, under the shared browser lock)
+- `tests/dressup.cjs`: **22 passed, 0 failed**. All 12 friends, every shelf including patterns, clothes and eyes, three
+  screen sizes, reload, no page errors.
+  - The first run failed one check: the 10 new accessories had no real pictures.
+  - Fixed in efed163: `tools/make-accessory-pictures.cjs` was run, giving 51 pictures, none missing or duplicated.
+- `tests/dress-together.cjs`: **4 passed, 0 failed**.
+- New `tests/dress-saves.cjs` (run as `node tests/dress-saves.cjs b280.html index.html`): **4 passed, 0 failed**.
+  - A save made by build 280 (Sprout, painted pink, crown, scarf and cape) loads in the new build with the same friend,
+    colour, things worn and the very same body vertex colours. It has no pattern, clothes or eyes fields.
+  - 🎲 three times gives three different looks.
+  - Clothes (overalls, tutu, rain boots), eye colour, colour and things worn survive a reload and look identical.
+  - No page errors.
+- Close-ups of Pip, Jelly, Sprout, Cosmo, Bloop and Glimmer were taken from the front, side and back, and while walking,
+  then looked at by eye. What they show:
+  - Pip's stars and Jelly's hearts read as stars and hearts, not blobs.
+  - No face is painted.
+  - The dress, overalls, sweater, gown and raincoat sit on the middle of each friend.
+  - The tutu and skirts stay round the waist while walking.
+  - Eye colours change.
+  - Not judged: the jump view (the framing missed her) and the shoes (cut off by the bottom bar in the close-ups; they were
+    checked earlier in node pictures).
+- Draw calls (`__DDW3.info()` with `?test&hq`, the same place and fixed camera, Pip, fur off in test mode):
+
+  | look | build 280: calls / progs / her meshes | this branch: calls / progs / her meshes |
+  |---|---|---|
+  | bare | 58 / 183 / 18 | 58 / 183 / 18 |
+  | crown, sunglasses, scarf, cape | 62 / 183 / 22 | **60** / 183 / **20** |
+  | + dress, tutu, sneakers, star pattern, pink eyes | — | 61 / 183 / 21 |
+
+  The programs are unchanged (183): no new shader. The bare character is unchanged.
+
 # Second slice: whole outfits, eye colours, fewer draw calls (commits e85c1b5, 4d7038d, ca5efb6)
 
 Like the first slice, this was checked without a browser, and index.html and version.json are not committed.
