@@ -65,7 +65,7 @@ function relayTransport(url) {
   T.join = async (code, state) => { wantOpen = true; if (!ws || ws.readyState > 1) await open(); return new Promise(res => { room = code; last = state; T._joined = m => { if (m.full || m.denied) room = null; res({ ok: !m.full && !m.denied, full: !!m.full }); }; /* (helper/mp: a full room is not re-joined on the next reconnect) */ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'join', room, id, state })); else { room = null; res({ ok: false }); } }); };
   T.send = state => { last = state; if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'state', state })); };
   T.setShared = (key, obj) => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'obj', key, obj })); };
-  T.sendEvent = evt => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'evt', evt })); };
+  T.sendEvent = evt => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'evt', evt: { ...evt, by: id } })); }; /* (helper/mp: who sent it, as the database stamps it: a shared moment is shown only for a friend in the same place) */
   T.setLive = (key, obj) => { if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'live', key, obj: obj == null ? null : { ...obj, at: T.serverNow() } })); };
   T.serverNow = () => Date.now() + (T.offset || 0);
   T.setVoice = async on => { voiceOn = !!on; if (ws && ws.readyState === 1 && room) ws.send(JSON.stringify({ type: 'voice', on: voiceOn })); };
