@@ -140,3 +140,38 @@ before 1ce1ee2 → after 4a51864, desktop node; walking = the longest frame whil
   - the friends' speech-bubble textures are cached;
   - districts free their own maps (`expansion.js:153`);
   - sky-body textures are cached per kind (bounded).
+
+## Browser check (desktop software rendering, 4× CPU throttle: NOT iPhone results)
+
+`ROBUST=1 node tools/phone-check.cjs`, iPhone 11 landscape, run one build at a time:
+
+| | build 280 | helper/mobile |
+|---|---|---|
+| walk: median / p95 / worst frame (ms) | 80 / 181 / 258 | 59 / 147 / 244 |
+| walk: longest task (ms) | 733 | 533 |
+| iPhone 12 landscape walk: median / p95 / worst / longest | 63 / 137 / 202 / 683 | 56 / 119 / 182 / 474 |
+| Mercury first trip: longest task, tasks > 100 ms | 619, 9 | 606, 4 |
+| Venus first trip | 83, 0 | 66, 0 |
+| Saturn first trip | 106, 1 | 94, 0 |
+| Mercury trips 2 and 3 | 133 / 139, 69 / 64 | 116 / 128, 53 / 66 |
+| Upload pieces after 9 trips | (none) | 39 |
+| Textures after rounds 1–3 | 167 → 169 → 171 (grows) | 165 → 165 → 165 |
+| Robust checks | 6 FAIL (texture growth, sound Oops, pinch, context-loss save, page errors, rejections) | all PASS |
+
+These numbers come from single runs on a shared machine, so treat them as rough.
+
+The Mercury long task, about 0.6 s in both builds, is **not** arrival. A CDP profile (`merc-prof.cjs`, scratch) puts it on the
+frame she is placed inside area 2, the mirror maze, when the mirrors first draw. About 637 ms of the 672 ms is native time
+"(program)", with about 45 ms of JavaScript. So in SwiftShader it is graphics-side work, not something the slicing can
+split. It is left as is. On the phone, measure it with ⚙️ → Performance Test before changing the mirrors.
+
+Planet tests (norender, on the pre-rebase branch), 0 failures in all of them:
+save-reopen 3; moon-life 9, moon-boost 6, moon-flags 4, moon-home 12; mars-life 5, mars-climb-wait 12, mars-climb-flag 7,
+mars-rover 7; jupiter-life 4, jupiter-world 20, jupiter-stormsurf 6; saturn-life 4, saturn-rides 9, saturn-hex-hop 8,
+saturn-moon-garden 12, saturn-rings 9; uranus-life 4, uranus-bowling 7, uranus-palace-wait 9, uranus-diamonds 4,
+uranus-ringrun 6; neptune-life 4, neptune-diamond-rain 10, neptune-swing-stars 7, neptune-bungee-wait 9,
+neptune-skydive-star 7; mercury-life 5, mercury-funhouse 23, mercury-maze 11, mercury-sunbeams 7; sun-coaster 11,
+sun-sparkles 4, sun-mirrors 6, sun-planethop 12, sun-flarestars 8.
+
+`tests/perf/space-steady.cjs` was not run, because it is a before/after speed comparison. If it is run, note that it gives each
+area 12 updates; with the area parts and upload pieces, a Mars area needs about 6–9.
