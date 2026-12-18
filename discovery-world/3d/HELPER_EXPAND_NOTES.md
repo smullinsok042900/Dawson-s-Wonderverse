@@ -109,3 +109,19 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   ~1,050 triangles (six balls), 1 draw call. Corners rewritten only while balls fall, bounce or rise.
 - **Test:** `tests/wacky-drop.cjs`.
 - **Measure:** `node tests/perf/compare.cjs wacky old.html new.html`, spot **90** (added to `PLANET.wacky`).
+
+## Browser check (all six, from a private copy under the shared browser lock)
+- **Tests (norender):** jungle-puddles 13/13, turtle-conch-wave 11/11, cove-tidepools 15/15, toy-dominoes 10/10,
+  jelly-mould 13/13, wacky-drop 18/18. Older tests for the same places: cove-beach 6/6, cove-parrot 10/10,
+  jelly-hills 9/9, turtle-sandcastle 10/10, turtle-seagull 9/9, islands / toy-glider / toy-tower all PASS, no FAIL.
+- **Screenshots** (`node tests/expand-shots.cjs index.html <jungle|turtle|cove|toy|jelly|wacky>`, 844x390, before and
+  during each fun moment; written to `$SHOTS`, default `shots/`). The first round showed:
+  - the 🐾 put her right in front of the thing she was playing with (the tide pool friends, conch and jelly were hidden
+    behind her). Each 🐾 spot now sits `STAND` = 2.2 m to the left of its object (rain stick, conch, each pool, jelly
+    table); hooks expose `stand` / `stands`. The tests now walk there with the real ▶ before pressing 'e';
+  - treasures, jungle flowers and tide-pool creatures were too small to see: treasures ×2.6, flowers ×2 with taller
+    stems, crab/octopus ×1.8, anemone ×1.5, fish ×2, conch ×1.6 (scaled inside the same batch / movers, no new parts);
+  - the wave was grey: it is no longer light-baked, so it reads as white foam;
+  - the domino toast emoji 🁢 had no font glyph (a box): it is now 👉 / 🔄.
+  After the fixes, every set showed the object beside her, the fun moment in view, and no page errors. Dominoes, rain,
+  rainbow and the drop towers already looked right.

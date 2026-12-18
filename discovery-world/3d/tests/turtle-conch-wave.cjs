@@ -16,9 +16,9 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const X = await ev(() => __DDW3.G.spaceBounds[0] - 1);
   const put = (x, y = 0) => ev(([x, y]) => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = y; P.vx = P.vy = 0; P.z = 0; P.grounded = true; }, [x, y]);
   await put(X + 165); check('the conch shell is built when she walks near', await until(() => !!__DDW3.G.conchWave, null, 60000));
-  const C = await ev(() => ({ cx: __DDW3.G.conchWave.cx, xs: __DDW3.G.conchWave.xs }));
+  const C = await ev(() => ({ cx: __DDW3.G.conchWave.cx, stand: __DDW3.G.conchWave.stand, xs: __DDW3.G.conchWave.xs }));
   check('it is in the empty stretch of area 2', C.cx - X > 165 && C.cx - X < 195 && C.xs.every(x => x - X > 160 && x - X < 200), (C.cx - X).toFixed(1));
-  await put(C.cx); await sleep(800);
+  await put(C.stand - 6); await sleep(600); await page.keyboard.down('ArrowRight'); await until(x => __DDW3.player.x > x, C.stand - .4, 60000); await page.keyboard.up('ArrowRight'); await sleep(800); // (she walks up to the 🐾 spot beside the conch)
   check('the 🐾 by the conch offers it', await ev(() => { const P = __DDW3.player; let best = null, d = 3.2; for (const it of __DDW3.G.interact) { if (it.layer !== P.layer || (it.need && !it.need())) continue; const e = Math.abs(it.x - P.x); if (e < d && Math.abs((it.y || 0) - P.y) < 3) { d = e; best = it; } } return best && best.icon === '🐚'; }));
   await page.keyboard.press('e');
   check('the real 🐾 blows the conch and a wave comes', await until(() => __DDW3.G.conchWave.waves === 1, null, 8000));
@@ -28,7 +28,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await put(C.xs[0] - 4); await sleep(600); await page.keyboard.down('ArrowRight'); await until(x => __DDW3.player.x > x, C.xs[4] + 2, 60000); await page.keyboard.up('ArrowRight');
   const g = await ev(() => __DDW3.G.conchWave.got);
   check('walking over them with the real ▶ picks up all five, and it is a discovery', g === 5 && await until(() => __DDW3.world.disc.has('turtleseatreasures'), null, 8000), 'got ' + g);
-  await put(C.cx); await sleep(2000); await page.keyboard.press('e');
+  await put(C.stand); await sleep(2000); await page.keyboard.press('e');
   check('then the conch calls another wave', await until(() => __DDW3.G.conchWave.waves === 2, null, 8000));
   await put(X + 150); await sleep(800); await page.keyboard.down('ArrowRight'); const walked = await until(x => __DDW3.player.x > x, X + 205, 90000); await page.keyboard.up('ArrowRight');
   check('walking with the real ▶ through the stretch (nothing in her lane)', walked);

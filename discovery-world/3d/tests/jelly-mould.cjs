@@ -16,9 +16,9 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const put = (x, y = 0) => ev(([x, y]) => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = y; P.vx = P.vy = 0; P.z = 0; P.grounded = true; }, [x, y]);
   const paw = () => ev(() => { const P = __DDW3.player; let best = null, d = 3.2; for (const it of __DDW3.G.interact) { if (it.layer !== P.layer || (it.need && !it.need())) continue; const e = Math.abs(it.x - P.x); if (e < d && Math.abs((it.y || 0) - P.y) < 3) { d = e; best = it; } } return best && best.icon; });
   await put(X + 190); check('the jelly table is built when she walks near', await until(() => !!__DDW3.G.jellyMould, null, 60000));
-  const J = await ev(() => __DDW3.G.jellyMould.J);
+  const J = await ev(() => __DDW3.G.jellyMould.J), JS = await ev(() => __DDW3.G.jellyMould.stand);
   check('it is in the empty stretch past the jelly slide', J - X > 195 && J - X < 210, (J - X).toFixed(1));
-  await put(J); await sleep(800);
+  await put(JS - 6); await sleep(600); await page.keyboard.down('ArrowRight'); await until(x => __DDW3.player.x > x, JS - .4, 60000); await page.keyboard.up('ArrowRight'); await sleep(800); // (she walks up to the 🐾 spot beside the table)
   check('the 🐾 by the table offers to pour', (await paw()) === '🍮', String(await paw()));
   for (let i = 1; i <= 3; i++) { await page.keyboard.press('e');
     check(`the real 🐾 pours layer ${i}`, await until(i => __DDW3.G.jellyMould.layers === i && !__DDW3.G.jellyMould.busy, i, 30000), String(await ev(() => __DDW3.G.jellyMould.layers))); await sleep(500); }

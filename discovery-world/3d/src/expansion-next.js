@@ -55,6 +55,10 @@ export function movers(defs, cx, cy, cz, radius, glow = []) {
   for (let i = 0; i < R.length; i++) { shown[i] = true; M.hide(i); } M.flush();
   return M;
 }
+/** a batch builder that puts everything s times bigger (round the piece's own origin) */
+const big = (f, k2) => b2 => f({ put: (g, x, y, z, c, sc = 1, r) => b2.put(g, x * k2, y * k2, z * k2, c, typeof sc === 'number' ? sc * k2 : sc.map(v => v * k2), r) });
+/** (the 🐾 spot: she stands this far to the LEFT of the thing, so the camera shows it beside her, not hidden behind her) */
+const STAND = 2.2;
 const hitBox = (k, x, y, z, w, h, d, fn) => { const m = new THREE.Mesh(BOX, HIDE()); m.scale.set(w, h, d); m.position.set(x, y, z); k.add(m); k.tapIt(m, fn); return m; };
 const near = (P, x, r) => P.layer === 'space' && Math.abs(P.x - x) < r;
 /** (module-level test hooks) every activity's state, by name, for node tests and the browser tests alike */
@@ -72,13 +76,13 @@ export function junglePuddles(k, props, X) {
   const P = k.P, S = k.Sound, sx = X + 90, sz = -2.3, xs = [X + 80, X + 84.5, X + 89, X + 93.5, X + 98], FZ = -1.7, CY = 5.6;
   // still parts (the landing's one shiny batch): the stick's forked stand, and the flowers' stems and leaves
   props.put(CYL, sx - .3, .45, sz, '#7a5434', [.07, .9, .07], [0, 0, .25]); props.put(CYL, sx + .3, .45, sz, '#7a5434', [.07, .9, .07], [0, 0, -.25]);
-  for (const x of xs) { props.put(CYL, x, .3, FZ, '#3f9a3a', [.04, .6, .04]); props.put(LOW, x - .16, .2, FZ, '#4fbf4a', [.2, .05, .1], [0, 0, .5]); props.put(LOW, x + .16, .28, FZ, '#4fbf4a', [.2, .05, .1], [0, 0, -.5]); }
+  for (const x of xs) { props.put(CYL, x, .5, FZ, '#3f9a3a', [.05, 1, .05]); props.put(LOW, x - .24, .3, FZ, '#4fbf4a', [.32, .07, .15], [0, 0, .5]); props.put(LOW, x + .24, .45, FZ, '#4fbf4a', [.32, .07, .15], [0, 0, -.5]); }
   const PETAL = ['#ff4f8a', '#ffb02e', '#b07cff', '#ff6fd8', '#ff5a5a'];
   const defs = [
     b => { b.put(CYL, 0, 0, 0, '#c8925a', [.12, 2.4, .12]); for (let i = 0; i < 6; i++) b.put(CYL, 0, -1 + i * .4, 0, '#8a5a2a', [.13, .06, .13]); b.put(LOW, 0, 1.22, 0, '#ffd23f', .14); b.put(LOW, 0, -1.22, 0, '#ffd23f', .14); }, // 0: the rain stick (pivot in its middle)
     b => { [[-1.4, 0, 0, .9], [-.2, .3, .1, 1.15], [1.2, .05, -.1, 1], [.1, .8, 0, .7]].forEach(([x, y, z, r], i) => b.put(LOW, x, y, z, i % 2 ? '#8a98b8' : '#a8b4cc', [r, r * .7, r])); }, // 1: the rain cloud
     ...xs.map(() => b => { b.put(DISC, 0, 0, 0, '#4f8ac8', [.85, .04, .55]); b.put(DISC, 0, .005, 0, '#8fc8f0', [.55, .04, .32]); }), // 2-6: the puddles
-    ...xs.map((_, i) => b => { b.put(TINY, 0, 0, 0, '#ffd23f', .1); for (let j = 0; j < 5; j++) { const a = j / 5 * Math.PI * 2; b.put(TINY, Math.cos(a) * .17, 0, Math.sin(a) * .17, PETAL[i], [.14, .05, .09], [0, -a, 0]); } }), // 7-11: the flowers
+    ...xs.map((_, i) => big(b => { b.put(TINY, 0, 0, 0, '#ffd23f', .1); for (let j = 0; j < 5; j++) { const a = j / 5 * Math.PI * 2; b.put(TINY, Math.cos(a) * .17, 0, Math.sin(a) * .17, PETAL[i], [.14, .05, .09], [0, -a, 0]); } }, 2)), // 7-11: the flowers (twice the size: they read from the camera)
     b => { ['#ff4f6a', '#ff9a2e', '#ffd23f', '#3fc65a', '#3fa8ff', '#9a6cff'].forEach((c, i) => b.put(new THREE.TorusGeometry(3.3 - i * .14, .07, 4, 24, Math.PI), 0, 0, 0, c)); }, // 12: the rainbow
   ];
   const M = movers(defs, X + 89, 2.5, -1, 13, [12]); k.add(M.mesh);
@@ -92,9 +96,9 @@ export function junglePuddles(k, props, X) {
     rains++; splashed = 0; rainT = 3.6; bowT = 0; for (let i = 0; i < xs.length; i++) { pud[i].want = 0; flo[i].want = .35; }
     S.noise(2.6, 500, 2400, .03, .4);
     k.say(rains === 1 ? '🌧️ Shh-shh-shh... the rain stick makes it RAIN! Splash in all the puddles!' : '🌧️ More rain! Splash in the puddles!', true); k.disc('junglerain'); };
-  k.G.interact.push({ x: sx, y: 0, layer: 'space', icon: '🌧️', action: 'Shake the rain stick', hintY: 2.8, run: rain });
+  k.G.interact.push({ x: sx - STAND, y: 0, layer: 'space', icon: '🌧️', action: 'Shake the rain stick', hintY: 2.8, run: rain });
   hitBox(k, sx, 1.2, sz, 1.4, 2.8, 1.2, rain);
-  M.set(0, sx, 1.25, sz, 1, 1, 1, 0, 1.1); for (let i = 0; i < xs.length; i++) M.set(FLO(i), xs[i], .62, FZ, .35); M.flush();
+  M.set(0, sx, 1.25, sz, 1, 1, 1, 0, 1.1); for (let i = 0; i < xs.length; i++) M.set(FLO(i), xs[i], 1.02, FZ, .35); M.flush();
   const splash = i => { const p = pud[i], big = wasAir; p.want = 0; p.splash = .5; splashed++;
     S.noise(.3, 700, 2600, .05); S.bell(523 * Math.pow(1.122, splashed + 1), .04, .05); S.tone(170, .08, 'square', .025, 1.7, .18); S.tone(200, .09, 'square', .025, 1.7, .32); // splash, a rising plink, and ribbit
     k.api.burst(xs[i], .2, 0, ['#8fc8f0', '#ffffff', '#4f8ac8'], big ? 22 : 12, big ? 3 : 2); flo[i].want = 1.15; k.api.burst(xs[i], .8, FZ, ['#ffffff', PETAL[i], '#ffd23f'], 8, 1.4);
@@ -113,13 +117,13 @@ export function junglePuddles(k, props, X) {
     for (let i = 0; i < xs.length; i++) { const p = pud[i];
       if (p.splash > 0) { p.splash -= dt; p.s = Math.max(0, p.s - dt * 2.4); if (p.s > 0) M.set(PUD(i), xs[i], .025, 0, p.s * (1 + (.5 - p.splash) * .6), 1, p.s); else M.hide(PUD(i)); }
       else if (p.s !== p.want) { p.s += Math.sign(p.want - p.s) * Math.min(Math.abs(p.want - p.s), dt * 1.5); if (p.s > 0) M.set(PUD(i), xs[i], .025, 0, p.s, 1, p.s); else M.hide(PUD(i)); }
-      const f = flo[i]; if (f.s !== f.want) { f.s += Math.sign(f.want - f.s) * Math.min(Math.abs(f.want - f.s), dt * 2.2); if (f.want > 1 && f.s >= f.want) f.want = 1; M.set(FLO(i), xs[i], .62, FZ, f.s, f.s, f.s, f.s * 2); } } // (still once open: nothing is rewritten while nothing moves)
+      const f = flo[i]; if (f.s !== f.want) { f.s += Math.sign(f.want - f.s) * Math.min(Math.abs(f.want - f.s), dt * 2.2); if (f.want > 1 && f.s >= f.want) f.want = 1; M.set(FLO(i), xs[i], 1.02, FZ, f.s, f.s, f.s, f.s * 2); } } // (still once open: nothing is rewritten while nothing moves)
     if (bowT > 0) { bowT -= dt; const s = Math.min(1, bowT * 2, (7 - bowT) * 2); M.set(12, X + 89, 0, -4, s, s, s); if (bowT <= 0) M.hide(12); }
     // splash: walking (or landing) into a filled puddle
     if (!P.ride && P.y < .3) { const from = Math.abs(P.x - lastX) < 4 ? lastX : P.x, a = Math.min(from, P.x) - .8, b2 = Math.max(from, P.x) + .8; /* (swept from where she was last frame: a slow frame cannot step over a puddle; a jump of the camera cannot splash them all) */ for (let i = 0; i < xs.length; i++) if (pud[i].want > 0 && pud[i].s > .5 && xs[i] > a && xs[i] < b2) splash(i); }
     wasAir = P.y > .6; lastX = P.x;
     M.flush(); });
-  HOOKS.junglePuddles = k.G.junglePuddles = { sx, xs, rain, get rains() { return rains; }, get splashed() { return splashed; }, get done() { return done; }, get raining() { return rainT > 0; },
+  HOOKS.junglePuddles = k.G.junglePuddles = { sx, stand: sx - STAND, xs, rain, get rains() { return rains; }, get splashed() { return splashed; }, get done() { return done; }, get raining() { return rainT > 0; },
     puddles: () => pud.map((p, i) => ({ x: xs[i], s: +p.s.toFixed(2), out: p.want > 0 })), flowers: () => flo.map(f => +f.s.toFixed(2)), mesh: M.mesh };
 }
 
@@ -135,7 +139,7 @@ export function conchWave(k, b) {
   const P = k.P, S = k.Sound, s = k.s0, cx = s + 70, cz = -2.4, xs = [s + 60, s + 64.5, s + 69, s + 73.5, s + 78], WX = s + 69, Z0 = -5.6, Z1 = -.5;
   b.put(CYL, cx - .35, .3, cz, '#b89a78', [.08, .6, .08], [.2, 0, .2]); b.put(CYL, cx + .35, .3, cz, '#b89a78', [.08, .6, .08], [-.2, 0, -.2]); b.put(BOX, cx, .62, cz, '#c8aa88', [1.1, .08, .3]); // (a little driftwood stand)
   const defs = [
-    b2 => { b2.put(LOW, 0, 0, 0, '#ffcfa8', [.5, .3, .32]); b2.put(CONE, -.55, .02, 0, '#f4b890', [.2, .5, .2], [0, 0, Math.PI / 2]); for (let i = 0; i < 3; i++) b2.put(TINY, -.1 - i * .17, .2, 0, '#e8a07a', [.08, .08, .22]); b2.put(LOW, .38, 0, 0, '#ff8fb0', [.14, .2, .22]); }, // 0: the conch
+    big(b2 => { b2.put(LOW, 0, 0, 0, '#ffcfa8', [.5, .3, .32]); b2.put(CONE, -.55, .02, 0, '#f4b890', [.2, .5, .2], [0, 0, Math.PI / 2]); for (let i = 0; i < 3; i++) b2.put(TINY, -.1 - i * .17, .2, 0, '#e8a07a', [.08, .08, .22]); b2.put(LOW, .38, 0, 0, '#ff8fb0', [.14, .2, .22]); }, 1.6), // 0: the conch (1.6 times: it reads beside her)
     b2 => { b2.put(CYL, 0, 0, 0, '#dff6ff', [.3, 22, .3], [0, 0, Math.PI / 2]); b2.put(BOX, 0, -.12, -1.2, '#7fd0f0', [22, .06, 2.4]); for (let i = 0; i < 18; i++) b2.put(TINY, -10.5 + i * 1.24, .22 + (i % 3) * .05, .05, '#ffffff', [.32, .16, .22]); }, // 1: the wave (its crest and the water behind)
     b2 => { b2.put(LOW, 0, 0, 0, '#ffa8c8', [.3, .07, .26]); for (let i = 0; i < 4; i++) b2.put(TINY, -.15 + i * .1, .05, .02, '#ff7aa8', [.025, .03, .22], [0, (i - 1.5) * .3, 0]); }, // 2: a pink scallop
     b2 => { b2.put(CONE, 0, .12, 0, '#fff1dc', [.15, .42, .15], [0, 0, -1.3]); for (let i = 0; i < 3; i++) b2.put(TINY, -.1 + i * .1, .12 + i * .02, 0, '#d8a878', [.03, .12 - i * .03, .12 - i * .03]); }, // 3: a spiral shell
@@ -143,7 +147,7 @@ export function conchWave(k, b) {
     b2 => { b2.put(DISC, 0, .02, 0, '#f4ead0', [.26, .03, .26]); for (let a = 0; a < 5; a++) { const r = a * 1.2566; b2.put(TINY, Math.cos(r) * .11, .04, Math.sin(r) * .11, '#d8c8a0', [.06, .01, .03], [0, -r, 0]); } }, // 5: a sand dollar
     b2 => { b2.put(OCT, 0, .08, 0, '#5fe0a8', [.17, .1, .13], [0, .4, 0]); b2.put(OCT, .02, .1, .02, '#bff8e0', [.08, .05, .06]); }, // 6: green sea glass
   ];
-  const M = movers(defs, WX, 1, -2.6, 14, [6]); k.add(M.mesh);
+  const M = movers(defs, WX, 1, -2.6, 14, [1, 6]); k.add(M.mesh); // (the wave unbaked: bright foam)
   const it = xs.map((x, i) => ({ x, i, st: 'none', t: 0 })), NOTE = [523, 587, 659, 784, 880];
   let waves = 0, got = 0, ph = 'idle', wt = 0, wob = 0, told = false, lastX = P.x;
   const out = () => it.some(q => q.st === 'sand' || q.st === 'pop');
@@ -152,15 +156,15 @@ export function conchWave(k, b) {
     horn(); if (ph !== 'idle' || out()) { k.say('🐚 Toot! Pick up the sea treasures on the sand!', true); return; }
     waves++; got = 0; ph = 'in'; wt = 0; S.noise(1.6, 200, 900, .05, .4); /* (the wave's roar) */ for (const q of it) { q.st = 'none'; M.hide(2 + q.i); }
     k.say(waves === 1 ? '🐚 TOOO-OOT! The big conch shell calls a wave! Here it comes!' : '🐚 TOOO-OOT! Another wave!', true); k.disc('turtleconch'); };
-  k.G.interact.push({ x: cx, y: 0, layer: 'space', icon: '🐚', action: 'Blow the conch shell', hintY: 1.8, run: blow });
+  k.G.interact.push({ x: cx - STAND, y: 0, layer: 'space', icon: '🐚', action: 'Blow the conch shell', hintY: 1.8, run: blow });
   hitBox(k, cx, .7, cz, 1.6, 1.2, 1, blow);
-  M.set(0, cx, .9, cz); M.flush();
+  M.set(0, cx, 1.14, cz); M.flush();
   const take = q => { q.st = 'pop'; q.t = 0; got++; S.bell(NOTE[got - 1], .05); k.api.burst(q.x, .5, 0, ['#ffffff', '#ffd23f', '#bff4ff', '#ffa8c8'], 12, 1.8);
     if (got === xs.length) { setTimeout(() => S.chime(), 300); k.api.burst(P.x, 1.4, 0, ['#ffffff', '#ffa8c8', '#ffd23f', '#5fe0a8', '#7fd0f0'], 26, 3);
       k.say('🐚 You found all five sea treasures! Waves wash shells up onto the beach. Every shell was once the home of a little sea animal!', true); k.disc('turtleseatreasures'); } };
   k.U.push((dt, t) => {
     if (!near(P, WX, 40)) { lastX = P.x; return; } dt = Math.min(dt, .1);
-    if (wob > 0) { wob = Math.max(0, wob - dt); M.set(0, cx, .9 + Math.sin(wob * 3) * .15, cz, 1 + Math.sin(wob * 20) * .06 * wob, 1, 1, 0, Math.sin(wob * 14) * .15 * wob); }
+    if (wob > 0) { wob = Math.max(0, wob - dt); M.set(0, cx, 1.14 + Math.sin(wob * 3) * .15, cz, 1 + Math.sin(wob * 20) * .06 * wob, 1, 1, 0, Math.sin(wob * 14) * .15 * wob); }
     if (ph !== 'idle') { wt += dt; let z, sq = 1;
       if (ph === 'in') { const u = Math.min(1, wt / 1.5); z = Z0 + (Z1 - Z0) * (1 - (1 - u) * (1 - u)); sq = .5 + u * .6; if (Math.random() < dt * 20) k.api.burst(WX + (Math.random() - .5) * 20, .4, z, ['#ffffff', '#dff6ff'], 2, 1.2);
         if (u >= 1) { ph = 'out'; wt = 0; S.noise(.8, 400, 2600, .06); for (let j = 0; j < 8; j++) k.api.burst(WX - 10 + j * 2.9, .5, Z1, ['#ffffff', '#bff4ff', '#7fd0f0'], 6, 2.4); } }
@@ -169,11 +173,11 @@ export function conchWave(k, b) {
         if (u >= 1) { ph = 'idle'; M.hide(1); if (!told) { told = true; k.say('🌊 The wave left treasures on the sand! Walk over them to pick them up!', true); } } }
       if (ph !== 'idle') M.set(1, WX, .12, z, 1, sq, 1); }
     for (const q of it) {
-      if (q.st === 'rise') { q.t += dt; const u = Math.min(1, q.t / .5); M.set(2 + q.i, q.x, .02 + Math.sin(u * Math.PI) * .25, 0, 1.5 * u, 1.5 * u, 1.5 * u, q.i + u * 3); if (u >= 1) q.st = 'sand'; }
-      else if (q.st === 'pop') { q.t += dt; const u = Math.min(1, q.t / .45); M.set(2 + q.i, q.x, .1 + u * 1.4, 0, 1.5 * (1 - u), 1.5 * (1 - u), 1.5 * (1 - u), q.i + u * 9); if (u >= 1) { q.st = 'got'; M.hide(2 + q.i); } } }
+      if (q.st === 'rise') { q.t += dt; const u = Math.min(1, q.t / .5); M.set(2 + q.i, q.x, .02 + Math.sin(u * Math.PI) * .4, 0, 2.6 * u, 2.6 * u, 2.6 * u, q.i + u * 3); if (u >= 1) q.st = 'sand'; }
+      else if (q.st === 'pop') { q.t += dt; const u = Math.min(1, q.t / .45); M.set(2 + q.i, q.x, .1 + u * 1.4, 0, 2.6 * (1 - u), 2.6 * (1 - u), 2.6 * (1 - u), q.i + u * 9); if (u >= 1) { q.st = 'got'; M.hide(2 + q.i); } } }
     if (!P.ride && P.y < 1.6) { const from = Math.abs(P.x - lastX) < 4 ? lastX : P.x, a = Math.min(from, P.x) - .8, b3 = Math.max(from, P.x) + .8; for (const q of it) if (q.st === 'sand' && q.x > a && q.x < b3) take(q); }
     lastX = P.x; M.flush(); });
-  HOOKS.conchWave = k.G.conchWave = { cx, xs, blow, get waves() { return waves; }, get got() { return got; }, get phase() { return ph; }, items: () => it.map(q => q.st), mesh: M.mesh };
+  HOOKS.conchWave = k.G.conchWave = { cx, stand: cx - STAND, xs, blow, get waves() { return waves; }, get got() { return got; }, get phase() { return ph; }, items: () => it.map(q => q.st), mesh: M.mesh };
 }
 
 // =================================================================================================================
@@ -185,18 +189,18 @@ export function conchWave(k, b) {
 // =================================================================================================================
 export function tidePoolPeek(k, b) {
   const P = k.P, S = k.Sound, s = k.s0, xs = [s + 68, s + 76, s + 84], Z = -2.4, WY = .05;
-  const ROCK = ['#9a8a78', '#b09c86', '#8a7c6c'];
+  const ROCK = ['#9a8a78', '#b09c86', '#8a7c6c'], CB = 1.8; // (the friends 1.8 times their first size: from the camera they were too small to see)
   for (const [j, x] of xs.entries()) { for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2; b.put(TINY, x + Math.cos(a) * 1.25, .1, Z + Math.sin(a) * .9, ROCK[(i + j) % 3], [.36, .22 + (i % 3) * .05, .3], [0, a, 0]); }
     b.put(DISC, x, WY - .02, Z, '#2fa8c8', [1.15, .04, .82]); b.put(DISC, x, WY - .01, Z, '#5fd0e8', [.7, .04, .45]);
     b.put(TINY, x - .7, .06, Z + .45, ['#ff7aa8', '#ffd23f', '#9a6cff'][j], [.12, .05, .1]); b.put(TINY, x + .6, .07, Z - .5, '#fff1dc', [.1, .05, .08]); }
   const defs = [
-    b2 => { b2.put(LOW, 0, 0, 0, '#ff5a3a', [.32, .14, .24]); for (const e of [-.08, .08]) { b2.put(CYL, e, .14, .12, '#ff5a3a', [.02, .14, .02]); b2.put(TINY, e, .22, .12, '#ffffff', .045); b2.put(TINY, e, .22, .155, '#1a1a2a', .022); }
-      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) b2.put(CYL, sd * (.24 + i * .02), -.06, -.1 + i * .1, '#e84a2a', [.02, .2, .02], [0, 0, sd * 1.1]); }, // 0: the crab's body
-    ...[-1, 1].map(sd => b2 => { b2.put(CYL, 0, .06, 0, '#ff5a3a', [.03, .14, .03], [0, 0, -sd * .6]); b2.put(LOW, sd * .06, .16, 0, '#ff6a4a', [.09, .07, .06]); b2.put(TINY, sd * .12, .19, 0, '#ff8a6a', [.06, .03, .04], [0, 0, sd * .5]); }), // 1, 2: its claws (pivot at the shoulder)
-    b2 => { b2.put(LOW, 0, .22, 0, '#9a5ad8', [.26, .3, .24]); for (const e of [-.09, .09]) { b2.put(TINY, e, .26, .2, '#ffffff', .06); b2.put(TINY, e, .26, .24, '#1a1a2a', .03); }
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b2.put(LOW, Math.cos(a) * .24, -.02, Math.sin(a) * .2, '#b07ae8', [.15, .05, .05], [0, -a, 0]); } }, // 3: the octopus
-    b2 => { b2.put(CYL, 0, .06, 0, '#e86a9a', [.2, .12, .2]); for (let i = 0; i < 14; i++) { const a = i * 2.4, r = .06 + (i % 3) * .05; b2.put(CONE, Math.cos(a) * r, .26, Math.sin(a) * r, i % 2 ? '#ff9fc8' : '#ffc8e0', [.04, .3, .04], [Math.sin(a) * .3, 0, -Math.cos(a) * .3]); } }, // 4: the sea anemone (it opens and closes)
-    b2 => { b2.put(LOW, 0, 0, 0, '#ff8a1e', [.17, .1, .06]); b2.put(TINY, -.02, 0, 0, '#ffffff', [.025, .1, .065]); b2.put(TINY, .08, 0, 0, '#ffffff', [.02, .08, .062]); b2.put(CONE, -.2, 0, 0, '#ff8a1e', [.07, .1, .03], [0, 0, Math.PI / 2]); b2.put(TINY, .12, .03, .05, '#1a1a2a', .02); }, // 5: the clownfish
+    big(b2 => { b2.put(LOW, 0, 0, 0, '#ff5a3a', [.32, .14, .24]); for (const e of [-.08, .08]) { b2.put(CYL, e, .14, .12, '#ff5a3a', [.02, .14, .02]); b2.put(TINY, e, .22, .12, '#ffffff', .045); b2.put(TINY, e, .22, .155, '#1a1a2a', .022); }
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) b2.put(CYL, sd * (.24 + i * .02), -.06, -.1 + i * .1, '#e84a2a', [.02, .2, .02], [0, 0, sd * 1.1]); }, CB), // 0: the crab's body
+    ...[-1, 1].map(sd => big(b2 => { b2.put(CYL, 0, .06, 0, '#ff5a3a', [.03, .14, .03], [0, 0, -sd * .6]); b2.put(LOW, sd * .06, .16, 0, '#ff6a4a', [.09, .07, .06]); b2.put(TINY, sd * .12, .19, 0, '#ff8a6a', [.06, .03, .04], [0, 0, sd * .5]); }, CB)), // 1, 2: its claws (pivot at the shoulder)
+    big(b2 => { b2.put(LOW, 0, .22, 0, '#9a5ad8', [.26, .3, .24]); for (const e of [-.09, .09]) { b2.put(TINY, e, .26, .2, '#ffffff', .06); b2.put(TINY, e, .26, .24, '#1a1a2a', .03); }
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b2.put(LOW, Math.cos(a) * .24, -.02, Math.sin(a) * .2, '#b07ae8', [.15, .05, .05], [0, -a, 0]); } }, CB), // 3: the octopus
+    big(b2 => { b2.put(CYL, 0, .06, 0, '#e86a9a', [.2, .12, .2]); for (let i = 0; i < 14; i++) { const a = i * 2.4, r = .06 + (i % 3) * .05; b2.put(CONE, Math.cos(a) * r, .26, Math.sin(a) * r, i % 2 ? '#ff9fc8' : '#ffc8e0', [.04, .3, .04], [Math.sin(a) * .3, 0, -Math.cos(a) * .3]); } }, 1.5), // 4: the sea anemone (it opens and closes)
+    big(b2 => { b2.put(LOW, 0, 0, 0, '#ff8a1e', [.17, .1, .06]); b2.put(TINY, -.02, 0, 0, '#ffffff', [.025, .1, .065]); b2.put(TINY, .08, 0, 0, '#ffffff', [.02, .08, .062]); b2.put(CONE, -.2, 0, 0, '#ff8a1e', [.07, .1, .03], [0, 0, Math.PI / 2]); b2.put(TINY, .12, .03, .05, '#1a1a2a', .02); }, 2), // 5: the clownfish
   ];
   const M = movers(defs, xs[1], .5, Z, 10); k.add(M.mesh);
   const FRIEND = [
@@ -210,24 +214,24 @@ export function tidePoolPeek(k, b) {
   const peek = q => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - q.x) > 8 || q.t >= 0) return; q.t = 0; q.peeks++;
     S.noise(.35, 900, 2400, .03); k.api.burst(q.x, .3, Z, ['#ffffff', '#bff4ff'], 8, 1.2); k.say(FRIEND[q.i].say, true); k.disc('tidepool_' + FRIEND[q.i].id);
     if (!seen.has(q.i)) { seen.add(q.i); if (seen.size === 3) finale = true; } };
-  for (const q of pools) { k.G.interact.push({ x: q.x, y: 0, layer: 'space', icon: ['🦀', '🐙', '🐠'][q.i], action: 'Peek in the tide pool', hintY: 1.6, run: () => peek(q) }); hitBox(k, q.x, .3, Z, 2.6, .8, 2, () => peek(q)); }
+  for (const q of pools) { k.G.interact.push({ x: q.x - STAND, y: 0, layer: 'space', icon: ['🦀', '🐙', '🐠'][q.i], action: 'Peek in the tide pool', hintY: 1.6, run: () => peek(q) }); hitBox(k, q.x, .3, Z, 2.6, .8, 2, () => peek(q)); }
   const sink = (u0, u1, t) => t < u0 ? 0 : t > u1 ? 1 : (t - u0) / (u1 - u0);
   const show = (q, dt, t) => { const T = q.t += dt, x = q.x, F = FRIEND[q.i], end = T >= F.dur;
-    if (q.i === 0) { const up = Math.min(1, T / .5) * (1 - sink(F.dur - .5, F.dur, T)), cx = x + (T > .5 && T < F.dur - .5 ? Math.sin((T - .5) * 2.4) * .6 : 0), y = WY - .25 + up * .4, clack = Math.sin(T * 18) * .35 * (T > .5 && T < F.dur - .5);
-      if (end) { M.hide(0); M.hide(1); M.hide(2); } else { M.set(0, cx, y, Z + .1, 1, 1, 1, 0, Math.sin(T * 12) * .06); M.set(1, cx - .3, y + .05, Z + .2, 1, 1, 1, 0, .4 + clack); M.set(2, cx + .3, y + .05, Z + .2, 1, 1, 1, 0, -.4 - clack); }
+    if (q.i === 0) { const up = Math.min(1, T / .5) * (1 - sink(F.dur - .5, F.dur, T)), cx = x + (T > .5 && T < F.dur - .5 ? Math.sin((T - .5) * 2.4) * .55 : 0), y = WY - .45 + up * .72, clack = Math.sin(T * 18) * .35 * (T > .5 && T < F.dur - .5);
+      if (end) { M.hide(0); M.hide(1); M.hide(2); } else { M.set(0, cx, y, Z + .1, 1, 1, 1, 0, Math.sin(T * 12) * .06); M.set(1, cx - .54, y + .09, Z + .36, 1, 1, 1, 0, .4 + clack); M.set(2, cx + .54, y + .09, Z + .36, 1, 1, 1, 0, -.4 - clack); }
       if (T > .5 && T < F.dur - .5 && Math.floor(T / .35) !== Math.floor((T - dt) / .35)) S.tone(1500 + Math.random() * 300, .03, 'square', .02, .6); }
     if (q.i === 1) { const up = Math.min(1, T / .6) * (1 - sink(F.dur - .6, F.dur, T)), c = T > .6 && T < 3 ? (1 - Math.cos((T - .6) * Math.PI / 1.2)) / 2 : 0;
-      if (end) { M.hide(3); M.tint(3, 1, 1, 1, 0); } else { M.set(3, x, WY - .35 + up * .4, Z, 1 + Math.sin(T * 6) * .05, 1 - Math.sin(T * 6) * .05, 1 + Math.sin(T * 6) * .05, T * .6); M.tint(3, 1.7, 1.5, .35, c); }
+      if (end) { M.hide(3); M.tint(3, 1, 1, 1, 0); } else { M.set(3, x, WY - .7 + up * .72, Z, 1 + Math.sin(T * 6) * .05, 1 - Math.sin(T * 6) * .05, 1 + Math.sin(T * 6) * .05, T * .6); M.tint(3, 1.7, 1.5, .35, c); }
       if (T >= 1.8 && T - dt < 1.8) { S.tone(300, .35, 'sine', .05, .4); k.api.burst(x + .3, .25, Z + .2, ['#2a2040', '#3a3060', '#4a4070'], 16, 1.2); } }
     if (q.i === 2) { const op = Math.min(1, T / .6) * (1 - sink(F.dur - .6, F.dur, T)); anem(op);
-      const sw = T > .6 && T < F.dur - .6, a = T * 2.2; if (sw) M.set(5, x + .25 + Math.cos(a) * .55, WY + .2 + Math.sin(T * 3) * .05, Z - .15 + Math.sin(a) * .4, 1, 1, 1, -a - Math.PI / 2); else M.hide(5);
+      const sw = T > .6 && T < F.dur - .6, a = T * 2.2; if (sw) M.set(5, x + .25 + Math.cos(a) * .6, WY + .35 + Math.sin(T * 3) * .05, Z - .15 + Math.sin(a) * .4, 1, 1, 1, -a - Math.PI / 2); else M.hide(5);
       if (sw && Math.random() < dt * 4) { k.api.burst(x + .25 + Math.cos(a) * .55, .3, Z + Math.sin(a) * .4, ['#ffffff', '#bff4ff'], 2, .6); S.tone(1000 + Math.random() * 500, .04, 'sine', .015, 1.4); } }
     if (end) { q.t = -1; if (finale) { finale = false; rounds++; seen.clear(); S.chime(); k.api.burst(xs[1], 1.6, Z, ['#ffffff', '#ffd23f', '#5fd0e8', '#ff7aa8'], 26, 3);
       k.say('🌊 You met all the tide pool friends! Tide pools are little ponds the sea leaves behind in the rocks when the tide goes out.', true); k.disc('covetidepools'); } } };
   k.U.push((dt, t) => { if (!near(P, xs[1], 40)) return; dt = Math.min(dt, .1); let any = false;
     for (const q of pools) if (q.t >= 0) { any = true; show(q, dt, t); }
     if (any) M.flush(); });
-  HOOKS.tidePools = k.G.tidePools = { xs, peek: i => peek(pools[i]), pools: () => pools.map(q => ({ x: q.x, showing: q.t >= 0, peeks: q.peeks })), seen, get rounds() { return rounds; }, mesh: M.mesh };
+  HOOKS.tidePools = k.G.tidePools = { xs, stands: xs.map(x => x - STAND), peek: i => peek(pools[i]), pools: () => pools.map(q => ({ x: q.x, showing: q.t >= 0, peeks: q.peeks })), seen, get rounds() { return rounds; }, mesh: M.mesh };
 }
 
 // =================================================================================================================
@@ -251,8 +255,8 @@ export function toyDominoes(k, b) {
   const put = i => M.set(i, ds[i].x, 0, Z, 1, 1, 1, 0, -ds[i].th);
   for (let i = 0; i < N; i++) put(i); M.set(BELL, bx, 1.2, Z, 1); M.flush();
   const push = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - x0) > 9) return;
-    if (ph === 'up') { ph = 'falling'; pushes++; ds[0].st = 'fall'; ds[0].w = 1.2; ds[0].th = .05; S.tone(300, .08, 'triangle', .05, 1.2); k.say(said ? '🁢 Push! Clack clack clack!' : '🁢 A little push... and watch them go!', true); said = true; k.disc('toydominopush'); return; }
-    if (ph === 'down') { ph = 'rising'; for (const d of ds) d.st = 'rise'; S.tone(400, .3, 'sine', .04, 2.2); k.say('🁢 Up they go! Push them again!', true); } };
+    if (ph === 'up') { ph = 'falling'; pushes++; ds[0].st = 'fall'; ds[0].w = 1.2; ds[0].th = .05; S.tone(300, .08, 'triangle', .05, 1.2); k.say(said ? '👉 Push! Clack clack clack!' : '👉 A little push... and watch them go!', true); said = true; k.disc('toydominopush'); return; }
+    if (ph === 'down') { ph = 'rising'; for (const d of ds) d.st = 'rise'; S.tone(400, .3, 'sine', .04, 2.2); k.say('🔄 Up they go! Push them again!', true); } };
   k.G.interact.push({ x: x0 - 1.2, y: 0, layer: 'space', get icon() { return ph === 'down' ? '🔄' : '👉'; }, get action() { return ph === 'down' ? 'Stand the dominoes up' : 'Push the dominoes'; }, need: () => ph === 'up' || ph === 'down', hintY: 2.6, run: push });
   hitBox(k, x0 + 1, 1, Z, 3.2, 2.2, 1.4, push);
   k.U.push((dt, t) => {
@@ -302,7 +306,7 @@ export function jellyMould(k, b) {
     if (n < 3) { busy = 'pour'; bt = 0; pours++; M.tint(1 + n, ...PAL[(pal + n) % 6], 1); S.tone(500, .4, 'sine', .03, .6); k.disc('jellypour');
       k.say(n === 0 ? (rounds ? '🍮 Let\'s make another jelly! Pour!' : '🍮 Let\'s make a rainbow jelly! Pour the first layer!') : n === 1 ? '🍮 Pour! Another layer!' : '🍮 And the last layer!', true); return; }
     busy = 'eat'; bt = 0; k.say('😋 Slurp, slurp, slurp! Yummy jelly!', true); };
-  k.G.interact.push({ x: J, y: 0, layer: 'space', get icon() { return n < 3 ? '🍮' : '😋'; }, get action() { return n < 3 ? 'Pour the jelly' : 'Eat the jelly'; }, need: () => !busy, hintY: 2.6, run: go });
+  k.G.interact.push({ x: J - STAND, y: 0, layer: 'space', get icon() { return n < 3 ? '🍮' : '😋'; }, get action() { return n < 3 ? 'Pour the jelly' : 'Eat the jelly'; }, need: () => !busy, hintY: 2.6, run: go });
   hitBox(k, J + .4, 1, Z, 3.4, 2, 1.8, go);
   M.set(0, ...JUG); M.flush();
   k.U.push((dt, t) => {
@@ -323,7 +327,7 @@ export function jellyMould(k, b) {
     if (wob > 0) { wob = Math.max(0, wob - dt * .7); if (!wob) settle = 1; }
     if (moving || busy || settle) { place(t); settle = busy ? 1 : 0; }
     M.flush(); });
-  HOOKS.jellyMould = k.G.jellyMould = { J, go, get layers() { return n; }, get busy() { return busy; }, get pours() { return pours; }, get rounds() { return rounds; }, get wobbling() { return wob > 0; }, lay, get cherry() { return cherry; }, mesh: M.mesh };
+  HOOKS.jellyMould = k.G.jellyMould = { J, stand: J - STAND, go, get layers() { return n; }, get busy() { return busy; }, get pours() { return pours; }, get rounds() { return rounds; }, get wobbling() { return wob > 0; }, lay, get cherry() { return cherry; }, mesh: M.mesh };
 }
 
 // =================================================================================================================
