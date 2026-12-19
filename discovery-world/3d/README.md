@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 282: Scuba diving from the boat
+While sailing, tap 🤿 to dive down into the Deep Reef: singing corals, seahorses in the kelp, bubble rings, a sunken ship with gold coins, a glow cave, fish to feed, a manta ray, a singing whale and a clam choir.
+
 ## 3D build 281: Play Together fixes
 Friends appear in the right place everywhere, joining retries by itself, you can tickle a friend or go to one with a tap, and the 🚪 leave button is always on screen.
 

@@ -97,7 +97,7 @@ export function initSea(G, api) {
   function climbOut() { api.flash(); P.layer = ''; P.x = SEA.exitX; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; P.swim = false; root.visible = false; Sound.tone(520, .2, 'triangle', .05, 1.2); say('💦 Out of the pool! Drip drip!'); api.snap(); }
   let lastX = 0;
   function update(dt, t) {
-    if (P.layer !== 'sea') { if (root.visible) root.visible = false; return; }
+    if (P.layer !== 'sea' || G.reefOn) { if (root.visible) root.visible = false; return; } // (build 282: not while she is down in the Deep Reef)
     root.visible = true;
     // walls: the pool's right-hand wall only has an opening at the bottom (the tunnel)
     if (Math.abs(P.x - lastX) > 2) lastX = P.x; // (a jump to another place is not swimming through the wall)

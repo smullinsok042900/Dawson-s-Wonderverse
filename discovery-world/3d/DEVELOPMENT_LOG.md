@@ -6,6 +6,23 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 282 — SCUBA DIVING FROM THE BOAT: THE DEEP REEF (the family's request)
+- While sailing the open ocean a 🤿 button sits under ⚓/🗺️. It dives her straight down from the boat into THE DEEP REEF
+  (`src/reef.js`), a 400 m underwater world to swim all over (faster swimming there, ◀ ▶ and ▲, a blue sea haze, her scuba
+  bubbles). Swimming up to the top for a moment, or tapping ⛵, climbs her back into the boat right where she dived.
+- Ten things to do, every one answering a tap or the 🐾: the anchor rope under the boat; the CORAL SONG (six corals, one note
+  each; all six plays a tune); the KELP FOREST with three shy seahorses to find; five BUBBLE RINGS to swim through; the
+  SUNKEN SHIP's five gold coins (counted aloud) that open its treasure chest; the GLOW CAVE's five glow stones; the FISH
+  FEEDER shell (a school swirls round her); the MANTA RAY's loop-the-loop; the SINGING WHALE; the CLAM CHOIR. Fish schools, a
+  turtle and dolphins swim by. Ten new discoveries.
+- Built the first time she dives, hidden when she is not there; static scenery is one batch; shared materials only.
+  It reuses the underwater world's swimming (layer `sea`, `G.seaBounds` for its edges) and hides the old deep-pool world
+  while she is in the reef.
+- `tests/reef-dive.cjs` (new, the real controls): 21/21 — 🤿 on the boat, sinking, swimming with ▶, every activity with
+  🐾/swimming, back up by swimming to the top (to the spot she dived) and with ⛵, no page errors. Pictures checked.
+- Speed against build 281: +0.6 % overall (noise; `PERFORMANCE_LOG.md`). **Full smoke test** (run alone, on this exact
+  file): 350/350 checks passed. Not measured on an iPhone.
+
 ## Checkpoint: build 281 — PLAY TOGETHER FIXES (the multiplayer review), AND THE 🚪 ALWAYS REACHABLE
 - From the multiplayer review (`HELPER_MP_NOTES.md`): positions in the dimensions and islands fit the database rules; joining
   retries after a failed sign-in and a refused join leaves no room behind; a leaving friend's pets and pictures are freed;

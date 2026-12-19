@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 282, scuba diving into the Deep Reef (desktop, software rendering; `tests/perf/compare.cjs venus`; not iPhone numbers)
+- Against build 281, 4 runs, two in each order: 40 45.2 → 46.5, 60 45.2 → 45.2, 100 44.2 → 44.0, 160 53.2 → 54.5,
+  236 46.8 → 47.2, 270 46.0 → 45.0; all spots +0.6 %, inside run-to-run noise. Everywhere but the reef the only new work per
+  frame is one early return; the reef is built only when she first dives and hidden otherwise.
+
 ## Build 281, Play Together fixes (desktop, software rendering; `tests/perf/compare.cjs venus`; not iPhone numbers)
 - Against build 280, 4 runs, two in each order: 40/60/100 +0.6 % or less, 160 51.5 → 52.8, 236 45.0 → 46.2, 270 43.2 → 44.0;
   all spots +1.4 %, inside this machine's run-to-run noise (5–15 %). Helpers were running node work at the same time.

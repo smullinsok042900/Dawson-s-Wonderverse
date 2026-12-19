@@ -73,7 +73,7 @@ export function initOcean(G, api) {
     Object.assign(b.style, { position: 'fixed', fontSize: '30px', width: '62px', height: '62px', borderRadius: '20px', zIndex: 60, ...place }); return b;
   }
   function showHud(on) {
-    if (on && !hud) { hud = document.createElement('div'); hud.id = 'oceanHud'; hud.append(button('oceanMap', '🗺️', 'picture map: where shall we sail?', openMap, { top: '116px', right: '18px' }), button('oceanLand', '⚓', 'land here', land, { top: '182px', right: '18px' })); document.body.appendChild(hud); }
+    if (on && !hud) { hud = document.createElement('div'); hud.id = 'oceanHud'; hud.append(button('oceanMap', '🗺️', 'picture map: where shall we sail?', openMap, { top: '116px', right: '18px' }), button('oceanLand', '⚓', 'land here', land, { top: '182px', right: '18px' }), button('oceanDive', '🤿', 'scuba dive under the water', dive, { top: '248px', right: '18px' })); document.body.appendChild(hud); }
     if (hud) hud.style.display = on ? '' : 'none';
   }
   function refreshHud() { if (!hud || !S) return; hud.querySelector('#oceanLand').style.display = S.near ? '' : 'none'; hud.querySelector('#oceanLand').textContent = S.near === HOME ? '🏠' : '⚓'; }
@@ -92,17 +92,21 @@ export function initOcean(G, api) {
   function sailTo(id) { if (!S) return; const s = SPOTS.find(q => q.id === id); if (!s) return; S.auto = s; Sound.whoosh && Sound.whoosh(); say(`⛵ Sailing to ${s.name}!`); }
 
   // ---------- on and off the boat ----------
-  async function enter(fromId = 'home') {
+  // (build 282, the family's request) 🤿 SCUBA DIVE: she dives straight down from the boat into the Deep Reef (reef.js);
+  //  swimming back up to the top puts her back in the boat right here
+  function dive() { if (!S || !api.dive) return; const at = { x: S.pos.x, z: S.pos.z, yaw: S.yaw }; leave(); S = null; api.dive(at); }
+  async function enter(fromId = 'home', at = null) {
     await prepare();
     root.visible = true; sky.mesh.visible = true; sky.set(LOOK.sky); api.light(LOOK);
     const s = SPOTS.find(q => q.id === fromId) || HOME, c = spotPos(s);
     S = { pos: new THREE.Vector3(), yaw: 0, speed: 0, auto: null, near: null, t: 0, cam: new THREE.Vector3(), camYaw: 0, told: {} };
     if (s === HOME) { S.pos.set(c.x + 6, 0, c.z - 6); S.yaw = 0; } // (out of the harbour, heading out to sea)
     else { S.pos.set(c.x + s.r + 16, 0, c.z); S.yaw = -Math.PI / 2; } // (just off the island's dock, heading away)
+    if (at) { S.pos.set(at.x, 0, at.z); S.yaw = at.yaw; } // (build 282: back up from a scuba dive, where she dived)
     S.camYaw = S.yaw; S.cam.copy(S.pos).add(V.set(Math.sin(S.yaw) * 12, 5, Math.cos(S.yaw) * 12));
     P.layer = 'ocean'; P.ride = { type: 'ocean', stick: true, noExit: true, onJump: () => { } }; P.vx = P.vy = 0; G.playerHidden = false; G.oceanActive = true;
     showHud(true); S.near = null; refreshHud(); Sound.chime(); api.discover('ocean', '⛵ Climb into the boat at the beach and sail the ocean!');
-    say(s === HOME ? '⛵ Off we sail! ◀ ▶ to steer, ▲ to go faster. Tap 🗺️ to pick an island!' : '⛵ Back on the boat! Where shall we sail next? Tap 🗺️!');
+    if (!at) say(s === HOME ? '⛵ Off we sail! ◀ ▶ to steer, ▲ to go faster. Tap 🗺️ to pick an island!' : '⛵ Back on the boat! Where shall we sail next? Tap 🗺️!');
   }
   function leave() { if (root) root.visible = false; if (sky) sky.mesh.visible = false; showHud(false); if (mapPanel) mapPanel.style.display = 'none'; G.camOverride = null; G.deepFace = null; G.oceanActive = false; for (const d of dolphins) d.m.visible = false; }
   function land() {
@@ -137,5 +141,5 @@ export function initOcean(G, api) {
         d.m.position.copy(d.from).addScaledVector(F.set(-Math.sin(d.yaw), 0, -Math.cos(d.yaw)), k * 8); d.m.position.y = Math.sin(k * Math.PI) * 2.2 - .4; d.m.rotation.set(Math.cos(k * Math.PI) * .9, d.yaw, 0); if (d.t - dt <= 0) { Sound.tone(1400, .1, 'sine', .03, 1.6); if (!S.told.dolphin) { S.told.dolphin = 1; say('🐬 Dolphins! They are jumping beside the boat!'); } } }
       else if (d.t >= 1.4) { d.m.visible = false; d.t = -6 - Math.random() * 8; } }
   }
-  return { enter, ride, update, prepare, sailTo, active: () => !!S, state: () => S && { x: S.pos.x - OCEAN.ox, z: S.pos.z - OCEAN.oz, near: S.near && S.near.id, speed: S.speed, auto: S.auto && S.auto.id }, land };
+  return { enter, ride, update, prepare, sailTo, dive, active: () => !!S, state: () => S && { x: S.pos.x - OCEAN.ox, z: S.pos.z - OCEAN.oz, near: S.near && S.near.id, speed: S.speed, auto: S.auto && S.auto.id }, land };
 }

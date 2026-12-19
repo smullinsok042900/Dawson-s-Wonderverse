@@ -51,6 +51,7 @@ import { LOWSTATS } from './assets.js';
 import { SCULPT_STATS } from './sculpt.js';
 import { FUR } from './fur.js';
 import { makeIntervalIndex } from './spatial.js';
+import { initReef } from './reef.js'; // (build 282) scuba diving from the boat into the Deep Reef
 import { initOcean } from './ocean.js'; // (build 145) sail the open ocean to the islands
 import { initDeep, rocketMesh as deepRocketMesh } from './deepspace.js'; // (build 126) open space: fly the rocket, spacewalks
 import { runInSlices as deepSlices } from './stream-work.js'; // (overhaul) indexed collision lookups
@@ -309,9 +310,13 @@ const deep = initDeep(G, { scene, Sound, player, toast: (m, sp) => toast(m, sp),
 // (build 145) THE OPEN OCEAN: she climbs into the beach boat and sails to the islands (ocean.js); landing on an island goes
 //  through the planets engine like a planet; Home Harbour brings her back to the beach by the pier's boat
 const ocean = initOcean(G, { scene, Sound, player, toast: (m, sp) => toast(m, sp), speak: t => voice.speak(t), discover: (id, m) => discover(id, m), stick: () => readStick(), slices: it => deepSlices(it), light: L => spaceLight(L),
-  land: id => deepLand(id),
+  land: id => deepLand(id), dive: at => G.reef.enter(at), /* (build 282) 🤿 scuba dive from the boat */
   home: () => { const P = player; world.flash = 1; P.layer = ''; P.ride = null; G.playerHidden = false; spaceLight(null); P.x = -113; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; P.facing = 1; P.x = G.sailHomeX ?? -113; expansion.buildNow(P.x); snapCamera(); saveSoon(); } });
 G.ocean = ocean;
+// (build 282, the family's request) THE DEEP REEF under the open ocean: 🤿 on the boat dives her down to swim all over it
+const reef = initReef(G, { scene, Sound, player, toast: (m, sp) => toast(m, sp), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g),
+  light: L => spaceLight(L), upHeld: () => readStick().y > .3, surface: at => { G.camOverride = null; ocean.enter('home', at); } });
+G.reef = reef;
 G.sail = async (from, backX) => { G.sailHomeX = backX ?? -113; /* (build 151: home again where she set sail: Sunny Beach or Ocean Pier) */ if (player.layer === 'space') space.hideAll(); G.camOverride = null; await ocean.enter(from || 'home'); };
 G.deep = deep;
 // (build 126) landing on a planet flown up to in open space: the normal landing (the rocket comes down onto that planet's pad)
@@ -1122,7 +1127,7 @@ const GRAV = 24;
 const solidIndex = makeIntervalIndex(), platformIndex = makeIntervalIndex();
 G.spatial = { solids: solidIndex, platforms: platformIndex };
 let frameNow = 0; // one clock reading per frame, shared by the collision queries
-function bounds() { const P = player; return (P.layer === 'tunnel' || P.layer === 'room') && G.tunnelBounds ? /* (build 149: and inside a room) */ G.tunnelBounds /* (build 146) inside a secret tunnel */ : P.layer === 'space' && G.spaceBounds ? G.spaceBounds : P.layer === 'sea' ? [SEA.ox + .6, SEA.ox + SEA.w - .6] : P.layer === 'in' ? [IN.ox + .8, IN.ox + IN.w - .8] : P.layer === 'castle' ? [G.castleIn.ox + .8, G.castleIn.ox + G.castleIn.w - .8] : P.y < UG.ceil - .1 ? [UG.x0 + .6, UG.xEnd] /* (build 212: on down the cave stairs) */ : [EXP.xMin, EXP.x1]; }
+function bounds() { const P = player; return (P.layer === 'tunnel' || P.layer === 'room') && G.tunnelBounds ? /* (build 149: and inside a room) */ G.tunnelBounds /* (build 146) inside a secret tunnel */ : P.layer === 'space' && G.spaceBounds ? G.spaceBounds : P.layer === 'sea' ? (G.seaBounds || [SEA.ox + .6, SEA.ox + SEA.w - .6]) : P.layer === 'in' ? [IN.ox + .8, IN.ox + IN.w - .8] : P.layer === 'castle' ? [G.castleIn.ox + .8, G.castleIn.ox + G.castleIn.w - .8] : P.y < UG.ceil - .1 ? [UG.x0 + .6, UG.xEnd] /* (build 212: on down the cave stairs) */ : [EXP.xMin, EXP.x1]; }
 function updatePlayer(dt) {
   const P = player;
   if (P.stair) { updateStairs(dt); P.z += (IN.stair.z - P.z) * Math.min(1, dt * 8); return; }
@@ -1141,7 +1146,7 @@ function updatePlayer(dt) {
   const crawl = P.layer === '' && P.y < UG.ceil - .1 && P.x > UG.tunnel[0] - .3 && P.x < UG.tunnel[1] + .3 && P.y < UG.tunnelCeil - .5;
   if (crawl && !P.crawl) discover('crawl', 'A tiny tunnel! Crawl through it.');
   P.crawl = crawl || !!(P.layer === 'space' && G.crawlZone && G.crawlZone(P)); // (build 80: a planet can have a crawl tunnel too)
-  const top = (swim ? (P.layer === 'sea' ? 3.6 : 2.2) : crawl ? 3.4 : 5.8) * keys.scale, accel = P.grounded ? 62 : 30; /* (build 25: snappier start and stop) */ if (P.driftT > 0 && !h && !P.grounded) { P.driftT -= dt; P.vx = P.drift; } else { P.driftT = 0; P.vx += clamp(h * top - P.vx, -accel * dt, accel * dt); }
+  const top = (swim ? (P.layer === 'sea' ? (G.reefOn ? 5.4 : 3.6) : 2.2) : crawl ? 3.4 : 5.8) * keys.scale, accel = P.grounded ? 62 : 30; /* (build 25: snappier start and stop) */ if (P.driftT > 0 && !h && !P.grounded) { P.driftT -= dt; P.vx = P.drift; } else { P.driftT = 0; P.vx += clamp(h * top - P.vx, -accel * dt, accel * dt); }
   const [x1, x2] = bounds(); const ox = P.x; P.x = clamp(P.x + P.vx * dt, x1, x2); if (P.x <= x1 || P.x >= x2) P.vx = 0;
   const gs = P.layer === 'space' && G.gravSign === -1 ? -1 : 1; // (build 131) the Upside-Down World: gravity can point UP
   // solid things: you can't walk through them. Low ones (up to 1.25 high, or the solid's own `hopMax`) you hop up onto by yourself.
@@ -1218,7 +1223,7 @@ function camTargetX() {
      shows at the far left (behind the joystick), and she and the workshop stay in view. */
   if (P.layer === '' && P.y < UG.ceil) return clamp(x, UG.x0 + hw * .55, EXP.x1 + 4 - hw);
   if (P.layer === 'space' && G.spaceBounds) { const [a, b] = G.spaceBounds; return b - a < 2 * hw ? (a + b) / 2 : clamp(x, a + hw, b - hw); }
-  return P.layer === 'sea' ? clamp(x, SEA.ox + Math.min(hw, SEA.w / 2), SEA.ox + SEA.w - Math.min(hw, SEA.w / 2)) : P.layer === 'in' ? clamp(x, IN.ox + hw, IN.ox + IN.w - hw) : P.layer === 'castle' ? clamp(x, G.castleIn.ox + Math.min(hw, G.castleIn.w / 2), G.castleIn.ox + G.castleIn.w - Math.min(hw, G.castleIn.w / 2)) : clamp(x, EXP.xMin - 4 + hw, EXP.x1 + 4 - hw);
+  return P.layer === 'sea' && G.seaBounds ? clamp(x, G.seaBounds[0] + hw, G.seaBounds[1] - hw) : P.layer === 'sea' ? clamp(x, SEA.ox + Math.min(hw, SEA.w / 2), SEA.ox + SEA.w - Math.min(hw, SEA.w / 2)) : P.layer === 'in' ? clamp(x, IN.ox + hw, IN.ox + IN.w - hw) : P.layer === 'castle' ? clamp(x, G.castleIn.ox + Math.min(hw, G.castleIn.w / 2), G.castleIn.ox + G.castleIn.w - Math.min(hw, G.castleIn.w / 2)) : clamp(x, EXP.xMin - 4 + hw, EXP.x1 + 4 - hw);
 }
 const roomCamV = new THREE.Vector3(), roomLook = new THREE.Vector3(); let roomCamFor = null;
 function snapCamera() { camT.sp = player.layer === 'space' ? 1 : 0; camT.look = player.ride ? 0 : player.facing * 1.8; camT.x = camTargetX(); camT.y = player.y; if (G.life && G.life.wake) G.life.wake(camT.x); }
@@ -1261,6 +1266,7 @@ function updateCamera(dt) {
 function updateWorldAnim(dt, t) {
   space.update(dt, t); deep.update(dt, t); ocean.update(dt, t); rkWatchFrame(); wearFind(); /* (build 45: space; build 100: the shared rocket seen by friends on the pad) */
   sea.update(dt, t); // (build 43)
+  reef.update(dt, t); // (build 282)
   if (G.skyUpdate && Math.abs(camT.x - 30) < 60) G.skyUpdate(dt, t); // (build 43: the new Sky Kingdom things, only when they're near)
   // (build 43) the learning play spots: the toy turns and bobs, the ring glows, sparkles rise when you come near
   const C = G.carousel, riding = player.ride && player.ride.type === 'carousel';
@@ -1872,7 +1878,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '281'; G.build = GAME_BUILD;
+const GAME_BUILD = '282'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
