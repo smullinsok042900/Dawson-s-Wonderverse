@@ -105,6 +105,8 @@ export function sanitizeEvent(raw) {
   // (helper/mp) a TICKLE: a wave aimed at one friend ('hi:<their id>'): the friend giggles and hearts pop over them. It
   //  rides in the wave the rules already accept (an older game just shows a wave); anything else in 'to' is dropped.
   if (raw.t === 'wave' && typeof raw.to === 'string' && /^hi:[\w-]{1,56}$/.test(raw.to)) e.to = raw.to;
+  // (helper/mp) a SHARED MOMENT at an attraction ('fx:<id>:<x>'): one of the few known ids and a place along the path.
+  if (raw.t === 'wave' && typeof raw.to === 'string') { const f = fxFrom(raw.to); if (f) { e.to = raw.to; e.fx = f.id; e.x = f.x; } }
   return e;
 }
 
@@ -146,4 +148,15 @@ export function playerOk(s) {
   if (s.b != null && s.b !== 1) return false;
   const known = ['x', 'y', 'z', 't', 'f', 'g', 'r', 'h', 'l', 'c', 'k', 'ps', 'a', 'dk', 'b'];
   return Object.keys(s).every(k => known.includes(k) || s[k] == null);
+}
+
+// (helper/mp) SHARED MOMENTS: something fun one player sets off at an attraction (a volcano erupting, the diamond rain, the
+// hexagon storm, a moon's hello) is shown to friends in the same place, within about 40 m. It rides in a wave aimed at
+// 'fx:<id>:<x>', a shape the published database rules already accept (no new rules); only these ids and an x inside the
+// world are kept. (An older game would show a plain wave instead.)
+export const FX_IDS = ['volcano', 'diamonds', 'hexstorm', 'moonhi', 'rain', 'conch', 'dominoes']; // (build 283's jungle rain stick, turtle conch wave, toy dominoes too)
+export const fxText = (id, x) => FX_IDS.includes(id) && Number.isFinite(+x) && Math.abs(+x) < 1e5 ? `fx:${id}:${(Math.round(+x * 10) / 10)}` : null;
+export function fxFrom(to) {
+  const m = /^fx:([a-z]{2,16}):(-?\d{1,5}(?:\.\d)?)$/.exec(typeof to === 'string' ? to : '');
+  return m && FX_IDS.includes(m[1]) ? { id: m[1], x: +m[2] } : null;
 }

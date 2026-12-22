@@ -93,7 +93,7 @@ export function junglePuddles(k, props, X) {
   const rain = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - sx) > 9) return;
     shake = 1.6; for (let j = 0; j < 14; j++) S.noise(.07, 3000, 7000, .025, j * .09 + Math.random() * .04); // (the pebbles inside rattle down: shhh-shhh)
     if (rainT > 0 || out()) { k.say('🌧️ Shh-shh-shh! Splash in the puddles!', true); return; }
-    rains++; splashed = 0; rainT = 3.6; bowT = 0; for (let i = 0; i < xs.length; i++) { pud[i].want = 0; flo[i].want = .35; }
+    rains++; k.G.sharedFx && k.G.sharedFx.send('rain', sx); /* (Play Together) */ splashed = 0; rainT = 3.6; bowT = 0; for (let i = 0; i < xs.length; i++) { pud[i].want = 0; flo[i].want = .35; }
     S.noise(2.6, 500, 2400, .03, .4);
     k.say(rains === 1 ? '🌧️ Shh-shh-shh... the rain stick makes it RAIN! Splash in all the puddles!' : '🌧️ More rain! Splash in the puddles!', true); k.disc('junglerain'); };
   k.G.interact.push({ x: sx - STAND, y: 0, layer: 'space', icon: '🌧️', action: 'Shake the rain stick', hintY: 2.8, run: rain });
@@ -154,7 +154,7 @@ export function conchWave(k, b) {
   const horn = () => { S.tone(196, 1.1, 'triangle', .06, 1.02); S.tone(294, 1, 'sine', .025, 1.01, .05); S.tone(392, .6, 'sine', .012, 1, .1); wob = 1.1; };
   const blow = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 9) return; if (wob > 0) return;
     horn(); if (ph !== 'idle' || out()) { k.say('🐚 Toot! Pick up the sea treasures on the sand!', true); return; }
-    waves++; got = 0; ph = 'in'; wt = 0; S.noise(1.6, 200, 900, .05, .4); /* (the wave's roar) */ for (const q of it) { q.st = 'none'; M.hide(2 + q.i); }
+    waves++; k.G.sharedFx && k.G.sharedFx.send('conch', cx); /* (Play Together) */ got = 0; ph = 'in'; wt = 0; S.noise(1.6, 200, 900, .05, .4); /* (the wave's roar) */ for (const q of it) { q.st = 'none'; M.hide(2 + q.i); }
     k.say(waves === 1 ? '🐚 TOOO-OOT! The big conch shell calls a wave! Here it comes!' : '🐚 TOOO-OOT! Another wave!', true); k.disc('turtleconch'); };
   k.G.interact.push({ x: cx - STAND, y: 0, layer: 'space', icon: '🐚', action: 'Blow the conch shell', hintY: 1.8, run: blow });
   hitBox(k, cx, .7, cz, 1.6, 1.2, 1, blow);
@@ -255,7 +255,7 @@ export function toyDominoes(k, b) {
   const put = i => M.set(i, ds[i].x, 0, Z, 1, 1, 1, 0, -ds[i].th);
   for (let i = 0; i < N; i++) put(i); M.set(BELL, bx, 1.2, Z, 1); M.flush();
   const push = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - x0) > 9) return;
-    if (ph === 'up') { ph = 'falling'; pushes++; ds[0].st = 'fall'; ds[0].w = 1.2; ds[0].th = .05; S.tone(300, .08, 'triangle', .05, 1.2); k.say(said ? '👉 Push! Clack clack clack!' : '👉 A little push... and watch them go!', true); said = true; k.disc('toydominopush'); return; }
+    if (ph === 'up') { ph = 'falling'; pushes++; k.G.sharedFx && k.G.sharedFx.send('dominoes', x0); /* (Play Together) */ ds[0].st = 'fall'; ds[0].w = 1.2; ds[0].th = .05; S.tone(300, .08, 'triangle', .05, 1.2); k.say(said ? '👉 Push! Clack clack clack!' : '👉 A little push... and watch them go!', true); said = true; k.disc('toydominopush'); return; }
     if (ph === 'down') { ph = 'rising'; for (const d of ds) d.st = 'rise'; S.tone(400, .3, 'sine', .04, 2.2); k.say('🔄 Up they go! Push them again!', true); } };
   k.G.interact.push({ x: x0 - 1.2, y: 0, layer: 'space', get icon() { return ph === 'down' ? '🔄' : '👉'; }, get action() { return ph === 'down' ? 'Stand the dominoes up' : 'Push the dominoes'; }, need: () => ph === 'up' || ph === 'down', hintY: 2.6, run: push });
   hitBox(k, x0 + 1, 1, Z, 3.2, 2.2, 1.4, push);

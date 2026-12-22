@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 286 — PLAY TOGETHER: SHARED MOMENTS, COLOURS AND RIDING TOGETHER (multiplayer helper's work)
+- When a friend in the same room sets off the Venus volcano, Neptune's diamond rain, Saturn's hexagon storm, the Moon
+  Garden greeting, the jungle rain stick, the conch wave or the toy dominoes, everyone standing nearby sees and hears it
+  too. Friends see the colour picked on the colours shelf. Riding the train together, the driver sits in their own seat.
+  The room's 🚂/🚀 "go to my friend" pictures sit in the 👋 🫧 🚪 row so the door button always fits on a phone.
+- Nothing new runs when not in a room (one property check in each hook). No database rule change.
+- Tests (desktop, software rendering): multiplayer 20/20, multiplayer-extra 26/26 (its domino check now walks to the
+  dominoes, 245 m in, as toy-dominoes.cjs does), space-together 7/7, train-together 6/6, dress-together 4/4,
+  dress-saves 4/4, venus-volcano-garden 7/7, neptune-diamond-rain 10/10, saturn-hex-hop 8/8, saturn-moon-garden 12/12,
+  jungle-puddles 13/13, turtle-conch-wave 11/11, toy-dominoes 10/10; node tests 193/193.
+- voicechat: 33/34 or 32/34, run alone. The one or two checks that miss change from run to run (how loud a friend's
+  voice arrives, or the 🗣️), and build 285 misses them the same way when run alone (33/34 twice). This machine's fake
+  microphone and slow software audio make those level checks unreliable here; this build changes no voice code.
+- Speed against build 285 (`compare.cjs`, both orders): venus 4 runs, 40 52.3 → 51.0, 60 51.3 → 50.0, 100 52.3 → 51.8,
+  160 59.0 → 59.5, 236 53.5 → 54.3, 270 49.8 → 48.8 ms, all spots −0.9 % (one run flagged 40 and 60, the other three did
+  not); jungle 2 runs, all spots −0.3 %, every spot "same". Draw calls unchanged.
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
+
 ## Checkpoint: build 285 — THE BALL PIT CAN BE WALKED ACROSS (the family's request)
 - Walking over the ball pit's deep part used to start swimming and sink her, and climbing out the far side was hard, so she
   often ended up in the secret underground without meaning to. Now she walks across on top of the balls like the rest of
