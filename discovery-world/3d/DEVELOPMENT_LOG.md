@@ -6,6 +6,13 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 285 — THE BALL PIT CAN BE WALKED ACROSS (the family's request)
+- Walking over the ball pit's deep part used to start swimming and sink her, and climbing out the far side was hard, so she
+  often ended up in the secret underground without meaning to. Now she walks across on top of the balls like the rest of
+  the pit (`shaftCover` in `src/main.js`). She goes down only when she asks: ▼ (or the stick pulled down), the down
+  picture bubble, or the 🐾 while standing on the deep part. Swimming back up, she stands on the balls again.
+- `tests/ballpit-cross.cjs` (new, the real ▶ ◀ ▼ and 🐾): RESULTS285
+
 ## Checkpoint: build 284 — A MUCH BIGGER DRESS-UP (the family's request; dress-up helper's work)
 - Patterns and a second colour for her friend; 🎲 "surprise me"; 10 new things to wear, with real shelf pictures made from
   their own 3D models.

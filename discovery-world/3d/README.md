@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 285: Walk across the ball pit
+The deep part of the ball pit no longer swallows you: walk right across on top of the balls. To visit the secret underground, press ▼ or the 🐾 there.
+
 ## 3D build 284: A much bigger dress-up
 Patterns, a second colour and 🎲 surprise me; ten new things to wear; a new 👕 shelf of whole outfits (tops, dresses, skirts, tutus, shoes and socks); and twelve eye colours.
 
