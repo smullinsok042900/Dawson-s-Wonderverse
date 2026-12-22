@@ -32,7 +32,17 @@ function ball(mat, r, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, lo) {
 }
 // a spring for wobbly parts
 const spring = () => ({ x: 0, v: 0 });
-function stepSpring(s, target, k, damp, dt) { s.v += (target - s.x) * k * dt; s.v *= Math.exp(-damp * dt); s.x += s.v * dt; return s.x; }
+// (animation pass) a slow frame is cut into small steps, so a spring can never blow up (the test browser draws 1-2 frames a second)
+function stepSpring(s, target, k, damp, dt) {
+  let n = dt > .034 ? Math.min(8, Math.ceil(dt * 30)) : 1; const h = Math.min(dt, .25) / n, e = Math.exp(-damp * h);
+  while (n-- > 0) { s.v += (target - s.x) * k * h; s.v *= e; s.x += s.v * h; }
+  if (s.x !== s.x || s.v !== s.v) s.x = s.v = 0;
+  return s.x;
+}
+// (animation pass) smoothing that is the same at any frame rate: `ease` is the share of the way to go this frame;
+// `follow` is a critically damped follower (exact for any dt: it starts and ends softly and never overshoots)
+const ease = (dt, rate) => 1 - Math.exp(-dt * rate), clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
+function follow(o, target, w, dt) { const d = o.x - target, e = Math.exp(-w * dt), j = (o.v + w * d) * dt; o.x = target + (d + j) * e; o.v = (o.v - w * j) * e; if (o.x !== o.x || o.v !== o.v) { o.x = target; o.v = 0; } return o.x; }
 
 const EYE_WHITE = toy('#ffffff', { r: .2, cc: 1 }), IRIS = toy('#2a0f45', { r: .15, cc: 1 }), SHINE = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 const MOUTH = new THREE.MeshStandardMaterial({ color: '#5a1a4a', roughness: .6 }), CHEEK = toy('#ff8fc4', { r: .6, cc: 0, opacity: .75 });
@@ -142,17 +152,52 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, squash: spring(), turn: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
+  const SIT_LEGS = .45; // (animation pass) how far the legs come forward when she sits on a ride (0 = stand as before)
+  // (animation pass) a thin layer over the bone-by-bone animation, the same for every friend: each channel is one bone
+  //  angle. `chPre` puts back what the animation wrote last frame (so a bone the animation does not drive never drifts),
+  //  `chPost` blends over a change of pose (ground / air / seat) instead of popping, and adds a little on top.
+  const ch = (bone, k) => bone ? { r: bone.rotation, k, raw: bone.rotation[k], out: bone.rotation[k], s: bone.rotation[k] } : null;
+  const chPre = c => { if (c && c.r[c.k] === c.out) c.r[c.k] = c.raw; };
+  const chPost = (c, add, k) => { if (!c) return; const raw = c.r[c.k]; c.raw = raw; c.s = raw === raw ? c.s + (raw - c.s) * k : c.s; c.out = c.r[c.k] = c.s + add; };
+  const PB = P.B || {}, C = { legLx: ch(PB.legL, 'x'), legRx: ch(PB.legR, 'x'), legLz: ch(PB.legL, 'z'), legRz: ch(PB.legR, 'z'), footL: ch(PB.footL, 'x'), footR: ch(PB.footR, 'x'), armLz: ch(PB.armL, 'z'), armRz: ch(PB.armR, 'z'), headX: ch(PB.head, 'x'), headY: ch(PB.head, 'y') }, CL = Object.values(C).filter(Boolean);
   function update(dt, s) {
-    A.t += dt; const speed = Math.abs(s.vx || 0);
-    A.run += ((s.grounded && !s.seated ? Math.min(1, speed / 5) : 0) - A.run) * Math.min(1, dt * 10);
-    A.phase += dt * (kind === 'jelly' ? 9 : 10) * (s.grounded ? Math.min(1.2, speed / 5) : 0);
+    const dtReal = dt > 0 ? Math.min(dt, .25) : 0; dt = Math.min(dtReal, .1); // (a slow frame moves the animation a tenth of a second at most: a squash or a turn is still seen at 2 frames a second, and nothing can blow up)
+    A.t += dt; const r0 = A.react, speed = Math.abs(s.vx || 0), onFoot = s.grounded && !s.seated, calm = s.calm ? .4 : 1;
+    // (animation pass) the walk blends in and out (never snaps), and the steps match the ground she covers: the stride
+    //  LENGTH (A.amp) and the step RATE both grow with the square root of the speed, so feet x rate follows the speed
+    const sp = Math.min(1.6, speed / 5);
+    A.amp += ((onFoot ? Math.sqrt(Math.min(1, sp)) : 0) - A.amp) * ease(dt, 10); if (A.amp < .003) A.amp = 0; A.run = A.amp * A.amp;
+    A.phase += dtReal * (kind === 'jelly' ? 9 : 10) * (onFoot ? Math.sqrt(sp) * Math.min(1, sp * 6) : 0);
     // landing squash (bigger fall = bigger squish) and take-off stretch
-    if (!A.prevGround && s.grounded && A.prevVy < -2) A.squash.v -= Math.min(18, -A.prevVy * 1.4);
-    if (A.prevGround && !s.grounded && (s.vy || 0) > 3) A.squash.v += 9;
-    A.prevGround = s.grounded; A.prevVy = s.vy || 0;
+    //  (animation pass) a jump starts from a quick crouch (the body is already squashed as she leaves the ground, then
+    //  springs into the stretch); the landing squash springs back past its rest, which is the little recovery bounce
+    const vy = s.vy || 0;
+    if (!A.prevGround && s.grounded && A.prevVy < -2) A.squash.v -= Math.min(18, (-A.prevVy + 12 * dtReal) * 1.4); // (+ what she gained since the last frame, about half a frame of falling)
+    if (A.prevGround && !s.grounded && vy > 3) { if (!s.seated) A.squash.x = Math.min(A.squash.x, -.4 * calm); A.squash.v += 9; }
+    if (A.prevGround !== s.grounded || A.prevSeat !== !!s.seated) A.poseT = 0; A.poseT += dt; A.prevSeat = !!s.seated;
+    //  the double jump: a quick whole-body spin and one more stretch (in gentle movement: only the stretch); only from
+    //  her own second JUMP (main.js counts it in P.djN, even when both taps land between two frames), so a bounce pad
+    //  that sets jumps straight to 2 does not spin her
+    { const j = s.dj | 0; if (A.prevJumps >= 0 && j !== A.prevJumps && !s.grounded && !s.seated) { A.flip = calm < 1 ? 0 : 1; A.squash.v += 6; } A.prevJumps = j; if (A.flip > 0) A.flip = s.grounded ? 0 : Math.max(0, A.flip - dt / .5); }
+    //  in the air: stretched while she rises fast, tucked at the top, reaching down a little as she falls
+    A.air += ((s.grounded ? 0 : 1) - A.air) * ease(dt, 16); if (A.air < .003) A.air = 0;
+    const up = clamp(vy / 8, 0, 1), fall = clamp(-vy / 8, 0, 1), apex = 1 - clamp(Math.abs(vy) / 5, 0, 1);
+    A.stretch = A.air * ((up + fall * .6) * .07 - apex * .05) * calm;
+    A.prevGround = s.grounded; A.prevVy = vy;
     if (kind === 'jelly' && A.run > .2) { const st = Math.floor(A.phase / Math.PI); if (st !== A.lastStep) { A.lastStep = st; A.squash.v -= 4.5 * A.run; } }
+    // (animation pass) follow-through: the ears / antennae and the tail are springs already; here they are pushed by what
+    //  the body does (a start, a stop, each footstep, a turn), so they arrive a moment after it. Kicks are bounded.
+    { const vF2 = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8), dv = clamp(vF2 - A.prevVF, -6, 6); A.prevVF = vF2;
+      if (dv) { A.earS.v -= dv * .6 * calm; A.tailS.v -= dv * .5 * calm; }
+      const st = Math.floor(A.phase / Math.PI); if (st !== A.stepN) { A.stepN = st; if (A.amp > .3) A.earS.v -= .9 * A.amp * calm; }
+      if (!(r0 > 0)) A.tailS.v += clamp(A.turnS.v * dt, -1.5, 1.5) * 2.5 * calm; }
+    // small idle fidgets (not with gentle movement on): an ear flick, a tail swish, a shift of weight, a double blink
+    if (A.run < .05 && s.grounded && !s.seated && !A.act) { A.fidT -= dt; if (A.fidT < 0) { A.fidT = 2.2 + Math.random() * 3; if (calm === 1) { const f = Math.random() * 4 | 0; if (f === 0) A.earS.v += Math.random() < .5 ? 5 : -5; else if (f === 1) A.tailS.v += Math.random() < .5 ? 6 : -6; else if (f === 2) A.shiftTo = A.shiftTo ? 0 : Math.random() < .5 ? 1 : -1; else A.blink = Math.min(A.blink, .4); } } } else { A.fidT = 2.5; A.shiftTo = 0; }
+    A.shift += (A.shiftTo - A.shift) * ease(dt, 2.5);
+    // on a ride she eases into a sitting pose and out again
+    A.sit += ((s.seated ? 1 : 0) - A.sit) * ease(dt, 7); if (A.sit < .003) A.sit = 0;
     // idle actions after standing still for a while
     if (A.run < .05 && s.grounded && !s.seated && !A.act) { A.idle += dt; if (A.idle > 4.5) { A.idle = 0; A.act = ({ pip: ['wave', 'look', 'hop'], sprout: ['wave', 'look', 'hop'], zuzu: ['twirl', 'look', 'hop'], jelly: ['jiggle', 'look', 'hop'] }[kind] || ['twirl', 'look', 'hop'])[Math.floor(Math.random() * 3)]; A.actT = 0; } } else if (A.run > .05 || !s.grounded) A.idle = 0;
     if (A.act) { A.actT += dt; if (A.actT > 1.6) A.act = null; }
@@ -160,19 +205,33 @@ export function makeCreature(kind, style = {}) {
     if (act === 'hop' && ak < .05) A.squash.v += 7;
     if (act === 'jiggle' && Math.floor(ak * 8) !== Math.floor((ak - dt) * 8)) A.squash.v += (Math.floor(ak * 8) % 2 ? 6 : -6);
     const sq = stepSpring(A.squash, 0, kind === 'jelly' ? 120 : 170, kind === 'jelly' ? 5 : 8, dt);
-    const sy = 1 + sq * SQ, sx = 1 - sq * SQX;
+    const sy = (1 + sq * SQ) * (1 + A.stretch) * (1 + Math.sin(A.t * 2.2) * .007 * (1 - A.amp)), sx = (1 - sq * SQX) * (1 - A.stretch * .5); // (and a breath, when she stands)
     P.body.scale.set(Math.max(.5, sx), Math.max(.35, sy), Math.max(.5, sx));
     const r = A.react, hopY = r > 0 ? Math.sin((1 - r) * Math.PI) * .55 : 0, actHop = act === 'hop' ? Math.max(0, Math.sin(ak * 4)) * .35 : 0;
     // face the way you walk, but keep the face toward the camera
-    const look = act === 'look' ? 0 : null;
+    // (animation pass) the turn-around is a soft start, a quick swing and a soft stop (no flip); after a happy spin she is
+    //  already facing the right way, so she never unwinds the whole turn again
+    const look = act === 'look' ? 0 : null, spinning = r > 0 || act === 'twirl', T = A.turnS;
     const target = look ?? ((s.facing || 1) * (A.run > .15 || !s.grounded ? 1.05 : .5)) + (r > 0 && kind !== 'jelly' ? (1 - r) * Math.PI * 2 : 0) + (act === 'twirl' ? ak / 1.6 * Math.PI * 2 : 0);
-    A.turn += (target - A.turn) * Math.min(1, dt * (r > 0 || act === 'twirl' ? 20 : 9)); P.root.rotation.y = A.turn;
-    P.body.position.y = hopY + actHop; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.run;
-    animateCharacter(kind, P, A, s, dt, { run: A.run, phase: A.phase, sq, r, act, ak, air: !s.grounded });
+    if (!spinning) { if (T.x - target > Math.PI) T.x -= TAU; else if (T.x - target < -Math.PI) T.x += TAU; }
+    A.turn = follow(T, target, spinning ? 30 : 16, dt); P.root.rotation.y = A.turn;
+    // (animation pass) she leans into speeding up, leans back when she stops or turns round, and banks into the turn
+    const vF = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8); A.vS += (vF - A.vS) * ease(dt, 5);
+    A.lean += ((s.seated ? 0 : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04) - A.lean) * ease(dt, 12);
+    A.bank += ((spinning ? 0 : clamp(-T.v * .03, -.14, .14) * calm) - A.bank) * ease(dt, 14);
+    const fl = A.flip > 0 ? 1 - A.flip : 0; P.body.rotation.y = A.flip > 0 ? fl * fl * (3 - 2 * fl) * TAU * (s.facing || 1) : 0;
+    P.body.position.y = hopY + actHop + (s.grounded && sq > 0 ? sq * .06 * calm : 0); P.body.rotation.x = A.lean; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp);
+    for (let i = 0; i < CL.length; i++) chPre(CL[i]);
+    animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.phase, sq, r, act, ak, air: !s.grounded });
+    { const k = A.poseT < .22 ? ease(dt, 20) : 1, leg = A.air * (up * .3 + fall * .22 - apex * .25) * calm - A.sit * SIT_LEGS, arm = A.air * ((apex + fall) * .25 - up * .3) * calm;
+      // the head goes first: it turns toward where she is about to face, looks up as she rises, down as she falls, and nods on a landing
+      A.headLead += ((spinning || act === 'look' ? 0 : clamp((target - T.x) * .3, -.4, .4) * calm) - A.headLead) * ease(dt, 18);
+      chPost(C.headY, A.headLead - A.shift * .06 * (1 - A.amp), 1); chPost(C.headX, (A.air * (fall * .12 - up * .1) + clamp(-sq, 0, 1.2) * .1) * calm, 1);
+      chPost(C.legLx, leg, k); chPost(C.legRx, leg, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, 0, k); chPost(C.footR, 0, k); chPost(C.armLz, arm, k); chPost(C.armRz, -arm, k); }
     A.react = Math.max(0, A.react - dt * 1.1);
   }
   return {
-    kind, root: P.root, parts: P, update,
+    kind, root: P.root, parts: P, update, anim: A, /* (animation pass) the live blend values, for the tests: __DDW3.G.anim */
     tickle() { A.react = 1; A.act = null; A.idle = 0; A.squash.v += kind === 'jelly' ? -16 : 8; },
     cheer() { A.squash.v += 8; A.react = Math.max(A.react, .6); },
   };
@@ -196,7 +255,7 @@ export function makeFluff(color) {
       k.tick(dt, t, mood === 'follow');
       if (mood === 'sleep') k.eyes.forEach(e => setLids(e, 0, 0));
       k.B.earL.rotation.z = -.2 - Math.sin(t * 6) * .12; k.B.earR.rotation.z = .2 + Math.sin(t * 6) * .12;
-      root.rotation.y += ((facing ? facing * .8 : Math.sin(t * .7) * .4) - root.rotation.y) * Math.min(1, dt * 6);
+      root.rotation.y += ((facing ? facing * .8 : Math.sin(t * .7) * .4) - root.rotation.y) * ease(dt, 6);
     },
   };
 }
