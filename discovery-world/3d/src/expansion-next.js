@@ -413,7 +413,7 @@ export function bubbleWand(k, b, BALL, film) {
       if (Math.abs(P.x - B.x) < B.r + .3 && P.y + 1.2 > B.y - B.r && P.y + .3 < B.y + B.r) { pop(true); return; }
       if (B.y > 11) { pop(false); return; } }
     const w = 1 + Math.sin(tt * 5) * .04 * (B.ph === 'fly' ? 1.5 : 1); m.scale.set(B.r * w, B.r / w, B.r * w); m.position.set(B.x, B.ph === 'grow' ? RY - Math.max(0, B.r - RR) * .6 : B.y, Z); });
-  HOOKS.bubbleWand = k.G.bubbleWand = { cx, stand: cx - STAND, B, blow, pop, get made() { return made; }, get popped() { return popped; }, get mine() { return mine; }, mesh: m };
+  HOOKS.giantBubble = k.G.giantBubble = { cx, stand: cx - STAND, B, blow, pop, get made() { return made; }, get popped() { return popped; }, get mine() { return mine; }, mesh: m };
 }
 
 // =================================================================================================================

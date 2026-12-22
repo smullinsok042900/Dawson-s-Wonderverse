@@ -123,7 +123,7 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   it) pops it: a pop, a chime, a shower of rainbow sparkles and the fact (bubbles are always round: the skin pulls in the
   same from every side). Left alone it pops by itself up high. Discoveries `bubblewand`, `bubblewandpop`.
 - **Files:** `src/expansion-next.js` `bubbleWand(k, b, BALL, film)`; one call in `houses()` in `src/bubble.js` (it passes
-  the world's shared sphere and the one shared bubble paint). Hooks `G.bubbleWand` / `HOOKS.bubbleWand`
+  the world's shared sphere and the one shared bubble paint). Hooks `G.giantBubble` / `HOOKS.giantBubble` (not `G.bubbleWand`: that name is the Earth wand toy in world.js)
   (`cx, stand, B, blow, pop, made, popped, mine, mesh`).
 - **Cost:** tub, foam, stand and ring in the area's batch (small shared shapes); the bubble is one mesh in the existing
   bubble paint, drawn only while there is a bubble (1 draw call then, 0 otherwise). No new materials.
