@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { populate } from './planet-life.js';
 import { tubeAlong, pathRide, star } from './upside.js';
-import { jellyMould } from './expansion-next.js';
+import { jellyMould, jellyDrums } from './expansion-next.js';
 
 const BALL = new THREE.SphereGeometry(1, 20, 14), BOX = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), CYL = new THREE.CylinderGeometry(1, 1, 1, 18), DOT = new THREE.SphereGeometry(1, 6, 4);
 const BEAN = new THREE.SphereGeometry(1, 8, 6); BEAN.userData.shared = true; // (decoration: 96 triangles, not 560)
@@ -135,6 +135,7 @@ function park(k) {
   k.G.interact.push({ x: hx, y: 0, layer: 'space', get icon() { return '🚪'; }, get action() { return inside ? 'Go outside' : 'Into the jelly house!'; }, hintY: 2.6,
     run: () => { inside = !inside; k.Sound.chime(); if (inside) { k.say('🏠 The squishy jelly house! Bounce on the jelly bed!', true); k.disc && k.disc('jellyhouse'); } else P.groundZ = 0; } });
   k.U.push(() => { if (inside && (P.ride || Math.abs(P.x - hx) > 8)) inside = false; for (const f of furn) f.plat.layer = inside ? 'space' : 'off'; if (inside) { P.groundZ = zi; P.x = Math.max(hx - 5.5, Math.min(hx + 5.5, P.x)); } });
+  jellyDrums(k, b); // (helper/expand) the jelly drums, x +296 to +302 (expansion-next.js)
   k.add(b.mesh(K.shinyMat())); wobbleAll(k);
   populate(k, [['gummybear', s + 90 - k.X, -2.8]]);
   k.rocketSign(s + 108.6);
