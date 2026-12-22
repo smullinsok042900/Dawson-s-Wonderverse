@@ -34,7 +34,7 @@ async function run(b, size) {
   await p.goto(FILE, { timeout: 600000 }); await p.waitForSelector('#playBtn', { timeout: 600000 }); await sleep(2500);
   await p.locator('#playBtn').tap(); await p.waitForFunction(() => window.__DDW3 && __DDW3.player && __DDW3.G, null, { timeout: 120000 }); await sleep(3000);
   const cdp = await ctx.newCDPSession(p);
-  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(q => ({ x: Math.round(q.x), y: Math.round(q.y), id: q.id || 1, radiusX: 6, radiusY: 6, force: 1 })) });
+  const touch = (type, pts, ts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(q => ({ x: Math.round(q.x), y: Math.round(q.y), id: q.id || 1, radiusX: 6, radiusY: 6, force: 1 })), ...(ts ? { timestamp: ts } : {}) }); // (ts: see tools/touch-checks.cjs)
   const until = (fn, a, ms = 8000) => p.waitForFunction(fn, a, { timeout: ms, polling: 50 }).then(() => true, () => false);
   const centre = async sel => { const r = await p.locator(sel).first().boundingBox(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; };
   const tapAt = async (q, ms = 60) => { await touch('touchStart', [{ ...q, id: 1 }]); await sleep(ms); await touch('touchEnd', []); };
@@ -72,7 +72,7 @@ async function run(b, size) {
     if (!m) check(false, `${tag}: the map button is on the screen`);
     else {
       await quiet(); await sleep(1200); const w0 = await world();
-      await tapAt(m, 40); await sleep(70); await tapAt(m, 40); await sleep(1500);
+      { const t0 = Date.now() / 1000; await touch('touchStart', [{ ...m, id: 1 }], t0); await touch('touchEnd', [], t0 + .04); await touch('touchStart', [{ ...m, id: 1 }], t0 + .11); await touch('touchEnd', [], t0 + .15); } await sleep(1500); // (two quick touches, 110 ms apart in finger time)
       const open = await p.evaluate(() => document.getElementById('mapPanel').classList.contains('show')), w1 = await world();
       check(open && Math.abs(w1.x - w0.x) < 2 && w1.layer === w0.layer, `${tag}: a double touch on 🗺️ opens the map and does not travel`, { open, before: w0, after: w1 });
       await sleep(500); const x = await centre('#mapPanel .mpX'); if (x) await tapAt(x); await sleep(500);

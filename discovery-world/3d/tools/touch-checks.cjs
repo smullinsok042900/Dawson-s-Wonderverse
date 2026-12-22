@@ -16,7 +16,9 @@ const SAFE = { side: 47, bottom: 21 }; // iPhone 12 held sideways (iPhone 11: 48
 
 async function touchChecks(p, ctx, tag, check, opts = {}) {
   const cdp = await ctx.newCDPSession(p);
-  const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(q => ({ x: Math.round(q.x), y: Math.round(q.y), id: q.id || 1, radiusX: 6, radiusY: 6, force: 1 })) });
+  // (ts: when the touch happened, in seconds since 1970. A double touch gets its real finger timing that way: the test
+  //  browser draws 1-2 frames a second, so touches sent one after the other may otherwise land half a second apart)
+  const touch = (type, pts, ts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(q => ({ x: Math.round(q.x), y: Math.round(q.y), id: q.id || 1, radiusX: 6, radiusY: 6, force: 1 })), ...(ts ? { timestamp: ts } : {}) });
   const until = (fn, a, ms = 15000) => p.waitForFunction(fn, a, { timeout: ms, polling: 50 }).then(() => true, () => false);
   const keys = () => p.evaluate(() => { const k = __DDW3.keys; return { l: !!k.left, r: !!k.right, u: !!k.up, d: !!k.down }; });
   const box = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
@@ -117,14 +119,18 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
   await p.evaluate(() => { const D = __DDW3, x0 = D.player.x; for (const x of [x0, -40, -30, -20, 60, 70, 130, 200]) { if (x !== x0) D.teleport(x); if (!D.nearDoor() && !D.G.interact.some(it => it.layer === '' && Math.abs(it.x - x) < 7)) return x; } D.teleport(x0); return x0; });
   await sleep(800); await until(() => __DDW3.player.grounded, null, 6000);
   const J = await box('#jumpBtn'), W = await box('#pawBtn'), r1 = { x: Rt.cx, y: Rt.cy, id: 1 }, j2 = { x: J.cx, y: J.cy, id: 2 }, w3 = { x: W.cx, y: W.cy, id: 3 };
+  await p.evaluate(() => { if (window.__tcPid) return; window.__tcPid = {}; addEventListener('pointerdown', e => { const b = e.target && e.target.closest && e.target.closest('#jumpBtn, #pawBtn'); if (b) window.__tcPid[b.id] = e.pointerId; }, true); });
   await touch('touchStart', [r1]);
   check(await until(() => __DDW3.keys.right), `${tag}: (many fingers) ▶ is held`, await keys());
-  await p.evaluate(() => { window.__tc = { jumped: false, y0: __DDW3.player.y }; const f = () => { const P = __DDW3.player; if (P.y > window.__tc.y0 + .2 || P.jumps > 0) window.__tc.jumped = true; if (window.__tc) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await p.evaluate(() => { window.__tc = { jumped: false, y0: __DDW3.player.y }; const f = () => { const P = __DDW3.player, tc = window.__tc; if (!tc) return; /* (the check is over: stop watching) */ if (P.y > tc.y0 + .2 || P.jumps > 0) tc.jumped = true; requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await touch('touchStart', [r1, j2]);
   check(await until(() => window.__tc.jumped && __DDW3.keys.right, null, 8000), `${tag}: a second finger on JUMP jumps while she keeps walking`, await keys());
   await touch('touchStart', [r1, j2, w3]);
   check(await until(() => document.getElementById('pawBtn').classList.contains('pressed') && document.getElementById('jumpBtn').classList.contains('pressed') && __DDW3.keys.right, null, 4000), `${tag}: a third finger on the paw works too (all three lit, still walking)`, await keys());
-  await touch('touchMove', [r1]); // JUMP and the paw lift; the pad's own finger stays down
+  // JUMP and the paw lift; the pad's own finger stays down. (CDP cannot lift SOME fingers: a touchMove that leaves points
+  // out keeps them pressed, and touchEnd lifts them all. So the lift of those two fingers is sent as the browser would
+  // send it: a pointerup with each finger's own pointer id, on its own button (which holds its pointer capture).)
+  await p.evaluate(() => { for (const id of ['jumpBtn', 'pawBtn']) { const el = document.getElementById(id), pid = window.__tcPid && window.__tcPid[id]; if (pid != null) el.dispatchEvent(new PointerEvent('pointerup', { pointerId: pid, pointerType: 'touch', isPrimary: false, bubbles: true, cancelable: true })); } });
   check(await until(() => !document.querySelector('#jumpBtn.pressed, #pawBtn.pressed') && __DDW3.keys.right && __DDW3.player.vx > .3, null, 6000), `${tag}: lifting the other fingers does not let go of ▶`, { ...(await keys()), vx: await vx() });
   // a second thumb on the pad takes over, and the pad is never left stuck
   await touch('touchStart', [r1, { x: L.cx, y: L.cy, id: 4 }]);
@@ -220,8 +226,10 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
     if (!sb || sb.w < 1) info = 'the sound button is not on the screen';
     for (let n = 0; sb && sb.w >= 1 && n < 3 && !once; n++) {
       const a = await p.evaluate(() => __DDW3.Sound.on); const q = { x: sb.cx, y: sb.cy, id: 1 };
-      await touch('touchStart', [q]); await touch('touchEnd', []); await touch('touchStart', [q]); await touch('touchEnd', []); await sleep(150);
-      const b = await p.evaluate(() => __DDW3.Sound.on); once = a !== b; info = `sound ${a} → ${b}`;
+      await p.evaluate(() => { window.__sbT = []; window.__sbF = e => { if (e.target && e.target.closest && e.target.closest('#soundBtn')) window.__sbT.push(Math.round(e.timeStamp)); }; addEventListener('pointerdown', window.__sbF, true); });
+      const t0 = Date.now() / 1000; // (two quick touches: down, up 60 ms later, down again 150 ms after the first, up)
+      await touch('touchStart', [q], t0); await touch('touchEnd', [], t0 + .06); await touch('touchStart', [q], t0 + .15); await touch('touchEnd', [], t0 + .21); await sleep(150);
+      const b = await p.evaluate(() => __DDW3.Sound.on), downs = await p.evaluate(() => { removeEventListener('pointerdown', window.__sbF, true); return window.__sbT; }); once = a !== b; info = `sound ${a} → ${b}; the touches came down at ${downs.join(', ')} ms`;
       await sleep(500); if (once) { await touch('touchStart', [q]); await touch('touchEnd', []); await sleep(150); } // (put the sound back as it was)
     }
     check(once, `${tag}: a double touch on the sound button counts once`, info); }
