@@ -185,7 +185,7 @@ let creature = null;
 // soft contact shadow on the ground under the creature (shrinks and fades as it jumps)
 const shadowMat = new THREE.MeshBasicMaterial({ map: G.aoTex, transparent: true, depthWrite: false, opacity: 1, polygonOffset: true, polygonOffsetFactor: -4 });
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), shadowMat); blob.rotation.x = -Math.PI / 2; blob.renderOrder = 3; blob.userData.dynamic = true; /* (build 33: it follows you; never part of a scenery slice) */ scene.add(blob);
-function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g = player.layer === 'room' && G.roomGround ? G.roomGround(x) : y > UG.ceil + .05 && !inShaftX(x) ? 0 : player.layer === 'in' ? 0 : UG.floor - ugDrop(x); if (player.layer === 'in' && y >= IN.f2 - .05) g = IN.f2; for (const z of platformIndex.query(G.platforms, x, player.layer, frameNow)) if (z.layer === player.layer && x >= z.a && x <= z.b && z.y <= y + .01 && z.y > g) g = z.y; return g; }
+function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g = player.layer === 'room' && G.roomGround ? G.roomGround(x) : y > UG.ceil + .05 && (!inShaftX(x) || (G.shaftCover && y >= -.05)) ? 0 : player.layer === 'in' ? 0 : UG.floor - ugDrop(x); if (player.layer === 'in' && y >= IN.f2 - .05) g = IN.f2; for (const z of platformIndex.query(G.platforms, x, player.layer, frameNow)) if (z.layer === player.layer && x >= z.a && x <= z.b && z.y <= y + .01 && z.y > g) g = z.y; return g; }
 // (build 144) SOMETHING IN HER HAND: G.hold(obj) puts a fishing rod, a snowball... at her side, moving with her (whichever
 //  friend she plays); G.hold(null) puts it down. The object is the activity's own (it is not freed here).
 const handG = new THREE.Group(); scene.add(handG);
@@ -380,7 +380,7 @@ G.tapBucket = (k, c, x) => {
 // ---------------- ball pit ----------------
 const pitM = new THREE.Matrix4();
 G.pit.balls.forEach(b => { b.hx = b.x; b.hz = b.z; b.hy = b.y; });
-G.splashPit = () => { G.pit.balls.forEach(b => { b.vy += 2 + Math.random() * 4; b.vx += (Math.random() - .5) * 3; }); Sound.pop(); Sound.whoosh(); burst(12, 1, 0, ['#65dcec', '#ffda68', '#b587ff', '#ff67ab'], 20, 3); discover('ballpit', 'Splash! Jump into the ball pit!'); };
+G.splashPit = () => { if (player.layer === '' && inShaftX(player.x) && player.y > -.1 && !player.ride) player.diveT = .6; /* (build 285: the 🐾 on the deep part dives her in) */ G.pit.balls.forEach(b => { b.vy += 2 + Math.random() * 4; b.vx += (Math.random() - .5) * 3; }); Sound.pop(); Sound.whoosh(); burst(12, 1, 0, ['#65dcec', '#ffda68', '#b587ff', '#ff67ab'], 20, 3); discover('ballpit', 'Splash! Jump into the ball pit!'); };
 function updatePit(dt) {
   const P = player, near = P.layer === '' && P.x > 6 && P.x < 18;
   for (const b of G.pit.balls) {
@@ -617,7 +617,7 @@ const DOORS = [
   { kind: 'door', layer: '', x: KINGDOM.castle, y: 0, z: -2.6, go: () => kingdom.enterCastle() },          // into the Princess Castle
   { kind: 'out', layer: 'castle', x: 2001.9, y: 0, z: -3.6, go: () => kingdom.leaveCastle() },             // and back out
 ];
-function dive() { const P = player; if (P.ride || P.layer !== '' || Math.abs(P.x - 12.6) > 4 || P.y > 1.5) return; P.x = 12.6; P.vy = -2; P.grounded = false; P.vx = 0; Sound.whoosh(); }
+function dive() { const P = player; if (P.ride || P.layer !== '' || Math.abs(P.x - 12.6) > 4 || P.y > 1.5) return; P.x = 12.6; P.vy = -2; P.grounded = false; P.vx = 0; P.diveT = .6; /* (build 285: the deep part is walked on now, so ▼ opens it) */ Sound.whoosh(); }
 G.useLift = () => {
   const P = player; if (P.ride || P.layer !== '' || Math.abs(P.x - UG.lift) > 2) { Sound.click(); return; }
   const down = P.y > -1; if (!P.grounded) return;
@@ -1152,7 +1152,12 @@ function updatePlayer(dt) {
   }
   if (h) P.facing = h;
   // swimming in the deep part of the ball pit
-  const swim = (P.layer === '' && inShaftX(P.x) && P.y < .45 && P.y > UG.swimBottom) || P.layer === 'sea'; // (build 43: everywhere in the deep pool and the underwater world)
+  // (build 285, the family's request) the deep part of the ball pit is walked ACROSS on top of the balls; she only sinks
+  //  down to the secret underground when she asks to: ▼ (or the stick pulled down) or the 🐾 while standing on it
+  if (P.diveT > 0) P.diveT -= dt;
+  const wantDive = keys.down || readStick().y < -.5 || P.diveT > 0;
+  const shaftCover = P.layer === '' && inShaftX(P.x) && P.y >= -.05 && !wantDive && !(P.swim && P.vy < 0); G.shaftCover = shaftCover;
+  const swim = (P.layer === '' && inShaftX(P.x) && P.y < .45 && P.y > UG.swimBottom && !shaftCover) || P.layer === 'sea'; // (build 43: everywhere in the deep pool and the underwater world)
   if (swim && !P.swim && P.vy <= 0 && P.layer === '') P.vy = -3.2; // plunge in with a splash
   if (swim && !P.swim && P.layer === '') { Sound.tone(300, .25, 'sine', .05, .6); burst(P.x, Math.max(P.y, 0) + .6, 0, ['#65dcec', '#ffda68', '#b587ff', '#ff67ab'], 12, 2); discover('dive', 'The deep part! Swim down through the balls to a secret place. JUMP swims up!'); }
   P.swim = swim; if (swim && P.layer === '') P.fromShaft = true;
@@ -1204,7 +1209,7 @@ function updatePlayer(dt) {
     }
   }
   // the floor: normally y 0; under the floor (or down the deep shaft) it is the underground floor
-  const gy = P.layer === 'sea' ? SEA.floor : P.layer === 'room' && G.roomGround ? G.roomGround(P.x) /* (build 158: the deep caves' river and digging wall go below the floor) */ : P.layer !== '' ? 0 : (P.y > UG.ceil + .05 && !inShaftX(P.x)) ? 0 : UG.floor - ugDrop(P.x); /* (build 195: the cave stairs step down) */
+  const gy = P.layer === 'sea' ? SEA.floor : P.layer === 'room' && G.roomGround ? G.roomGround(P.x) /* (build 158: the deep caves' river and digging wall go below the floor) */ : P.layer !== '' ? 0 : (P.y > UG.ceil + .05 && (!inShaftX(P.x) || shaftCover)) ? 0 : UG.floor - ugDrop(P.x); /* (build 195: the cave stairs step down) */
   if (P.y <= gy) { if (!P.grounded && P.vy < -6) Sound.land(); P.y = gy; P.vy = 0; P.grounded = true; P.groundZ = (P.layer === 'space' && G.iceZ != null && G.space && G.space.here() === 'uranus') ? G.iceZ : 0; /* (build 85: the Uranus rink steers your depth) */ if (gy < 0) discover('underground', 'A secret underground world! Explore the caves.'); }
   if (P.layer === '' && P.y < UG.ceil - .05) { // underground ceilings (low in the crawl tunnel, open under the shaft)
     const tun = P.x > UG.tunnel[0] && P.x < UG.tunnel[1], c = tun ? UG.tunnelCeil : inShaftX(P.x) ? null : UG.ceil, Hh = tun ? .9 : 1.5;
@@ -1894,7 +1899,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '284'; G.build = GAME_BUILD;
+const GAME_BUILD = '285'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
