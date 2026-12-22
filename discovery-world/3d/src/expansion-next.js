@@ -380,7 +380,8 @@ export function wackyDrop(k, props, X) {
 // and a soap bubble swells in it, bigger each time (no hurry: it waits). The third blow makes it HUGE: it lets go and floats
 // up into the sky, wobbling, and she can JUMP into it to pop it (or it pops by itself up high): POP, a shower of rainbow
 // sparkles and the fact (bubbles are always round). Blow another one. The tub and the wand in the area's batch; the bubble
-// is ONE mesh in the world's own shared bubble paint, drawn only while there is a bubble.
+// is one mesh in the world's own shared bubble paint with its rim and shine as one unlit child: 2 draw calls, only while
+// there is a bubble.
 // =================================================================================================================
 export function bubbleWand(k, b, BALL, film) {
   const P = k.P, S = k.Sound, cx = k.s0 + 96, Z = -2.2, RY = 2.6, RR = .95, SIZES = [.5, .95, 1.5];
@@ -390,9 +391,15 @@ export function bubbleWand(k, b, BALL, film) {
   b.put(CYL, cx, (RY - RR) / 2, Z, '#b07cff', [.08, RY - RR, .08]); b.put(DISC, cx, .04, Z, '#b07cff', [.5, .08, .5]);
   { const ring = new THREE.TorusGeometry(RR, .1, 6, 20); b.put(ring, cx, RY, Z, '#ffd23f'); ring.dispose(); }
   const m = new THREE.Mesh(BALL, film()); m.visible = false; m.userData.dynamic = true; m.position.set(cx, RY, Z); k.add(m);
-  const B = { blows: 0, ph: 'none', r: 0, rT: 0, x: cx, y: RY, vy: 0, t: 0 }; let made = 0, popped = 0, mine = 0;
+  { // (it must show against the pale sky: a rainbow rim round its edge and a bright shine spot, unlit, ONE child mesh that
+    //  scales with it; the bubble paint alone was almost invisible there)
+    const d = K.makeBatch(), r1 = new THREE.TorusGeometry(1, .035, 4, 32), r2 = new THREE.TorusGeometry(.95, .025, 4, 32);
+    d.put(r1, 0, 0, 0, '#ff9ad8'); d.put(r2, 0, 0, .02, '#8fd8ff'); r1.dispose(); r2.dispose();
+    d.put(TINY, -.42, .5, .8, '#ffffff', [.2, .26, .06], [0, 0, .5]); d.put(TINY, -.2, .66, .72, '#ffffff', [.07, .07, .03]);
+    const dm = d.mesh(K.glowMat()); dm.userData.dynamic = true; m.add(dm); }
+  const B = { blows: 0, ph: 'none', r: 0, rT: 0, x: cx, y: RY, z: Z, vy: 0, t: 0 }; let made = 0, popped = 0, mine = 0;
   const pop = (byHer) => { if (B.ph !== 'fly') return; B.ph = 'none'; m.visible = false; popped++; S.pop(); S.tone(1500, .25, 'sine', .04, .5, .05); S.chime && S.chime();
-    k.api.burst(B.x, B.y, Z, ['#ff6fae', '#ffd23f', '#5fd36a', '#4fb0ff', '#b07cff', '#ffffff'], 30, 3);
+    k.api.burst(B.x, B.y, B.z, ['#ff6fae', '#ffd23f', '#5fd36a', '#4fb0ff', '#b07cff', '#ffffff'], 30, 3);
     if (byHer) { mine++; k.disc('bubblewandpop'); }
     k.say(byHer ? '🫧 POP! You popped the giant bubble! Bubbles are always round: the soapy skin pulls in the same from every side, and a ball is the smallest skin that can hold the air.' : '🫧 POP! Bubbles are always round: the soapy skin pulls in the same from every side, and a ball is the smallest skin that can hold the air.', true);
     k.disc('bubblewand'); };
@@ -408,11 +415,14 @@ export function bubbleWand(k, b, BALL, film) {
   k.U.push((dt, tt) => {
     if (B.ph === 'none' || !near(P, cx, 40)) return; dt = Math.min(dt, .1);
     if (B.ph === 'grow') { B.r += (B.rT - B.r) * Math.min(1, dt * 4); B.t += dt;
-      if (B.blows === 3 && B.t > .9) { B.ph = 'fly'; B.vy = .9; B.t = 0; made++; S.tone(500, .9, 'sine', .03, 2); k.say('🫧 It is HUGE! There it goes... JUMP into it to pop it!', true); } }
-    else { B.t += dt; B.y += B.vy * dt; B.x = cx + Math.sin(B.t * .7) * 1.4 + B.t * .25;
-      if (Math.abs(P.x - B.x) < B.r + .3 && P.y + 1.2 > B.y - B.r && P.y + .3 < B.y + B.r) { pop(true); return; }
+      if (B.blows === 3 && B.t > .9) { B.ph = 'fly'; B.vy = .9; B.t = 0; B.x0 = B.x; made++; S.tone(500, .9, 'sine', .03, 2); k.say('🫧 It is HUGE! There it goes... JUMP into it to pop it!', true); } }
+    else { B.t += dt; B.y += B.vy * dt; B.x = B.x0 + Math.sin(B.t * .7) * 1.4 + B.t * .25; B.z += (Z - B.z) * Math.min(1, dt);
+      // (only a JUMP pops it: as it lets go its bottom hangs low beside the ring, and standing next to it, or a slow frame
+      //  at the moment it lets go, must not pop it before it has floated)
+      if (!P.grounded && Math.abs(P.x - B.x) < B.r + .3 && P.y + 1.2 > B.y - B.r && P.y + .3 < B.y + B.r) { pop(true); return; }
       if (B.y > 11) { pop(false); return; } }
-    const w = 1 + Math.sin(tt * 5) * .04 * (B.ph === 'fly' ? 1.5 : 1); m.scale.set(B.r * w, B.r / w, B.r * w); m.position.set(B.x, B.ph === 'grow' ? RY - Math.max(0, B.r - RR) * .6 : B.y, Z); });
+    const w = 1 + Math.sin(tt * 5) * .04 * (B.ph === 'fly' ? 1.5 : 1); if (B.ph === 'grow') { B.x = cx + B.r * .35; B.y = RY - Math.max(0, B.r - RR) * .6; B.z = Z + .25 + B.r * .7; } // (it swells out of the front of the ring, towards her)
+    m.scale.set(B.r * w, B.r / w, B.r * w); m.position.set(B.x, B.y, B.z); });
   HOOKS.giantBubble = k.G.giantBubble = { cx, stand: cx - STAND, B, blow, pop, get made() { return made; }, get popped() { return popped; }, get mine() { return mine; }, mesh: m };
 }
 

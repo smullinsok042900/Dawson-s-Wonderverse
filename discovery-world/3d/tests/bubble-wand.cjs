@@ -1,5 +1,6 @@
 // (helper/expand) THE BUBBLE UNIVERSE'S GIANT BUBBLE WAND, in area 2 (x +206) before the bubble bus. With the real keys:
-// three 🐾 by the wand blow a bubble bigger and bigger, the third lets it go and it floats up; a real JUMP into it pops it
+// three 🐾 by the wand blow a bubble bigger and bigger, the third lets it go and it floats up (standing beside it does not
+// pop it); a real JUMP into it pops it
 // (a discovery); the next one floats away and pops by itself up high; nothing blocks her lane; no errors.
 // usage: NODE_PATH=$(npm root -g) node tests/bubble-wand.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -25,8 +26,10 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     check(`the real 🐾 blows the bubble bigger (${i})`, await until(i => { const B = __DDW3.G.giantBubble.B; return B.blows === i && B.ph === 'grow' && Math.abs(B.r - B.rT) < .05; }, i, 30000), String(await ev(() => __DDW3.G.giantBubble.B.r)));
     sizes.push(await ev(() => __DDW3.G.giantBubble.B.r)); await sleep(800); }
   check('it waits there, it does not float off by itself', await ev(() => __DDW3.G.giantBubble.B.ph === 'grow' && __DDW3.G.giantBubble.mesh.visible));
+  await put(CX - 1.2); await sleep(600); // (she stands right beside the ring, under where the huge bubble hangs as it lets go)
   await page.keyboard.press('e');
   check('the third blow makes it huge, and it floats up', await until(() => __DDW3.G.giantBubble.B.ph === 'fly' && __DDW3.G.giantBubble.B.y > 3, null, 60000));
+  check('standing right beside it as it lets go does not pop it (only a JUMP does)', await ev(() => __DDW3.G.giantBubble.mine === 0 && __DDW3.G.giantBubble.popped === 0));
   sizes.push(await ev(() => __DDW3.G.giantBubble.B.r)); check('bigger each time', sizes[0] < sizes[1] && sizes[1] < sizes[2], sizes.map(v => v.toFixed(2)).join(' < '));
   check('while it flies, the 🐾 does not blow another', (await paw()) !== '🫧', String(await paw()));
   let popped = false;
