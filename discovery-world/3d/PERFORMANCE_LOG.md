@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 286, Play Together shared moments (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Venus against build 285, 4 runs, two in each order: 40 52.3 → 51.0, 60 51.3 → 50.0, 100 52.3 → 51.8, 160 59.0 → 59.5,
+  236 53.5 → 54.3, 270 49.8 → 48.8 ms; all spots −0.9 %. One run flagged 40 and 60 (+13 %, +18 %); the other three did not.
+- Jungle, 2 runs (one in each order): all spots −0.3 %, every spot "same". Draw calls unchanged. Outside a room the new
+  work is one property check in each hook.
+
 ## Build 285, the ball pit can be walked across (desktop, software rendering; `tests/perf/compare.cjs underground`; not iPhone numbers)
 - Against build 284, 6 runs, three in each order: 5 m 128.8 → 132.2, 9.4 m 130.3 → 134.2, 20 m 117.3 → 117.2,
   40 m 103.7 → 103.2, 52 m 99.8 → 100.2 ms; all spots +1.2 %. One run flagged 9.4 m (+13 %) and another 40 m (+15 %); neither
