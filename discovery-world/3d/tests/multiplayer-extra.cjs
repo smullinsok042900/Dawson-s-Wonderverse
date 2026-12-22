@@ -49,9 +49,9 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
 
     // ---- a shared moment in a dimension too (build 283's toy dominoes): A pushes them, B 5 m away sees the chain fall
     { const putX = (p, x) => p.evaluate(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.z = 0; P.vx = 0; P.grounded = true; }, x);
-      const near = await until(A, () => !!__DDW3.G.dominoes, null, 5000) || (await A.evaluate(() => __DDW3.G.spaceBounds[0] + 40).then(x => putX(A, x)), await until(A, () => !!__DDW3.G.dominoes, null, 60000));
+      const near = await until(A, () => !!__DDW3.G.dominoes, null, 5000) || (await A.evaluate(() => __DDW3.G.spaceBounds[0] - 1 + 245).then(x => putX(A, x)), await until(A, () => !!__DDW3.G.dominoes, null, 60000));
       const dx0 = near ? await A.evaluate(() => __DDW3.G.dominoes.x0) : 0;
-      if (near) { await putX(A, dx0 - 1); await putX(B, dx0 + 4); await until(B, () => !!__DDW3.G.dominoes, null, 60000); await sleep(2000); }
+      if (near) { await putX(A, dx0 - 1); await putX(B, dx0 + 4); await until(A, () => __DDW3.G.dominoes.phase === 'up', null, 30000); await until(B, () => !!__DDW3.G.dominoes, null, 60000); await sleep(2000); }
       const w1 = await B.evaluate(id => { const o = __DDW3.G.mp.others.get(id); return o ? o.waveAt || 0 : -1; }, idA);
       if (near) await A.evaluate(() => __DDW3.G.dominoes.push());
       check('A pushes the toy dominoes in the Toy dimension: B, beside them, sees the chain fall too', near && await until(B, ([id, w]) => { const o = __DDW3.G.mp.others.get(id); return o && o.waveAt > w; }, [idA, w1], 20000), JSON.stringify({ near, dx0 })); }
