@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 283, five new island and world activities (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 282, both orders: jungle +0.8 %, turtle −0.6 %, cove −0.9 %, toy −0.9 %, jelly +1.7 % (all inside noise).
+- Wacky with the gravity drop towers: spot 90 36.4 → 41.0 ms (+12.5 %, in every round), so the towers are switched off.
+- Wacky without them, 4 runs (2×2): 20 52.0 → 51.4, 90 34.9 → 34.9, 186 37.8 → 39.8 (one 55 ms outlier frame set), 320 35.6 → 35.6;
+  all spots +0.2 %. Verdict: the same speed.
+
 ## Build 282, scuba diving into the Deep Reef (desktop, software rendering; `tests/perf/compare.cjs venus`; not iPhone numbers)
 - Against build 281, 4 runs, two in each order: 40 45.2 → 46.5, 60 45.2 → 45.2, 100 44.2 → 44.0, 160 53.2 → 54.5,
   236 46.8 → 47.2, 270 46.0 → 45.0; all spots +0.6 %, inside run-to-run noise. Everywhere but the reef the only new work per

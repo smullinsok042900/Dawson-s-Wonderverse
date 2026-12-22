@@ -4,6 +4,9 @@ Prioritized unfinished work, highest first. Take the top item that can be done w
 remove it here and record it in `DEVELOPMENT_LOG.md`. Add new findings (bugs, ideas, measurements that look wrong) as you go.
 
 
+- **Wacky Gravity drop towers (built in build 283, switched off):** they made spot 90 12.5 % slower. Make them cheaper
+  (merge into one batch, no per-frame work while far away), then re-enable line 77 of `src/wacky.js` and A/B again.
+
 ## FIRST: THE WHOLE-GAME REVIEW (the family's request, 2026-12-17; everything else is on hold until it is done)
 "Put everything else on hold and run through the entire game thoroughly": fix anything broken or not working the way it
 should; fix controls and buttons that do not work right; fix out-of-place and overlapping objects and remove ones that

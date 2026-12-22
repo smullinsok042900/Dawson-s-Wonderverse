@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { populate } from './planet-life.js';
 import { tubeAlong, pathRide, star } from './upside.js';
+import { jellyMould } from './expansion-next.js';
 
 const BALL = new THREE.SphereGeometry(1, 20, 14), BOX = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), CYL = new THREE.CylinderGeometry(1, 1, 1, 18), DOT = new THREE.SphereGeometry(1, 6, 4);
 const BEAN = new THREE.SphereGeometry(1, 8, 6); BEAN.userData.shared = true; // (decoration: 96 triangles, not 560)
@@ -111,6 +112,7 @@ function bridge(k) {
   let sliding = false; const slide = () => { if (sliding || P.ride) return; sliding = true; k.Sound.chime(); k.say('🛝 Down the jelly slide! Squish squish!', true); pathRide(k, path, { z: -1.2, speed: 8, done: () => { sliding = false; k.disc && k.disc('jellyslide'); } }); };
   k.G.interact.push({ x: sx, y: top, layer: 'space', icon: '🛝', action: 'Jelly slide!', hintY: 2.4, run: slide });
   k.U.push(() => { if (!sliding && P.grounded && !P.ride && Math.abs(P.y - top) < .1 && P.x > sx - .6 && P.x < sx + 1 && P.vx > .5) slide(); });
+  jellyMould(k, b); // (helper/expand) the rainbow jelly mould, x +196 to +208 (expansion-next.js)
   k.add(b.mesh(K.shinyMat())); wobbleAll(k);
   populate(k, [['gummybear', s + 70 - k.X, -2.6], ['jellyblob', s + 40 - k.X, -4.4]]);
   k.rocketSign(s + 2);
