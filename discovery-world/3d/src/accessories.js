@@ -13,6 +13,8 @@ import { makeBatch, shinyMat } from './spacekit.js';
 import { attach } from './sculpt.js';
 import { glass as glassMat } from './jupiter-world.js';
 import { PICS } from './accessory-pictures.js'; // (build 105) a real picture of every accessory, made from its own 3D model (tools/make-accessory-pictures.cjs)
+import { PATTERN_IDS } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
+import { CLOTHES, CLOTHES_SLOTS, clothesItem, measureBody, limOf } from './dress-clothes.js'; // (second slice: clothes)
 
 // where things sit on each friend (positions on the character at rest, as in characters.js)
 export const FIT = {
@@ -78,26 +80,52 @@ export const ITEMS = [
   ['angelwings', 'back', '🕊️', (b, g) => { for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.put(g.ball, s * (.14 + i * .055), .1 - i * .06, -.02, i % 2 ? '#f4f0ff' : '#ffffff', [.05, .19 - i * .02, .02], [0, s * .3, s * (.9 + i * .22)]); }, { flap: true }],
   ['dragonwings', 'back', '🐉', (b, g) => { for (const s of [-1, 1]) { b.put(g.cyl, s * .2, .12, -.02, '#3a8a5a', [.018, .34, .018], [0, 0, s * 1.1]); for (let i = 0; i < 3; i++) b.put(g.cone, s * (.15 + i * .08), .02 - i * .025, -.025, i % 2 ? '#7fe0a0' : '#5fd08a', [.065, .24 - i * .03, .012], [0, s * .25, s * (.25 + i * .25) + Math.PI]); b.put(g.cone, s * .35, .27, -.02, '#ffd23f', [.025, .06, .02], [0, 0, -s * 1.1]); } }, { flap: true }],
   ['shell', 'back', '🐢', (b, g) => { b.put(g.ball, 0, 0, -.08, '#3a8a5a', [.24, .26, .13]); b.put(g.tor, 0, 0, -.04, '#ecc08f', [.24, .26, .3]); for (const [x, y] of [[0, 0], [-.11, .1], [.11, .1], [-.11, -.1], [.11, -.1], [0, .17], [0, -.17]]) b.put(g.cyl, x, y, -.19 + Math.hypot(x, y) * .3, '#7fe0a0', [.055, .02, .055], [Math.PI / 2 - y * 1.2, 0, x * 1.4]); }],
+  // ---- (dress-up expansion, the family's request 2026-12-17: more of everything, better-looking, some earned by playing) ----
+  ['sunhat', 'head', '👒', (b, g) => { b.put(g.cyl, 0, .02, 0, '#f2d38a', [.31, .02, .31]); b.put(g.tor, 0, .025, 0, '#e8c070', [.31, .31, .12], [Math.PI / 2, 0, 0]); b.put(g.ball, 0, .06, 0, '#f2d38a', [.155, .12, .155]); b.put(g.cyl, 0, .065, 0, '#ff6fae', [.158, .04, .158]);
+    for (let q = 0; q < 5; q++) { const a = q / 5 * Math.PI * 2; b.put(g.ball, .12 + Math.cos(a) * .035, .075 + Math.sin(a) * .035, .11, '#ffffff', .028); } b.put(g.ball, .12, .075, .125, '#ffd23f', .02); }],
+  ['mushroom', 'head', '🍄', (b, g) => { b.put(g.ball, 0, .05, 0, '#ff4f6a', [.27, .16, .27]); b.put(g.cyl, 0, -.005, 0, '#fff3e0', [.22, .03, .22]);
+    for (const [a, e, r] of [[0, .45, .04], [1.3, .7, .035], [2.6, .4, .045], [3.9, .65, .035], [5.1, .42, .04], [0, 1.3, .045], [.7, .2, .03], [3.3, .22, .03]]) b.put(g.ball, Math.sin(a) * Math.cos(e) * .26, .05 + Math.sin(e) * .155, Math.cos(a) * Math.cos(e) * .26, '#ffffff', [r, r * .5, r], [Math.cos(a) * (Math.PI / 2 - e), 0, -Math.sin(a) * (Math.PI / 2 - e)]); }],
+  ['princesshat', 'head', '👸', (b, g) => { b.put(g.cone, 0, .21, -.05, '#ff9fd2', [.12, .42, .12], [-.35, 0, 0]); b.put(g.tor, 0, .025, 0, '#ffd23f', [.125, .125, .4], [Math.PI / 2 - .35, 0, 0]);
+    for (let i = 0; i < 4; i++) b.put(g.ball, 0, .27 + i * .02, -.14 - i * .06, i % 2 ? '#ffffff' : '#c9a6ff', [.05, .02, .07], [-.6, 0, 0]); b.put(star(.035, .5, .02), 0, .1, .1, '#ffffff'); b.put(g.ball, 0, .4, -.19, '#ffd23f', .025); }],
+  ['starcheeks', 'face', '✨', (b, g) => { for (const s of [-1, 1]) { b.put(star(.045, .45, .02), s * .2, -.11, .02, '#ffd23f'); b.put(star(.025, .45, .015), s * .27, -.05, -.01, '#ff9fd2'); b.put(g.ball, s * .15, -.17, .04, '#9fe6ff', .012); } }],
+  ['blush', 'face', '😊', (b, g) => { for (const s of [-1, 1]) { b.put(g.ball, s * .2, -.11, .01, '#ff8fb8', [.07, .045, .02], [0, s * .45, 0]); b.put(g.ball, s * .18, -.1, .03, '#ffc4dc', [.025, .018, .01], [0, s * .45, 0]); } }],
+  ['locket', 'neck', '💝', (b, g) => { for (let i = 0; i < 18; i++) { const a = -Math.PI * .1 + i / 17 * Math.PI * 1.2, x = Math.sin(a - Math.PI * .5) * .245, z = Math.cos(a - Math.PI * .5) * .245; b.put(g.ball, x, -.03 - Math.sin(i / 17 * Math.PI) * .06, -z, '#ffd23f', .016); }
+    b.put(heart(.1, .04), 0, -.14, .25, '#ffd23f'); b.put(heart(.075, .04), 0, -.138, .265, '#ff4f9a'); b.put(g.ball, -.02, -.12, .29, '#ffffff', .012); }],
+  ['tie', 'neck', '👔', (b, g) => { b.put(g.tor, 0, 0, 0, '#ffffff', [.25, .25, .4], [Math.PI / 2, 0, 0]); b.put(g.box, 0, -.03, .255, '#ff4f6a', [.06, .05, .03]); b.put(g.cone, 0, -.17, .255, '#ff4f6a', [.06, .22, .025], [Math.PI, 0, 0]); b.put(g.cone, 0, -.31, .255, '#ff4f6a', [.06, .06, .025]);
+    for (let i = 0; i < 3; i++) b.put(g.box, 0, -.1 - i * .06, .27, '#ffd23f', [.07 - i * .012, .012, .005], [0, 0, .5]); }],
+  ['fairywings', 'back', '🧚', (b, g) => { for (const s of [-1, 1]) { b.put(g.ball, s * .2, .13, -.02, '#9fe6ff', [.2, .13, .015], [0, s * .3, s * .75]); b.put(g.ball, s * .15, -.1, -.02, '#ffc4e4', [.12, .08, .015], [0, s * .3, -s * .55]);
+    b.put(g.ball, s * .2, .13, -.005, '#ffffff', [.12, .07, .012], [0, s * .3, s * .75]); for (const [x, y] of [[.3, .22], [.14, .08], [.2, -.13]]) b.put(g.oct, s * x, y, .005, '#fff6b0', .018); } }, { flap: true }],
+  ['teddy', 'back', '🧸', (b, g) => { b.put(g.ball, 0, 0, -.1, '#b07a4a', [.2, .2, .12]); for (const s of [-1, 1]) { b.put(g.ball, s * .15, .16, -.1, '#b07a4a', [.07, .07, .05]); b.put(g.ball, s * .15, .16, -.135, '#ecc08f', [.04, .04, .02]); b.put(g.ball, s * .07, .05, -.215, '#2a1a12', .022); b.put(g.tor, s * .13, .02, .04, '#7a4a2a', [.1, .16, .4], [0, Math.PI / 2, 0]); }
+    b.put(g.ball, 0, -.04, -.205, '#ecc08f', [.08, .06, .03]); b.put(g.ball, 0, -.02, -.235, '#2a1a12', .02); b.put(heart(.05, .02), .1, -.12, -.205, '#ff4f9a'); }],
+  ['umbrella', 'back', '☂️', (b, g) => { b.put(g.cyl, .14, .34, -.12, '#8a5a32', [.012, .7, .012], [0, 0, -.15]); b.put(g.cone, .195, .74, -.12, '#ff6fae', [.36, .14, .36]);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b.put(g.ball, .195 + Math.sin(a) * .35, .665, -.12 + Math.cos(a) * .35, i % 2 ? '#ffd23f' : '#9fe6ff', .04); } b.put(g.ball, .195, .82, -.12, '#ffd23f', .03); }, { bob: true }],
   ['balloon', 'back', '🎈', (b, g) => { b.put(g.cyl, .12, .32, -.12, '#ffffff', [.006, .66, .006], [0, 0, -.18]); b.put(g.ball, .18, .78, -.12, '#ff4f6a', [.16, .19, .16]); b.put(g.cone, .17, .57, -.12, '#ff4f6a', [.03, .04, .03], [Math.PI, 0, 0]); b.put(g.ball, .13, .84, -.02, '#ffffff', [.03, .045, .02]); }, { bob: true }],
 ];
 export const SLOTS = [['head', '🎩'], ['face', '👓'], ['neck', '🧣'], ['back', '🦋']];
 // special ones are found on the planets (planet id -> item); found items are kept in world.wearFound
-export const FOUND = { moon: 'helmet', saturn: 'starband', pluto: 'flowers', neptune: 'wings', mars: 'rocketpack' };
+export const FOUND = { moon: 'helmet', saturn: 'starband', pluto: 'flowers', neptune: 'wings', mars: 'rocketpack', jupiter: 'fairywings', venus: 'princesshat', uranus: 'starcheeks' }; // (dress-up expansion: three more to earn)
 export const FOUND_ON = Object.fromEntries(Object.entries(FOUND).map(([pl, id]) => [id, pl]));
 // (build 105) THE SHELVES she picks from: simple picture groups, each shown by a picture of one of its things. (Where a
 //  thing is worn, its slot, is separate: a hat and a bow both sit on top of the head, so wearing one swaps the other.)
 export const CATS = [
-  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard']],
+  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard', 'sunhat', 'mushroom', 'princesshat']],
   ['bows', 'bow', ['bow', 'tiara', 'starband', 'flowers', 'halo']],
   ['ears', 'catears', ['catears', 'bunnyears', 'bearears', 'antennae']], // (build 266)
   ['glasses', 'heartglasses', ['sunglasses', 'heartglasses', 'starglasses', 'roundglasses', 'goggles']],
-  ['silly', 'mustache', ['mustache', 'rednose', 'mask']], // (build 266: silly faces)
-  ['necklaces', 'necklace', ['necklace', 'scarf', 'bowtie', 'medal', 'lei', 'bell', 'bandana']],
-  ['wings', 'wings', ['wings', 'cape', 'angelwings', 'dragonwings']],
-  ['other', 'backpack', ['backpack', 'rocketpack', 'shell', 'balloon']],
+  ['silly', 'mustache', ['mustache', 'rednose', 'mask', 'starcheeks', 'blush']], // (build 266: silly faces)
+  ['necklaces', 'necklace', ['necklace', 'scarf', 'bowtie', 'medal', 'lei', 'bell', 'bandana', 'locket', 'tie']],
+  ['wings', 'wings', ['wings', 'cape', 'angelwings', 'dragonwings', 'fairywings']],
+  ['other', 'backpack', ['backpack', 'rocketpack', 'shell', 'balloon', 'teddy', 'umbrella']],
 ];
 // (build 266, the family's request: "more customization options for the characters") a COLOURS shelf too: big round paint
 //  pots, one tap paints her friend that colour (the same colours as the 🎨 panel, and more); kept for each friend.
+// (second slice) eye colours: the friend's own, or one of these
+export const EYE_COLOURS = ['#8a4ae0', '#2f6fff', '#30c8e0', '#1f8f6f', '#3fb84a', '#ffd23f', '#ff9a2e', '#c97a2e', '#8a5a32', '#e03a4f', '#ff6fae', '#6a6a7a'];
+export function eyePic(col) { const key = 'eye|' + col; if (patPics.has(key)) return patPics.get(key); if (typeof document === 'undefined') return '';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 96; const g = cv.getContext('2d'); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(48, 48, 40, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.15)'; g.lineWidth = 3; g.stroke();
+  const gr = g.createRadialGradient(48, 52, 4, 48, 52, 26); gr.addColorStop(0, '#1a1020'); gr.addColorStop(.35, '#1a1020'); gr.addColorStop(.4, col); gr.addColorStop(1, col); g.fillStyle = gr; g.beginPath(); g.arc(48, 52, 26, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(38, 42, 8, 10, .4, 0, 7); g.fill(); g.beginPath(); g.arc(58, 62, 4, 0, 7); g.fill();
+  const url = cv.toDataURL(); patPics.set(key, url); return url; }
 export const COLOURS = ['#ff9fd2', '#ff6f91', '#ff9a6b', '#ffd45e', '#fff3a6', '#7be08a', '#3fcf9e', '#9fe6ff', '#5aa8ff', '#b58cff', '#c9a6ff', '#ffffff', '#c98a5a', '#6a6a7a'];
 
 const built = new Map(); let G0 = null;
@@ -112,20 +140,103 @@ export const fits = (kind, id) => { const sl = slotOf(id); return !!(sl && FIT[k
 // put on / take off: returns the worn objects; call again whenever the outfit changes (cheap: shared geometry)
 export function wear(P, kind, outfit = {}) {
   if (!P || !P.B) return; const fit = FIT[kind]; if (!fit) return;
-  P.worn = P.worn || {};
+  P.worn = P.worn || {}; let changed = !P.wornDraw;
   for (const [slot] of SLOTS) { const want = outfit[slot] && fits(kind, outfit[slot]) ? outfit[slot] : null, have = P.worn[slot];
     if (have && have.userData.acc === want) continue;
-    if (have) { have.parent && have.parent.remove(have); P.worn[slot] = null; }
+    if (have) { have.parent && have.parent.remove(have); P.worn[slot] = null; changed = true; }
     if (!want) continue; const src = itemMesh(want); if (!src) continue; const f = fit[slot], bone = P.B[f.b]; if (!bone) continue;
-    const m = src.clone(); m.userData = { ...src.userData }; m.scale.setScalar(f.s || 1); m.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); attach(bone, m, f.p[0], f.p[1], f.p[2]); P.worn[slot] = m; }
+    const m = src.clone(); m.userData = { ...src.userData }; m.scale.setScalar(f.s || 1); m.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); attach(bone, m, f.p[0], f.p[1], f.p[2]); P.worn[slot] = m; changed = true; }
+  if (changed) regroup(P);
+}
+// (second slice, speed: her character is drawn in every view) WORN THINGS THAT HANG FROM THE SAME BONE ARE DRAWN AS ONE MESH.
+// A hat and glasses both sit on the head bone; a necklace and a backpack both on the spine: they never move apart, so
+// their shapes are joined into one geometry in that bone's own space (one draw call and one shadow instead of one each).
+// Things that move by themselves (flapping wings, the bobbing balloon and umbrella) and the helmet with its glass bubble stay
+// as they were. P.worn[slot] is still the thing itself, in its place on the bone (hidden while the joined mesh draws it),
+// so everything that asks "what is she wearing, and where is it" works as before.
+const still = h => { const o = h.userData.opts || {}; return h.isMesh && !o.flap && !o.bob && !o.bubble; };
+const _n3 = new THREE.Matrix3();
+export function joinedGeometry(hs) {
+  let nv = 0, ni = 0; for (const h of hs) { nv += h.geometry.attributes.position.count; ni += h.geometry.index.count; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+  for (const h of hs) { h.updateMatrix(); const g = h.geometry, p = g.attributes.position.array, n = g.attributes.normal.array, e = h.matrix.elements, q = _n3.getNormalMatrix(h.matrix).elements, cnt = g.attributes.position.count, ix = g.index.array;
+    for (let i = 0; i < cnt; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], o = (vo + i) * 3;
+      pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      const a = n[i * 3], b = n[i * 3 + 1], c = n[i * 3 + 2], nx = q[0] * a + q[3] * b + q[6] * c, ny = q[1] * a + q[4] * b + q[7] * c, nz = q[2] * a + q[5] * b + q[8] * c, l = Math.hypot(nx, ny, nz) || 1;
+      nor[o] = nx / l; nor[o + 1] = ny / l; nor[o + 2] = nz / l; }
+    col.set(g.attributes.color.array, vo * 3); for (let i = 0; i < ix.length; i++) idx[io + i] = ix[i] + vo; vo += cnt; io += ix.length; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); return g;
+}
+function regroup(P) {
+  for (const m of P.wornDraw || []) { m.parent && m.parent.remove(m); m.geometry.dispose(); } P.wornDraw = [];
+  const groups = new Map();
+  for (const slot in P.worn) { const h = P.worn[slot]; if (!h) continue; h.visible = true; if (!still(h) || !h.parent) continue; if (!groups.has(h.parent)) groups.set(h.parent, []); groups.get(h.parent).push(h); }
+  for (const [bone, hs] of groups) { if (hs.length < 2) continue; // (one thing alone on its bone is drawn as itself, exactly as before)
+    const m = new THREE.Mesh(joinedGeometry(hs), shinyMat()); m.castShadow = true; m.receiveShadow = true; m.userData.joined = hs.map(h => h.userData.acc); bone.add(m); for (const h of hs) h.visible = false; P.wornDraw.push(m); }
 }
 // a little life: wings flap; the cape and scarf ends sway a bit when running (only what is worn, only while visible)
+// ---------- (dress-up expansion, second slice) CLOTHES: tops, dresses and shoes are painted into her body (dress-clothes.js,
+// through the body's colours: no draw call). A SKIRT or TUTU is a real shape: a ring made to her own middle (measured from
+// her sculpted body), hung from the bone her middle follows, and joined with whatever else hangs there (regroup above).
+const bodyM = new Map(); // (kind -> her measured body: the shape of a friend never changes, whatever its colour)
+export function measureOf(P, kind) {
+  if (bodyM.has(kind)) return bodyM.get(kind); if (!P || !P.mesh || !P.mesh.skeleton) return null;
+  const a = P.mesh.geometry.attributes, M = measureBody({ position: a.position.array, skinIndex: a.skinIndex.array, skinWeight: a.skinWeight.array }, P.mesh.skeleton.bones.map(b => b.name), limOf(FIT[kind]));
+  delete M.types; bodyM.set(kind, M); return M; }
+export const knownMeasure = kind => bodyM.get(kind) || null;
+// can this friend wear it? (a middle tall enough for a top or a skirt: Zuzu the star is nearly all face; feet or legs for shoes)
+export function clothesFits(M, id) { const it = clothesItem(id); if (!it || !M) return false; if (it[1] === 'feet') return !!(M.has.feet || M.has.legs); return M.Ht >= .2; }
+const skirts = new Map();
+function skirtMesh(kind, id, M) {
+  const key = kind + '|' + id; if (skirts.has(key)) return skirts.get(key);
+  const b = makeBatch(), rx = M.rx * 1.05, rz = M.rz * 1.05, len = Math.max(.12, M.yW - M.yH + .03), N = 32;
+  const pleat = (c1, c2, n) => (x, y, z, nx, ny, nz, out) => out.set(Math.floor((Math.atan2(x, z) / (Math.PI * 2) + .5) * n) % 2 ? c2 : c1);
+  if (id === 'tutu') { [['#ff9fd2', '#ffc4e4', 0, 1.75], ['#ffffff', '#fff0f8', -.025, 1.6], ['#ff6fae', '#ff9fd2', -.05, 1.45]].forEach(([c1, c2, y, w], i) => {
+      b.put(new THREE.CylinderGeometry(1, w, .1, N, 1, true), 0, y - .05, 0, pleat(c1, c2, 24), [rx, 1, rz]); b.put(new THREE.CylinderGeometry(w, 1, .02, N, 1, true), 0, y - .11, 0, pleat(c2, c1, 24), [rx, 1, rz]); });
+    b.put(new THREE.TorusGeometry(1, .035, 8, N), 0, .005, 0, '#ffd23f', [rx, rz, 1], [Math.PI / 2, 0, 0]); }
+  else { b.put(new THREE.CylinderGeometry(1, 1.42, len, N, 1, true), 0, -len / 2 + .01, 0, pleat('#c9a6ff', '#b58cff', 16), [rx, 1, rz]); b.put(new THREE.CylinderGeometry(1.42, 1, .01, N, 1, true), 0, -len + .005, 0, '#b58cff', [rx, 1, rz]);
+    b.put(new THREE.TorusGeometry(1.42, .025, 8, N), 0, -len + .01, 0, '#ffffff', [rx, rz, 1], [Math.PI / 2, 0, 0]); b.put(new THREE.TorusGeometry(1, .03, 8, N), 0, .01, 0, '#ffd23f', [rx, rz, 1], [Math.PI / 2, 0, 0]);
+    b.put(heart(.05, .02), 0, -len * .45, Math.max(rz * 1.2, .05) + .01, '#ff6fae'); }
+  const m = b.mesh(shinyMat()); m.geometry.userData.shared = true; m.castShadow = true; m.userData.acc = id; m.userData.opts = {}; skirts.set(key, m); return m; }
+export function wearClothes(P, kind, clothes) {
+  if (!P || !P.B) return; P.worn = P.worn || {}; const M = measureOf(P, kind);
+  const want = clothes && clothes.skirt && clothesFits(M, clothes.skirt) ? clothes.skirt : null, have = P.worn.skirt;
+  if (have && have.userData.acc === want) return;
+  if (have) { have.parent && have.parent.remove(have); P.worn.skirt = null; }
+  if (want) { const bone = P.mesh.skeleton.bones[M.ringBone], m = skirtMesh(kind, want, M).clone(); m.userData = { acc: want, opts: {} }; attach(bone, m, M.cx, M.yW, M.cz); P.worn.skirt = m; }
+  regroup(P);
+}
 export function tickWorn(P, t, run = 0) { if (!P || !P.worn) return; const w = P.worn.back; if (w && w.userData.opts && w.userData.opts.flap) w.scale.x = (w.userData.s0 || (w.userData.s0 = w.scale.x)) * (1 + Math.sin(t * (6 + run * 8)) * .12);
   if (w && w.userData.opts && w.userData.opts.bob) { if (w.userData.y0 == null) w.userData.y0 = w.position.y; w.position.y = w.userData.y0 + Math.sin(t * 2.2) * .04; w.rotation.z = Math.sin(t * 1.3) * .08; } }
 // a compact code for an outfit (for Play Together): "crown.sunglasses..wings" (head.face.neck.back)
 export const outfitCode = o => SLOTS.map(([s]) => (o && o[s]) || '').join('.');
 export const outfitFrom = code => { const o = {}; if (typeof code !== 'string' || code.length > 60) return o; code.split('.').forEach((id, i) => { if (id && ITEMS.some(q => q[0] === id && q[1] === SLOTS[i][0])) o[SLOTS[i][0]] = id; }); return o; };
 
+// ---------- (dress-up expansion) little round pictures of the patterns, drawn once on a small canvas (no reading needed) ----------
+const patPics = new Map();
+export const defaultSecond = body => { const c = new THREE.Color(body); return c.r + c.g + c.b > 2.2 ? '#5aa8ff' : '#ffffff'; };
+export function patPic(p, body, c2) {
+  const key = p + '|' + body + '|' + c2; if (patPics.has(key)) return patPics.get(key);
+  if (typeof document === 'undefined') return '';
+  const S = 96, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), R = 34, cx = 48, cy = 52;
+  const starPath = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+  const heartPath = (x, y, r) => { g.beginPath(); g.moveTo(x, y + r * .7); g.bezierCurveTo(x - r * 1.3, y - r * .1, x - r * .6, y - r * 1.1, x, y - r * .4); g.bezierCurveTo(x + r * .6, y - r * 1.1, x + r * 1.3, y - r * .1, x, y + r * .7); g.fill(); };
+  g.fillStyle = c2; if (p === 'tips') for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 20, cy - 32, 9, 16, s * .35, 0, 7); g.fill(); }
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip(); g.fillStyle = body; g.fillRect(0, 0, S, S); g.fillStyle = c2;
+  if (p === 'spots') for (const [x, y, r] of [[-14, -14, 8], [12, -18, 6], [16, 6, 9], [-10, 12, 7], [2, -2, 5], [-24, 0, 5], [6, 24, 6]]) { g.beginPath(); g.arc(cx + x, cy + y, r, 0, 7); g.fill(); }
+  else if (p === 'stripes') for (let y = cy - R; y < cy + R; y += 16) g.fillRect(0, y + 4, S, 8);
+  else if (p === 'stars') for (const [x, y, r] of [[-12, -12, 12], [14, 4, 11], [-8, 18, 9]]) starPath(cx + x, cy + y, r);
+  else if (p === 'hearts') for (const [x, y, r] of [[-12, -10, 11], [14, 6, 10], [-6, 18, 8]]) heartPath(cx + x, cy + y, r);
+  else if (p === 'sparkles') for (let i = 0; i < 16; i++) { const a = i * 2.4, d = (i * 7) % 30; starPath(cx + Math.cos(a) * d, cy + Math.sin(a) * d, i % 3 ? 3 : 6); }
+  else if (p === 'rainbow') ['#ff6f91', '#ff9a6b', '#ffd45e', '#7be08a', '#5aa8ff', '#b58cff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, cy - R + i * (2 * R / 6), S, 2 * R / 6 + 1); });
+  else if (p === 'fade') { const gr = g.createLinearGradient(0, cy - R, 0, cy + R); gr.addColorStop(.15, body); gr.addColorStop(.9, c2); g.fillStyle = gr; g.fillRect(0, 0, S, S); }
+  else if (p === 'paws') for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 15, cy + R - 4, 11, 9, 0, 0, 7); g.fill(); }
+  g.restore();
+  if (p === 'paws') { g.fillStyle = c2; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 15, cy + R, 12, 8, 0, 0, 7); g.fill(); } }
+  g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(cx - 12, cy - 16, 10, 6, -.6, 0, 7); g.fill(); // (a shine, so it looks round)
+  g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+  const url = cv.toDataURL(); patPics.set(key, url); return url;
+}
 // ---------- (build 105) the DRESS-UP panel, like a children's dress-up game: pictures only, no reading ----------
 // The friends along the top; the shelves (picture tabs) below; the things on the chosen shelf in big picture cards.
 // One tap wears a thing at once (on the 3D friend beside the panel, close up); a second tap takes it off; the card worn
@@ -159,6 +270,11 @@ export function initDressUp(api) {
 #dressPanel .dItem.locked::after{content:"🎁";position:absolute;right:2px;bottom:0;font-size:30px;pointer-events:none}
 #dressPanel .dPal{width:74%;height:74%;border-radius:50%;background:conic-gradient(#ff6f91,#ffd45e,#7be08a,#5aa8ff,#b58cff,#ff6f91);box-shadow:inset 0 0 0 4px #fff;pointer-events:none}
 #dressPanel .dItem.dCol span{width:78%;height:78%;border-radius:50%;box-shadow:inset 0 -6px 0 #0002,0 0 0 4px #fff;pointer-events:none}
+#dressPanel .dEmo{font-size:clamp(40px,11vh,60px);line-height:1;pointer-events:none}
+#dressPanel .dTab .dEmo{font-size:clamp(30px,8vh,44px)}
+#dressPanel .dDice{flex:none;width:clamp(50px,14vh,70px);height:clamp(50px,14vh,70px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b8,#ffb84a);box-shadow:0 4px 0 #d9822b;font-size:clamp(28px,8vh,42px);line-height:1;display:flex;align-items:center;justify-content:center}
+#dressPanel .dSep{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,#ff6f91,#ffd45e,#7be08a,#5aa8ff,#b58cff);opacity:.55;margin:4px 8%}
+#dressPanel .dItem.dCol2 span{width:58%;height:58%}
 #dressPanel .pop{animation:dPop .28s ease-out}
 @keyframes dPop{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1)}}
 #dressDone{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:14px;z-index:32;width:84px;height:84px;border:none;border-radius:50%;background:#3ac46a;box-shadow:0 6px 0 #1f8a45,0 10px 24px #0005;color:#fff;font-size:46px;line-height:84px;display:none;padding:0}
@@ -175,13 +291,13 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   const outfit = () => { const w = W(), k = api.kind(); return (w.wear[k] = w.wear[k] || {}); };
   const found = id => !FOUND_ON[id] || !!W().wearFound[id];
   const pic = id => PICS[id] || '';
-  const img = id => `<img src="${pic(id)}" alt="">`;
+  const img = id => pic(id) ? `<img src="${pic(id)}" alt="">` : `<span class="dEmo">${(ITEMS.find(q => q[0] === id) || [])[2] || '❔'}</span>`; // (a new thing without its picture yet shows its own emoji picture)
   const tap = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
   const S = (f, ...a) => api.Sound && api.Sound[f] && api.Sound[f](...a);
   const shelf = (k, c) => c[2].filter(id => fits(k, id)); // (only the things that fit this friend)
   let kidsEl = null, kidsKey = '', tabX = 0;
   function render() {
-    const k = api.kind(), o = outfit(), shelves = [...CATS.filter(c => shelf(k, c).length), ...(api.setColour ? [['colours', null, []]] : [])];
+    const k = api.kind(), o = outfit(), shelves = [...CATS.filter(c => shelf(k, c).length), ...(api.setLook && clothesHere().length ? [['clothes', null, []]] : []), ...(api.setColour ? [['colours', null, []]] : []), ...(api.setLook ? [['patterns', null, []], ['eyes', null, []]] : [])];
     if (!shelves.some(c => c[0] === cat)) cat = shelves[0] ? shelves[0][0] : 'hats';
     const keep = kidsEl ? kidsEl.scrollLeft : 0; panel.innerHTML = '';
     // the friends (the strip keeps where it was scrolled)
@@ -190,16 +306,37 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     panel.appendChild(kids); kids.scrollLeft = keep;
     // the shelves, and the red take-everything-off button
     const tabs = document.createElement('div'); tabs.className = 'dShelves'; const row = document.createElement('div'); row.className = 'dTabs'; tabs.appendChild(row);
-    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
+    for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : c[0] === 'clothes' ? '<span class="dEmo">👕</span>' : c[0] === 'eyes' ? `<img src="${eyePic(api.eye() || '#8a4ae0')}" alt="">` : c[0] === 'patterns' ? `<img src="${patPic('spots', api.colour(), '#ffffff')}" alt="">` : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
     row.scrollLeft = tabX;
+    if (api.setLook) { const dice = document.createElement('button'); dice.className = 'dDice'; dice.textContent = '🎲'; dice.setAttribute('aria-label', 'surprise me'); tap(dice, surprise); tabs.appendChild(dice); } // (dress-up expansion: a surprise outfit)
     const off = document.createElement('button'); off.className = 'dOff'; off.innerHTML = img('partyhat'); off.setAttribute('aria-label', 'take everything off');
-    tap(off, () => { const had = SLOTS.some(([s]) => o[s]); for (const [s] of SLOTS) delete o[s]; api.rewear(); api.save(); S(had ? 'whoosh' : 'click'); render(); }); tabs.appendChild(off);
+    tap(off, () => { const hadC = api.clothes && Object.keys(api.clothes()).length, had = SLOTS.some(([s]) => o[s]) || hadC; for (const [s] of SLOTS) delete o[s]; if (hadC) api.setLook({ clothes: null }); /* (second slice: and her clothes) */ api.rewear(); api.save(); S(had ? 'whoosh' : 'click'); render(); }); tabs.appendChild(off);
     panel.appendChild(tabs);
     // the things on this shelf
     const grid = document.createElement('div'); grid.className = 'dItems';
     if (cat === 'colours') { const cur = api.colour(); // (build 266) paint pots: one tap paints her friend
       for (const col of [api.colour0(), ...COLOURS.filter(q => q !== api.colour0())]) { const b = document.createElement('button'); b.className = 'dItem dCol' + (col === cur ? ' on' : '') + (popId === col ? ' pop' : ''); b.innerHTML = `<span style="background:${col}"></span>`; b.setAttribute('aria-label', 'colour ' + col);
         tap(b, () => { if (api.colour() === col) { S('click'); return; } api.setColour(col); popId = col; S('tone', 700, .12, 'triangle', .06, 1.5); S('chime'); render(); }); grid.appendChild(b); }
+      panel.appendChild(grid); popId = null; return; }
+    if (cat === 'eyes') { // (second slice) eye colours: the first card is her friend's own eyes (its picture)
+      const cur = api.eye(), own = (api.kinds().find(q => q[0] === k) || [])[1];
+      for (const col of [null, ...EYE_COLOURS]) { const b = document.createElement('button'); b.className = 'dItem' + ((col || null) === (cur || null) ? ' on' : '') + (popId === 'eye:' + col ? ' pop' : ''); b.innerHTML = col ? `<img src="${eyePic(col)}" alt="">` : own ? `<img src="${own}" alt="">` : '<span class="dEmo">👀</span>'; b.setAttribute('aria-label', 'eyes ' + (col || 'own'));
+        tap(b, () => { if ((api.eye() || null) === col) { S('click'); return; } api.setLook({ eye: col }); api.rewear(); popId = 'eye:' + col; S('tone', 720, .12, 'triangle', .06, 1.5); S('chime'); render(); }); grid.appendChild(b); }
+      panel.appendChild(grid); popId = null; return; }
+    if (cat === 'clothes') { // (dress-up expansion, second slice) tops and dresses, then skirts, then shoes: one tap wears, a second takes off
+      const cur = api.clothes(); let last = null;
+      for (const id of clothesHere()) { const it = clothesItem(id); if (last && it[1] !== last) { const sep = document.createElement('div'); sep.className = 'dSep'; grid.appendChild(sep); } last = it[1];
+        const b = document.createElement('button'); b.className = 'dItem' + (cur[it[1]] === id ? ' on' : '') + (popId === id ? ' pop' : ''); b.innerHTML = `<span class="dEmo">${it[2]}</span>`; b.setAttribute('aria-label', id);
+        tap(b, () => { const now = { ...api.clothes() }, on = now[it[1]] !== id; if (on) now[it[1]] = id; else delete now[it[1]]; api.setLook({ clothes: now }); api.rewear(); popId = id;
+          S('tone', on ? 660 : 420, .12, 'triangle', .06, on ? 1.5 : .8); if (on) S('pop'); render(); }); grid.appendChild(b); }
+      panel.appendChild(grid); popId = null; return; }
+    if (cat === 'patterns') { // (dress-up expansion) patterns on her colour, then the second colour's paint pots
+      const cur = api.pattern(), body = api.colour(), c2 = cur ? cur.c : defaultSecond(body);
+      for (const p of [null, ...PATTERN_IDS]) { const on = p ? !!cur && cur.p === p : !cur, b = document.createElement('button'); b.className = 'dItem' + (on ? ' on' : '') + (popId === 'pat:' + p ? ' pop' : ''); b.innerHTML = `<img src="${patPic(p, body, c2)}" alt="">`; b.setAttribute('aria-label', 'pattern ' + (p || 'plain'));
+        tap(b, () => { const now = api.pattern(); if (p && now && now.p === p) { api.setLook({ pattern: null }); S('tone', 420, .12, 'triangle', .06, .8); } else if (!p && !now) { S('click'); return; } else { api.setLook({ pattern: p ? { p, c: c2 } : null }); S('tone', 700, .12, 'triangle', .06, 1.5); S('chime'); } popId = 'pat:' + p; render(); }); grid.appendChild(b); }
+      const sep = document.createElement('div'); sep.className = 'dSep'; grid.appendChild(sep);
+      for (const col of COLOURS) { const b = document.createElement('button'); b.className = 'dItem dCol dCol2' + (cur && cur.c === col ? ' on' : '') + (popId === col ? ' pop' : ''); b.innerHTML = `<span style="background:${col}"></span>`; b.setAttribute('aria-label', 'second colour ' + col);
+        tap(b, () => { const now = api.pattern(); if (now && now.c === col) { S('click'); return; } api.setLook({ pattern: { p: now ? now.p : 'spots', c: col } }); popId = col; S('tone', 760, .12, 'triangle', .06, 1.5); S('chime'); render(); }); grid.appendChild(b); }
       panel.appendChild(grid); popId = null; return; }
     const c = CATS.find(q => q[0] === cat);
     for (const id of c ? shelf(k, c) : []) { const s = slotOf(id), have = found(id), b = document.createElement('button');
@@ -211,12 +348,22 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
       grid.appendChild(b); }
     panel.appendChild(grid); popId = null;
   }
+  // (dress-up expansion) 🎲 SURPRISE ME: a whole new look at once: a colour, often a pattern, and something for each place it
+  //  can be worn (only things that fit this friend and that she has found). One rebuild of her friend; saved at once.
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  function clothesHere() { const M = api.measure && api.measure(); return M ? CLOTHES.filter(q => clothesFits(M, q[0])).map(q => q[0]) : []; } // (only what fits this friend)
+  function surprise() { const k = api.kind(), o = outfit();
+    for (const [s] of SLOTS) { const can = ITEMS.filter(q => q[1] === s && fits(k, q[0]) && found(q[0]) && q[0] !== o[s]).map(q => q[0]); if (can.length && Math.random() < .75) o[s] = pick(can); else delete o[s]; }
+    const colour = pick(COLOURS.filter(q => q !== api.colour())), pattern = Math.random() < .7 ? { p: pick(PATTERN_IDS), c: pick(COLOURS.filter(q => q !== colour)) } : null;
+    const clothes = {}; for (const sl of CLOTHES_SLOTS) { const can = clothesHere().filter(id => clothesItem(id)[1] === sl); if (can.length && Math.random() < (sl === 'skirt' ? .35 : .6)) clothes[sl] = pick(can); } // (second slice: clothes too)
+    api.setLook({ colour, pattern, clothes }); api.rewear(); api.save(); popId = null; S('twinkle'); S('pop'); for (const [s] of SLOTS) if (o[s]) api.cheer && api.cheer(s);
+    api.speak && api.speak('Surprise!'); render(); }
   function open() { render(); panel.classList.add('show'); spin.classList.add('show'); doneB.classList.add('show'); document.body.classList.add('dressing'); api.opened && api.opened(true); S('click'); api.speak && api.speak('Dress up! Tap a picture to put it on.'); }
   function close() { panel.classList.remove('show'); spin.classList.remove('show'); doneB.classList.remove('show'); document.body.classList.remove('dressing'); api.opened && api.opened(false); api.spin && api.spin(null); S('click'); }
   tap(doneB, close);
   spin.addEventListener('pointerdown', e => { lastX = e.clientX; spin.setPointerCapture(e.pointerId); });
   spin.addEventListener('pointermove', e => { if (lastX == null) return; const dx = e.clientX - lastX; lastX = e.clientX; api.spin && api.spin(dx); });
   spin.addEventListener('pointerup', () => { lastX = null; });
-  return { open, close, render, get isOpen() { return panel.classList.contains('show'); }, get shelf() { return cat; },
+  return { open, close, render, surprise, get isOpen() { return panel.classList.contains('show'); }, get shelf() { return cat; },
     find(planet) { const id = FOUND[planet]; if (!id) return null; const w = W(); if (w.wearFound[id]) return null; w.wearFound[id] = true; api.save(); return id; } };
 }

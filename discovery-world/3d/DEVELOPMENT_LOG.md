@@ -6,6 +6,24 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 284 — A MUCH BIGGER DRESS-UP (the family's request; dress-up helper's work)
+- Patterns and a second colour for her friend; 🎲 "surprise me"; 10 new things to wear, with real shelf pictures made from
+  their own 3D models.
+- A new 👕 shelf of whole outfits: tops and dresses (T-shirt, sailor top, spotty dress, sparkly gown, sweater, raincoat,
+  overalls, swimsuit), skirts and tutus, shoes and socks. One tap wears, a second tap takes off.
+- A new eye-colour shelf (12 colours; the first card gives back her friend's own eyes).
+- Worn things on the same bone are drawn as one joined mesh: fewer draw calls (62 → 60 with four things worn), no new
+  shader programs. Tops and shoes are painted into the body (0 extra draws).
+- Saves: new fields `clothes` and `eyes`, cleaned on load; an old build's save loads unchanged (`tests/dress-saves.cjs`).
+  Play Together shows her accessories and colour as before (clothes, pattern and eyes stay local, on purpose).
+- Tests (desktop, software rendering): dressup ALL PASSED, dress-together, dress-saves (a build-283 save loads unchanged),
+  reef-dive 21/21 (its surfacing check now reads the boat in the frame she is back in it and waits for the boat to stop
+  before diving: holding ▲ sailed the boat on several metres on this slow machine; the same test passes on build 283);
+  node tests 192/192.
+- Speed against build 283 (`compare.cjs seaside`, 4 runs, two in each order): -34 73.0 → 70.8, -50 69.8 → 69.8,
+  -70 68.3 → 68.3, -88 70.0 → 73.0 ms; all spots +0.3 %, every spot "same" in every run. Draw calls unchanged.
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
+
 ## Checkpoint: build 283 — FIVE NEW ISLAND AND WORLD ACTIVITIES (expansion helper's work)
 - JUNGLE ISLAND: the rain stick and the puddle splash (rain, puddles to splash in, flowers open, a rainbow).
 - TURTLE BEACH: the conch shell wave (blow the conch, a wave washes in and leaves treasures on the sand).

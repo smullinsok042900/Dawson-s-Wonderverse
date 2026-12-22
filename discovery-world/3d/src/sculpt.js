@@ -17,7 +17,8 @@ import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 // 40% (the outline moves by less than half a percent of the creature's size); only the index list changes, so
 // colours, skinning, fur amounts and the materials stay exactly as they were.
 let simpReady = false; const early = []; // (shapes made before the simplifier finished loading, e.g. your own creature, are simplified as soon as it's ready)
-try { MeshoptSimplifier.ready.then(() => { simpReady = true; for (const g of early.splice(0)) { const a = g.index.array, idx = simplifyIndex(a, g.attributes.position.array); if (idx !== a) { SCULPT_STATS.after -= (a.length - idx.length) / 3; g.setIndex(new THREE.BufferAttribute(idx, 1)); } } }, () => { }); } catch (e) { }
+try { MeshoptSimplifier.ready.then(() => { simpReady = true; for (const g of early.splice(0)) { const a = g.index.array, idx = simplifyIndex(a, g.attributes.position.array); if (idx !== a) { SCULPT_STATS.after -= (a.length - idx.length) / 3; g.setIndex(new THREE.BufferAttribute(idx, 1)); for (const f of ON_SIMPLIFIED) f(g); } } }, () => { }); } catch (e) { }
+export const ON_SIMPLIFIED = []; // (dress-up patterns: a patterned copy of a body follows its simplified triangles)
 export const SCULPT_STATS = { before: 0, after: 0 };
 function simplifyIndex(index, position) {
   if (!simpReady || index.length < 3000) return index;

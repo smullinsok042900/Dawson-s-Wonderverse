@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 284, a much bigger dress-up (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
+- Against build 283, 4 runs, two in each order: -34 73.0 → 70.8, -50 69.8 → 69.8, -70 68.3 → 68.3, -88 70.0 → 73.0 ms
+  (+12 % in one run, −3 % in another); all spots +0.3 %, every spot "same", draw calls unchanged (83/73/110/74).
+  Worn things on one bone are one joined mesh (62 → 60 calls with four things worn); tops and shoes are painted into the body.
+
 ## Build 283, five new island and world activities (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 282, both orders: jungle +0.8 %, turtle −0.6 %, cove −0.9 %, toy −0.9 %, jelly +1.7 % (all inside noise).
 - Wacky with the gravity drop towers: spot 90 36.4 → 41.0 ms (+12.5 %, in every round), so the towers are switched off.

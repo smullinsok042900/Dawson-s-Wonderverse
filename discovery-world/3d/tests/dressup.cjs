@@ -29,7 +29,7 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
   const helmet = page.locator('#dressPanel .dItem[aria-label="helmet"]'); const lockedCls = await helmet.evaluate(el => el.className);
   await helmet.tap(); await sleep(300); const helmetOn = await ev(() => !!(__DDW3.G.me().parts.worn || {}).head);
   check('a surprise not found yet shows its picture greyed with a 🎁, and tapping it does not put it on', /locked/.test(lockedCls) && !helmetOn, lockedCls);
-  await ev(() => { for (const pl of ['moon', 'saturn', 'pluto', 'neptune', 'mars']) __DDW3.G.dress.find(pl); __DDW3.G.dress.render(); });
+  await ev(() => { for (const pl of ['moon', 'saturn', 'pluto', 'neptune', 'mars', 'jupiter', 'venus', 'uranus']) __DDW3.G.dress.find(pl); __DDW3.G.dress.render(); });
   const outfits = [{ hats: 'crown', glasses: 'heartglasses', necklaces: 'necklace', wings: 'wings' }, { bows: 'bow', glasses: 'sunglasses', necklaces: 'scarf', wings: 'cape' }];
   for (const [n, kind] of KINDS.entries()) {
     await page.locator(`#dressPanel .dKid[aria-label="${kind}"]`).tap(); await sleep(700);
@@ -47,8 +47,22 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
         const back = await ev(() => { const D = __DDW3; return D.world.styles && D.world.styles[D.player.creature]; });
         if (back !== pots[0].slice(7)) bad.push(`colours: the first pot did not bring back the own colour (${back})`);
         continue; }
-      const shown = await ev(cat => { const D = __DDW3, c = D.G.wearCats.find(q => q[0] === cat); return { want: c[2], cards: [...document.querySelectorAll('#dressPanel .dItem')].map(e => ({ id: e.getAttribute('aria-label'), src: e.querySelector('img').getAttribute('src') })), pics: D.G.wearPics }; }, cat);
-      for (const cd of shown.cards) { if (!shown.want.includes(cd.id)) bad.push(`${cat}: ${cd.id} on the wrong shelf`); if (cd.src !== shown.pics[cd.id]) bad.push(`${cd.id}: wrong picture`); }
+      if (cat === 'eyes') { // (dress-up, second slice) eye colours: one tap changes them, the first card brings back her own
+        for (const [id, want] of [['eyes #ff6fae', '#ff6fae'], ['eyes own', null]]) { await page.locator(`#dressPanel .dItem[aria-label="${id}"]`).tap(); await sleep(400);
+          const got = await ev(() => { const D = __DDW3; return (D.world.eyes || {})[D.player.creature] || null; }); if (got !== want) bad.push(`eyes: ${id} gave ${got}`); }
+        continue; }
+      if (cat === 'patterns' || cat === 'clothes') { // (dress-up expansion) patterns repaint her body; clothes are painted on or hung round her middle
+        const cards = await ev(() => [...document.querySelectorAll('#dressPanel .dItem:not(.dCol)')].map(e => e.getAttribute('aria-label')));
+        if (cards.length < 3) bad.push(`${cat}: only ${cards.length} cards`);
+        for (const id of cat === 'patterns' ? ['pattern stripes', 'pattern plain'] : cards.slice(0, 1).concat(cards.filter(c => c === 'skirt'))) {
+          await page.locator(`#dressPanel .dItem[aria-label="${id}"]`).tap(); await sleep(400);
+          const st = await ev(([cat, id]) => { const D = __DDW3, k = D.player.creature, g = D.G.me().parts.mesh.geometry; return cat === 'patterns' ? { ok: id === 'pattern plain' ? !(D.world.patterns || {})[k] : ((D.world.patterns || {})[k] || {}).p === 'stripes' && /^stripes/.test(g.userData.patKey || '') }
+            : { ok: Object.values((D.world.clothes || {})[k] || {}).includes(id) && (id !== 'skirt' || !!(D.G.me().parts.worn || {}).skirt) }; }, [cat, id]);
+          if (!st.ok) bad.push(`${cat}: ${id} did not change her`);
+          if (cat === 'clothes') { await page.locator(`#dressPanel .dItem[aria-label="${id}"]`).tap(); await sleep(400); if (await ev(id => { const D = __DDW3; return Object.values((D.world.clothes || {})[D.player.creature] || {}).includes(id); }, id)) bad.push(`clothes: a second tap did not take ${id} off`); } }
+        continue; }
+      const shown = await ev(cat => { const D = __DDW3, c = D.G.wearCats.find(q => q[0] === cat); return { want: c[2], cards: [...document.querySelectorAll('#dressPanel .dItem')].map(e => ({ id: e.getAttribute('aria-label'), src: e.querySelector('img') ? e.querySelector('img').getAttribute('src') : null })), pics: D.G.wearPics }; }, cat);
+      for (const cd of shown.cards) { if (!shown.want.includes(cd.id)) bad.push(`${cat}: ${cd.id} on the wrong shelf`); if (cd.src !== (shown.pics[cd.id] || null)) bad.push(`${cd.id}: wrong picture`); /* (a new thing without its picture yet shows its emoji) */ }
       if (!shown.cards.length) bad.push(`${cat}: an empty shelf is shown`);
       for (const { id } of shown.cards) { // on, check, off, check
         const card = page.locator(`#dressPanel .dItem[aria-label="${id}"]`); await card.tap(); await sleep(150);
@@ -98,7 +112,7 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
   // reload: outfits kept for each friend
   await ev(() => __DDW3.save()); await page.reload(); await page.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await page.locator('#playBtn').tap(); await sleep(2500);
   const kept = await ev(() => { const P = __DDW3.G.me().parts; return { kind: __DDW3.player.creature, worn: Object.keys(P.worn || {}).filter(k => P.worn[k]).length, cosmo: JSON.stringify((__DDW3.world.wear || {}).cosmo || {}), found: Object.keys(__DDW3.world.wearFound || {}).length }; });
-  check('after a reload, Pip is still dressed, Cosmo stays as she left it (nothing on), and the surprises stay found', kept.kind === 'pip' && kept.worn === 4 && kept.cosmo === '{}' && kept.found === 5, JSON.stringify(kept));
+  check('after a reload, Pip is still dressed, Cosmo stays as she left it (nothing on), and the surprises stay found', kept.kind === 'pip' && kept.worn === 4 && kept.cosmo === '{}' && kept.found === 8, JSON.stringify(kept));
   await page.locator('#dressBtn').tap(); await sleep(600); await page.locator('#dressDone').tap(); await sleep(600);
   check('the ✔ closes the menu and the game goes on', !(await page.locator('#dressPanel.show').count()) && await ev(() => !document.body.classList.contains('dressing') && !__DDW3.G.dressOpen));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
