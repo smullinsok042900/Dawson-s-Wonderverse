@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 283: Five new island and world activities
+A rain stick and puddles in the Jungle, a conch-shell wave at Turtle Beach, tide-pool friends at Treasure Cove, giant dominoes in the Toy Universe and a rainbow jelly mould in Jelly World.
+
 ## 3D build 282: Scuba diving from the boat
 While sailing, tap 🤿 to dive down into the Deep Reef: singing corals, seahorses in the kelp, bubble rings, a sunken ship with gold coins, a glow cave, fish to feed, a manta ray, a singing whale and a clam choir.
 

@@ -74,7 +74,7 @@ export function* wackyLanding(c) {
   G.interact.push({ x: lx + 7.5, y: top, layer: 'space', icon: '🛝', action: 'Slide down!', hintY: 2.4, run: slide });
   U.push(() => { if (!sliding && P.grounded && !P.ride && Math.abs(P.y - top) < .1 && P.x > lx + 6.9 && P.vx > .5) slide(); });
   tapIt(rocks[0].m, () => fact('🌙 With less gravity, everything feels lighter, like on the Moon: your jumps go much higher!', 'lowgravity'), X + 20, 'lowgravity');
-  wackyDrop(kit, props, X); // (helper/expand) the gravity drop towers, x +80 to +100 (expansion-next.js)
+  // wackyDrop(kit, props, X); // (build 283: held back, it made the spot next to it 12 % slower; to be made cheaper first) // (helper/expand) the gravity drop towers, x +80 to +100 (expansion-next.js)
   rules(c, X, X + PW);
   return H;
 }

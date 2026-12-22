@@ -6,6 +6,21 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 283 — FIVE NEW ISLAND AND WORLD ACTIVITIES (expansion helper's work)
+- JUNGLE ISLAND: the rain stick and the puddle splash (rain, puddles to splash in, flowers open, a rainbow).
+- TURTLE BEACH: the conch shell wave (blow the conch, a wave washes in and leaves treasures on the sand).
+- TREASURE COVE: the tide pool peek (friends peek out of the pools).
+- GIANT TOY UNIVERSE: the giant dominoes (push one, they all fall).
+- SQUISHY JELLY WORLD: the rainbow jelly mould (three layers and a cherry).
+- Every 🐾 spot is 2.2 m beside its thing so she does not hide it; small pieces were made bigger; checked in pictures.
+- Held back: Wacky Gravity World's drop towers made the spot next to them 12.5 % slower (36.4 → 41.0 ms, every round), so
+  they are switched off (`src/wacky.js`) until they are made cheaper.
+- Tests (desktop, software rendering, norender): jungle-puddles 13/13, turtle-conch-wave 11/11, cove-tidepools 15/15,
+  toy-dominoes 10/10, jelly-mould 13/13, reef-dive 21/21; node tests 147/147.
+- Speed against build 282 (`compare.cjs`, both orders): jungle +0.8 %, turtle −0.6 %, cove −0.9 %, toy −0.9 %, jelly +1.7 %
+  (all inside noise); wacky without the towers +0.2 % (2×2 runs; `PERFORMANCE_LOG.md`).
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
+
 ## Checkpoint: build 282 — SCUBA DIVING FROM THE BOAT: THE DEEP REEF (the family's request)
 - While sailing the open ocean a 🤿 button sits under ⚓/🗺️. It dives her straight down from the boat into THE DEEP REEF
   (`src/reef.js`), a 400 m underwater world to swim all over (faster swimming there, ◀ ▶ and ▲, a blue sea haze, her scuba
