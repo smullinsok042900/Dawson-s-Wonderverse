@@ -6,6 +6,18 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 290 — AN iPHONE CHECK-UP (mobile helper's work)
+- When Safari refuses to restart the sound, the game no longer shows its "Oops" screen. It saves at once if the phone
+  takes the 3D graphics away, and makes room for the save when the phone's storage is full. Mercury's mirrors, Venus's
+  water and the tunnel pictures no longer pile up in memory trip after trip; pinching no longer zooms the page; adaptive
+  quality steps down twice as fast under 22 fps.
+- Landing on a planet and walking into its bigger areas is done in many small steps: an area is built a part per frame
+  and appears only when complete (finished at once if she lands inside it), planet-wide things are built during the
+  flight, and shapes go to the graphics chip a piece per frame into the existing warm-up target (no new shaders).
+- `tools/phone-check.cjs`: ROBUST=1 checks (memory over repeated trips, background, refused sound, pinch, context loss),
+  PHONE_WALK=0 / PHONE_PROFILES for running in parts, the portrait tip check and the median frame per place.
+- Tests: RESULTS290
+
 ## Checkpoint: build 289 — THE GIANT BUBBLE WAND AND THE JELLY DRUMS (expansion helper's work)
 - Bubble Universe, past the foam friend: a giant bubble wand stands by a tub of soap. Each 🐾 blows into it and the soap
   bubble swells in the ring; the third blow lets it float up into the sky, wobbling. Jump up into it (or tap it) and it
