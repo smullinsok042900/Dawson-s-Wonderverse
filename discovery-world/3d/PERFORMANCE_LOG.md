@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 285, the ball pit can be walked across (desktop, software rendering; `tests/perf/compare.cjs underground`; not iPhone numbers)
+- Against build 284, 6 runs, three in each order: 5 m 128.8 → 132.2, 9.4 m 130.3 → 134.2, 20 m 117.3 → 117.2,
+  40 m 103.7 → 103.2, 52 m 99.8 → 100.2 ms; all spots +1.2 %. One run flagged 9.4 m (+13 %) and another 40 m (+15 %); neither
+  repeated in the other five runs, and draw calls are unchanged. Seaside, 4 runs: every spot "same".
+
 ## Build 284, a much bigger dress-up (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
 - Against build 283, 4 runs, two in each order: -34 73.0 → 70.8, -50 69.8 → 69.8, -70 68.3 → 68.3, -88 70.0 → 73.0 ms
   (+12 % in one run, −3 % in another); all spots +0.3 %, every spot "same", draw calls unchanged (83/73/110/74).
