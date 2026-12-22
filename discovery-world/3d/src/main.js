@@ -1038,7 +1038,9 @@ addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null
   addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
     const t = e.target && e.target.closest ? e.target : null; if (!t) return;
-    const now = performance.now(), soon = now - lastAt < 350;
+    // (the time the finger came down, not the time this code runs: a busy frame between two quick touches must not make
+    // them look slow; only touch times are compared with each other)
+    const now = e.timeStamp || performance.now(), soon = now - lastAt < 350;
     const b = t.closest('#top button, #petsPanel .mpT, .mpX, #stylePanel button');
     if (!b) { // a different button that just appeared under the same finger
       const o = soon && Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40 ? t.closest('button, [role=button]') : null;
