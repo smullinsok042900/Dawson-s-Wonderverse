@@ -16,7 +16,13 @@ are in `PERFORMANCE_LOG.md`.
   shader programs. Tops and shoes are painted into the body (0 extra draws).
 - Saves: new fields `clothes` and `eyes`, cleaned on load; an old build's save loads unchanged (`tests/dress-saves.cjs`).
   Play Together shows her accessories and colour as before (clothes, pattern and eyes stay local, on purpose).
-- Tests: RESULTS284
+- Tests (desktop, software rendering): dressup ALL PASSED, dress-together, dress-saves (a build-283 save loads unchanged),
+  reef-dive 21/21 (its surfacing check now reads the boat in the frame she is back in it and waits for the boat to stop
+  before diving: holding ▲ sailed the boat on several metres on this slow machine; the same test passes on build 283);
+  node tests 192/192.
+- Speed against build 283 (`compare.cjs seaside`, 4 runs, two in each order): -34 73.0 → 70.8, -50 69.8 → 69.8,
+  -70 68.3 → 68.3, -88 70.0 → 73.0 ms; all spots +0.3 %, every spot "same" in every run. Draw calls unchanged.
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
 
 ## Checkpoint: build 283 — FIVE NEW ISLAND AND WORLD ACTIVITIES (expansion helper's work)
 - JUNGLE ISLAND: the rain stick and the puddle splash (rain, puddles to splash in, flowers open, a rainbow).
