@@ -141,3 +141,27 @@ for the ocean to build at 1–2 fps.
 
 `/home/user/Dawson-s-Wonderverse/wt-base` (detached at 24de5d0) is **not** this helper's worktree (only
 `/tmp/claude-0/s/872054447284/scratchpad/wt-mp` is), so it was left alone.
+
+## Third job: browser verification and fixes (helper/mp rebased onto build 283, `a956d810`)
+Browser tests were run by this helper under `flock …/browser.lock`, from a private copy (`…/scratchpad/h-mp`) with the
+global Playwright, one at a time (desktop, software rendering; never iPhone results).
+
+New commits (after the rebase, on top of build 283):
+- `go-to-friend pictures sit in the 👋 🫧 🚪 row`: in a row of their own they made the room panel taller than a 390 px
+  landscape screen and the 🚪 could not be tapped (multiplayer.cjs stopped after 15 checks). The main branch's own fix
+  (build 281, `.mpIn` scrolls) is kept too; both together keep 🚪 on screen without scrolling.
+- `test relay: events carry who sent them`: Firebase stamps `by`; the relay transport did not, so shared moments (shown
+  only for a friend in the same place) never showed on the relay.
+- `riding the train together, the driver sits in their seat`: **the old train-together failure (also on build 280)**.
+  The game moves the train before the room each frame, so on a passenger's screen the driving friend was drawn a frame
+  ahead of their own train (6.55 m at the express's speed at 1–2 fps). The driver is now drawn in the driver's seat (as
+  passengers already were), and a friend on a ride who covers more than 6 m between two late messages glides instead
+  of jumping (a real teleport, not riding, is still drawn at once). No extra work per frame beyond one seat lookup.
+- `multiplayer.cjs waits for the room's pictures`: the room code is set as joining starts and the four pictures appear
+  once the room answers; on a busy machine the count ran in between (a test race, not a game bug).
+- `shared moments for the jungle rain stick, the conch wave and the toy dominoes` (build 283's activities): one send
+  line each in `expansion-next.js`, ids `rain`, `conch`, `dominoes`; same event, same rules (nothing to paste).
+
+Voice: `voicechat.cjs` varies between runs on this machine (32/34 here; build 280 was 33/34 with a different failure):
+the failing checks are the audio-level ones ("my own 🎤 lights up", "C hears A" peak 0.006), which sample Chromium's
+fake microphone beep (once a second) from pages running at 1–2 fps. Nothing in helper/mp touches `voicechat.js`.
