@@ -66,16 +66,17 @@ async function run(b, file, prof, walk) {
     await p.evaluate(() => { window.__longTasks.length = 0; });
     const frames = async () => p.evaluate(() => new Promise(r => { const f = []; let last = performance.now(); const t0 = last; const k = () => { const t = performance.now(); f.push(t - last); last = t; if (t - t0 < 4000) requestAnimationFrame(k); else r(f); }; requestAnimationFrame(k); }));
     const all = [];
-    for (const x of [-40, 120, 300, 560, 840]) { await p.evaluate(x => __DDW3.teleport(x, 0), x); await sleep(2500); all.push(...await frames()); }
+    const seg = {}, med = f => { const v = [...f].sort((a, c) => a - c); return Math.round(v[Math.floor(v.length / 2)] || 0); }; // (median frame per place, to see where a difference comes from)
+    for (const x of [-40, 120, 300, 560, 840]) { await p.evaluate(x => __DDW3.teleport(x, 0), x); await sleep(2500); const f = await frames(); all.push(...f); (seg.earth ||= []).push(...f); }
     for (const pl of PLANETS) {
       await p.evaluate(pl => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(q => q[0] === pl)), pl);
       await p.waitForFunction(() => __DDW3.player.layer === 'space' && !__DDW3.player.ride, null, { timeout: 240000 }).catch(() => {});
-      const X = await p.evaluate(() => __DDW3.player.x); for (const dx of [30, 140]) { await p.evaluate(a => { const P = __DDW3.player; P.ride = null; P.x = a; P.vx = 0; }, X - 20 + dx); await sleep(2500); all.push(...await frames()); }
+      const X = await p.evaluate(() => __DDW3.player.x); for (const dx of [30, 140]) { await p.evaluate(a => { const P = __DDW3.player; P.ride = null; P.x = a; P.vx = 0; }, X - 20 + dx); await sleep(2500); const f = await frames(); all.push(...f); (seg[pl] ||= []).push(...f); }
     }
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     all.sort((a, c) => a - c); const q = f => all[Math.min(all.length - 1, Math.floor(all.length * f))];
     const mem = await p.evaluate(() => ({ heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1, tex: __DDW3.renderer.info.memory.textures, geos: __DDW3.renderer.info.memory.geometries, progs: __DDW3.renderer.info.programs.length, level: __DDW3.G.gfx.level, longTasks: window.__longTasks.length, longest: Math.round(Math.max(0, ...window.__longTasks)) }));
-    res = { ...res, frames: all.length, median: Math.round(q(.5)), p95: Math.round(q(.95)), worst: Math.round(all[all.length - 1]), ...mem };
+    res = { ...res, byPlace: Object.fromEntries(Object.entries(seg).map(([k, f]) => [k, med(f)])), frames: all.length, median: Math.round(q(.5)), p95: Math.round(q(.95)), worst: Math.round(all[all.length - 1]), ...mem };
     console.log(`MEASURE ${tag} (4× slower processor, desktop software rendering): ` + JSON.stringify(res));
   }
   if (ROBUST && prof === 'iPhone 11 landscape') await robust(p, ctx, tag);
