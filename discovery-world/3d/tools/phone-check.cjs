@@ -12,10 +12,13 @@
 //     game while Safari holds the sound suspended (no Oops), a pinch (refused), and finally a lost 3D context (saves).
 // These are DESKTOP (software rendering) results that imitate a phone. They are NOT iPhone results: only ⚙️ → Performance
 // Test → Copy Test Results on the real phone counts.
-// usage: NODE_PATH=$(npm root -g) node tools/phone-check.cjs index.html [old.html]   (with two files: prints both, old first)
+// usage: NODE_PATH=$(npm root -g) node tools/phone-check.cjs index.html [old.html]   (with two files: prints both, in the order given)
+//   split for the shared machine: PHONE_WALK=0 (layout and taps only, a shared run), PHONE_PROFILES='iPhone 11 landscape' (one profile),
+//   ROBUST=1 PHONE_WALK=0 PHONE_PROFILES='iPhone 11 landscape' (the robust trips alone). The 4x walk and the robust trips are timing runs: run them alone.
 const { chromium, devices } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const files = process.argv.slice(2).filter(a => a !== '--robust'); if (!files.length) { console.log('usage: node tools/phone-check.cjs index.html [old.html]'); process.exit(2); }
-const PROFILES = ['iPhone 11 landscape', 'iPhone 12 landscape', 'iPhone 11', 'iPhone 12'];
+const PROFILES = process.env.PHONE_PROFILES ? process.env.PHONE_PROFILES.split(',').map(s => s.trim()) : ['iPhone 11 landscape', 'iPhone 12 landscape', 'iPhone 11', 'iPhone 12'];
+const WALK = process.env.PHONE_WALK !== '0'; // PHONE_WALK=0: layout and tap checks only (not a timing run), PHONE_PROFILES=a,b: only these profiles
 const PLANETS = ['moon', 'saturn', 'jungle'];
 const ROBUST = process.env.ROBUST === '1' || process.argv.includes('--robust');
 let failed = 0; const check = (ok, what, info) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + what + (info !== undefined ? '  — ' + JSON.stringify(info) : '')); };
@@ -27,6 +30,9 @@ async function run(b, file, prof, walk) {
   const vp = devices[prof].viewport, tag = `${path.basename(file)} ${prof}`;
   if (vp.height > vp.width) { // the game is played sideways: in portrait the phone shows the turn-sideways tip (over the play button)
     check(await p.locator('#rotate').isVisible(), `${tag}: portrait shows the turn-sideways tip`);
+    const tip = await p.evaluate(() => { const r = document.getElementById('rotate').getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { inside: r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, onTop: !!top && document.getElementById('rotate').contains(top), by: top ? (top.id || top.className || top.tagName) : '' }; });
+    check(tip.inside && tip.onTop, `${tag}: the turn-sideways tip is inside the screen and nothing covers it`, tip);
     check(!errs.length, `${tag}: no page errors`, errs.slice(0, 3)); await ctx.close(); return { errs: errs.length };
   }
   await p.locator('#playBtn').tap(); await p.waitForFunction(() => window.__DDW3 && __DDW3.player, null, { timeout: 60000 }); await sleep(4000);
@@ -72,7 +78,7 @@ async function run(b, file, prof, walk) {
     res = { ...res, frames: all.length, median: Math.round(q(.5)), p95: Math.round(q(.95)), worst: Math.round(all[all.length - 1]), ...mem };
     console.log(`MEASURE ${tag} (4× slower processor, desktop software rendering): ` + JSON.stringify(res));
   }
-  if (walk && ROBUST && prof === 'iPhone 11 landscape') await robust(p, ctx, tag);
+  if (ROBUST && prof === 'iPhone 11 landscape') await robust(p, ctx, tag);
   check(!errs.length, `${tag}: no page errors`, errs.slice(0, 3));
   check(!(await p.evaluate(() => window.__rejections.length)), `${tag}: no unhandled promise rejections`, await p.evaluate(() => window.__rejections.slice(0, 3)));
   await ctx.close(); return res;
@@ -120,6 +126,6 @@ async function robust(p, ctx, tag) {
 }
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
-  for (const f of files) for (const prof of PROFILES) await run(b, f, prof, prof === 'iPhone 11 landscape' || prof === 'iPhone 12 landscape');
+  for (const f of files) for (const prof of PROFILES) await run(b, f, prof, WALK && (prof === 'iPhone 11 landscape' || prof === 'iPhone 12 landscape'));
   await b.close(); console.log(failed ? `${failed} FAILED` : 'ALL PASSED'); process.exit(failed ? 1 : 0);
 })();
