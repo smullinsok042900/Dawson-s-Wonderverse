@@ -6,6 +6,14 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 286 — PLAY TOGETHER: SHARED MOMENTS, COLOURS AND RIDING TOGETHER (multiplayer helper's work)
+- When a friend in the same room sets off the Venus volcano, Neptune's diamond rain, Saturn's hexagon storm, the Moon
+  Garden greeting, the jungle rain stick, the conch wave or the toy dominoes, everyone standing nearby sees and hears it
+  too. Friends see the colour picked on the colours shelf. Riding the train together, the driver sits in their own seat.
+  The room's 🚂/🚀 "go to my friend" pictures sit in the 👋 🫧 🚪 row so the door button always fits on a phone.
+- Nothing new runs when not in a room (one property check in each hook). No database rule change.
+- Tests: RESULTS286
+
 ## Checkpoint: build 285 — THE BALL PIT CAN BE WALKED ACROSS (the family's request)
 - Walking over the ball pit's deep part used to start swimming and sink her, and climbing out the far side was hard, so she
   often ended up in the secret underground without meaning to. Now she walks across on top of the balls like the rest of
