@@ -73,7 +73,8 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
   check(!out.length, `${tag}: with a ${SAFE.side} px notch on either side and a ${SAFE.bottom} px Home bar, every control is clear of them`, out.map(round));
   const hit = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1, clash = [];
   for (const a of lay.main) for (const b of [...lay.main, ...lay.top]) if (a !== b && hit(a, b)) clash.push(a.name + ' × ' + b.name);
-  check(!clash.length, `${tag}: the pad, JUMP, the paw and the top buttons do not overlap`, clash);
+  for (let i = 0; i < lay.top.length; i++) for (let k = i + 1; k < lay.top.length; k++) if (hit(lay.top[i], lay.top[k])) clash.push(lay.top[i].name + ' × ' + lay.top[k].name); // (and no two top buttons, e.g. 🥚 under ⭐)
+  check(!clash.length, `${tag}: the pad, JUMP, the paw and the top buttons do not overlap (nor do any two top buttons)`, clash);
   check(padB.t + padB.h / 2 > vp.h / 2 && padB.l < vp.w / 3 && jumpB.t + jumpB.h / 2 > vp.h / 2 && jumpB.r > vp.w * 2 / 3, `${tag}: the pad is in the lower left corner and JUMP in the lower right (small thumbs reach them)`);
   check(lay.swatchesHidden === 0 && !hit(lay.paint, padB) && !hit(lay.paint, pawB), `${tag}: none of the ${lay.swatches} paint colours is under the pad or the paw`, { hidden: lay.swatchesHidden, paint: round(lay.paint) });
 

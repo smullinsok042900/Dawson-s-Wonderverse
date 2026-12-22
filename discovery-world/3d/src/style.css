@@ -659,6 +659,12 @@ button.tapped{filter:brightness(1.15)}
    first colour could not be picked on a 844 px wide screen): they now wrap onto two rows between the pad and 🐾. */
 :root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
 #top{top:max(8px,var(--sat));left:max(10px,var(--sal));right:max(10px,var(--sar))}
+/* the right half of the top bar wraps before it reaches the left half (they used to overlap by about 40 px on an iPhone 11
+   with its notch: 🥚 went under ⭐). Both halves are drawn at --ui, so: left width × ui + the 8 px gap + right width × ui
+   fits the bar. --ulw is the left half's own width (main.js measures it); 280px is the old guess, used until then. */
+#upperRight{max-width:calc((100vw - max(10px,var(--sal)) - max(10px,var(--sar)) - 8px) / var(--ui) - var(--ulw,280px))}
+/* the four creature pictures were drawn at 40 px on a phone (the smallest buttons on the screen): 44 px like the rest */
+@media (max-width:1150px){.creatureChoice{width:44px;height:44px}.creatureChoice img{width:42px;height:42px}}
 /* (the pad hangs 4 px past its row (margin -4px), so its side and bottom get 4 px more: its edge stays out of the notch
    and Home-bar areas; without a notch the 10 px / 14 px are unchanged) */
 #bottom{bottom:max(10px,calc(var(--sab) + 4px));padding:0 max(14px,var(--sar)) 0 max(14px,calc(var(--sal) + 4px))}
