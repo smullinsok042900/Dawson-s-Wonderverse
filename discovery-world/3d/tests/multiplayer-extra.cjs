@@ -47,6 +47,14 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     await B.evaluate(() => { __DDW3.player.x = __DDW3.player.x + 3; });
     check('A flies to the same dimension: A sees B there, in the right place', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && Math.abs(o.model.root.position.x - __DDW3.player.x) < 20; }, idB, 30000), JSON.stringify(await friend(A, idB)));
 
+    // ---- a shared moment in a dimension too (build 283's toy dominoes): A pushes them, B 5 m away sees the chain fall
+    { const putX = (p, x) => p.evaluate(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.z = 0; P.vx = 0; P.grounded = true; }, x);
+      const near = await until(A, () => !!__DDW3.G.dominoes, null, 5000) || (await A.evaluate(() => __DDW3.G.spaceBounds[0] + 40).then(x => putX(A, x)), await until(A, () => !!__DDW3.G.dominoes, null, 60000));
+      const dx0 = near ? await A.evaluate(() => __DDW3.G.dominoes.x0) : 0;
+      if (near) { await putX(A, dx0 - 1); await putX(B, dx0 + 4); await until(B, () => !!__DDW3.G.dominoes, null, 60000); await sleep(2000); }
+      const w1 = await B.evaluate(id => { const o = __DDW3.G.mp.others.get(id); return o ? o.waveAt || 0 : -1; }, idA);
+      if (near) await A.evaluate(() => __DDW3.G.dominoes.push());
+      check('A pushes the toy dominoes in the Toy dimension: B, beside them, sees the chain fall too', near && await until(B, ([id, w]) => { const o = __DDW3.G.mp.others.get(id); return o && o.waveAt > w; }, [idA, w1], 20000), JSON.stringify({ near, dx0 })); }
     // ---- neighbouring planets: A at the far end of the Moon, B just arrived on Mercury (about 70–80 m along): not seen
     await goPlace(A, 'moon'); await goPlace(B, 'mercury'); await onPlace(A, 'moon'); await onPlace(B, 'mercury');
     await A.evaluate(() => { const P = __DDW3.player, bnd = __DDW3.G.spaceBounds; P.x = bnd[1] - 1; P.vx = 0; });

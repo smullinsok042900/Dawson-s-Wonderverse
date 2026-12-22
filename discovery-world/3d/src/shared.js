@@ -154,7 +154,7 @@ export function playerOk(s) {
 // hexagon storm, a moon's hello) is shown to friends in the same place, within about 40 m. It rides in a wave aimed at
 // 'fx:<id>:<x>', a shape the published database rules already accept (no new rules); only these ids and an x inside the
 // world are kept. (An older game would show a plain wave instead.)
-export const FX_IDS = ['volcano', 'diamonds', 'hexstorm', 'moonhi'];
+export const FX_IDS = ['volcano', 'diamonds', 'hexstorm', 'moonhi', 'rain', 'conch', 'dominoes']; // (build 283's jungle rain stick, turtle conch wave, toy dominoes too)
 export const fxText = (id, x) => FX_IDS.includes(id) && Number.isFinite(+x) && Math.abs(+x) < 1e5 ? `fx:${id}:${(Math.round(+x * 10) / 10)}` : null;
 export function fxFrom(to) {
   const m = /^fx:([a-z]{2,16}):(-?\d{1,5}(?:\.\d)?)$/.exec(typeof to === 'string' ? to : '');

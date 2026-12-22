@@ -451,6 +451,12 @@ export function initMultiplayer(G, api) {
       S.noise(1, 60, 260, .05); [-7, -4.5, -2.2, 2.2, 4.5, 7].forEach((o, i) => setTimeout(() => { B(D.cx + o, 5.4, -1.2, ['#ffffff', '#bff4ff', '#8fe9ff'], 8, 1.6); S.bell(1400 + o * 40, .015); }, 500 + i * 220)); return true; }
     if (id === 'hexstorm') { const H = G.hexHop; if (!H || !H.xs || Math.abs(H.xs[0] - x) > 2) return false;
       setTimeout(() => S.chime(), 350); H.xs.forEach((hx, j) => setTimeout(() => B(hx, 1.2, -.15, ['#ffffff', '#ffd23f', '#9fe6ff', '#ff6fd8'], 12, 3), 120 * j)); return true; }
+    if (id === 'rain') { const J = G.junglePuddles; if (!J || Math.abs(J.sx - x) > 2) return false;
+      S.noise(2.6, 500, 2400, .025, .4); for (let j = 0; j < 6; j++) setTimeout(() => { for (const px of J.xs) B(px, 3.2, -1, ['#bfeaff', '#ffffff', '#7fd0f0'], 3, 1); }, 300 + j * 420); return true; }
+    if (id === 'conch') { const C = G.conchWave; if (!C || Math.abs(C.cx - x) > 2) return false;
+      S.tone(196, 1.1, 'triangle', .05, 1.02); S.tone(294, 1, 'sine', .02, 1.01, .05); S.noise(1.6, 200, 900, .04, .4); C.xs.forEach((tx, j) => setTimeout(() => B(tx, .4, -2.6, ['#ffffff', '#dff6ff', '#7fd0f0'], 8, 1.8), 900 + j * 160)); return true; }
+    if (id === 'dominoes') { const D = G.dominoes; if (!D || Math.abs(D.x0 - x) > 2 || !D.ds) return false;
+      D.ds.forEach((d, j) => setTimeout(() => { S.tone(300 + j * 25, .06, 'triangle', .04, 1.2); if (j % 3 === 2) B(x + j * 1.3, .9, -1.2, ['#ffffff', '#ffd23f'], 5, 1.2); }, 300 + j * 180)); setTimeout(() => S.bell(1318, .04), 300 + D.ds.length * 180); return true; }
     if (id === 'moonhi') { const m = near(G.moonGarden && G.moonGarden.list, x); if (!m) return false;
       S.bell(m.note, .04); S.bell(m.note * 1.5, .02, .12); B(m.x, m.y, -3, ['#ffffff', '#ffd23f', '#c9a6ff'], 10, 1.4); return true; }
     return false;
