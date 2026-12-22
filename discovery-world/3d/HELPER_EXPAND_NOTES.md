@@ -105,10 +105,42 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   Discoveries `drop_moon`, `drop_earth`, `drop_jupiter`, `wackydrop`.
 - **Files:** `src/expansion-next.js` `wackyDrop(k, props, X)`; one call at the end of `wackyLanding` in `src/wacky.js`.
   Test hooks `G.wackyDrop` and `HOOKS.wackyDrop` (`T, st, drop, seen, drops, sets, mesh`).
-- **Cost:** towers and planets in the landing's existing `props` batch (+~2,550 triangles, 0 draw calls); movers mesh
-  ~1,050 triangles (six balls), 1 draw call. Corners rewritten only while balls fall, bounce or rise.
+- **Cost (build 286 rework):** held back from build 283 because spot 90 went 36.4 → 41.0 ms (+12.5 %) with the towers in
+  the landing's lit, shadow-casting `props` batch. Now the towers are three still pieces of the balls' one unlit movers
+  mesh (glowMat, light painted in; 6-sided open poles, 3×12 rings): 2,556 triangles, 1 draw call, no shadow pass, nothing
+  added to `props`. The per-frame function returns at once unless a drop is moving and she is within 40 m.
+  A/B (`compare.cjs wacky`, under bx, against b283): old=b283/new=towers spot 90 **40 → 40 ms (0 %)**, 2 rounds;
+  reversed old=towers/new=b283 **47 → 44 ms** (4 rounds, a noisy machine: spots without any change moved ±11 %). Every
+  spot "same" in both orders. Draw calls at 90: 29 → 32 (the movers mesh and the 🐾 hint's two rings, as every 🐾 has).
 - **Test:** `tests/wacky-drop.cjs`.
 - **Measure:** `node tests/perf/compare.cjs wacky old.html new.html`, spot **90** (added to `PLANET.wacky`).
+
+## 7. Bubble Universe: the Giant Bubble Wand
+- **Where:** area 2, x = bubble X + 206 (wand ring at z −2.2, the tub 1.6 m to its left); 🐾 at X + 203.8. The foam
+  friend is at X + 192, the bus 🐾 at X + 228, the second blower at X + 114: all more than 8 m away. Out of her lane.
+- **What:** each 🐾 (🫧) or a tap on the wand blows into the ring: a whoosh, and a soap bubble swells in it (0.5 → 0.95 →
+  1.5 m), waiting between blows. The third lets it go: it floats up, wobbling and drifting. A JUMP into it (or a tap on
+  it) pops it: a pop, a chime, a shower of rainbow sparkles and the fact (bubbles are always round: the skin pulls in the
+  same from every side). Left alone it pops by itself up high. Discoveries `bubblewand`, `bubblewandpop`.
+- **Files:** `src/expansion-next.js` `bubbleWand(k, b, BALL, film)`; one call in `houses()` in `src/bubble.js` (it passes
+  the world's shared sphere and the one shared bubble paint). Hooks `G.bubbleWand` / `HOOKS.bubbleWand`
+  (`cx, stand, B, blow, pop, made, popped, mine, mesh`).
+- **Cost:** tub, foam, stand and ring in the area's batch (small shared shapes); the bubble is one mesh in the existing
+  bubble paint, drawn only while there is a bubble (1 draw call then, 0 otherwise). No new materials.
+- **Test:** `tests/bubble-wand.cjs`. **Measure:** `compare.cjs bubble`, spot **206** (added).
+
+## 8. Squishy Jelly World: the Jelly Drums
+- **Where:** area 3, drums at jelly X + 295, 297.2, 299.4, 301.6 (z −2.4); 🐾 at X + 292.8. The jelly house door is at
+  X + 280 and the gummy bear at X + 310: both more than 8 m from the 🐾. Out of her lane.
+- **What:** four round jelly drums with smiling faces, big and wide to little and tall. Each 🐾 (🥁), or a tap on a drum,
+  bonks the next one: it wobbles (big ones slowly, little ones fast) and sings its note (G, C, E, G). Out of order starts
+  again. All four in turn: they play a little tune by themselves (the 🐾 waits), a chime, confetti and the fact (big
+  things wobble slowly and sound low; small things wobble fast and sound high). Discoveries `jellydrum`, `jellydrums`.
+- **Files:** `src/expansion-next.js` `jellyDrums(k, b)`; one call in `park()` in `src/jelly.js`. Hooks `G.jellyDrums` /
+  `HOOKS.jellyDrums` (`D, x0, stand, play, next, tune, rounds, bonks, mesh`).
+- **Cost:** the four stands in the area's batch; the drums are one movers mesh (944 triangles, 1 draw call). No work at
+  all once the drums are still.
+- **Test:** `tests/jelly-drums.cjs`. **Measure:** `compare.cjs jelly`, spot **298** (added).
 
 ## Browser check (all six, from a private copy under the shared browser lock)
 - **Tests (norender):** jungle-puddles 13/13, turtle-conch-wave 11/11, cove-tidepools 15/15, toy-dominoes 10/10,
