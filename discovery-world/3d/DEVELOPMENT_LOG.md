@@ -11,7 +11,14 @@ are in `PERFORMANCE_LOG.md`.
   often ended up in the secret underground without meaning to. Now she walks across on top of the balls like the rest of
   the pit (`shaftCover` in `src/main.js`). She goes down only when she asks: ▼ (or the stick pulled down), the down
   picture bubble, or the 🐾 while standing on the deep part. Swimming back up, she stands on the balls again.
-- `tests/ballpit-cross.cjs` (new, the real ▶ ◀ ▼ and 🐾): RESULTS285
+- Tests (desktop, software rendering): new `tests/ballpit-cross.cjs` 8/8, both without drawing and drawn, with the real
+  ▶ ◀ ▼ and 🐾 (walk across with ▶ and back with ◀ staying on top, standing still stays on top, ▼ and the 🐾 dive, JUMP
+  swims back up); caves 26/26, underground-camera 16/16, star-bits 19/19; node tests 192/192.
+- Speed against build 284 (`compare.cjs underground`, 6 runs, three in each order): 5 m 128.8 → 132.2, 9.4 m 130.3 → 134.2,
+  20 m 117.3 → 117.2, 40 m 103.7 → 103.2, 52 m 99.8 → 100.2 ms; all spots +1.2 %. Two single runs flagged one spot each
+  (+13 %, +15 %) and neither repeated in the other five runs; draw calls unchanged. The only new work per frame is a few
+  comparisons. Counted as the same speed. Seaside against build 284 (4 runs): every spot "same".
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
 
 ## Checkpoint: build 284 — A MUCH BIGGER DRESS-UP (the family's request; dress-up helper's work)
 - Patterns and a second colour for her friend; 🎲 "surprise me"; 10 new things to wear, with real shelf pictures made from
