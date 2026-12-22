@@ -15,7 +15,14 @@ are in `PERFORMANCE_LOG.md`.
   any frame rate. Looks only: no speed, jump height, collision or physics value changed; no new materials or shaders.
 - Fixed: after the 👗 panel was opened and closed, the keyboard arrows walked at speed 0 (`keys.scale` was set to false
   with the other keys). Phones were not affected. New `tests/dress-keys.cjs`.
-- Tests: RESULTS287
+- Tests (desktop, software rendering): animation-smooth 27/27, new dress-keys 5/5 (4/5 on build 286: the keyboard check
+  after dress-up fails there, as it should), dressup 22/22, dress-together 4/4, train-together 6/6, dress-saves 4/4;
+  node tests 193/193.
+- Speed against build 286 (`compare.cjs`, both orders): seaside 4 runs, −34 87.0 → 84.8, −50 78.5 → 75.5, −70 78.3 → 77.3,
+  −88 82.8 → 86.3 ms, all spots −0.8 %; moon 2 runs, all spots +0.8 %; woods 6 runs (two flagged one spot each, +21 % and
+  +22 %, which the other runs did not repeat), −160 141.2 → 143.3, −185 156.3 → 155.3, −211 153.7 → 151.7,
+  −240 154.2 → 148.2, −255 153.0 → 155.0 ms, all spots −0.6 %. Draw calls unchanged.
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
 
 ## Checkpoint: build 286 — PLAY TOGETHER: SHARED MOMENTS, COLOURS AND RIDING TOGETHER (multiplayer helper's work)
 - When a friend in the same room sets off the Venus volcano, Neptune's diamond rain, Saturn's hexagon storm, the Moon
