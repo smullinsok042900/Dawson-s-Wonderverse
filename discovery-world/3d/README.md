@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 284: A much bigger dress-up
+Patterns, a second colour and 🎲 surprise me; ten new things to wear; a new 👕 shelf of whole outfits (tops, dresses, skirts, tutus, shoes and socks); and twelve eye colours.
+
 ## 3D build 283: Five new island and world activities
 A rain stick and puddles in the Jungle, a conch-shell wave at Turtle Beach, tide-pool friends at Treasure Cove, giant dominoes in the Toy Universe and a rainbow jelly mould in Jelly World.
 

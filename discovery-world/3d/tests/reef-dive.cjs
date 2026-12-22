@@ -13,6 +13,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await page.locator('#playBtn').click(); await page.waitForFunction(() => window.__DDW3 && __DDW3.player);
   await ev(() => __DDW3.G.sail('home')); check('sailing the open ocean', await until(() => __DDW3.G.ocean.active(), null, 120000));
   await page.keyboard.down('ArrowUp'); await sleep(2500); await page.keyboard.up('ArrowUp'); await sleep(500);
+  await until(() => Math.abs(__DDW3.G.ocean.state().speed || 0) < .05, null, 30000); // (build 284: let the boat stop coasting first)
   const boat = await ev(() => __DDW3.G.ocean.state());
   check('the 🤿 button shows on the boat', await page.locator('#oceanDive').isVisible());
   await page.locator('#oceanDive').tap();
@@ -41,9 +42,12 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the 🐾 by the whale: it sings', await paw(X + 362, F + 1, 'reefwhale'));
   check('the 🐾 at the clams: the choir', await paw(X + 386, F, 'reefclams'));
   // back up to the boat by swimming up with the real ▲
-  await put(X + 40, -1.5); await page.keyboard.down('ArrowUp'); const up = await until(() => __DDW3.G.ocean.active(), null, 30000); await page.keyboard.up('ArrowUp');
+  // (build 284: the boat's place is read in the very frame she is back in it: ▲ is still held for a moment after that, which
+  //  sails the boat on, and on a slow test machine that moved it several metres before the place was read)
+  await put(X + 40, -1.5);
+  const backP = ev(() => new Promise(r => { let n = 0; const f = () => { if (__DDW3.G.ocean.active()) { const s = __DDW3.G.ocean.state(); return r(s && { x: s.x, z: s.z }); } if (++n > 3000) return r(null); requestAnimationFrame(f); }; f(); }));
+  await page.keyboard.down('ArrowUp'); const back = await backP; await page.keyboard.up('ArrowUp'); const up = !!back;
   check('swimming up to the top puts her back in the boat', up);
-  const back = await ev(() => __DDW3.G.ocean.state());
   check('…right where she dived', back && Math.hypot(back.x - boat.x, back.z - boat.z) < 2, JSON.stringify([boat && [boat.x.toFixed(1), boat.z.toFixed(1)], back && [back.x.toFixed(1), back.z.toFixed(1)]]));
   check('the reef is hidden again and the ⛵ button gone', await ev(() => !__DDW3.G.reefOn && (!document.getElementById('reefUp') || document.getElementById('reefUp').style.display === 'none')));
   // dive again and come back with ⛵
