@@ -373,3 +373,46 @@ export function wackyDrop(k, props, X) {
     if (moved) { for (let i = 0; i < 3; i++) put(i); M.flush(); } });
   HOOKS.wackyDrop = k.G.wackyDrop = { T, st, drop, seen, get drops() { return drops; }, get sets() { return sets; }, mesh: M.mesh };
 }
+
+// =================================================================================================================
+// 🫧 THE BUBBLE UNIVERSE: THE GIANT BUBBLE WAND (area 2, x +206: after the foam friend, the meadow before the bus was
+// empty). A big soap tub and a giant wand ring on a stand beside the path. Each 🐾 (or a tap) blows into the ring: whoosh,
+// and a soap bubble swells in it, bigger each time (no hurry: it waits). The third blow makes it HUGE: it lets go and floats
+// up into the sky, wobbling, and she can JUMP into it to pop it (or it pops by itself up high): POP, a shower of rainbow
+// sparkles and the fact (bubbles are always round). Blow another one. The tub and the wand in the area's batch; the bubble
+// is ONE mesh in the world's own shared bubble paint, drawn only while there is a bubble.
+// =================================================================================================================
+export function bubbleWand(k, b, BALL, film) {
+  const P = k.P, S = k.Sound, cx = k.s0 + 96, Z = -2.2, RY = 2.6, RR = .95, SIZES = [.5, .95, 1.5];
+  // still parts: the tub of soap, the stand and the giant ring (facing her)
+  b.put(CYL, cx - 1.6, .32, Z + .2, '#ff9ad8', [.75, .64, .75]); b.put(LOW, cx - 1.6, .64, Z + .2, '#ffffff', [.68, .14, .68]);
+  for (const [dx, dz, c] of [[-.2, .1, '#ffffff'], [.25, -.1, '#e8f4ff'], [0, .3, '#fff0fa']]) b.put(TINY, cx - 1.6 + dx, .76, Z + .2 + dz, c, .16);
+  b.put(CYL, cx, (RY - RR) / 2, Z, '#b07cff', [.08, RY - RR, .08]); b.put(DISC, cx, .04, Z, '#b07cff', [.5, .08, .5]);
+  { const ring = new THREE.TorusGeometry(RR, .1, 6, 20); b.put(ring, cx, RY, Z, '#ffd23f'); ring.dispose(); }
+  const m = new THREE.Mesh(BALL, film()); m.visible = false; m.userData.dynamic = true; m.position.set(cx, RY, Z); k.add(m);
+  const B = { blows: 0, ph: 'none', r: 0, rT: 0, x: cx, y: RY, vy: 0, t: 0 }; let made = 0, popped = 0, mine = 0;
+  const pop = (byHer) => { if (B.ph !== 'fly') return; B.ph = 'none'; m.visible = false; popped++; S.pop(); S.tone(1500, .25, 'sine', .04, .5, .05); S.chime && S.chime();
+    k.api.burst(B.x, B.y, Z, ['#ff6fae', '#ffd23f', '#5fd36a', '#4fb0ff', '#b07cff', '#ffffff'], 30, 3);
+    if (byHer) { mine++; k.disc('bubblewandpop'); }
+    k.say(byHer ? '🫧 POP! You popped the giant bubble! Bubbles are always round: the soapy skin pulls in the same from every side, and a ball is the smallest skin that can hold the air.' : '🫧 POP! Bubbles are always round: the soapy skin pulls in the same from every side, and a ball is the smallest skin that can hold the air.', true);
+    k.disc('bubblewand'); };
+  const blow = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 8 || B.ph === 'fly') return;
+    if (B.ph === 'none') { B.ph = 'grow'; B.blows = 0; B.r = 0; B.x = cx; B.y = RY; m.visible = true; }
+    B.blows++; B.rT = SIZES[B.blows - 1]; B.t = 0; S.whoosh ? S.whoosh() : S.noise(.6, 300, 1200, .04); S.tone(300 + B.blows * 160, .5, 'sine', .03, 1.6);
+    k.api.burst(cx - .4, RY, Z + .6, ['#ffffff', '#c8e8ff'], 6, 1);
+    if (B.blows === 1) k.say('🫧 Blow into the giant wand! Again, to make it bigger!', true);
+    else if (B.blows === 2) k.say('🫧 Bigger! One more!', true); };
+  k.G.interact.push({ x: cx - STAND, y: 0, layer: 'space', icon: '🫧', action: 'Blow a giant bubble!', need: () => B.ph !== 'fly', hintY: 2.4, run: blow });
+  hitBox(k, cx, RY, Z, 2.4, 2.4, 1, blow);
+  k.tapIt(m, () => pop(true)); // (tap the flying bubble: pop!)
+  k.U.push((dt, tt) => {
+    if (B.ph === 'none' || !near(P, cx, 40)) return; dt = Math.min(dt, .1);
+    if (B.ph === 'grow') { B.r += (B.rT - B.r) * Math.min(1, dt * 4); B.t += dt;
+      if (B.blows === 3 && B.t > .9) { B.ph = 'fly'; B.vy = .9; B.t = 0; made++; S.tone(500, .9, 'sine', .03, 2); k.say('🫧 It is HUGE! There it goes... JUMP into it to pop it!', true); } }
+    else { B.t += dt; B.y += B.vy * dt; B.x = cx + Math.sin(B.t * .7) * 1.4 + B.t * .25;
+      if (Math.abs(P.x - B.x) < B.r + .3 && P.y + 1.2 > B.y - B.r && P.y + .3 < B.y + B.r) { pop(true); return; }
+      if (B.y > 11) { pop(false); return; } }
+    const w = 1 + Math.sin(tt * 5) * .04 * (B.ph === 'fly' ? 1.5 : 1); m.scale.set(B.r * w, B.r / w, B.r * w); m.position.set(B.x, B.ph === 'grow' ? RY - Math.max(0, B.r - RR) * .6 : B.y, Z); });
+  HOOKS.bubbleWand = k.G.bubbleWand = { cx, stand: cx - STAND, B, blow, pop, get made() { return made; }, get popped() { return popped; }, get mine() { return mine; }, mesh: m };
+}
+
