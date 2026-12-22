@@ -1120,7 +1120,7 @@ const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFri
   setLook: ({ colour, pattern, clothes, eye } = {}) => { const k = player.creature; if (eye !== undefined) { world.eyes = world.eyes || {}; if (EYE_COLOURS.includes(eye)) world.eyes[k] = eye; else delete world.eyes[k]; } if (colour) { world.styles = world.styles || {}; world.styles[k] = colour; } if (clothes !== undefined) { world.clothes = world.clothes || {}; const c = cleanClothes(clothes); if (c) world.clothes[k] = c; else delete world.clothes[k]; } if (pattern !== undefined) { world.patterns = world.patterns || {}; const p = cleanPattern(pattern); if (p) world.patterns[k] = p; else delete world.patterns[k]; } setCreature(k); creature.cheer(); discover('pattern', 'Spots and stripes!'); saveSoon(); },
   rewear: () => { wear(creature.parts, player.creature, (world.wear || {})[player.creature]); creature.cheer(); G.mp && G.mp._outfitChanged && G.mp._outfitChanged(); },
   Sound, speak: t => voice.speak(t), spin: dx => { G.dressSpin = dx == null ? null : (G.dressSpin ?? creature.root.rotation.y) + dx * .015; },
-  opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = false; player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
+  opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = kk === 'scale' ? 1 : false; /* (build 287: keys.scale stays 1, or the keyboard arrows walked at speed 0 after dress-up) */ player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
   cheer: slot => { const m = creature.parts && creature.parts.worn && creature.parts.worn[slot]; if (!m) return; m.updateWorldMatrix(true, false); const p = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld); burst(p.x, p.y, p.z, ['#fff', '#ffe36e', '#ff9fd8', '#9fd8ff'], 14, 2.2); } });
 G.bubbles = initBubbles({ scene, P: player, keys, creature: () => creature, burst, Sound, say: m => toast(m), speak: t => voice.speak(t), headTop: () => G.headTop || 1.8, camPull: v => { G.camPull = v; }, place: el => G.besidePaw(el) }); /* (build 106: only does anything inside a Play Together room) */
 G.toast = toast; /* (build 195: the cave stairs hint) */ G.dress = dress; G.me = () => creature; G.wearMesh = accessoryMesh; G.lifeMesh = lifeMesh; G.lifePets = LIFE_PETS; G.wearCats = WEAR_CATS; G.wearItems = WEAR_ITEMS; G.wearPics = WEAR_PICS; /* (tests: her character) */
@@ -1899,7 +1899,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '286'; G.build = GAME_BUILD;
+const GAME_BUILD = '287'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
