@@ -92,3 +92,15 @@ test('a planet and each walked-into area send their shapes to the graphics chip 
   assert.deepEqual(area.map(e => e.n), [0, 1, 2]); assert.ok(area.every(e => e.host === 'space:mars' && !e.shown), 'pieces go up before the area is shown, hung on its planet only for the moment');
   f.space.goHome();
 });
+
+test('an area finished at once skips the upload pieces (its first drawing uploads it anyway)', async () => {
+  const log = [];
+  const f = fixture({ uploadSlices: (g, host) => [0, 1, 2].map(n => () => log.push(g.name + ':' + n)) });
+  await f.space.goTo(3); log.length = 0;
+  const X = f.player.x - 12, group = f.space.groups.mars; f.player.x = X + 110 - 60;
+  for (let i = 0; i < 60 && !log.length && !group.getObjectByName('space:mars:1'); i++) update(f); // up to the first piece
+  f.player.x = X + 110 + 20; update(f);
+  assert.ok(group.getObjectByName('space:mars:1'), 'the area is complete on the frame she is in it');
+  assert.ok(log.length <= 1, 'the remaining pieces were not run: ' + log.join(','));
+  f.space.goHome();
+});

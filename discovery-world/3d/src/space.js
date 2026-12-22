@@ -1251,7 +1251,7 @@ export function initSpace(G, api) {
     // (up to 17 extra draw calls in view on every rocky planet)
     if (!gas && !ISLAND[id]) { /* (build 165, the family's picture: on Turtle Beach these 'craters', in the island's green, looked like flat green blobs; islands have no craters) */ const rb = SK.makeBatch(); for (let j = 0; j < 9; j++) rb.put(ROCK_BALL, X0 + 8 + j * 11.5 + (j % 3) * 2, -.15, -6 - (j % 3) * 2.6, c2, [1.2 + (j % 3) * .6, .22, 1.2 + (j % 3) * .6]); for (let j = 0; j < 8; j++) rb.put(ROCK_BALL, X0 + 12 + j * 12.5, .2, -7.5 - (j % 2) * 3, c2, [.35 + (j % 3) * .2, .28 + (j % 3) * .15, .35 + (j % 3) * .2]); sub.add(rb.mesh(SK.paintMat())); } /* (the shared rough paint: never disposed with a place) */
     }, ...partsOf(PLANET_EXTRA[id].sections[s - 1]).map(part => () => { if (kits[id] === K) part(k); }), // (mobile review: a section may be a list of parts, one per frame)
-    () => { if (kits[id] !== K) return; sub.traverse(o => { if (o.isMesh) o.castShadow = false; }); api.compile && api.compile(sub); areaSteps.unshift(...(api.uploadSlices?.(sub, K.g) || []).map(up => () => { if (kits[id] === K) up(); })); }, // (mobile review: then its shapes go to the graphics chip a piece per frame, before it is shown)
+    () => { if (kits[id] !== K) return; sub.traverse(o => { if (o.isMesh) o.castShadow = false; }); api.compile && api.compile(sub); areaSteps.unshift(...(api.uploadSlices?.(sub, K.g) || []).map(up => Object.assign(() => { if (kits[id] === K) up(); }, { upload: true }))); }, // (mobile review: then its shapes go to the graphics chip a piece per frame, before it is shown)
     () => { if (kits[id] !== K) return; K.g.add(sub); const runArea = (dt, t) => { for (const u of areaU) u(dt, t); }; K.U.push(runArea); runArea(1 / 60, stepT); /* (once now, so the first picture of the area is already set up by its animations) */ pendingSubs[id] = (pendingSubs[id] || []).filter(q => q !== sub); });
   }
   function unbuild(id) {
@@ -1368,7 +1368,7 @@ export function initSpace(G, api) {
     // (build 50) build the next area of a big planet when you get within 70 m of it
     // (mobile review) one step per frame; but if a ride or a jump carried her into the area before it was complete, it is
     //  finished now rather than appearing around her later
-    if (areaSteps.length) { if (areaAt != null && P.x > areaAt - 12) while (areaSteps.length) areaSteps.shift()(); else areaSteps.shift()(); }
+    if (areaSteps.length) { if (areaAt != null && P.x > areaAt - 12) while (areaSteps.length) { const f = areaSteps.shift(); if (!f.upload) f(); } /* (all at once: the frame's own drawing uploads it, so the pieces would be double work) */ else areaSteps.shift()(); }
     else if (PLANET_EXTRA[here] && secs[here]) for (let s = 1; s <= PLANET_EXTRA[here].sections.length; s++) if (!secs[here][s] && P.x > X + s * SECTION - 70) { secs[here][s] = true; buildArea(here, s); break; }
   }
   return { goTo, goHome, hideAll, cancel, update, prepare, places: PLACES, here: () => here, look: LOOK, groups, warmup: [sky.mesh, dust.points] };
