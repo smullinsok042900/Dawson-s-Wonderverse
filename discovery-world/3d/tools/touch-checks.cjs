@@ -174,7 +174,9 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
       const D = __DDW3, cv = document.getElementById('game'), me = D.toScreen(D.player.x, D.player.y, D.player.z || 0);
       for (let y = innerHeight - 200; y > 120; y -= 16) for (let x = 110; x < innerWidth - 110; x += 16) {
         if (Math.abs(x - me.x) < 130 || Math.abs(x - me.x) > 330 || document.elementFromPoint(x, y) !== cv) continue;
-        let clear = !D.pick(x, y).length; for (const r of [14, 28, 44, 60]) for (let k = 0; clear && k < 8; k++) if (D.pick(x + Math.cos(k * Math.PI / 4) * r, y + Math.sin(k * Math.PI / 4) * r).length) clear = false;
+        // (the game's own answer, tapProbe: it knows every tap target, bubbles and door pictures included, and its own
+        //  near-miss rings; pick() knows only her creature and the toys. Also clear 16 px around, as a margin.)
+        let clear = D.tapProbe(x, y) === null; for (let k = 0; clear && k < 8; k++) if (D.tapProbe(x + Math.cos(k * Math.PI / 4) * 16, y + Math.sin(k * Math.PI / 4) * 16) !== null) clear = false;
         if (clear) return { x, y };
       }
       return null;
@@ -201,8 +203,12 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
       check(sHeld.walk === s0.walk && sHeld.near === s0.near && sHeld.direct === s0.direct, `${tag}: a finger resting on empty ground does nothing until it lifts`, { before: s0, held: sHeld });
       await touch('touchMove', [{ x: e.x + 30, y: e.y, id: 1 }]); await sleep(50); await touch('touchMove', [{ x: e.x + 60, y: e.y, id: 1 }]); await sleep(50); await touch('touchEnd', []); await sleep(300);
       const sDrag = await stats(); check(sDrag.walk === s0.walk && sDrag.walkTo === null, `${tag}: a finger that slides across the picture is not a tap (she does not walk)`, { before: s0, after: sDrag });
-      await touch('touchStart', [{ ...e, id: 1 }]); await sleep(60); await touch('touchEnd', []);
-      check(await until(a => __DDW3.G.tapStats.walk > a, s0.walk, 4000), `${tag}: a real tap on empty ground walks her there`, { at: e, after: await stats() });
+      // (something that moves, a creature walking by or a bubble, may have come near the spot since it was chosen: then
+      //  the tap rightly reaches it. So the spot is checked again just before the tap, and another one found if needed.)
+      let q = e, s1 = await stats(), probe = null;
+      for (let n = 0; n < 4; n++) { probe = await p.evaluate(q => __DDW3.tapProbe(q.x, q.y), q); if (probe === null) break; q = (await findEmpty()) || q; }
+      s1 = await stats(); await touch('touchStart', [{ ...q, id: 1 }]); await sleep(60); await touch('touchEnd', []);
+      check(await until(a => __DDW3.G.tapStats.walk > a, s1.walk, 4000), `${tag}: a real tap on empty ground walks her there`, { at: q, probe, before: s1, after: await stats() });
       await p.evaluate(() => { __DDW3.G.walkTo = null; });
     }
   }
