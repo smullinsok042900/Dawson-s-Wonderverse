@@ -15,7 +15,15 @@ are in `PERFORMANCE_LOG.md`.
   tune: big things sound low, small things sound high.
 - Cost: the tub and ring join area 2's existing batch (0 new calls; the bubble is 1 call only while it exists); the drums
   are one unlit movers mesh (1 call, no per-frame work once still).
-- Tests: RESULTS289
+- Tests: all on the final build-289 file, desktop browser with software rendering, not on an iPhone. `node --test` all
+  pass. Full smoke test **350/350**, run alone. New tests with the real 🐾: `bubble-wand.cjs` passed both with `&norender`
+  and drawn. The drawn run first found a real bug: a bubble released next to her popped on her at once. Fixed, so it pops
+  only when she jumps up into it or it is tapped, with a pink and blue rim so it is easy to see. `jelly-drums.cjs` passed
+  with `&norender` and drawn, and its neighbours `jelly-hills.cjs` and `jelly-mould.cjs` passed. Pictures of both:
+  `expand-shots.cjs bubble` and `drums`.
+- Speed (`tests/perf/compare.cjs`, numbers in `PERFORMANCE_LOG.md`): the Bubble Universe against build 287 over 8 runs,
+  all spots +0.2 %, every spot "same" (one run said "faster" at 206). The Squishy Jelly World over 4 runs, all spots
+  −0.6 %, every spot "same".
 
 ## Build 288 was held back — THE GRAVITY DROP TOWERS (not shipped)
 - The cheaper drop towers were tried as build 288, but against build 287 the spot where they are seen was still slower
