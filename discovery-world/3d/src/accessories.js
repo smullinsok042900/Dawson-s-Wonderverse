@@ -342,11 +342,11 @@ export function initDressUp(api) {
 #dressDone.show{display:block}
 #dressSpin{position:fixed;right:0;top:0;bottom:0;left:min(58vw,580px);z-index:30;display:none;touch-action:none}
 #dressSpin.show{display:block}
-body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressing #buildTools{visibility:hidden}`;
+body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressing #buildTools,body.dressing #top,body.dressing #toast{visibility:hidden}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const panel = document.createElement('div'); panel.id = 'dressPanel'; document.body.appendChild(panel);
   const spin = document.createElement('div'); spin.id = 'dressSpin'; document.body.appendChild(spin);
-  const mirror = document.createElement('div'); mirror.id = 'dressMirror'; document.body.appendChild(mirror); let mirrorT = 0; // (dress-up for a 5-year-old: a golden mirror frame round her friend while it turns)
+  /* (dress-up for a 5-year-old: while dressing only the menu, the 🎲, the 🪞 and the ✔ show; the top buttons and the words come back with the ✔) */ const mirror = document.createElement('div'); mirror.id = 'dressMirror'; document.body.appendChild(mirror); let mirrorT = 0; // (dress-up for a 5-year-old: a golden mirror frame round her friend while it turns)
   const doneB = document.createElement('button'); doneB.id = 'dressDone'; doneB.textContent = '✔'; doneB.setAttribute('aria-label', 'done'); document.body.appendChild(doneB);
   let cat = 'hats', lastX = null, popId = null;
   const W = () => { const w = api.world; w.wear = w.wear || {}; w.wearFound = w.wearFound || {}; return w; };
