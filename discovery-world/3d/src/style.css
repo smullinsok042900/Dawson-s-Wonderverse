@@ -692,3 +692,8 @@ button.tapped{filter:brightness(1.15)}
 html #dressPanel .dKid{width:clamp(56px,14.5vh,66px);height:clamp(56px,14.5vh,66px)}
 html #dressPanel .dTab{width:clamp(58px,15.5vh,72px);height:clamp(58px,15.5vh,72px)}
 html #dressPanel .dDice,html #dressPanel .dOff{width:clamp(58px,15.5vh,72px);height:clamp(58px,15.5vh,72px)}
+/* (touch) EVERY PET CAN BE REACHED. With 81 pets the pets panel's grid is far taller than a phone or tablet screen, and
+   the extra rows used to spill out of the panel, under the screen's bottom edge, where no finger could reach them (on build
+   293 as well: 1693 px of pets in a 326 px panel on a 640×360 phone). The grid now scrolls inside the panel with one
+   finger; the tiles keep their size and the ✖ stays where it was. */
+#petsPanel .mpGrid{max-height:calc(100dvh - 24px - 42px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px 6px;margin:-10px -6px}
