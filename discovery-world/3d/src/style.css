@@ -669,3 +669,26 @@ button.tapped{filter:brightness(1.15)}
    and Home-bar areas; without a notch the 10 px / 14 px are unchanged) */
 #bottom{bottom:max(10px,calc(var(--sab) + 4px));padding:0 max(14px,var(--sar)) 0 max(14px,calc(var(--sal) + 4px))}
 #paintTools{bottom:calc(max(10px,var(--sab)) + 96px);flex-wrap:wrap;justify-content:center;row-gap:7px;width:max-content;max-width:calc(100vw - 2 * (max(14px,var(--sal),var(--sar)) + 200px * var(--ui) + 12px))}
+
+/* ---------- touch controls 2: bigger buttons INSIDE activities and panels (iPhone 11 / 12, landscape) ----------
+   Measured at 844 × 390 on build 294 (tools: the panel survey of tests/panel-buttons.cjs), the smallest things she taps
+   inside an activity were: the paint colours and the building blocks (42 px drawn at 92% = 39 px), the creature row
+   and the shelf tabs of the dress-up (51 / 55 px), the learning games' ✖ 🔊 👀 (56 × 52), the colour dots of 🎨 (54),
+   the Adventures and Nursery top buttons (48 – 53 × 48) and the round ✖ of the map, pets, rocket and room panels (52).
+   Each is now at least 56 px (the paint colours and blocks 48 px: two rows / six columns must still fit beside the
+   pad and the wall). Pictures only, nothing to read; CSS only, so nothing is slower. */
+.swatch{width:48px;height:48px;transform:none}
+.blk{width:48px;height:48px;font-size:25px;transform:none}
+#buildTools{grid-template-columns:repeat(6,48px)}
+.blk.selected{transform:scale(1.06)}
+#learn .lbar{height:62px}
+#learn .lbtn{width:62px;height:58px;font-size:28px}
+.spCol{width:58px;height:58px}
+.spBig{width:68px;height:58px}
+.adv-card button{min-width:56px;min-height:56px}
+#nurseryPanel button{min-width:56px;min-height:56px}
+#mapPanel .mpX,#petsPanel .mpX,#rocketPanel .mpX,#mpPanel .mpX{width:58px;height:58px}
+/* (the dress-up's own style sheet is added by accessories.js after this one, so these two need one more id to win) */
+html #dressPanel .dKid{width:clamp(56px,14.5vh,66px);height:clamp(56px,14.5vh,66px)}
+html #dressPanel .dTab{width:clamp(58px,15.5vh,72px);height:clamp(58px,15.5vh,72px)}
+html #dressPanel .dDice,html #dressPanel .dOff{width:clamp(58px,15.5vh,72px);height:clamp(58px,15.5vh,72px)}
