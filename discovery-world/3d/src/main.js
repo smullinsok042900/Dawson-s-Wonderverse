@@ -1058,12 +1058,6 @@ addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null
     const b = e.target && e.target.closest ? e.target.closest('button, [role=button]') : null; if (!b || b.classList.contains('ctrl')) return;
     b.classList.add('tapped'); buzz(8); setTimeout(() => b.classList.remove('tapped'), 170);
   }, { capture: true, passive: true });
-  // (touch controls) THE TWO HALVES OF THE TOP BAR NEVER OVERLAP. The right half wraps before it reaches the left half,
-  // and for that the style sheet needs the left half's real width (`--ulw`): it has six buttons now, and both halves
-  // are drawn larger on a bigger phone (`--ui`), so the fixed guess it used let 🥚 slide under ⭐ on an iPhone 11 with
-  // its notch. A ResizeObserver tells us when that width changes (a button shown or hidden): no cost per frame.
-  const ul = document.getElementById('upperLeft');
-  if (ul && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--ulw', ul.offsetWidth + 'px')).observe(ul);
 }
 
 function jump() {
@@ -2193,6 +2187,11 @@ function travel([icon, name, x]) {
   const left = document.createElement('div'); left.id = 'upperLeft';
   left.innerHTML = '<button class="pill" id="mapBtn" aria-label="map">🗺️</button><button class="pill" id="homeBtn" aria-label="go home">🏠</button>';
   $('top').insertBefore(left, $('top').firstChild);
+  // (touch controls) THE TWO HALVES OF THE TOP BAR NEVER OVERLAP. The right half wraps before it reaches the left half,
+  // and for that the style sheet needs the left half's real width (`--ulw`): it has six buttons now, and both halves
+  // are drawn larger on a bigger phone (`--ui`), so the fixed guess it used let 🥚 slide under ⭐ on an iPhone 11 with
+  // its notch. A ResizeObserver tells us when that width changes (a button added, shown or hidden): no cost per frame.
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--ulw', left.offsetWidth + 'px')).observe(left);
   const mp = document.createElement('div'); mp.id = 'mapPanel';
   mp.innerHTML = `<div class="mpIn"><button class="mpX" aria-label="close">✖</button><div class="mpGrid">${TRAVEL.map((t, i) => MAP_THUMBS[t[1]] ? `<button class="mpT pic" data-i="${i}" aria-label="${t[1]}"><img src="${MAP_THUMBS[t[1]]}" alt=""><b class="mpEmo">${t[0]}</b><span class="mapDiscovery"></span></button>` /* (build 64: a real picture of the place) */ : `<button class="mpT" data-i="${i}">${destinationArt(t[0], i)}<small>${t[1]}</small><span class="mapDiscovery"></span></button>`).join('')}</div></div>`;
   document.body.appendChild(mp);
