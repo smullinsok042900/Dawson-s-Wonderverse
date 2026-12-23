@@ -299,25 +299,25 @@ export function patPic(p, body, c2) {
 // glows gold with a tick. The red button takes everything off. Things that do not fit this friend are not shown at all;
 // surprises not yet found show their picture greyed with a 🎁. Everything is saved straight away, for each friend.
 // api: { world, save(), kinds: () => [[kind, pictureURL]], kind: () => current, setKind(k), rewear(), Sound, speak(text),
-//        spin(dx), opened(open), cheer(slot) }
+//        spin(dx), turn() (once all the way round), opened(open), cheer(slot) }
 export function initDressUp(api) {
   const css = `#dressPanel{position:fixed;left:max(8px,env(safe-area-inset-left));top:8px;bottom:8px;transform:translateX(-115%);transition:transform .25s;z-index:31;width:min(55vw,560px);background:linear-gradient(160deg,#fffdf6,#f2e8ff);border:5px solid #fff;border-radius:26px;padding:8px;box-shadow:0 8px 0 #47216c55,0 20px 44px #29104c88;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
 #dressPanel.show{transform:translateX(0)}
 #dressPanel button{border:none;padding:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #dressPanel .dKids{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:none;padding:2px 2px 4px;touch-action:pan-x;scrollbar-width:none}
-#dressPanel .dKid{flex:none;width:clamp(48px,13vh,64px);height:clamp(48px,13vh,64px);border-radius:50%;background:#fff;box-shadow:0 3px 0 #c9b6e8}
+#dressPanel .dKid{flex:none;width:clamp(54px,15vh,72px);height:clamp(54px,15vh,72px);border-radius:50%;background:#fff;box-shadow:0 3px 0 #c9b6e8}
 #dressPanel .dKid img{width:100%;height:100%;border-radius:50%;display:block}
 #dressPanel .dKid.on{box-shadow:0 0 0 4px #5aa8ff,0 3px 0 #2f6fd0}
 #dressPanel .dShelves{display:flex;gap:6px;flex:none;align-items:center}
 #dressPanel .dTabs{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;padding:2px 0 6px}
 #dressPanel .dTabs::-webkit-scrollbar{display:none}
-#dressPanel .dTab{flex:none;width:clamp(52px,14vh,70px);height:clamp(50px,14vh,70px);border-radius:18px;background:#efe4ff;box-shadow:0 4px 0 #c9b6e8;display:flex;align-items:center;justify-content:center}
+#dressPanel .dTab{flex:none;width:clamp(58px,16vh,78px);height:clamp(58px,16vh,78px);border-radius:18px;background:#efe4ff;box-shadow:0 4px 0 #c9b6e8;display:flex;align-items:center;justify-content:center}
 #dressPanel .dTab img{height:88%;max-width:92%;object-fit:contain;pointer-events:none}
 #dressPanel .dTab.on{background:#c9a6ff;box-shadow:0 4px 0 #8a5ad8,0 0 0 3px #fff inset}
-#dressPanel .dOff{flex:none;width:clamp(50px,14vh,70px);height:clamp(50px,14vh,70px);border-radius:50%;background:#ff6f7f;box-shadow:0 4px 0 #c23a4c;position:relative;margin-left:4px}
+#dressPanel .dOff{flex:none;width:clamp(58px,16vh,78px);height:clamp(58px,16vh,78px);border-radius:50%;background:#ff6f7f;box-shadow:0 4px 0 #c23a4c;position:relative;margin-left:4px}
 #dressPanel .dOff img{position:absolute;inset:14%;width:72%;height:72%;object-fit:contain;filter:grayscale(.2);opacity:.9;pointer-events:none}
 #dressPanel .dOff::after{content:"";position:absolute;inset:10%;background:linear-gradient(45deg,transparent 44%,#fff 44%,#fff 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#fff 44%,#fff 56%,transparent 56%);pointer-events:none}
-#dressPanel .dItems{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(76px,22vh,104px),1fr));gap:8px;align-content:start;padding:4px 2px;touch-action:pan-y}
+#dressPanel .dItems{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(90px,26vh,124px),1fr));gap:8px;align-content:start;padding:4px 2px;touch-action:pan-y}
 #dressPanel .dItem{aspect-ratio:1;border-radius:22px;background:#fff;box-shadow:0 5px 0 #c9b6e8;position:relative;display:flex;align-items:center;justify-content:center;transition:transform .12s}
 #dressPanel .dItem img{width:86%;height:86%;object-fit:contain;pointer-events:none}
 #dressPanel .dItem.on{background:radial-gradient(circle,#fff6b8,#ffd23f);box-shadow:0 5px 0 #d99a00,0 0 0 5px #ff6fae}
@@ -326,9 +326,14 @@ export function initDressUp(api) {
 #dressPanel .dItem.locked::after{content:"🎁";position:absolute;right:2px;bottom:0;font-size:30px;pointer-events:none}
 #dressPanel .dPal{width:74%;height:74%;border-radius:50%;background:conic-gradient(#ff6f91,#ffd45e,#7be08a,#5aa8ff,#b58cff,#ff6f91);box-shadow:inset 0 0 0 4px #fff;pointer-events:none}
 #dressPanel .dItem.dCol span{width:78%;height:78%;border-radius:50%;box-shadow:inset 0 -6px 0 #0002,0 0 0 4px #fff;pointer-events:none}
-#dressPanel .dEmo{font-size:clamp(40px,11vh,60px);line-height:1;pointer-events:none}
-#dressPanel .dTab .dEmo{font-size:clamp(30px,8vh,44px)}
-#dressPanel .dDice{flex:none;width:clamp(50px,14vh,70px);height:clamp(50px,14vh,70px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b8,#ffb84a);box-shadow:0 4px 0 #d9822b;font-size:clamp(28px,8vh,42px);line-height:1;display:flex;align-items:center;justify-content:center}
+#dressPanel .dEmo{font-size:clamp(46px,13vh,70px);line-height:1;pointer-events:none}
+#dressPanel .dTab .dEmo{font-size:clamp(32px,9vh,48px)}
+#dressPanel .dDice,#dressPanel .dMirror{position:absolute;left:calc(100% + 14px);bottom:0;width:clamp(72px,22vh,96px);height:clamp(72px,22vh,96px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6b8,#ffb84a);border:4px solid #fff!important;box-sizing:border-box;box-shadow:0 5px 0 #d9822b,0 8px 18px #0004;font-size:clamp(44px,13vh,58px);line-height:1;display:flex;align-items:center;justify-content:center}
+#dressPanel .dMirror{bottom:calc(clamp(72px,22vh,96px) + 14px);background:radial-gradient(circle at 35% 30%,#ffffff,#9fd4ff);box-shadow:0 5px 0 #4a8fd0,0 8px 18px #0004}
+#dressPanel.show .dDice{animation:dWob 3.4s ease-in-out 1.5s infinite}
+@keyframes dWob{0%,78%,100%{transform:none}83%{transform:rotate(-16deg) scale(1.1)}89%{transform:rotate(13deg) scale(1.1)}94%{transform:rotate(-6deg)}}
+#dressMirror{position:fixed;left:77.5vw;top:46vh;width:min(60vh,36vw);height:84vh;transform:translate(-50%,-50%);border-radius:50%;border:clamp(7px,2vh,12px) solid #ffd23f;box-shadow:0 0 0 5px #ff9ec7,0 0 0 9px #fff,inset 0 0 0 4px #fff9;box-sizing:border-box;opacity:0;transition:opacity .35s;pointer-events:none;z-index:29}
+#dressMirror.show{opacity:1}
 #dressPanel .dSep{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,#ff6f91,#ffd45e,#7be08a,#5aa8ff,#b58cff);opacity:.55;margin:4px 8%}
 #dressPanel .dItem.dCol2 span{width:58%;height:58%}
 #dressPanel .pop{animation:dPop .28s ease-out}
@@ -341,6 +346,7 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const panel = document.createElement('div'); panel.id = 'dressPanel'; document.body.appendChild(panel);
   const spin = document.createElement('div'); spin.id = 'dressSpin'; document.body.appendChild(spin);
+  const mirror = document.createElement('div'); mirror.id = 'dressMirror'; document.body.appendChild(mirror); let mirrorT = 0; // (dress-up for a 5-year-old: a golden mirror frame round her friend while it turns)
   const doneB = document.createElement('button'); doneB.id = 'dressDone'; doneB.textContent = '✔'; doneB.setAttribute('aria-label', 'done'); document.body.appendChild(doneB);
   let cat = 'hats', lastX = null, popId = null;
   const W = () => { const w = api.world; w.wear = w.wear || {}; w.wearFound = w.wearFound || {}; return w; };
@@ -364,10 +370,13 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     const tabs = document.createElement('div'); tabs.className = 'dShelves'; const row = document.createElement('div'); row.className = 'dTabs'; tabs.appendChild(row);
     for (const c of shelves) { const b = document.createElement('button'); b.className = 'dTab' + (c[0] === cat ? ' on' : ''); b.innerHTML = c[1] ? img(c[1]) : c[0] === 'clothes' ? '<span class="dEmo">👕</span>' : c[0] === 'eyes' ? `<img src="${eyePic(api.eye() || '#8a4ae0')}" alt="">` : c[0] === 'patterns' ? `<img src="${patPic('spots', api.colour(), '#ffffff')}" alt="">` : '<span class="dPal"></span>'; b.setAttribute('aria-label', c[0]); tap(b, () => { if (cat === c[0]) return; cat = c[0]; tabX = row.scrollLeft; S('click'); render(); }); row.appendChild(b); }
     row.scrollLeft = tabX;
-    if (api.setLook) { const dice = document.createElement('button'); dice.className = 'dDice'; dice.textContent = '🎲'; dice.setAttribute('aria-label', 'surprise me'); tap(dice, surprise); tabs.appendChild(dice); } // (dress-up expansion: a surprise outfit)
     const off = document.createElement('button'); off.className = 'dOff'; off.innerHTML = img('partyhat'); off.setAttribute('aria-label', 'take everything off');
     tap(off, () => { const hadC = api.clothes && Object.keys(api.clothes()).length, had = SLOTS.some(([s]) => o[s]) || hadC; for (const [s] of SLOTS) delete o[s]; if (hadC) api.setLook({ clothes: null }); /* (second slice: and her clothes) */ api.rewear(); api.save(); S(had ? 'whoosh' : 'click'); render(); }); tabs.appendChild(off);
     panel.appendChild(tabs);
+    // (dress-up for a 5-year-old) two big round buttons just outside the menu, beside her friend, always in the same place:
+    //  🎲 surprise me (it wobbles now and then so she finds it), and above it the 🪞 mirror (her friend turns all the way round)
+    if (api.setLook) { const dice = document.createElement('button'); dice.className = 'dDice'; dice.textContent = '🎲'; dice.setAttribute('aria-label', 'surprise me'); tap(dice, surprise); panel.appendChild(dice); }
+    if (api.turn) { const m = document.createElement('button'); m.className = 'dMirror'; m.textContent = '🪞'; m.setAttribute('aria-label', 'mirror'); tap(m, turnAround); panel.appendChild(m); }
     // the things on this shelf
     const grid = document.createElement('div'); grid.className = 'dItems';
     if (cat === 'colours') { const cur = api.colour(); // (build 266) paint pots: one tap paints her friend
@@ -414,12 +423,13 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     const clothes = {}; for (const sl of CLOTHES_SLOTS) { const can = clothesHere().filter(id => clothesItem(id)[1] === sl); if (can.length && Math.random() < (sl === 'skirt' ? .35 : .6)) clothes[sl] = pick(can); } // (second slice: clothes too)
     api.setLook({ colour, pattern, clothes }); api.rewear(); api.save(); popId = null; S('twinkle'); S('pop'); for (const [s] of SLOTS) if (o[s]) api.cheer && api.cheer(s);
     api.speak && api.speak('Surprise!'); render(); }
+  function turnAround() { api.turn(); mirror.classList.add('show'); clearTimeout(mirrorT); mirrorT = setTimeout(() => mirror.classList.remove('show'), 4300); S('twinkle'); api.speak && api.speak('Turn around!'); }
   function open() { render(); panel.classList.add('show'); spin.classList.add('show'); doneB.classList.add('show'); document.body.classList.add('dressing'); api.opened && api.opened(true); S('click'); api.speak && api.speak('Dress up! Tap a picture to put it on.'); }
-  function close() { panel.classList.remove('show'); spin.classList.remove('show'); doneB.classList.remove('show'); document.body.classList.remove('dressing'); api.opened && api.opened(false); api.spin && api.spin(null); S('click'); }
+  function close() { clearTimeout(mirrorT); mirror.classList.remove('show'); panel.classList.remove('show'); spin.classList.remove('show'); doneB.classList.remove('show'); document.body.classList.remove('dressing'); api.opened && api.opened(false); api.spin && api.spin(null); S('click'); }
   tap(doneB, close);
   spin.addEventListener('pointerdown', e => { lastX = e.clientX; spin.setPointerCapture(e.pointerId); });
   spin.addEventListener('pointermove', e => { if (lastX == null) return; const dx = e.clientX - lastX; lastX = e.clientX; api.spin && api.spin(dx); });
   spin.addEventListener('pointerup', () => { lastX = null; });
-  return { open, close, render, surprise, get isOpen() { return panel.classList.contains('show'); }, get shelf() { return cat; },
+  return { open, close, render, surprise, turnAround, get isOpen() { return panel.classList.contains('show'); }, get shelf() { return cat; },
     find(planet) { const id = FOUND[planet]; if (!id) return null; const w = W(); if (w.wearFound[id]) return null; w.wearFound[id] = true; api.save(); return id; } };
 }
