@@ -4,6 +4,25 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 290, an iPhone check-up (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 289 on all ten planets, two runs each, one in each order; each figure is the average over both runs.
+  Every planet is faster at every spot. Adaptive quality is frozen during these runs, so this is not lower quality. The
+  likely cause is freeing old textures and pictures between trips (not measured separately). Draw calls are unchanged (±1–2
+  at a single spot).
+  - Mercury 60 54.5 → 46.5, 100 53.5 → 43.5, 150 75.5 → 63.5, 180 55.0 → 48.5 ms; all spots −15.3 %.
+  - Venus 40 58.0 → 46.5, 60 58.5 → 47.0, 100 53.5 → 48.5, 160 71.5 → 60.5, 236 60.0 → 51.5, 270 50.5 → 47.0 ms; −14.5 %.
+  - Moon 20 50.0 → 39.5, 30 47.5 → 39.5, 50 51.0 → 38.5, 66 48.0 → 39.0, 79 50.0 → 39.0 ms; −20.7 %.
+  - Mars 46 52.5 → 40.5, 64 49.5 → 37.5, 78 47.0 → 37.0, 90 45.0 → 36.5, 125 54.5 → 47.0, 140 56.5 → 47.5, 221 55.0 → 45.0,
+    276 47.5 → 37.0 ms; −19.5 %.
+  - Jupiter 30 48.5 → 42.0, 52 50.5 → 42.0, 60 52.5 → 40.0, 90 51.0 → 39.0, 150 54.0 → 42.0, 205 55.5 → 45.5,
+    320 50.5 → 39.0 ms; −20.1 %.
+  - Saturn 32 51.5 → 42.5, 62 52.0 → 41.5, 95 47.5 → 39.0, 150 51.0 → 41.0, 240 52.5 → 38.0, 320 48.5 → 42.5 ms; −19.3 %.
+  - Uranus 60 58.0 → 46.0, 80 51.5 → 46.0, 95 51.0 → 44.5, 185 78.0 → 64.0, 270 56.5 → 46.0, 320 48.5 → 39.5 ms; −16.7 %.
+  - Neptune 64 53.5 → 45.0, 95 53.5 → 47.5, 150 52.0 → 43.5, 186 51.5 → 41.0, 236 47.0 → 38.5, 320 43.0 → 36.5 ms; −16.1 %.
+  - Sun 20 51.0 → 39.5, 44 45.0 → 38.0, 60 47.0 → 38.0, 100 46.5 → 40.5, 140 48.0 → 43.5, 165 54.0 → 43.0, 230 47.5 → 42.0,
+    270 45.0 → 39.0, 300 47.5 → 40.5, 320 46.5 → 39.5 ms; −15.6 %.
+  - Pluto 30 54.5 → 45.0, 44 53.5 → 45.0, 60 54.5 → 45.5, 95 54.5 → 43.0, 199 56.0 → 46.5, 320 60.5 → 47.0 ms; −18.4 %.
+
 ## Build 289, the giant bubble wand and the jelly drums (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Bubble Universe against build 287 (288 was held back), on the final file, 8 runs, four in each order: 20 44.9 → 44.8,
   50 46.9 → 46.4, 80 45.6 → 46.1, 140 49.5 → 48.4, 206 45.2 → 45.5, 230 45.8 → 46.1, 320 45.4 → 46.6 ms; all spots +0.2 %.
