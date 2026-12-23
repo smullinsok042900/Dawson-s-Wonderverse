@@ -350,19 +350,22 @@ export function wackyDrop(k, stat, X) {
   const T = [{ id: 'moon', x: X + 82, g: 1.62, icon: '🌙', say: '🌙 On the Moon they fall sloooowly... and land together! The heavy ball and the light ball!' },
     { id: 'earth', x: X + 90, g: 9.8, icon: '🌍', say: '🌍 On Earth they fall faster... and they still land together!' },
     { id: 'jupiter', x: X + 98, g: 24.8, icon: '🪐', say: '🪐 Jupiter pulls so hard, they fall super fast... and land together again!' }];
-  const mark = new THREE.TorusGeometry(.62, .07, 3, 20), SX = 2.2; // (she stands 2.2 m to the RIGHT of each tower: 10 m from the third Zoomer at +74)
+  // (speed: the ground batch is drawn whole in every frame here, ~66,000 triangles, and the frame time follows its size,
+  //  so the still towers are kept to ~1,000 triangles: few-sided poles, rings and discs, small planets, octahedron spots)
+  const SX = 2.2, D8 = new THREE.CylinderGeometry(1, 1, 1, 8, 1), P3 = new THREE.CylinderGeometry(1, 1, 1, 3, 1, true), R8 = new THREE.TorusGeometry(.78, .045, 3, 8),
+    MK = new THREE.TorusGeometry(.62, .07, 2, 12), PL = new THREE.SphereGeometry(1, 8, 5); // (she stands 2.2 m to the RIGHT of each tower: 10 m from the third Zoomer at +74)
   for (const [i, t] of T.entries()) { const x = t.x;
-    stat.put(DISC, x, .05, Z, '#c8b8ff', [1, .1, 1]); stat.put(DISC, x, .11, Z, '#3a3060', [.5, .02, .5]); // (the base, and the dark hatch the balls sink through)
-    for (const [dx, dz] of [[-.6, -.5], [.6, -.5], [-.6, .5], [.6, .5]]) stat.put(POLE, x + dx, H / 2, Z + dz, '#ffffff', [.05, H, .05]);
-    for (const y of [2, 4, H]) stat.put(RING, x, y, Z, '#4fd8c8', 1, [Math.PI / 2, 0, 0]);
+    stat.put(D8, x, .05, Z, '#c8b8ff', [1, .1, 1]); stat.put(D8, x, .11, Z, '#3a3060', [.5, .02, .5]); // (the base, and the dark hatch the balls sink through)
+    for (const [dx, dz] of [[-.6, -.5], [.6, -.5], [-.6, .5], [.6, .5]]) stat.put(P3, x + dx, H / 2, Z + dz, '#ffffff', [.05, H, .05]);
+    for (const y of [3, H]) stat.put(R8, x, y, Z, '#4fd8c8', 1, [Math.PI / 2, 0, Math.PI / 8]);
     // the basket of spare balls by the top (they wait there; each drop lets a pair go from the top of the tower)
-    stat.put(CYL, x + .95, TOPY + .1, Z + .3, '#b07cff', [.42, .3, .32]); stat.put(LOW, x + .82, TOPY + .32, Z + .32, '#3a3a5a', .2); stat.put(LOW, x + 1.12, TOPY + .3, Z + .34, '#d8f040', .13);
+    stat.put(D8, x + .95, TOPY + .1, Z + .3, '#b07cff', [.42, .3, .32]); stat.put(OCT, x + .82, TOPY + .32, Z + .32, '#3a3a5a', .2); stat.put(OCT, x + 1.12, TOPY + .3, Z + .34, '#d8f040', .13);
     const py = H + .7;
-    if (i === 0) { stat.put(LOW, x, py, Z, '#c8c8d0', .6); for (const [a, c] of [[.3, .2], [-.2, .35], [.05, -.25]]) stat.put(TINY, x + a, py + c, Z + .52, '#9a9aa8', .14); }
-    if (i === 1) { stat.put(LOW, x, py, Z, '#3f8fe8', .62); for (const [a, c] of [[.25, .2], [-.3, -.1], [.1, -.35]]) stat.put(TINY, x + a, py + c, Z + .5, '#4fcf6a', [.24, .18, .14]); }
-    if (i === 2) { stat.put(LOW, x, py, Z, '#e8b070', .7); for (const [y, c] of [[.3, '#c87a4a'], [0, '#fff0d8'], [-.3, '#c87a4a']]) stat.put(POLE_DISC, x, py + y, Z, c, [.69 * Math.cos(y * 1.6), .12, .69 * Math.cos(y * 1.6)]); stat.put(TINY, x + .3, py - .18, Z + .58, '#c8402a', [.16, .1, .08]); }
-    stat.put(mark, x + SX, .03, 0, '#ffd23f', 1, [Math.PI / 2, 0, 0]); } // (its own painted 🐾 ring, where she stands)
-  mark.dispose();
+    if (i === 0) { stat.put(PL, x, py, Z, '#c8c8d0', .6); for (const [a, c] of [[.3, .2], [-.2, .35], [.05, -.25]]) stat.put(OCT, x + a, py + c, Z + .52, '#9a9aa8', .13); }
+    if (i === 1) { stat.put(PL, x, py, Z, '#3f8fe8', .62); for (const [a, c] of [[.25, .2], [-.3, -.1], [.1, -.35]]) stat.put(OCT, x + a, py + c, Z + .5, '#4fcf6a', [.24, .18, .14]); }
+    if (i === 2) { stat.put(PL, x, py, Z, '#e8b070', .7); for (const [y, c] of [[.3, '#c87a4a'], [-.3, '#c87a4a']]) stat.put(D8, x, py + y, Z, c, [.69 * Math.cos(y * 1.6), .1, .69 * Math.cos(y * 1.6)]); stat.put(OCT, x + .3, py - .18, Z + .6, '#c8402a', [.16, .1, .08]); }
+    stat.put(MK, x + SX, .03, 0, '#ffd23f', 1, [Math.PI / 2, 0, 0]); } // (its own painted 🐾 ring, where she stands)
+  for (const g of [D8, P3, R8, MK, PL]) g.dispose();
   const defs = [];
   for (let i = 0; i < 3; i++) { defs.push(b2 => { b2.put(LOW, 0, 0, 0, '#3a3a5a', .34); for (const [a, c] of [[-.08, .1], [.08, .1], [0, -.05]]) b2.put(TINY, a, c + .08, .3, '#111122', .05); });
     defs.push(b2 => { b2.put(LOW, 0, 0, 0, '#d8f040', .2); b2.put(SEAM, 0, 0, 0, '#ffffff', 1, [.6, .3, 0]); }); }
