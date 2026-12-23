@@ -13,7 +13,9 @@ import * as THREE from 'three';
 import * as K from './spacekit.js';
 
 const TINY = new THREE.SphereGeometry(1, 6, 4), BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 12), LOW = new THREE.SphereGeometry(1, 8, 6), CONE = new THREE.ConeGeometry(1, 1, 8), DISC = new THREE.CylinderGeometry(1, 1, 1, 16), OCT = new THREE.OctahedronGeometry(1, 0);
-for (const g of [TINY, BOX, CYL, LOW, CONE, DISC, OCT]) g.userData.shared = true;
+// (the drop towers' thin parts: few sides, they are far from the camera and thin)
+const POLE = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true), POLE_DISC = new THREE.CylinderGeometry(1, 1, 1, 12), RING = new THREE.TorusGeometry(.78, .04, 3, 12), SEAM = new THREE.TorusGeometry(.2, .015, 3, 10);
+for (const g of [TINY, BOX, CYL, LOW, CONE, DISC, OCT, POLE, POLE_DISC, RING, SEAM]) g.userData.shared = true;
 const HIDE = () => new THREE.MeshBasicMaterial({ visible: false });
 
 /** paint the light into a geometry's colours from its normals (lighter on top, a little on the front): drawn unlit */
@@ -336,33 +338,42 @@ export function jellyMould(k, b) {
 // on top: the Moon, the Earth and Jupiter. In each, a heavy bowling ball and a light tennis ball wait at the top. The 🐾 by
 // a tower (or a tap) lets them go: they fall with that planet's real pull (slowly on the Moon, fast on Jupiter) and
 // always land TOGETHER, thud. After a drop the 🐾 lifts them back up and drops them again. All three towers: the fact
-// (heavy and light things fall at the same speed). Towers in the landing's batch; the six balls: one mesh.
+// (heavy and light things fall at the same speed). The towers and the six balls: ONE unlit mesh.
 // =================================================================================================================
 export function wackyDrop(k, props, X) {
   const P = k.P, S = k.Sound, Z = -2.2, TOPY = 5.4, H = 6;
   const T = [{ id: 'moon', x: X + 82, g: 1.62, icon: '🌙', say: '🌙 On the Moon they fall sloooowly... and land together! The heavy ball and the light ball!' },
     { id: 'earth', x: X + 90, g: 9.8, icon: '🌍', say: '🌍 On Earth they fall faster... and they still land together!' },
     { id: 'jupiter', x: X + 98, g: 24.8, icon: '🪐', say: '🪐 Jupiter pulls so hard, they fall super fast... and land together again!' }];
-  for (const [i, t] of T.entries()) { const x = t.x; props.put(DISC, x, .05, Z, '#c8b8ff', [1, .1, 1]);
-    for (const [dx, dz] of [[-.6, -.5], [.6, -.5], [-.6, .5], [.6, .5]]) props.put(CYL, x + dx, H / 2, Z + dz, '#ffffff', [.05, H, .05]);
-    for (const y of [2, 4, H]) props.put(new THREE.TorusGeometry(.78, .04, 4, 16), x, y, Z, '#4fd8c8', 1, [Math.PI / 2, 0, 0]);
+  // (speed: the towers are NOT in the landing's lit, shadow-casting props batch. They are three still pieces of the balls'
+  // one movers mesh, unlit with the light painted in, few sides: 0 extra draw calls, no shadow pass, set once.)
+  const tower = i => b2 => { b2.put(POLE_DISC, 0, .05, 0, '#c8b8ff', [1, .1, 1]);
+    for (const [dx, dz] of [[-.6, -.5], [.6, -.5], [-.6, .5], [.6, .5]]) b2.put(POLE, dx, H / 2, dz, '#ffffff', [.05, H, .05]);
+    for (const y of [2, 4, H]) b2.put(RING, 0, y, 0, '#4fd8c8', 1, [Math.PI / 2, 0, 0]);
     const py = H + .7;
-    if (i === 0) { props.put(LOW, x, py, Z, '#c8c8d0', .6); for (const [a, b2] of [[.3, .2], [-.2, .35], [.05, -.25]]) props.put(TINY, x + a, py + b2, Z + .52, '#9a9aa8', .14); }
-    if (i === 1) { props.put(LOW, x, py, Z, '#3f8fe8', .62); for (const [a, b2] of [[.25, .2], [-.3, -.1], [.1, -.35]]) props.put(TINY, x + a, py + b2, Z + .5, '#4fcf6a', [.24, .18, .14]); }
-    if (i === 2) { props.put(LOW, x, py, Z, '#e8b070', .7); for (const [y, c] of [[.3, '#c87a4a'], [0, '#fff0d8'], [-.3, '#c87a4a']]) props.put(CYL, x, py + y, Z, c, [.69 * Math.cos(y * 1.6), .12, .69 * Math.cos(y * 1.6)]); props.put(TINY, x + .3, py - .18, Z + .58, '#c8402a', [.16, .1, .08]); } }
+    if (i === 0) { b2.put(LOW, 0, py, 0, '#c8c8d0', .6); for (const [a, c] of [[.3, .2], [-.2, .35], [.05, -.25]]) b2.put(TINY, a, py + c, .52, '#9a9aa8', .14); }
+    if (i === 1) { b2.put(LOW, 0, py, 0, '#3f8fe8', .62); for (const [a, c] of [[.25, .2], [-.3, -.1], [.1, -.35]]) b2.put(TINY, a, py + c, .5, '#4fcf6a', [.24, .18, .14]); }
+    if (i === 2) { b2.put(LOW, 0, py, 0, '#e8b070', .7); for (const [y, c] of [[.3, '#c87a4a'], [0, '#fff0d8'], [-.3, '#c87a4a']]) b2.put(POLE_DISC, 0, py + y, 0, c, [.69 * Math.cos(y * 1.6), .12, .69 * Math.cos(y * 1.6)]); b2.put(TINY, .3, py - .18, .58, '#c8402a', [.16, .1, .08]); } };
   const defs = [];
   for (let i = 0; i < 3; i++) { defs.push(b2 => { b2.put(LOW, 0, 0, 0, '#3a3a5a', .34); for (const [a, c] of [[-.08, .1], [.08, .1], [0, -.05]]) b2.put(TINY, a, c + .08, .3, '#111122', .05); });
-    defs.push(b2 => { b2.put(LOW, 0, 0, 0, '#d8f040', .2); b2.put(new THREE.TorusGeometry(.2, .015, 3, 14), 0, 0, 0, '#ffffff', 1, [.6, .3, 0]); }); }
-  const M = movers(defs, X + 90, 3, Z, 12); k.add(M.mesh);
-  const R = [.34, .2], st = T.map(() => ({ ph: 'top', y: TOPY, v: 0, t: 0, drops: 0 })), seen = new Set(); let drops = 0, sets = 0;
+    defs.push(b2 => { b2.put(LOW, 0, 0, 0, '#d8f040', .2); b2.put(SEAM, 0, 0, 0, '#ffffff', 1, [.6, .3, 0]); }); }
+  for (let i = 0; i < 3; i++) defs.push(tower(i));
+  const M = movers(defs, X + 90, 3.7, Z, 9.9); /* (a tight sphere round the three towers: culled as soon as they leave the view) */ k.add(M.mesh); for (let i = 0; i < 3; i++) M.set(6 + i, T[i].x, 0, Z);
+  const R = [.34, .2], st = T.map(() => ({ ph: 'top', y: TOPY, v: 0, t: 0, drops: 0 })), seen = new Set(); let drops = 0, sets = 0, busy = false;
   const put = i => { const s = st[i]; for (let j = 0; j < 2; j++) M.set(i * 2 + j, T[i].x + (j ? .25 : -.2), Math.max(R[j], s.y + (j ? R[1] - R[0] : 0) + (s.ph === 'down' && j ? s.bounce || 0 : 0)), Z, 1, 1, 1, s.spin || 0); };
   for (let i = 0; i < 3; i++) put(i); M.flush();
   const drop = i => { const s = st[i], t = T[i]; if (P.layer !== 'space' || P.ride || Math.abs(P.x - t.x) > 8) return;
+    busy = true;
     if (s.ph === 'top') { s.ph = 'fall'; s.v = 0; s.t = 0; drops++; s.drops++; S.tone(1400, Math.min(2.4, Math.sqrt(2 * TOPY / t.g)), 'sine', .025, .4); k.api.burst(t.x, TOPY + .4, Z, ['#ffffff', '#4fd8c8'], 6, 1); if (s.drops === 1 && drops === 1) k.say('⬇️ Which one lands first, the heavy ball or the light ball? Watch!', true); }
     else if (s.ph === 'down') { s.ph = 'lift'; s.t = 0; S.tone(300, 1, 'triangle', .03, 2.5); } };
-  for (const [i, t] of T.entries()) { k.G.interact.push({ x: t.x, y: 0, layer: 'space', icon: t.icon, action: 'Drop the balls', need: () => st[i].ph === 'top' || st[i].ph === 'down', hintY: 2.4, run: () => drop(i) }); hitBox(k, t.x, 3, Z, 1.6, 6, 1.4, () => drop(i)); }
+  for (const [i, t] of T.entries()) { k.G.interact.push({ x: t.x, y: 0, layer: 'space', icon: t.icon, action: 'Drop the balls', need: () => Math.abs(P.x - t.x) < 3.4 && (st[i].ph === 'top' || st[i].ph === 'down'), /* (speed: its 🐾 ring is drawn only once she can reach it, not from 13 m away) */ hintY: 2.4, run: () => drop(i) }); hitBox(k, t.x, 3, Z, 1.6, 6, 1.4, () => drop(i)); }
+  // (speed: a sphere round all three towers still meets the view from 12 m away, where none of them is on screen, so the
+  //  mesh is shown or hidden by testing a tight box round the towers against the camera's view: one box, six planes)
+  const cam = k.G.camera, FR = new THREE.Frustum(), FM = new THREE.Matrix4(), BOXW = new THREE.Box3(new THREE.Vector3(X + 80.8, -.1, Z - 1.1), new THREE.Vector3(X + 99.2, 7.6, Z + 1.1));
+  if (cam) M.mesh.frustumCulled = false;
+  k.U.push(() => { if (!cam) return; if (!near(P, X + 90, 40)) { M.mesh.visible = false; return; } FM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); FR.setFromProjectionMatrix(FM); M.mesh.visible = FR.intersectsBox(BOXW); });
   k.U.push((dt, tt) => {
-    if (!near(P, X + 90, 40)) return; dt = Math.min(dt, .1); let moved = false;
+    if (!busy || !near(P, X + 90, 40)) return; dt = Math.min(dt, .1); let moved = false; // (nothing moving: no work at all)
     for (const [i, s] of st.entries()) { const t = T[i];
       if (s.ph === 'fall') { moved = true; s.v += t.g * dt; s.y -= s.v * dt; s.spin = (s.spin || 0) + dt * 2;
         if (s.y <= R[0]) { s.y = R[0]; s.ph = 'down'; s.t = 0; S.tone(70, .3, 'sine', .09, .6); S.tone(110, .2, 'triangle', .05, .6, .02); k.api.burst(t.x, .2, Z, ['#e8e0ff', '#ffffff', '#c8b8ff'], 16, 2);
@@ -370,7 +381,7 @@ export function wackyDrop(k, props, X) {
           if (seen.size === 3) { seen.clear(); sets++; setTimeout(() => S.chime(), 300); setTimeout(() => k.say('⚖️ A heavy ball and a light ball fall at the same speed! A scientist called Galileo found that out long ago. Big planets pull harder, so things fall faster there.', true), 3200); k.disc('wackydrop'); } } }
       else if (s.ph === 'down' && s.t < 1.2) { s.t += dt; moved = true; s.bounce = Math.abs(Math.sin(s.t * 9)) * .3 * Math.max(0, 1 - s.t / 1.2); } // (the tennis ball bounces a little after they land)
       else if (s.ph === 'lift') { s.t += dt; moved = true; const u = Math.min(1, s.t / 1.1); s.bounce = 0; s.y = R[0] + (TOPY - R[0]) * u * u * (3 - 2 * u); if (u >= 1) { s.ph = 'top'; drop(i); } } }
-    if (moved) { for (let i = 0; i < 3; i++) put(i); M.flush(); } });
+    if (moved) { for (let i = 0; i < 3; i++) put(i); M.flush(); } else busy = false; });
   HOOKS.wackyDrop = k.G.wackyDrop = { T, st, drop, seen, get drops() { return drops; }, get sets() { return sets; }, mesh: M.mesh };
 }
 
