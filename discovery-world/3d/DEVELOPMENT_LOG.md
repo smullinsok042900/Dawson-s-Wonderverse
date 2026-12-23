@@ -16,7 +16,14 @@ are in `PERFORMANCE_LOG.md`.
 - Checked and already working together: sailing, the rocket, the ball pit walk-across. Not done yet: a friend on the kart,
   the whale or the carousel is drawn seated without the vehicle.
 - Outside a room nothing new runs (one comparison per sent state).
-- Tests: RESULTS291
+- Tests: all on the final build-291 file, desktop browser with software rendering, not on an iPhone. `node --test`
+  198/198. Full smoke test **350/350**, run alone. `multiplayer-extra.cjs` **29/29**, run alone: it goes into the igloo
+  with the real 🐾, walks with ▶ and ◀, dives with the real 🤿 and swims with ▶, and two friends see each other in there.
+  `multiplayer.cjs` **20/20**, run alone. `space-together.cjs` 7/7. Neighbours with `&norender`: `insides.cjs` and
+  `reef-dive.cjs` all passed.
+- Speed (`tests/perf/compare.cjs seaside` against build 290, 4 runs, two in each order): −34 66.0 → 66.0,
+  −50 63.5 → 63.0, −70 60.0 → 61.8, −88 63.5 → 64.2 ms; all spots +0.8 %, every spot "same" in every run. Outside a Play
+  Together room nothing new runs.
 
 ## Checkpoint: build 290 — AN iPHONE CHECK-UP (mobile helper's work)
 - When Safari refuses to restart the sound, the game no longer shows its "Oops" screen. It saves at once if the phone
