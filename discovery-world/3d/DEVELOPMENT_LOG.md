@@ -6,6 +6,18 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 291 — PLAY TOGETHER INSIDE AND IN THE REEF (multiplayer helper's work)
+- Two friends who go into the igloo, the lighthouse, the greenhouse, the space station or the secret tunnel together now
+  see each other in there. Those insides are west of the database's position limit (-2000), so a friend inside was sent
+  clamped to -2000 and each was alone. Now their position is sent 5000 m nearer with a '<' mark on the layer (like '^'
+  past 9000) and unpacked back. No database rule change.
+- Diving together in the Deep Reef, a friend breathes scuba bubbles as she does, and a swimming friend's ring is drawn
+  under them instead of up on the grass.
+- Checked and already working together: sailing, the rocket, the ball pit walk-across. Not done yet: a friend on the kart,
+  the whale or the carousel is drawn seated without the vehicle.
+- Outside a room nothing new runs (one comparison per sent state).
+- Tests: RESULTS291
+
 ## Checkpoint: build 290 — AN iPHONE CHECK-UP (mobile helper's work)
 - When Safari refuses to restart the sound, the game no longer shows its "Oops" screen. It saves at once if the phone
   takes the 3D graphics away, and makes room for the save when the phone's storage is full. Mercury's mirrors, Venus's
