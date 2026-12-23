@@ -13,7 +13,7 @@ export const Sound = {
     if (!this.on || !this.unlocked) return null;
     try {
       this.ac = this.ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (this.ac.state !== 'running' && this.ac.state !== 'closed') this.ac.resume(); // (build 36: iPhone uses 'interrupted' after a call or the app was in the background, not only 'suspended')
+      if (this.ac.state !== 'running' && this.ac.state !== 'closed') this.wake(); // (build 36: iPhone uses 'interrupted' after a call or the app was in the background, not only 'suspended')
       if (!this.noiseBuf) {
         const len = this.ac.sampleRate * .6, buf = this.ac.createBuffer(1, len, this.ac.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -22,6 +22,10 @@ export const Sound = {
       return this.ac;
     } catch (e) { return null; }
   },
+  // (mobile review) resume() returns a promise that Safari REJECTS (NotAllowedError) when it is not called from a tap, e.g.
+  //  a sound played by the game itself just after she comes back from the background or a phone call. Uncaught, that
+  //  rejection reached the page's 'unhandledrejection' handler, which shows the Oops screen over the game. Always caught.
+  wake() { const ac = this.ac; if (!ac || ac.state === 'running' || ac.state === 'closed') return; try { const p = ac.resume(); if (p && p.catch) p.catch(() => { }); } catch (e) { } },
   tone(freq = 560, dur = .1, type = 'sine', vol = .06, slide = .67, delay = 0) {
     if (!this.channelEnabled()) return;
     const ac = this.ensure(); if (!ac) return;
@@ -58,3 +62,6 @@ export const Sound = {
   giggle() { [0, 1, 2, 3].forEach(i => this.tone(700 + i * 90 + Math.random() * 40, .07, 'sine', .05, 1.25, i * .075)); },
   bit() { this.bell(NOTES[5 + Math.floor(Math.random() * 3)], .025); },
 };
+// (mobile review) After a call, Siri or the app being in the background, iPhone leaves the sound 'interrupted' or 'suspended'
+// and may only let it resume from inside a tap: every tap (in the capture phase, before the game handles it) wakes it.
+if (typeof addEventListener === 'function') for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, () => Sound.wake(), { capture: true, passive: true });

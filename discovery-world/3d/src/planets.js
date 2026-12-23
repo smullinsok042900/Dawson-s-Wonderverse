@@ -126,14 +126,14 @@ function moonHome(k, X, dome, door, wins) {
 
 // ---------- 🌕 THE MOON: crater valley and the explorer station; moon mountains and the hidden cave ----------
 const moon = {
-  all(k) { buildMoonCoaster(k); // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it
+  all: [k => buildMoonCoaster(k), k => { // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it (mobile review: the coaster and the rest are two parts, made on different slices)
     populate(k, [['rocky', 35, -3] /* (whole-game review: was 30, on the alien, whose 🐾 it hid) */, ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 298, -3.4] /* (whole-game review: was 304, on the moon buggy, which 🐾 could never start) */]); // (build 107) Moon friends and pets to befriend (planet-life.js)
  // footprints in the moon dust wherever you walk (one shared instanced mesh: 40 prints, the oldest fades away)
     const N = 40, prints = new THREE.InstancedMesh(new THREE.CircleGeometry(.16, 12), toy('#8a8a96', { r: 1 }), N); prints.count = 0; prints.frustumCulled = false; k.add(prints);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), s = new THREE.Vector3(1, 1.5, 1), v = new THREE.Vector3(); let last = null, n = 0, side = 1;
     k.U.push(() => { const P = k.P; if (!P.grounded || P.y > .05 || P.layer !== 'space') return; if (last === null) last = P.x; if (Math.abs(P.x - last) < .55) return; last = P.x; side = -side;
       v.set(P.x, .015, P.z + side * .14); m.compose(v, q, s); prints.setMatrixAt(n % N, m); n++; prints.count = Math.min(N, n); prints.instanceMatrix.needsUpdate = true; if (n === 12) k.fact('👣 Look! Your footprints stay in the moon dust. There is no wind on the Moon to blow them away.', 'moonsteps'); });
-  },
+  }],
   sections: [
     // ----- area 2: CRATER VALLEY and the EXPLORER STATION -----
     k => { const X = k.s0;
@@ -224,7 +224,7 @@ const mars = {
   all(k) { populate(k, [['dusty', 40, -2.6], ['dunehop', 70, -2.8], ['rubypup', 95, -3]]); }, // (build 108) Mars friends and pets near the landing (planet-life.js)
   sections: [
     // ----- area 2: CANYON COUNTRY -----
-    k => { const X = k.s0;
+    [k => { const X = k.s0;
       // two tall flat-topped rocks (mesas) with big steps, and a deep canyon between them
       for (const [mx, top] of [[X + 16, 6], [X + 34, 7.2]]) { k.sbox(mx, 0, -3.6, 8, top, 4, '#b8573a', { r: .95 }); }
       for (const [a, b, y] of [[X + 9, X + 11, 1.5], [X + 10.2, X + 12, 3], [X + 11.2, X + 13, 4.5], [X + 12, X + 20, 6]]) { k.sbox((a + b) / 2, 0, -1.95, b - a, y, 1.6, '#c8653f', { r: .9 }); k.plat(a, b, y, { step: true, stepMax: 1.6, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
@@ -250,11 +250,11 @@ const mars = {
       const red = new THREE.Color('#b8794a'), blue = new THREE.Color('#5f7fb8'), tmp = new THREE.Color();
       k.U.push(dt => { if (dusk <= 0) return; dusk = Math.max(0, dusk - dt); const a = Math.min(1, Math.min(dusk, 6 - dusk) / 1.2); tmp.copy(red).lerp(blue, a); k.setSkyColor(tmp); sun.position.y = 9 - a * 3; });
       k.placeAlien(X + 26, -2, 3); k.placeAlien(X + 76, -2.4, 4); populate(k, [['pebbleturtle', 128, -3.4], ['drummer', 178, -3], ['emberbug', 205, -2.6]]); // (build 108: planet-relative)
-      marsClimbPark(k, X); // (build 71: the climbing wall you climb yourself, and the trampoline park; was marsClimbWall)
-      k.rocketSign(X + 4);
-    },
+    }, k => { marsClimbPark(k, k.s0); // (build 71: the climbing wall you climb yourself, and the trampoline park; was marsClimbWall) (mobile review: its own part, made on the next frame)
+      k.rocketSign(k.s0 + 4);
+    }],
     // ----- area 3: THE EXPLORER STATION (pretend) -----
-    k => { const X = k.s0;
+    [k => { const X = k.s0;
       // a pretend Mars base: domes, a door that opens, and a greenhouse where plants grow
       k.sball(X + 18, 0, -6, 4, 3.4, 4, '#f4f4f8', { r: .3, cc: .8 }); k.sball(X + 27, 0, -6.4, 3, 2.6, 3, '#f4f4f8', { r: .3, cc: .8 }); k.sbox(X + 22.5, 0, -6.2, 5, 1.6, 1.6, '#e0e0ea', { r: .4 });
       const door = k.sbox(X + 18, 0, -2.5, 1.6, 2.2, .2, '#ff8a3c', { r: .4 }); let open = 0;
@@ -280,9 +280,9 @@ const mars = {
       k.G.interact.push({ x: X + 84, y: 0, layer: 'space', disc: 'marsflags', run: () => flags[nextF].userData.tap && flags[nextF].userData.tap(), hintY: 2.2 });
       k.U.push((dt, t) => { for (const f of flags) { f.userData.wave = Math.max(0, (f.userData.wave || 0) - dt); f.rotation.y = Math.sin(t * 3 + f.position.x) * .15 + f.userData.wave * Math.sin(t * 20); } });
       k.placeAlien(X + 40, -2.4, 5); k.placeAlien(X + 102, -2, 6); populate(k, [['marsmoth', 250, -3.2], ['crystalkid', 282, -3], ['sandsnake', 300, -3.4]]); // (build 108)
-      marsZipWall(k); // (build 92) the rainbow wall and zip line
-      k.rocketSign(X + 4);
-    },
+    }, k => { marsZipWall(k); // (build 92) the rainbow wall and zip line (mobile review: its own part)
+      k.rocketSign(k.s0 + 4);
+    }],
   ],
 };
 
@@ -397,8 +397,8 @@ function jupiterSuperSlide(k, X) {
 const jupiter = {
   all(k) { populate(k, [['balloonpup', 12, -2.8], ['zappy', 27, -2.6], ['cloudcub', 42, -3], ['swirly', 57, -3.2], ['jellyfloat', 72, -2.8], ['bigpuff', 87, -3.6], ['thunderchick', 102, -3], ['windkite', 316, -3], ['windbunny', 326, -2.8]]); }, // (build 112) Jupiter friends and pets (planet-life.js); its busy sky playground has none, to keep it light
   sections: [
-    k => { jupiterPlayground(k, k.s0); jupiterSkyArea2(k); k.rocketSign(k.s0 + 1); },   // area 2: the playground + (build 70) the Sky Playground's towers, islands and games
-    k => { jupiterSuperSlide(k, k.s0); jupiterSkyArea3(k); k.rocketSign(k.s0 + 104); },  // area 3: the super slide + (build 70) the Floaty Bubble, the Sky Lookout and its slides
+    [k => jupiterPlayground(k, k.s0), k => { jupiterSkyArea2(k); k.rocketSign(k.s0 + 1); }],   // area 2: the playground + (build 70) the Sky Playground's towers, islands and games
+    [k => jupiterSuperSlide(k, k.s0), k => { jupiterSkyArea3(k); k.rocketSign(k.s0 + 104); }],  // area 3: the super slide + (build 70) the Floaty Bubble, the Sky Lookout and its slides
   ],
 };
 
@@ -451,8 +451,8 @@ function uranusRink(k, cx) {
 const uranus = {
   all(k) { populate(k, [['icepup', 12, -2.8], ['frosty', 27, -2.6], ['polarcub', 50, -3] /* (build 239: was 42, where its 🐾 took the bowling ball's) */, ['snowman', 57, -3.4], ['sealpup', 72, -2.8], ['skatey', 87, -3], ['snowflake', 102, -3], ['babypenguin', 316, -3], ['icefly', 326, -2.8]]); }, // (build 114) Uranus friends and pets (planet-life.js)
   sections: [
-    k => { uranusIceCastle(k, k.s0 + 40); uranusIcePalace(k); uranusPalaceUpstairs(k); uranusIceTunnels(k); /* (build 97) */ k.rocketSign(k.s0 + 4); },   // area 2: the ice castle + (build 71) the Ice Palace
-    k => { uranusRink(k, k.s0 + 50); uranusRinkFun(k, k.s0 + 50, 32); uranusIceTrail(k); /* (build 94) */ k.rocketSign(k.s0 + 100); },       // area 3: the (bigger) skating rink + hoops, stars, musical ice
+    [k => uranusIceCastle(k, k.s0 + 40), k => uranusIcePalace(k), k => { uranusPalaceUpstairs(k); uranusIceTunnels(k); /* (build 97) */ k.rocketSign(k.s0 + 4); }],   // area 2: the ice castle + (build 71) the Ice Palace
+    [k => uranusRink(k, k.s0 + 50), k => { uranusRinkFun(k, k.s0 + 50, 32); uranusIceTrail(k); /* (build 94) */ k.rocketSign(k.s0 + 100); }],       // area 3: the (bigger) skating rink + hoops, stars, musical ice
   ],
 };
 
@@ -489,7 +489,7 @@ function mercuryMirrorMaze(k, X) {
   // your reflection (build 73): a live PICTURE of you on the mirror you stand at, funnily stretched; a little camera at the
   // mirror sees only you and refreshes it every third frame (one draw call, instead of a whole second character)
   const MW = 2.2, MH = 2.6, rt = new THREE.WebGLRenderTarget(176, 208), mcam = new THREE.PerspectiveCamera(40, MW / MH, .2, 20), LAYER = 5, mbg = new THREE.Color('#e6f4ff');
-  const pic = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false })); pic.visible = false; k.add(pic); mcam.layers.set(LAYER);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false, toneMapped: false })); pic.visible = false; k.add(pic); mcam.layers.set(LAYER); (k.g.userData.ownedTextures ||= []).push(rt); /* (freed with the planet) */
   let fno = 0, tagged = null;
   k.U.push((dt, t) => {
     for (const d of doors) if (d.opened && d.open < 1) { d.open = Math.min(1, d.open + dt * 1.6); d.piv.rotation.y = .7 + d.open * (Math.PI / 2 - .7) ; d.piv.position.y = d.open * 3.2; }
@@ -511,8 +511,8 @@ function mercuryMirrorMaze(k, X) {
 const mercury = {
   all(k) { populate(k, [['cinderpuff', 14, -2.8], ['mirrormo', 28, -2.4], ['quartzkit', 51, -3], ['sunny', 65, -3.6] /* (whole-game review: were 44 and 58, on the day/night dome and the Sun, whose 🐾 they took) */, ['glowpebble', 74, -2.8], ['pebblefolk', 88, -3], ['flicker', 102, -2.6], ['sparkmouse', 200, -3], ['lanternowl', 210, -3.4]]); /* (spread out: at most two or three in view at once) */ }, // (build 109) Mercury friends and pets (planet-life.js)
   sections: [
-    k => { mercuryMirrorMaze(k, k.s0); mercuryMazePlus(k); mercuryRotatingWalls(k); /* (build 99) */ mercuryMirrorSparkles(k); /* (build 213) */ k.rocketSign(k.s0 + 4); },     // area 2: the funhouse mirror maze + (build 74) the gallery, light-beam puzzle, hidden door
-    k => { mercuryFunhouse(k); mercuryBumperCars(k); /* (build 214) */ k.rocketSign(k.s0 + 108); }, // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)
+    [k => mercuryMirrorMaze(k, k.s0), k => mercuryMazePlus(k), k => { mercuryRotatingWalls(k); /* (build 99) */ mercuryMirrorSparkles(k); /* (build 213) */ k.rocketSign(k.s0 + 4); }],     // area 2: the funhouse mirror maze + (build 74) the gallery, light-beam puzzle, hidden door
+    [k => mercuryFunhouse(k), k => { mercuryBumperCars(k); /* (build 214) */ k.rocketSign(k.s0 + 108); }], // area 3: (build 71) the giant carnival funhouse (it replaces the rocks)
   ],
 };
 
@@ -693,8 +693,8 @@ function neptuneDiamondRain(k, X) {
 const neptune = {
   all(k) { populate(k, [['gloworb', 12, -2.8], ['whirly', 27, -2.6], ['windpup', 36, -3], ['glowjelly', 54, -3.6], ['bluejelly', 76, -2.8], ['windwhale', 88, -3.8], ['seadragon', 102, -3], ['wavebun', 316, -3], ['stormcat', 326, -2.8]]); }, // (build 115) Neptune friends and pets (planet-life.js); none at the windsock (+44) or the geyser (+64)
   sections: [
-    k => { neptuneWindSwings(k, k.s0); neptuneDoubleSwing(k, k.s0); neptuneBungee2(k, k.s0); k.rocketSign(k.s0 + 4); },  // (build 71: the bungee you control)   // area 2: the wind swings and the bungee tower
-    k => { neptuneSkydive(k, k.s0); neptuneSkyDive(k, k.s0); neptuneDiamondRain(k, k.s0); k.rocketSign(k.s0 + 100); },  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
+    [k => neptuneWindSwings(k, k.s0), k => neptuneDoubleSwing(k, k.s0), k => { neptuneBungee2(k, k.s0); k.rocketSign(k.s0 + 4); }],  // (build 71: the bungee you control)   // area 2: the wind swings and the bungee tower
+    [k => neptuneSkydive(k, k.s0), k => neptuneSkyDive(k, k.s0), k => { neptuneDiamondRain(k, k.s0); k.rocketSign(k.s0 + 100); }],  // (build 71: + the Big Sky Dive you steer)                             // area 3: the skydiving chamber
   ],
 };
 
@@ -1103,8 +1103,8 @@ function saturnRingRace(k, X) {
 const saturn = {
   all(k) { populate(k, [['halopup', 12, -2.8], ['ringo', 27, -2.8], ['skystar', 42, -3], ['zoomer', 57, -3], ['icechip', 72, -2.8], ['shimmer', 87, -3.4], ['cometkit', 102, -3], ['ringbird', 316, -3], ['gemmouse', 326, -2.8]]); }, // (build 113) Saturn friends and pets (planet-life.js)
   sections: [
-    k => { saturnStarBlaster(k, k.s0); saturnMoonGarden(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the Star Blaster and (build 276) the Moon Garden
-    k => { saturnRingRace(k, k.s0); saturnHexHop(k, k.s0); k.rocketSign(k.s0 + 104); },    // area 3: the Ring Raceway and (build 278) Hexagon Hop
+    [k => saturnStarBlaster(k, k.s0), k => { saturnMoonGarden(k, k.s0); k.rocketSign(k.s0 + 4); }],   // area 2: the Star Blaster and (build 276) the Moon Garden
+    [k => saturnRingRace(k, k.s0), k => { saturnHexHop(k, k.s0); k.rocketSign(k.s0 + 104); }],    // area 3: the Ring Raceway and (build 278) Hexagon Hop
   ],
 };
 
@@ -1119,9 +1119,7 @@ export const SECTION = 110;
 for (const [planet, extra] of Object.entries(PLANET_EXTRA)) {
   const homes = CRAFT_FRIEND_HOMES.filter(home => home.planet === planet);
   if (!homes.length) continue;
-  extra.sections = extra.sections.map((build, index) => k => {
-    const result = build(k);
-    populate(k, homes.filter(home => Math.floor(home.x / SECTION) === index + 1).map(home => [home.kind, home.x, home.z]));
-    return result;
-  });
+  // (mobile review) the friends are their own part of the section (made on the next frame, before the area is shown)
+  extra.sections = extra.sections.map((build, index) => [...(Array.isArray(build) ? build : [build]),
+    k => { populate(k, homes.filter(home => Math.floor(home.x / SECTION) === index + 1).map(home => [home.kind, home.x, home.z])); }]);
 }

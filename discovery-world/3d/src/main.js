@@ -77,7 +77,7 @@ const canvas = $('game');
 // phones: start lighter (no MSAA at high pixel density, smaller shadow map, 1.5x resolution)
 const MOBILE = matchMedia('(pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__oops && window.__oops('The device reset the 3D graphics (it may be low on memory). Tap Try again.'); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { G.glLost = (G.glLost || 0) + 1; save(); } catch (err) { } /* (mobile review: iPhone loses the 3D graphics mostly when memory is short, often just before it closes the tab: save at once) */ window.__oops && window.__oops('The device reset the 3D graphics (it may be low on memory). Tap Try again.'); });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.debug.checkShaderErrors = TEST; // (build 24: the shader error check forces the browser to wait for each shader the first time it is used; on only in test mode)
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // (stage 6: filmic contrast; the pastel palette keeps its hue but gains depth)
@@ -166,6 +166,9 @@ function toast(msg) { const el = $('toast'); el.textContent = msg; el.classList.
 let lastSpeak = 0;
 const voice = makeVoice({ isOn: () => Sound.on && world.comfort?.speech !== false, TEST: TEST && !/[?&]voice/.test(location.search) }); G.voice = voice;
 for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, () => voice.unlock(), { capture: true, passive: true });
+// (mobile review) iPhone ignores the page's 'user-scalable=no', and buttons and panels allow 'manipulation' (pinch zoom): a
+//  two-finger pinch on a panel zoomed the whole game, which a child cannot undo. Safari's own pinch event is refused.
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 function speak(msg) {
   if (TEST || !Sound.on || world.comfort?.speech === false) return;
   if (world.comfort?.calm && performance.now() - lastSpeak < 6000) return;
@@ -303,7 +306,7 @@ const ROCKET_PAD = 693; // (build 64: moved off the colour pond)
 // the arrow pad / joystick as -1…1 (build 71: planet rides; build 118: Earth rides too)
 function readStick() { const sd = stick && stick.active ? stick : null; return { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, sd.dx / 55)) : 0), y: (keys.up ? 1 : 0) - (keys.down ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, -sd.dy / 55)) : 0) }; }
 const space = initSpace(G, { registerRocket: (...a) => registerRocket(...a), scene, Sound, player, makeCreature: k => makeCreature(k, lookOf(k)), creatureKind: () => player.creature, /* (build 67: the funhouse mirrors) */ toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), keysHeld: () => keys.left || keys.right, tickle: () => creature && creature.tickle(), /* (build 247: a spin on the Uranus rink) */ keysUp: () => !!(keys.up || (stick && stick.active && stick.dy < -25)),
-  stick: () => readStick(), toOcean: id => G.sail(id), /* (build 145) an island's boat sails her back out to sea */ /* (build 71: steer planet rides) */ /* (build 68: climbing) */ flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g), camX: () => camT.x, camY: () => camT.y, calm: () => world.comfort?.calm, light: L => spaceLight(L), boost: k => { hemi.intensity = (spaceLit ? spaceLit.hemi[2] : LIGHT.hemi) * (1 + k * 2.5); },
+  stick: () => readStick(), toOcean: id => G.sail(id), /* (build 145) an island's boat sails her back out to sea */ /* (build 71: steer planet rides) */ /* (build 68: climbing) */ flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g), uploadSlices: (g, host) => uploadSlices(g, host), camX: () => camT.x, camY: () => camT.y, calm: () => world.comfort?.calm, light: L => spaceLight(L), boost: k => { hemi.intensity = (spaceLit ? spaceLit.hemi[2] : LIGHT.hemi) * (1 + k * 2.5); },
   openPicker: () => openRocket(), home: () => { const P = player; world.flash = 1; P.layer = ''; P.ride = null; P.x = ROCKET_PAD + 2.5; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; expansion.buildNow(ROCKET_PAD); snapCamera(); Sound.chime(); toast('🌍 Home to planet Earth!'); saveSoon(); } });
 // (build 49) every planet has its own light: the sun's colour and strength, the light from the sky, the haze, and where
 // the sun stands (low and from the side on the airless worlds, for long shadows). Only numbers change: no new shaders.
@@ -1324,16 +1327,20 @@ function updateWorldAnim(dt, t) {
 }
 
 // ---------------- save / load ----------------
-let saveTimer = 0;
+let saveTimer = 0, paintURL = null, paintVer = -1;
 function saveSoon() { saveTimer = 1.2; }
 function save() {
   if (G.perfTest || G.erasing) return; // (build 26: the performance test never saves)
   try {
     const d = { nursery: world.nursery, adventures: world.adventures, comfort: world.comfort, v: 1, creature: player.creature, x: (player.layer === 'room' || player.layer === 'tunnel') && G.outsideX != null ? G.outsideX /* (build 149: saved outside the door, never inside a far-away room) */ : player.layer === 'in' ? IN.door : player.layer === 'castle' ? KINGDOM.castle : Math.round(player.x * 10) / 10, disc: [...world.disc], bits: [...world.bits], secret: world.secret, fluffs: fluffs.map(f => f.state), sound: Sound.on, learn: world.learn || {}, learnTier: world.learnTier || 1, exp: world.exp || {}, pet: (world.pets || [])[0] || null, pets: world.pets || [], buddies: world.buddies || {}, petStay: world.petStay || [], dinoFollow: world.dinoFollow || [false, false, false], petDraft: world.petDraft || null, balloons: world.balloons || [], build: world.build, colorings: world.colorings, styles: world.styles || {}, sparkle: !!world.sparkle, kart: world.kart, crown: !!world.crown, wand: !!world.wand, dinoEggs: world.dinoEggs };
     if (world.wear) d.wear = world.wear; if (world.wearFound) d.wearFound = world.wearFound; if (world.patterns) d.patterns = world.patterns; if (world.clothes) d.clothes = world.clothes; if (world.eyes) d.eyes = world.eyes; /* (dress-up expansion: patterns) */ /* (build 101: dress-up, for each friend) */
-    if (world.painted) d.paint = G.paint.canvas.toDataURL('image/jpeg', .82);
+    if (world.painted) { const v = G.paint.tex.version; if (paintURL === null || v !== paintVer) { paintURL = G.paint.canvas.toDataURL('image/jpeg', .82); paintVer = v; } d.paint = paintURL; } /* (mobile review: the 1400x560 picture is encoded again only when it changed (every change sets tex.needsUpdate, which counts tex.version): before, every save, i.e. every discovery, encoded it on the main thread) */
     else { const old = load(); if (old && old.paint) d.paint = old.paint; }
-    localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+    const json = JSON.stringify(d);
+    // (mobile review) Safari's storage is small (about 5 MB for the whole site, shared with the Wonderverse pages). If it is
+    // full, the save was silently lost. The friends' start-screen pictures (a cache that is drawn again at the next start)
+    // are then given up to make room, and the save is tried once more.
+    try { localStorage.setItem(SAVE_KEY, json); } catch (e) { localStorage.removeItem(PORTRAIT_KEY); localStorage.setItem(SAVE_KEY, json); G.saveRoomMade = (G.saveRoomMade || 0) + 1; }
   } catch (e) { }
 }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
@@ -1526,8 +1533,8 @@ function adapt(dt) {
   // The test is decisive: for 6 s the picture drops to the LOWEST level. If even that isn't faster, it is a cap: back to the
   // level it was, and no more lowering under the cap. If it IS faster, the device really was slow: one level lower than before.
   if (gfx.probe) { gfx.probe.t += dt; if (gfx.probe.t > 6) { const p = gfx.probe; gfx.probe = null; if (ema > p.ema0 * .85 && ema > .028) { gfx.capLock = true; applyGfx(p.from, '30 fps cap: lower quality didn\'t help'); } else { gfx.notCap = true; applyGfx(Math.min(5, p.from + 1), 'faster when lowered'); } gfx.since = 0; } return; }
-  if (ema > 1 / 48 && !capped30) { gfx.fast = 0; gfx.slow += dt;
-    if (gfx.slow > 2.5 && gfx.since > 4 && gfx.level < 5 && !gfx.probe) { if (gfx.since < 60 && gfx.changes.length && gfx.changes[gfx.changes.length - 1].includes('smooth')) { gfx.failed = gfx.level; gfx.failedAt = performance.now(); } const from = gfx.level, e0 = ema; if (near30 && from < 4 && !gfx.notCap) { applyGfx(5, 'is it a 30 fps cap? testing'); gfx.probe = { from, ema0: e0, t: 0 }; } else applyGfx(gfx.level + 1, Math.round(1 / ema) + ' fps'); } }
+  if (ema > 1 / 48 && !capped30) { gfx.fast = 0; gfx.slow += dt; const bad = ema > 1 / 22; /* (mobile review: under 22 fps, far below any 30 fps cap, it steps down twice as fast: from level 1 to 5 in about 8 s instead of 16) */
+    if (gfx.slow > (bad ? 1.2 : 2.5) && gfx.since > (bad ? 2 : 4) && gfx.level < 5 && !gfx.probe) { if (gfx.since < 60 && gfx.changes.length && gfx.changes[gfx.changes.length - 1].includes('smooth')) { gfx.failed = gfx.level; gfx.failedAt = performance.now(); } const from = gfx.level, e0 = ema; if (near30 && from < 4 && !gfx.notCap) { applyGfx(5, 'is it a 30 fps cap? testing'); gfx.probe = { from, ema0: e0, t: 0 }; } else applyGfx(gfx.level + 1, Math.round(1 / ema) + ' fps'); } }
   else { gfx.slow = Math.max(0, gfx.slow - dt * .5);
     // (build 33) a steady 30 fps cap (iPhone Low Power Mode) hides how much headroom there is. If each frame's own work is
     // small (well under the 33 ms the cap allows) for 20 s, step the picture quality back UP a level. A level that then
@@ -1788,6 +1795,33 @@ function warmPaint() {
   g.traverse(o => { o.userData.dynamic = true; }); scene.add(g); return g;
 }
 function compileGroup(g) { const prev = renderer.getRenderTarget(); if (post.enabled) renderer.setRenderTarget(post.target); let r; try { r = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(g, camera, scene) : Promise.resolve(renderer.compile(g, camera, scene)); } catch (e) { r = Promise.resolve(); } renderer.setRenderTarget(prev); return r; }
+// (mobile review) SEND A NEW PLACE'S SHAPES AND PICTURES TO THE GRAPHICS CHIP AHEAD, A PIECE PER FRAME. Compiling (above)
+// prepares the shaders but not the shapes: they were sent the first time the place was drawn, all at once (a planet is
+// hundreds of thousands of corners), in the frame she arrived or the frame a walked-into area appeared. Each piece here
+// is one draw into the tiny warm-up picture of only some of the new meshes (on the warm-up layer, never culled), which
+// is what uploads their shapes, colours and pictures; nothing is drawn on screen and no new shader is made (the same
+// kind of picture buffer as compileGroup's). Returns the pieces; the caller runs one per frame. Host: where the group
+// is hung for the moment of the draw, if it is not in the scene yet (an area made as she walks).
+const UPLOAD_VERTS = 60000;
+function uploadSlices(root, host) {
+  if (NORENDER || !post.enabled) return []; // (no post-processing: the screen's own shader kind; the shapes then go up when first seen, as before)
+  const pieces = []; let cur = [], n = 0;
+  root.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine) || !o.geometry || !o.geometry.attributes.position) return; cur.push(o); n += o.geometry.attributes.position.count; if (n >= UPLOAD_VERTS) { pieces.push(cur); cur = []; n = 0; } });
+  if (cur.length) pieces.push(cur);
+  return pieces.map(list => () => uploadNow(root, list, host));
+}
+function uploadNow(root, list, host) {
+  const hung = !!host && !root.parent; if (hung) host.add(root);
+  const keep = [], shown = [];
+  for (const o of list) { keep.push(o.layers.mask, o.frustumCulled); o.layers.enable(WARM_LAYER); o.frustumCulled = false; for (let a = o; a && !a.isScene; a = a.parent) if (!a.visible) { a.visible = true; shown.push(a); } }
+  const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
+  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
+  try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, warmCam); } catch (e) { }
+  renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
+  list.forEach((o, i) => { o.layers.mask = keep[i * 2]; o.frustumCulled = keep[i * 2 + 1]; }); for (const a of shown) a.visible = false;
+  if (hung) host.remove(root); G.uploads = (G.uploads || 0) + 1;
+}
 // creatures are sculpted in the background and appear a moment later: compile their materials as they arrive
 // (build 29) ...and then draw just those new creatures once, out of sight, into a tiny buffer of the real kind:
 // the graphics driver finishes a shader the first time it is used, so this moves that wait (2 s on the test machine,
@@ -1899,7 +1933,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '289'; G.build = GAME_BUILD;
+const GAME_BUILD = '290'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
