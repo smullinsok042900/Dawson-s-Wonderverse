@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 291 — PLAY TOGETHER INSIDE AND IN THE REEF (multiplayer helper's work)
+- Two friends who go into the igloo, the lighthouse, the greenhouse, the space station or the secret tunnel together now
+  see each other in there. Those insides are west of the database's position limit (-2000), so a friend inside was sent
+  clamped to -2000 and each was alone. Now their position is sent 5000 m nearer with a '<' mark on the layer (like '^'
+  past 9000) and unpacked back. No database rule change.
+- Diving together in the Deep Reef, a friend breathes scuba bubbles as she does, and a swimming friend's ring is drawn
+  under them instead of up on the grass.
+- Checked and already working together: sailing, the rocket, the ball pit walk-across. Not done yet: a friend on the kart,
+  the whale or the carousel is drawn seated without the vehicle.
+- Outside a room nothing new runs (one comparison per sent state).
+- Tests: all on the final build-291 file, desktop browser with software rendering, not on an iPhone. `node --test`
+  198/198. Full smoke test **350/350**, run alone. `multiplayer-extra.cjs` **29/29**, run alone: it goes into the igloo
+  with the real 🐾, walks with ▶ and ◀, dives with the real 🤿 and swims with ▶, and two friends see each other in there.
+  `multiplayer.cjs` **20/20**, run alone. `space-together.cjs` 7/7. Neighbours with `&norender`: `insides.cjs` and
+  `reef-dive.cjs` all passed.
+- Speed (`tests/perf/compare.cjs seaside` against build 290, 4 runs, two in each order): −34 66.0 → 66.0,
+  −50 63.5 → 63.0, −70 60.0 → 61.8, −88 63.5 → 64.2 ms; all spots +0.8 %, every spot "same" in every run. Outside a Play
+  Together room nothing new runs.
+
 ## Checkpoint: build 290 — AN iPHONE CHECK-UP (mobile helper's work)
 - When Safari refuses to restart the sound, the game no longer shows its "Oops" screen. It saves at once if the phone
   takes the 3D graphics away, and makes room for the save when the phone's storage is full. Mercury's mirrors, Venus's

@@ -92,6 +92,17 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     // ---- back to Earth, both sail out: each sees the other in a boat, and the states fit the rules
     for (const p of [A, B]) await p.evaluate(() => __DDW3.G.space.goHome());
     await until(A, () => __DDW3.player.layer === '', null, 60000); await until(B, () => __DDW3.player.layer === '', null, 60000);
+    // ---- INSIDE TOGETHER: both go into the igloo with the real 🐾 at its round door, B walks in with ▶: A sees B inside,
+    //  where B stands (the rooms lie west of x = -2000, past the database's limit: they are sent 5000 m nearer, '<')
+    for (const p of [A, B]) await p.evaluate(() => __DDW3.teleport(-380));
+    for (const p of [A, B]) await until(p, () => !!__DDW3.G.interact.find(i => Math.abs(i.x + 380) < .2 && i.action === 'Go inside!'), null, 120000);
+    for (const p of [A, B]) { await p.evaluate(() => { const P = __DDW3.player; P.x = -380; P.y = 0; P.vx = 0; P.grounded = true; }); await p.keyboard.press('e'); }
+    const inIgloo = await until(A, () => __DDW3.player.layer === 'room' && __DDW3.player.x < -5000, null, 30000) && await until(B, () => __DDW3.player.layer === 'room' && __DDW3.player.x < -5000, null, 30000);
+    const bx0 = await B.evaluate(() => __DDW3.player.x); await B.keyboard.down('ArrowRight'); await until(B, x => __DDW3.player.x > x + 2, bx0, 20000); await B.keyboard.up('ArrowRight');
+    await until(B, () => Math.abs(__DDW3.player.vx) < .05, null, 10000); const bIn = await B.evaluate(() => __DDW3.player.x);
+    check('both go into the igloo with the 🐾: A sees B inside the igloo, where B walked to', inIgloo && await until(A, ([id, x]) => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && Math.abs(o.model.root.position.x - x) < 1 && o.ring.position.y < .5; }, [idB, bIn], 30000) && !relay.rejected, JSON.stringify({ inIgloo, bIn, f: await friend(A, idB), rejected: relay.rejected }));
+    for (const p of [A, B]) { await p.keyboard.down('ArrowLeft'); await until(p, () => __DDW3.player.layer === '', null, 40000); await p.keyboard.up('ArrowLeft'); }
+    check('…both walk out of the door: A sees B outside again, at the igloo', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && Math.abs(o.model.root.position.x + 380) < 4; }, idB, 30000), JSON.stringify(await friend(A, idB)));
     for (const p of [A, B]) await p.evaluate(() => __DDW3.G.ocean.enter('home'));
     const sailing = await until(A, () => __DDW3.G.ocean.active(), null, 180000) && await until(B, () => __DDW3.G.ocean.active(), null, 180000);
     const rej0 = relay.rejected || 0;
@@ -100,6 +111,13 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     const sail = await friend(A, idB), bpos = await B.evaluate(() => ({ x: __DDW3.player.x, z: __DDW3.player.z }));
     check('…B sails away: A sees B where B really is (and the room accepted every state)', sail && sail.st && Math.abs(sail.st.x - bpos.x) < 25 && Math.abs(sail.st.z - bpos.z) < 25 && (relay.rejected || 0) === rej0, JSON.stringify({ sail, bpos, rejected: relay.rejected }));
     check('…B\'s pets are not drawn on the water', sail && sail.pets.every(v => !v));
+    // ---- SCUBA DIVING TOGETHER (build 282): both tap the real 🤿 on their boats and swim in the Deep Reef; B swims with ▶:
+    //  A sees B down there, where B swims, breathing scuba bubbles
+    for (const p of [A, B]) await p.locator('#oceanDive').tap();
+    const diving = await until(A, () => __DDW3.G.reefOn && __DDW3.player.layer === 'sea', null, 30000) && await until(B, () => __DDW3.G.reefOn && __DDW3.player.layer === 'sea', null, 30000);
+    const sx0 = await B.evaluate(() => __DDW3.player.x); await B.keyboard.down('ArrowRight'); await until(B, x => __DDW3.player.x > x + 3, sx0, 20000); await B.keyboard.up('ArrowRight');
+    const bub0 = await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); return o ? o.bubN || 0 : 0; }, idB);
+    check('both dive with 🤿: A sees B swimming in the Deep Reef, where B is, breathing bubbles', diving && await until(A, ([id, b0]) => { const o = __DDW3.G.mp.others.get(id); if (!o || !o.model || !o.model.root.visible || (o.bubN || 0) < b0 + 2) return false; const R = o.model.root.position; return R.y < -1 && Math.abs(R.x - __DDW3.player.x) < 30; }, [idB, bub0], 30000) && Math.abs((await friend(A, idB) || {}).x - await B.evaluate(() => __DDW3.player.x)) < 3, JSON.stringify({ diving, f: await friend(A, idB), b: await B.evaluate(() => [__DDW3.player.x, __DDW3.player.y]) }));
 
     // ---- the shared world stays in the room after everyone has left
     await A.evaluate(() => __DDW3.G.mp.block(11, 3)); await until(B, () => __DDW3.world.build[11] === 3, null, 20000);

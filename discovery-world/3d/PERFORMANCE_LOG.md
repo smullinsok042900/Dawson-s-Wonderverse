@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 291, Play Together inside the houses and in the reef (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
+- Against build 290, 4 runs, two in each order: −34 66.0 → 66.0, −50 63.5 → 63.0, −70 60.0 → 61.8, −88 63.5 → 64.2 ms;
+  all spots +0.8 %, every spot "same" in every run, draw calls the same (±1). The new work runs only for friends in a
+  Play Together room.
+
 ## Build 290, an iPhone check-up (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 289 on all ten planets, two runs each, one in each order; each figure is the average over both runs.
   Every planet is faster at every spot. Adaptive quality is frozen during these runs, so this is not lower quality. The

@@ -660,8 +660,9 @@ export function initMultiplayer(G, api) {
       const talking = vc.on && vc.speaking(o.id); if (o.talkM) o.talkM.visible = show && talking && !(o.waveM && o.waveM.visible);
       if (!show) { if (o.bubM && G.bubbles) G.bubbles.drop(o); continue; }
       if (o.snap) { st.x = o.snap[0]; st.y = o.snap[1]; st.z = o.snap[2]; } /* (build 100: a friend riding the coaster sits in their seat on YOUR train) */
-      R.position.set(st.x, st.y, st.z); if (G.bubbles && (o.bubM || st.b)) G.bubbles.friend(o, !!st.b, R.position, G.headTop || 1.8, now / 1000); /* (build 106: a friend inside a magic bubble; it pops when they pop it) */ o.ring.position.set(st.x, Math.max(0, st.g ? st.y : st.y - 2) + .03, st.z); o.mark.position.set(st.x, st.y + (G.headTop || 2) + .6 + Math.sin(now / 300) * .08, st.z); o.mark.rotation.y = now / 600;
+      R.position.set(st.x, st.y, st.z); if (G.bubbles && (o.bubM || st.b)) G.bubbles.friend(o, !!st.b, R.position, G.headTop || 1.8, now / 1000); /* (build 106: a friend inside a magic bubble; it pops when they pop it) */ o.ring.position.set(st.x, (st.g ? st.y : st.y < -.5 ? st.y - .3 /* (helper/mp: swimming in the reef, deep in the caves: under them, not up on the grass) */ : Math.max(0, st.y - 2)) + .03, st.z); o.mark.position.set(st.x, st.y + (G.headTop || 2) + .6 + Math.sin(now / 300) * .08, st.z); o.mark.rotation.y = now / 600;
       o.model.update(dt, { vx: st.vx || 0, vy: st.vy || 0, grounded: st.g, seated: st.r, facing: st.f, happy: 0 });
+      if (st.l === 'sea' && api.burst) { o.bubT = (o.bubT || 0) - dt; if (o.bubT < 0) { o.bubT = 1.2; o.bubN = (o.bubN || 0) + 1; api.burst(st.x + .2 * st.f, st.y + 1.3, st.z + .2, ['#ffffff', '#cfefff'], 3, .5); } } /* (helper/mp) a friend scuba diving in the reef breathes bubbles too, like she does (reef.js) */
       for (let i = 0; i < o.petModels.length; i++) {
         const pet = o.petModels[i], back = 1 + i * .6, side = i ? .45 : -.45;
         pet.root.position.set(st.x - (st.f >= 0 ? back : -back), st.y, st.z + side);
