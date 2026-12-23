@@ -4,10 +4,9 @@ The work makes the controls easier for a five-year-old's fingers on iPhone 11 / 
 Screen app. Ids, classes, keyboard controls and the test hooks (`window.__DDW3`) are unchanged. `GAME_BUILD`,
 `index.html` and `version.json` are not committed here. The next build commits them.
 
-**Nothing in this branch has been run in a browser.** The new checks and the new test are written and pass
-`node --check`, but they have not been run. The only things run were `node build.mjs` (it builds) and
-`node --test tests/*.test.mjs` (136 pass; the 6 failures are the known ones on this base, in space-lifecycle and
-story-friends).
+**Browser-verified (2026-12-23, desktop software rendering, rebased on build 290 `66bd44bf`).** The first real run of
+`tests/touch-controls.cjs` found three test mistakes and two game faults, fixed in commits 12-15 below; the results are
+in "Verification" at the end. Nothing here is an iPhone result: see the list for the real iPhone at the end.
 
 ## What each commit changes
 
@@ -23,6 +22,9 @@ story-friends).
 | `230706f` 8 | (this session, bug fix) **The invisible padding now reaches as far as intended.** A pseudo-element's `inset` is measured inside the border, so commit 1's padding reached 3–7 px less than its comment said. The borders are now added back. Nothing visible changes. |
 | `d1bc9df` 9 | (this session) **`tools/phone-check.cjs` also runs the touch checks** in `tools/touch-checks.cjs` (new) at 844×390 and 896×414. `--no-touch` skips them. |
 | `de282c4` 10 | (this session) **`tests/touch-controls.cjs`**, the Playwright `hasTouch` test (details below). |
+| 12 | (verification) **The touch checks run for real.** CDP cannot lift SOME fingers (a touchMove that leaves points out keeps them pressed), so JUMP and 🐾 stayed held in the browser and every later touch went astray (13 false failures). Those two fingers now get their own pointerup. A double touch is sent with real finger timestamps (the test browser draws 1-2 frames a second). The jump watcher no longer throws after its check. |
+| 13 | (verification, game) **The double-touch guard times the fingers** (`event.timeStamp`), not the moment the code runs: a busy frame between two quick touches made them look slower than 0.35 s, so 🔊 could still change twice. |
+| 14, 15 | (verification, game) **The top bar's two halves never overlap.** On an iPhone 11 with its notch, 🥚 sat about 40 px under ⭐ (also in builds 280-290): the right half wrapped against a fixed 280 px guess of the left half's width (about 347 px with six buttons) and ignored `--ui`. The left half is now measured (ResizeObserver, nothing per frame; commit 15 starts it where `#upperLeft` is made). The four creature pictures are 44 px (were 40 px, the smallest buttons on screen). The touch check now also looks for two top buttons overlapping. |
 
 ## Sizes before and after (CSS px, 844×390, `--ui` = 1; at 896×414 `--ui` = 1.06, so everything is 6% larger)
 
@@ -39,7 +41,7 @@ story-friends).
 
 ## How to verify (run from `discovery-world/3d`)
 
-None of the following were run in this session, except where it says so.
+(The NOT RUN notes below are from the first session; see "Verification" at the end for what has been run since.)
 
 ```sh
 # syntax only (run in this session: all OK)
@@ -103,3 +105,11 @@ them and by a second row of buttons.
 Tell us anything that feels too sensitive (for example, she starts walking when she meant to rest a thumb) or not
 sensitive enough. The dead zone (`dead = padR * .22`), the off-pad radius (`padR * 1.3`), the tap slide limit (18 px),
 the hold limit (1 s) and the double-touch window (0.35 s, 40 px) are each one number in `src/main.js`.
+
+## Verification (2026-12-23, desktop software rendering; NOT iPhone results)
+
+See `scratchpad/ready/touch.md` of the session for the exact counts per test. Screenshots at 844×390 and 896×414, with
+and without a notch and Home bar (Chromium's safe-area override, so `env()` really changes), and with the map open:
+nothing under the notch or Home bar, nothing overlapping, and the pad, JUMP, 🐾 and the top bar where build 280 had
+them (the pad is drawn 14 px larger, growing up and to the right from its corner).
+
