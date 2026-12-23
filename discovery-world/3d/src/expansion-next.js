@@ -373,3 +373,89 @@ export function wackyDrop(k, props, X) {
     if (moved) { for (let i = 0; i < 3; i++) put(i); M.flush(); } });
   HOOKS.wackyDrop = k.G.wackyDrop = { T, st, drop, seen, get drops() { return drops; }, get sets() { return sets; }, mesh: M.mesh };
 }
+
+// =================================================================================================================
+// 🫧 THE BUBBLE UNIVERSE: THE GIANT BUBBLE WAND (area 2, x +206: after the foam friend, the meadow before the bus was
+// empty). A big soap tub and a giant wand ring on a stand beside the path. Each 🐾 (or a tap) blows into the ring: whoosh,
+// and a soap bubble swells in it, bigger each time (no hurry: it waits). The third blow makes it HUGE: it lets go and floats
+// up into the sky, wobbling, and she can JUMP into it to pop it (or it pops by itself up high): POP, a shower of rainbow
+// sparkles and the fact (bubbles are always round). Blow another one. The tub and the wand in the area's batch; the bubble
+// is one mesh in the world's own shared bubble paint with its rim and shine as one unlit child: 2 draw calls, only while
+// there is a bubble.
+// =================================================================================================================
+export function bubbleWand(k, b, BALL, film) {
+  const P = k.P, S = k.Sound, cx = k.s0 + 96, Z = -2.2, RY = 2.6, RR = .95, SIZES = [.5, .95, 1.5];
+  // still parts: the tub of soap, the stand and the giant ring (facing her)
+  b.put(CYL, cx - 1.6, .32, Z + .2, '#ff9ad8', [.75, .64, .75]); b.put(LOW, cx - 1.6, .64, Z + .2, '#ffffff', [.68, .14, .68]);
+  for (const [dx, dz, c] of [[-.2, .1, '#ffffff'], [.25, -.1, '#e8f4ff'], [0, .3, '#fff0fa']]) b.put(TINY, cx - 1.6 + dx, .76, Z + .2 + dz, c, .16);
+  b.put(CYL, cx, (RY - RR) / 2, Z, '#b07cff', [.08, RY - RR, .08]); b.put(DISC, cx, .04, Z, '#b07cff', [.5, .08, .5]);
+  { const ring = new THREE.TorusGeometry(RR, .1, 6, 20); b.put(ring, cx, RY, Z, '#ffd23f'); ring.dispose(); }
+  const m = new THREE.Mesh(BALL, film()); m.visible = false; m.userData.dynamic = true; m.position.set(cx, RY, Z); k.add(m);
+  { // (it must show against the pale sky: a rainbow rim round its edge and a bright shine spot, unlit, ONE child mesh that
+    //  scales with it; the bubble paint alone was almost invisible there)
+    const d = K.makeBatch(), r1 = new THREE.TorusGeometry(1, .035, 4, 32), r2 = new THREE.TorusGeometry(.95, .025, 4, 32);
+    d.put(r1, 0, 0, 0, '#ff9ad8'); d.put(r2, 0, 0, .02, '#8fd8ff'); r1.dispose(); r2.dispose();
+    d.put(TINY, -.42, .5, .8, '#ffffff', [.2, .26, .06], [0, 0, .5]); d.put(TINY, -.2, .66, .72, '#ffffff', [.07, .07, .03]);
+    const dm = d.mesh(K.glowMat()); dm.userData.dynamic = true; m.add(dm); }
+  const B = { blows: 0, ph: 'none', r: 0, rT: 0, x: cx, y: RY, z: Z, vy: 0, t: 0 }; let made = 0, popped = 0, mine = 0;
+  const pop = (byHer) => { if (B.ph !== 'fly') return; B.ph = 'none'; m.visible = false; popped++; S.pop(); S.tone(1500, .25, 'sine', .04, .5, .05); S.chime && S.chime();
+    k.api.burst(B.x, B.y, B.z, ['#ff6fae', '#ffd23f', '#5fd36a', '#4fb0ff', '#b07cff', '#ffffff'], 30, 3);
+    if (byHer) { mine++; k.disc('bubblewandpop'); }
+    k.say(byHer ? '🫧 POP! You popped the giant bubble! Bubbles are always round: the soapy skin pulls in the same from every side, and a ball is the smallest skin that can hold the air.' : '🫧 POP! Bubbles are always round: the soapy skin pulls in the same from every side, and a ball is the smallest skin that can hold the air.', true);
+    k.disc('bubblewand'); };
+  const blow = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - cx) > 8 || B.ph === 'fly') return;
+    if (B.ph === 'none') { B.ph = 'grow'; B.blows = 0; B.r = 0; B.x = cx; B.y = RY; m.visible = true; }
+    B.blows++; B.rT = SIZES[B.blows - 1]; B.t = 0; S.whoosh ? S.whoosh() : S.noise(.6, 300, 1200, .04); S.tone(300 + B.blows * 160, .5, 'sine', .03, 1.6);
+    k.api.burst(cx - .4, RY, Z + .6, ['#ffffff', '#c8e8ff'], 6, 1);
+    if (B.blows === 1) k.say('🫧 Blow into the giant wand! Again, to make it bigger!', true);
+    else if (B.blows === 2) k.say('🫧 Bigger! One more!', true); };
+  k.G.interact.push({ x: cx - STAND, y: 0, layer: 'space', icon: '🫧', action: 'Blow a giant bubble!', need: () => B.ph !== 'fly', hintY: 2.4, run: blow });
+  hitBox(k, cx, RY, Z, 2.4, 2.4, 1, blow);
+  k.tapIt(m, () => pop(true)); // (tap the flying bubble: pop!)
+  k.U.push((dt, tt) => {
+    if (B.ph === 'none' || !near(P, cx, 40)) return; dt = Math.min(dt, .1);
+    if (B.ph === 'grow') { B.r += (B.rT - B.r) * Math.min(1, dt * 4); B.t += dt;
+      if (B.blows === 3 && B.t > .9) { B.ph = 'fly'; B.vy = .9; B.t = 0; B.x0 = B.x; made++; S.tone(500, .9, 'sine', .03, 2); k.say('🫧 It is HUGE! There it goes... JUMP into it to pop it!', true); } }
+    else { B.t += dt; B.y += B.vy * dt; B.x = B.x0 + Math.sin(B.t * .7) * 1.4 + B.t * .25; B.z += (Z - B.z) * Math.min(1, dt);
+      // (only a JUMP pops it: as it lets go its bottom hangs low beside the ring, and standing next to it, or a slow frame
+      //  at the moment it lets go, must not pop it before it has floated)
+      if (!P.grounded && Math.abs(P.x - B.x) < B.r + .3 && P.y + 1.2 > B.y - B.r && P.y + .3 < B.y + B.r) { pop(true); return; }
+      if (B.y > 11) { pop(false); return; } }
+    const w = 1 + Math.sin(tt * 5) * .04 * (B.ph === 'fly' ? 1.5 : 1); if (B.ph === 'grow') { B.x = cx + B.r * .35; B.y = RY - Math.max(0, B.r - RR) * .6; B.z = Z + .25 + B.r * .7; } // (it swells out of the front of the ring, towards her)
+    m.scale.set(B.r * w, B.r / w, B.r * w); m.position.set(B.x, B.y, B.z); });
+  HOOKS.giantBubble = k.G.giantBubble = { cx, stand: cx - STAND, B, blow, pop, get made() { return made; }, get popped() { return popped; }, get mine() { return mine; }, mesh: m };
+}
+
+// =================================================================================================================
+// 🥁 THE SQUISHY JELLY WORLD: THE JELLY DRUMS (area 3, x +296 to +302: between the jelly house and the gummy bear the
+// park was empty). Four round jelly drums in a row beside the path, from a big wide one to a little tall one. Each 🐾 (or a
+// tap on a drum) bonks the next drum: it wobbles and sings its own note, the big one low and slow, the little one high and
+// quick. All four in turn: they play a little tune by themselves, and the fact (big things wobble slowly and sound low,
+// small things wobble fast and sound high). Again and again. Their stands in the area's batch; the drums: one mesh.
+// =================================================================================================================
+export function jellyDrums(k, b) {
+  const P = k.P, S = k.Sound, x0 = k.s0 + 75, Z = -2.4, GAP = 2.2, NOTE = [196, 262, 330, 392], WOB = [5, 8, 12, 17];
+  const D = [{ r: .95, h: .8, c: '#ff4060' }, { r: .78, h: .95, c: '#ffd23f' }, { r: .62, h: 1.1, c: '#5fe068' }, { r: .48, h: 1.25, c: '#59b3ff' }].map((d, i) => ({ ...d, x: x0 + i * GAP, amp: 0, t: 0 }));
+  for (const d of D) b.put(DISC, d.x, .06, Z, '#ffffff', [d.r + .18, .12, d.r + .18]);
+  const defs = D.map(d => b2 => { b2.put(CYL, 0, d.h / 2, 0, d.c, [d.r, d.h, d.r]); b2.put(LOW, 0, d.h, 0, d.c, [d.r * .98, .18, d.r * .98]); // (round jelly top)
+    for (const a of [-.35, .35]) b2.put(TINY, a * d.r, d.h * .62, d.r * .96, '#1a1a2a', [.07, .09, .05]); b2.put(TINY, 0, d.h * .45, d.r * .97, '#1a1a2a', [.12, .05, .04]); }); // (a little smiling face)
+  const M = movers(defs, x0 + GAP * 1.5, 1, Z, 6); k.add(M.mesh);
+  let next = 0, rounds = 0, bonks = 0, tune = -1, tuneT = 0, active = true;
+  const place = () => { for (const d of D) { const q = Math.sin(d.t * WOB[D.indexOf(d)]) * d.amp; M.set(D.indexOf(d), d.x, .12, Z, 1 + q * .18, 1 - q * .25, 1 + q * .18); } M.flush(); };
+  const bonk = (i, quiet) => { const d = D[i]; d.amp = 1; d.t = 0; active = true; bonks++; S.tone(NOTE[i], .5 + (3 - i) * .15, 'sine', .07, 1.2); S.tone(NOTE[i] * 2, .2, 'triangle', .02, 1);
+    k.api.burst(d.x, d.h + .5, Z, [d.c, '#ffffff'], 6, 1.4); if (!quiet) k.disc('jellydrum'); };
+  const play = i => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - x0 - GAP * 1.5) > 9 || tune >= 0) return; bonk(i);
+    if (i === next) { next++; if (next === 1 && !rounds) k.say('🥁 Bonk! The big jelly drum sings a low note. Bonk the next one!', true);
+      if (next === 4) { next = 0; tune = 0; tuneT = -.6; } } else next = i === 0 ? 1 : 0; };
+  k.G.interact.push({ x: x0 - STAND, y: 0, layer: 'space', icon: '🥁', action: 'Bonk a jelly drum', need: () => tune < 0, hintY: 2.4, run: () => play(next) });
+  for (const [i, d] of D.entries()) hitBox(k, d.x, d.h / 2 + .2, Z, d.r * 2, d.h + .4, d.r * 2, () => play(i));
+  place();
+  k.U.push((dt) => {
+    if (!active || !near(P, x0, 40)) return; dt = Math.min(dt, .1); let any = false;
+    if (tune >= 0) { tuneT += dt; if (tuneT >= .32) { tuneT = 0; bonk([0, 1, 2, 3, 3, 2, 1, 0][tune], true); tune++;
+      if (tune === 8) { tune = -1; rounds++; S.chime(); k.disc('jellydrums'); k.api.burst(x0 + GAP * 1.5, 2.4, Z, ['#ff4060', '#ffd23f', '#5fe068', '#59b3ff', '#ffffff'], 24, 2.4);
+        k.say('🥁 A jelly drum song! Big things wobble slowly and sing low notes. Little things wobble fast and sing high notes!', true); } } any = true; }
+    for (const d of D) if (d.amp > 0) { any = true; d.t += dt; d.amp = Math.max(0, d.amp - dt * 1.1); }
+    place(); if (!any) active = false; });
+  HOOKS.jellyDrums = k.G.jellyDrums = { D, x0, stand: x0 - STAND, play, get next() { return next; }, get tune() { return tune; }, get rounds() { return rounds; }, get bonks() { return bonks; }, mesh: M.mesh };
+}

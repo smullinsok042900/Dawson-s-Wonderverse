@@ -14,6 +14,7 @@ import * as K from './spacekit.js';
 import { toy } from './creatures.js';
 import { populate } from './planet-life.js';
 import { tubeAlong, pathRide, star } from './upside.js';
+import { bubbleWand } from './expansion-next.js';
 
 const CYL = new THREE.CylinderGeometry(1, 1, 1, 16), BALL = new THREE.SphereGeometry(1, 20, 14), BOX = new THREE.BoxGeometry(1, 1, 1), CONE = new THREE.ConeGeometry(1, 1, 12);
 const DOT = new THREE.SphereGeometry(1, 6, 4); DOT.userData.shared = true; // (build 135: the shine spots need only 48 triangles, not 560)
@@ -134,6 +135,7 @@ function houses(k) {
   // a second bubble blower out here, for floating up to the houses another way
   const bx = s + 4; b.put(CYL, bx, 1.2, -1.8, '#b07cff', [.9, 2.4, .9]); const ring = new THREE.TorusGeometry(.9, .12, 8, 28); b.put(ring, bx, 4.4, -1.8, '#ffd23f'); ring.dispose();
   k.G.interact.push({ x: bx, y: 0, layer: 'space', icon: '🫧', action: 'Bubble ride!', hintY: 2.4, run: () => { if (P.ride) return; k.say('🫧 Float up in a bubble! JUMP pops it.', true); bubbleRide(k, bx + 1.8); } });
+  bubbleWand(k, b, BALL, film); // (helper/expand) the giant bubble wand, x +206 (expansion-next.js)
   k.add(b.mesh(K.shinyMat()));
   populate(k, [['bubblefish', s + 60 - k.X, -2.6], ['foamy', s + 82 - k.X, -2.8]]);
   k.rocketSign(s + 2);

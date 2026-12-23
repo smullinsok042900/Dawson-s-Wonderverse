@@ -6,6 +6,30 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 289 — THE GIANT BUBBLE WAND AND THE JELLY DRUMS (expansion helper's work)
+- Bubble Universe, past the foam friend: a giant bubble wand stands by a tub of soap. Each 🐾 blows into it and the soap
+  bubble swells in the ring; the third blow lets it float up into the sky, wobbling. Jump up into it (or tap it) and it
+  pops into rainbow sparkles, with the fact that bubbles are always round.
+- Squishy Jelly World's park: four smiling jelly drums in a row from big to little. Each 🐾 bonks the next one; it wobbles
+  and sings its note (the big one low and slow, the little one high and quick), and after all four they play a little
+  tune: big things sound low, small things sound high.
+- Cost: the tub and ring join area 2's existing batch (0 new calls; the bubble is 1 call only while it exists); the drums
+  are one unlit movers mesh (1 call, no per-frame work once still).
+- Tests: all on the final build-289 file, desktop browser with software rendering, not on an iPhone. `node --test` all
+  pass. Full smoke test **350/350**, run alone. New tests with the real 🐾: `bubble-wand.cjs` passed both with `&norender`
+  and drawn. The drawn run first found a real bug: a bubble released next to her popped on her at once. Fixed, so it pops
+  only when she jumps up into it or it is tapped, with a pink and blue rim so it is easy to see. `jelly-drums.cjs` passed
+  with `&norender` and drawn, and its neighbours `jelly-hills.cjs` and `jelly-mould.cjs` passed. Pictures of both:
+  `expand-shots.cjs bubble` and `drums`.
+- Speed (`tests/perf/compare.cjs`, numbers in `PERFORMANCE_LOG.md`): the Bubble Universe against build 287 over 8 runs,
+  all spots +0.2 %, every spot "same" (one run said "faster" at 206). The Squishy Jelly World over 4 runs, all spots
+  −0.6 %, every spot "same".
+
+## Build 288 was held back — THE GRAVITY DROP TOWERS (not shipped)
+- The cheaper drop towers were tried as build 288, but against build 287 the spot where they are seen was still slower
+  (spot 70 44.3 → 48.8 ms, +10 %, slower in all 4 runs; spot 90 +6 %; 3 more draw calls), so they stay switched off
+  (`src/wacky.js`) and build 288 was not shipped. The expansion helper is making them cheaper again.
+
 ## Checkpoint: build 287 — SMOOTHER, MORE LIFELIKE MOVEMENT (animation helper's work) and a keyboard fix
 - Her friend now moves more like a living toy: the walk eases in and out, steps keep pace with the ground (no sliding),
   turning round is a quick swing with a small lean, and she leans forward when she speeds up. A jump starts with a little

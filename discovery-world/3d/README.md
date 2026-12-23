@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 289: The Giant Bubble Wand and the Jelly Drums
+Blow a giant soap bubble three times in the Bubble Universe and jump up to pop it; bonk four jelly drums, big to little, in the Squishy Jelly World.
+
 ## 3D build 287: Smoother movement
 Her friend's walk, turns, jumps, landings, blinks and ear and tail wobble are smoother and more alive, and so are the pets'. The keyboard arrows work again after dress-up.
 

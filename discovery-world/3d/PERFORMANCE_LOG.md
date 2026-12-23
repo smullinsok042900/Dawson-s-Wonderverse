@@ -4,6 +4,15 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 289, the giant bubble wand and the jelly drums (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Bubble Universe against build 287 (288 was held back), on the final file, 8 runs, four in each order: 20 44.9 → 44.8,
+  50 46.9 → 46.4, 80 45.6 → 46.1, 140 49.5 → 48.4, 206 45.2 → 45.5, 230 45.8 → 46.1, 320 45.4 → 46.6 ms; all spots +0.2 %.
+  Every spot was "same" in every run, except one "faster" at 206. Spot 206 (the wand) draws 3 to 4 more calls while a
+  bubble is out.
+- Squishy Jelly World, 4 runs, two in each order: 22 57.0 → 53.2, 50 52.5 → 50.8, 70 43.8 → 45.5, 140 50.5 → 49.2,
+  202 47.0 → 48.0, 230 46.0 → 46.8, 298 47.8 → 47.0, 320 46.5 → 48.0 ms; all spots −0.6 %, every spot "same". These runs
+  were made before the bubble fix, which does not touch the Jelly World.
+
 ## Build 287, smoother movement (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Seaside against build 286, 4 runs, two in each order: −34 87.0 → 84.8, −50 78.5 → 75.5, −70 78.3 → 77.3, −88 82.8 → 86.3 ms;
   all spots −0.8 %. Moon, 2 runs: all spots +0.8 %, every spot "same".
