@@ -6,6 +6,56 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 287 — SMOOTHER, MORE LIFELIKE MOVEMENT (animation helper's work) and a keyboard fix
+- Her friend now moves more like a living toy: the walk eases in and out, steps keep pace with the ground (no sliding),
+  turning round is a quick swing with a small lean, and she leans forward when she speeds up. A jump starts with a little
+  crouch, stretches up, tucks at the top and lands with a soft squash and one small bounce; the second jump adds a happy
+  spin (not with ⚙️ gentle movement). Ears, antennae and tails follow a moment behind, blinks are soft, she breathes and
+  fidgets while standing, and settles into her seat on rides. Pets and wandering creatures turn, hop and land smoothly at
+  any frame rate. Looks only: no speed, jump height, collision or physics value changed; no new materials or shaders.
+- Fixed: after the 👗 panel was opened and closed, the keyboard arrows walked at speed 0 (`keys.scale` was set to false
+  with the other keys). Phones were not affected. New `tests/dress-keys.cjs`.
+- Tests (desktop, software rendering): animation-smooth 27/27, new dress-keys 5/5 (4/5 on build 286: the keyboard check
+  after dress-up fails there, as it should), dressup 22/22, dress-together 4/4, train-together 6/6, dress-saves 4/4;
+  node tests 193/193.
+- Speed against build 286 (`compare.cjs`, both orders): seaside 4 runs, −34 87.0 → 84.8, −50 78.5 → 75.5, −70 78.3 → 77.3,
+  −88 82.8 → 86.3 ms, all spots −0.8 %; moon 2 runs, all spots +0.8 %; woods 6 runs (two flagged one spot each, +21 % and
+  +22 %, which the other runs did not repeat), −160 141.2 → 143.3, −185 156.3 → 155.3, −211 153.7 → 151.7,
+  −240 154.2 → 148.2, −255 153.0 → 155.0 ms, all spots −0.6 %. Draw calls unchanged.
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
+
+## Checkpoint: build 286 — PLAY TOGETHER: SHARED MOMENTS, COLOURS AND RIDING TOGETHER (multiplayer helper's work)
+- When a friend in the same room sets off the Venus volcano, Neptune's diamond rain, Saturn's hexagon storm, the Moon
+  Garden greeting, the jungle rain stick, the conch wave or the toy dominoes, everyone standing nearby sees and hears it
+  too. Friends see the colour picked on the colours shelf. Riding the train together, the driver sits in their own seat.
+  The room's 🚂/🚀 "go to my friend" pictures sit in the 👋 🫧 🚪 row so the door button always fits on a phone.
+- Nothing new runs when not in a room (one property check in each hook). No database rule change.
+- Tests (desktop, software rendering): multiplayer 20/20, multiplayer-extra 26/26 (its domino check now walks to the
+  dominoes, 245 m in, as toy-dominoes.cjs does), space-together 7/7, train-together 6/6, dress-together 4/4,
+  dress-saves 4/4, venus-volcano-garden 7/7, neptune-diamond-rain 10/10, saturn-hex-hop 8/8, saturn-moon-garden 12/12,
+  jungle-puddles 13/13, turtle-conch-wave 11/11, toy-dominoes 10/10; node tests 193/193.
+- voicechat: 33/34 or 32/34, run alone. The one or two checks that miss change from run to run (how loud a friend's
+  voice arrives, or the 🗣️), and build 285 misses them the same way when run alone (33/34 twice). This machine's fake
+  microphone and slow software audio make those level checks unreliable here; this build changes no voice code.
+- Speed against build 285 (`compare.cjs`, both orders): venus 4 runs, 40 52.3 → 51.0, 60 51.3 → 50.0, 100 52.3 → 51.8,
+  160 59.0 → 59.5, 236 53.5 → 54.3, 270 49.8 → 48.8 ms, all spots −0.9 % (one run flagged 40 and 60, the other three did
+  not); jungle 2 runs, all spots −0.3 %, every spot "same". Draw calls unchanged.
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
+
+## Checkpoint: build 285 — THE BALL PIT CAN BE WALKED ACROSS (the family's request)
+- Walking over the ball pit's deep part used to start swimming and sink her, and climbing out the far side was hard, so she
+  often ended up in the secret underground without meaning to. Now she walks across on top of the balls like the rest of
+  the pit (`shaftCover` in `src/main.js`). She goes down only when she asks: ▼ (or the stick pulled down), the down
+  picture bubble, or the 🐾 while standing on the deep part. Swimming back up, she stands on the balls again.
+- Tests (desktop, software rendering): new `tests/ballpit-cross.cjs` 8/8, both without drawing and drawn, with the real
+  ▶ ◀ ▼ and 🐾 (walk across with ▶ and back with ◀ staying on top, standing still stays on top, ▼ and the 🐾 dive, JUMP
+  swims back up); caves 26/26, underground-camera 16/16, star-bits 19/19; node tests 192/192.
+- Speed against build 284 (`compare.cjs underground`, 6 runs, three in each order): 5 m 128.8 → 132.2, 9.4 m 130.3 → 134.2,
+  20 m 117.3 → 117.2, 40 m 103.7 → 103.2, 52 m 99.8 → 100.2 ms; all spots +1.2 %. Two single runs flagged one spot each
+  (+13 %, +15 %) and neither repeated in the other five runs; draw calls unchanged. The only new work per frame is a few
+  comparisons. Counted as the same speed. Seaside against build 284 (4 runs): every spot "same".
+- **Full smoke test** (run alone, on this exact file): 350/350 checks passed. Not measured on an iPhone.
+
 ## Checkpoint: build 284 — A MUCH BIGGER DRESS-UP (the family's request; dress-up helper's work)
 - Patterns and a second colour for her friend; 🎲 "surprise me"; 10 new things to wear, with real shelf pictures made from
   their own 3D models.

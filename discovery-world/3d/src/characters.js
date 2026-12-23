@@ -401,7 +401,13 @@ export function buildCharacter(kind, style = {}) {
 
 // ---------------------------------------------------------------- animation
 const spring = () => ({ x: 0, v: 0 });
-function stepSpring(s, target, k, damp, dt) { s.v += (target - s.x) * k * dt; s.v *= Math.exp(-damp * dt); s.x += s.v * dt; return s.x; }
+// (animation pass) a slow frame is cut into small steps, so a spring can never blow up
+function stepSpring(s, target, k, damp, dt) {
+  let n = dt > .034 ? Math.min(8, Math.ceil(dt * 30)) : 1; const h = Math.min(dt, .25) / n, e = Math.exp(-damp * h);
+  while (n-- > 0) { s.v += (target - s.x) * k * h; s.v *= e; s.x += s.v * h; }
+  if (s.x !== s.x || s.v !== s.v) s.x = s.v = 0;
+  return s.x;
+}
 
 export function animateCharacter(kind, P, A, s, dt, extra) {
   const { run, phase, sq, r, act, ak, air } = extra, B = P.B, sin = Math.sin, t = A.t;
@@ -475,9 +481,10 @@ export function animateCharacter(kind, P, A, s, dt, extra) {
     if (P.core) P.core.scale.setScalar(1 + sin(t * 3) * .08 + r * .3);
   }
   // eyes: blink, happy squint, look a little toward where you're going
-  A.blink -= dt; const closed = A.blink < .12; if (A.blink < 0) A.blink = 2 + Math.random() * 3;
+  // (animation pass) the lids close and open over a few frames (not on / off), and now and then she blinks twice
+  A.blink -= dt; const lid = Math.min(1, Math.abs(A.blink - .09) / .09); if (A.blink < 0) A.blink = Math.random() < .18 ? .3 : 2 + Math.random() * 3;
   const happy = (s.happy > 0 || r > 0) ? 1 : 0;
-  P.eyes.forEach(e => setLids(e, closed ? 0 : 1 - happy * .25, happy));
+  P.eyes.forEach(e => setLids(e, lid * (1 - happy * .25), happy));
   glance(P.eyes, dt);
   const ms = happy ? 1 : act ? .55 : .001; P.mouth.scale.setScalar(P.mouth.scale.x + (ms - P.mouth.scale.x) * Math.min(1, dt * 10));
 }

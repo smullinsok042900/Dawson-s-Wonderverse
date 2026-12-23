@@ -4,6 +4,24 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 287, smoother movement (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Seaside against build 286, 4 runs, two in each order: −34 87.0 → 84.8, −50 78.5 → 75.5, −70 78.3 → 77.3, −88 82.8 → 86.3 ms;
+  all spots −0.8 %. Moon, 2 runs: all spots +0.8 %, every spot "same".
+- Whispering Woods (many creatures, each with a little more movement maths), 6 runs, three in each order:
+  −160 141.2 → 143.3, −185 156.3 → 155.3, −211 153.7 → 151.7, −240 154.2 → 148.2, −255 153.0 → 155.0 ms; all spots −0.6 %.
+  The first run flagged −211 (+21 %) and a later one −240 (+22 %); neither repeated. Draw calls unchanged.
+
+## Build 286, Play Together shared moments (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Venus against build 285, 4 runs, two in each order: 40 52.3 → 51.0, 60 51.3 → 50.0, 100 52.3 → 51.8, 160 59.0 → 59.5,
+  236 53.5 → 54.3, 270 49.8 → 48.8 ms; all spots −0.9 %. One run flagged 40 and 60 (+13 %, +18 %); the other three did not.
+- Jungle, 2 runs (one in each order): all spots −0.3 %, every spot "same". Draw calls unchanged. Outside a room the new
+  work is one property check in each hook.
+
+## Build 285, the ball pit can be walked across (desktop, software rendering; `tests/perf/compare.cjs underground`; not iPhone numbers)
+- Against build 284, 6 runs, three in each order: 5 m 128.8 → 132.2, 9.4 m 130.3 → 134.2, 20 m 117.3 → 117.2,
+  40 m 103.7 → 103.2, 52 m 99.8 → 100.2 ms; all spots +1.2 %. One run flagged 9.4 m (+13 %) and another 40 m (+15 %); neither
+  repeated in the other five runs, and draw calls are unchanged. Seaside, 4 runs: every spot "same".
+
 ## Build 284, a much bigger dress-up (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
 - Against build 283, 4 runs, two in each order: -34 73.0 → 70.8, -50 69.8 → 69.8, -70 68.3 → 68.3, -88 70.0 → 73.0 ms
   (+12 % in one run, −3 % in another); all spots +0.3 %, every spot "same", draw calls unchanged (83/73/110/74).

@@ -39,6 +39,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const yawOf = (a, dx, dz) => a.sp.fwd === 'x' ? Math.atan2(-dz, dx) : Math.atan2(dx, dz);
 const setLeg = (B, name, angle) => { if (B[name]) B[name].rotation.z = angle; };
+const ease = (dt, rate) => 1 - Math.exp(-dt * rate); // (animation pass) the share of the way to go this frame: the same motion at any frame rate
 
 export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles = [] }) {
   const agents = [];
@@ -99,7 +100,7 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
     else if (a.follower) {
       const tp = ctx.trailAt(2 + a.slot * 3);
       const back = .85 + a.slot * .62, side = (a.slot % 2 ? .95 : .45);
-      tx = tp[0] - P.facing * back; tz = tp[2] + side; a.baseY += (tp[1] - a.baseY) * Math.min(1, dt * 8);
+      tx = tp[0] - P.facing * back; tz = tp[2] + side; a.baseY += (tp[1] - a.baseY) * ease(dt, 8);
       const far = Math.hypot(tx - a.x, tz - a.z);
       if (far > 16 || Math.abs(tp[1] - a.baseY) > 6) { a.x = tx; a.z = tz; a.baseY = tp[1]; emote(a, '✨'); }
       maxV = a.sp.v * (far > 2.5 ? 2.6 : far > 1 ? 1.6 : 1) + Math.abs(P.vx || 0) * 1.05; // catch up when you run
@@ -120,7 +121,7 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
     { const sx = a.x - P.x, sz = a.z - (P.z ?? 0), d2 = sx * sx + sz * sz; if (d2 < .55 && d2 > 1e-6 && Math.abs(P.y - a.baseY) < 1.2) { const d = Math.sqrt(d2); ax += sx / d * (.75 - d) * 5; az += sz / d * (.75 - d) * 5; } }
     if (a.sp.gait === 'perch' || a.sp.gait === 'slide' || a.state === 'sit' || a.state === 'sleep' || a.tapped > 0) { ax = 0; az = 0; }
     // smooth acceleration (no instant starts or stops)
-    const acc = Math.min(1, dt * (a.sp.gait === 'fly' ? 3 : 6)); a.vx += (ax - a.vx) * acc; a.vz += (az - a.vz) * acc;
+    const acc = ease(dt, a.sp.gait === 'fly' ? 3 : 6); a.vx += (ax - a.vx) * acc; a.vz += (az - a.vz) * acc;
     const v = Math.hypot(a.vx, a.vz);
     a.x += a.vx * dt; a.z += a.vz * dt;
 
@@ -131,7 +132,7 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
     else if (a.tapped > 0 || a.state === 'curious' || (a.follower && dPlayer < 6) || dPlayer < 3.2) wantYaw = yawOf(a, dxP, dzP + 2.5); // toward the player, a little toward the camera too
     else if (a.state === 'look') wantYaw = yawOf(a, a.lookX - a.x, a.lookZ - a.z);
     else wantYaw = yawOf(a, a.lastDir * .9, 1); // resting: a three-quarter view towards the camera
-    if (a.spin > 0) { a.spin -= dt; a.yaw += dt * 9; } else if (a.state !== 'sleep' && !a.noTurn) a.yaw += clamp(angDiff(a.yaw, wantYaw), -a.sp.turn * dt, a.sp.turn * dt);
+    if (a.spin > 0) { a.spin -= dt; a.yaw += dt * 9; } else if (a.state !== 'sleep' && !a.noTurn) a.yaw += clamp(angDiff(a.yaw, wantYaw) * ease(dt, 12), -a.sp.turn * dt, a.sp.turn * dt); // (animation pass) the turn slows into its new heading instead of stopping dead (never faster than before)
 
     // the gait: phase advances with distance actually travelled (so feet don't slide)
     const g = a.sp.gait; let bob = 0, roll = 0, pitch = 0, sy = 1;
@@ -140,7 +141,7 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
       if (v > .2 || prevFrac > .05) a.phase += Math.max(v, 1.4) * dt / a.sp.stride;
       const f = a.phase % 1; if (f < prevFrac) { a.landing = .18; a.onLand && a.onLand(); }
       bob = a.sp.h * Math.sin(Math.PI * f) * (g === 'skip' ? (Math.floor(a.phase) % 2 ? .6 : 1) : 1); pitch = -Math.cos(Math.PI * f) * .18 * Math.min(1, v);
-      a.landing = Math.max(0, a.landing - dt); sy = 1 - a.landing * .8 + Math.sin(Math.PI * f) * .06;
+      a.landing = Math.max(0, a.landing - dt); sy = 1 - Math.sin(Math.PI * (1 - a.landing / .18)) * (a.landing > 0 ? .13 : 0) + Math.sin(Math.PI * f) * .06; // (animation pass) the landing squash swells in and out (it used to appear in one frame)
     } else if (g === 'trot' || g === 'walk' || g === 'waddle') {
       a.phase += v * dt / a.sp.stride; const s = Math.sin(TAU * a.phase); bob = Math.abs(s) * a.sp.h * Math.min(1, v); roll = g === 'waddle' ? s * a.sp.roll * Math.min(1, v * 1.5) : 0; pitch = -Math.min(.12, v * .03);
     } else if (g === 'fly') {
@@ -150,8 +151,8 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
     if (a.hopReact > 0) bob += Math.sin((1 - a.hopReact / .55) * Math.PI) * .35;
     if (a.tapped > 0) { const k = 1 - a.tapped / 1.6; bob += Math.abs(Math.sin(k * Math.PI * 3)) * .4 * (1 - k); }
     if (a.state === 'play' && a.radius > 0) { bob += Math.abs(Math.sin((t + a.seed) * 7)) * .22; a.yaw += dt * 5; }
-    a.sit += ((a.state === 'sit' || a.state === 'sleep' ? 1 : 0) - a.sit) * Math.min(1, dt * 3);
-    a.sleep += ((a.state === 'sleep' ? 1 : 0) - a.sleep) * Math.min(1, dt * 2);
+    a.sit += ((a.state === 'sit' || a.state === 'sleep' ? 1 : 0) - a.sit) * ease(dt, 3);
+    a.sleep += ((a.state === 'sleep' ? 1 : 0) - a.sleep) * ease(dt, 2);
     if (a.stretch > 0) sy *= 1 + Math.sin((1 - a.stretch / 1.2) * Math.PI) * .12;
     sy *= 1 - a.sit * .08;
 
@@ -180,7 +181,7 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
       const lx = a.state === 'look' ? a.lookX : P.x, lz = a.state === 'look' ? a.lookZ : (P.z ?? 0) + 2;
       hy = clamp(angDiff(a.yaw, yawOf(a, lx - a.x, lz - a.z)), -.7, .7);
     } else hy = Math.sin(t * .5 + a.seed) * .25;
-    a.headYaw += (hy - a.headYaw) * Math.min(1, dt * 4);
+    a.headYaw += (hy - a.headYaw) * ease(dt, 4);
     const head = B.head || B.neck;
     if (head) { head.rotation.y = a.headYaw; head.rotation.x = a.sleep * .35 + (a.state === 'look' ? Math.sin(t * 2 + a.seed) * .08 : 0); }
     if (B.tail && (a.tapped > 0 || a.state === 'curious' || a.state === 'play' || (a.follower && v > .3))) B.tail.rotation.y = Math.sin(t * 16 + a.seed) * .6;

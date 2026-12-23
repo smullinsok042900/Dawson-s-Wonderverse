@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info ? '  — ' + info : ''}`); ok ? pass++ : fail++; };
 (async () => {
-  const PORT = 18797, relay = start(PORT, { strict: true }), file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
+  const PORT = 18807, relay = start(PORT, { strict: true }), file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const open = async () => { const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); const p = await ctx.newPage(); p.setDefaultTimeout(120000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(`file://${file}?test&mp=ws://127.0.0.1:${PORT}`, { timeout: 600000 }); await p.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await p.locator('#playBtn').tap(); await sleep(1500); return p; };
@@ -28,12 +28,17 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     for (const p of [A, B]) await p.evaluate(() => document.getElementById('mpPanel').classList.remove('show'));
     const idA = await A.evaluate(() => __DDW3.G.mp._id()), idB = await B.evaluate(() => __DDW3.G.mp._id());
 
+    // ---- the colours shelf: B picks a colour: A's copy of B is rebuilt in that colour, and an older game would skip it
+    const kindB = await B.evaluate(() => { const P = __DDW3.player, k = P.creature || 'pip'; __DDW3.world.styles = __DDW3.world.styles || {}; __DDW3.world.styles[k] = '#b58cff'; return k; });
+    check('B picks a colour on the colours shelf: A sees B in that colour', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.body === '#b58cff' && o.model; }, idB, 20000), JSON.stringify({ kindB, ps: (relayState(idB) || {}).ps }));
+    check('…sent inside the pets text, under the rules\' 60 letters', /(^|,)#b58cff$/.test((relayState(idB) || {}).ps || '') && ((relayState(idB) || {}).ps || '').length < 60);
     // ---- B dresses up, then goes to a dimension (x past 9000): still sent, outfit too, and A (on Earth) does not see B there
     await B.evaluate(() => { const P = __DDW3.player, w = __DDW3.world; w.wear = w.wear || {}; w.wear[P.creature || 'pip'] = { head: 'crown' }; });
     await goPlace(B, 'toy'); const inToy = await onPlace(B, 'toy');
     const bx = await B.evaluate(() => __DDW3.player.x);
     check('B flies to the Toy dimension (past x = 9000): the room accepts every state B sends', inToy && bx > 9000 && await until(A, ([id, x]) => { const o = __DDW3.G.mp.others.get(id), st = o && o.interp.at(performance.now()); return st && st.l === 'space' && Math.abs(st.x - x) < 5; }, [idB, bx], 30000) && !relay.rejected, JSON.stringify({ bx, rejected: relay.rejected, why: (relay.rejections || []).slice(0, 2) }));
     check('…and B\'s outfit is still sent from there', /crown/.test((relayState(idB) || {}).a || ''), JSON.stringify(relayState(idB)));
+    check('…and A\'s copy of B wears it, in B\'s colour', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.body === '#b58cff' && /crown/.test(o.wornCode || ''); }, idB, 20000));
     const fA = await friend(A, idB); check('A on Earth does not see B, who is in another world (nor B\'s pets)', fA && !fA.vis && fA.pets.every(v => !v), JSON.stringify(fA));
     check('B is not dropped as "left" while away (after 25 s)', await (async () => { await sleep(25000); return A.evaluate(id => __DDW3.G.mp.others.has(id), idB); })());
 
@@ -42,6 +47,14 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     await B.evaluate(() => { __DDW3.player.x = __DDW3.player.x + 3; });
     check('A flies to the same dimension: A sees B there, in the right place', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && Math.abs(o.model.root.position.x - __DDW3.player.x) < 20; }, idB, 30000), JSON.stringify(await friend(A, idB)));
 
+    // ---- a shared moment in a dimension too (build 283's toy dominoes): A pushes them, B 5 m away sees the chain fall
+    { const putX = (p, x) => p.evaluate(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.z = 0; P.vx = 0; P.grounded = true; }, x);
+      const near = await until(A, () => !!__DDW3.G.dominoes, null, 5000) || (await A.evaluate(() => __DDW3.G.spaceBounds[0] - 1 + 245).then(x => putX(A, x)), await until(A, () => !!__DDW3.G.dominoes, null, 60000));
+      const dx0 = near ? await A.evaluate(() => __DDW3.G.dominoes.x0) : 0;
+      if (near) { await putX(A, dx0 - 1); await putX(B, dx0 + 4); await until(A, () => __DDW3.G.dominoes.phase === 'up', null, 30000); await until(B, () => !!__DDW3.G.dominoes, null, 60000); await sleep(2000); }
+      const w1 = await B.evaluate(id => { const o = __DDW3.G.mp.others.get(id); return o ? o.waveAt || 0 : -1; }, idA);
+      if (near) await A.evaluate(() => __DDW3.G.dominoes.push());
+      check('A pushes the toy dominoes in the Toy dimension: B, beside them, sees the chain fall too', near && await until(B, ([id, w]) => { const o = __DDW3.G.mp.others.get(id); return o && o.waveAt > w; }, [idA, w1], 20000), JSON.stringify({ near, dx0 })); }
     // ---- neighbouring planets: A at the far end of the Moon, B just arrived on Mercury (about 70–80 m along): not seen
     await goPlace(A, 'moon'); await goPlace(B, 'mercury'); await onPlace(A, 'moon'); await onPlace(B, 'mercury');
     await A.evaluate(() => { const P = __DDW3.player, bnd = __DDW3.G.spaceBounds; P.x = bnd[1] - 1; P.vx = 0; });
@@ -59,6 +72,22 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); o.model.root.userData.tap({ point: o.model.root.position }); }, idB);
     check('A taps B: B is tickled (on B\'s screen)', await until(B, () => /tickles you/.test(document.getElementById('toast').textContent), null, 20000));
     check('a friend\'s creature is tappable and is not taken for my own creature', await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); let mine = false; o.model.root.traverse(q => { if (q.userData.creature) mine = true; }); return !mine && __DDW3.G.taps.includes(o.model.root); }, idB));
+
+    // ---- SHARED MOMENTS: on Venus, A wakes a volcano in the Volcano Garden: B, 6 m away, sees it (and a 👋 over A); not
+    //      when B is 60 m away; and B gets no discovery from A's volcano (only pictures and sounds)
+    for (const p of [A, B]) await goPlace(p, 'venus'); await onPlace(A, 'venus'); await onPlace(B, 'venus');
+    const VX = await A.evaluate(() => __DDW3.G.spaceBounds[0] - 1);
+    const put = (p, x) => p.evaluate(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; }, x);
+    await put(A, VX + 229); await put(B, VX + 235);
+    const built = await until(A, () => !!__DDW3.G.volcanoGarden, null, 90000) && await until(B, () => !!__DDW3.G.volcanoGarden, null, 90000); await sleep(1500);
+    const fxSeen = () => B.evaluate(id => { const o = __DDW3.G.mp.others.get(id); return o ? o.waveAt || 0 : -1; }, idA);
+    const erupt = () => A.evaluate(() => { const v = __DDW3.G.volcanoGarden.list[0], it = __DDW3.G.interact.find(i => i.icon === '🌋' && Math.abs(i.x - v.x) < .5); it.run(); return v.x; });
+    let w0 = await fxSeen(); await erupt();
+    check('A wakes a Venus volcano: B, standing nearby, sees the eruption too (with a 👋 over A)', built && await until(B, ([id, w]) => { const o = __DDW3.G.mp.others.get(id); return o && o.waveAt > w; }, [idA, w0], 20000));
+    check('…and it gives B no discovery of its own (pictures and sounds only)', !(await B.evaluate(() => __DDW3.world.disc.has('venusvolcano_red'))));
+    await put(B, VX + 170); await sleep(2500); w0 = await fxSeen(); await sleep(2200); await A.evaluate(() => { const v = __DDW3.G.volcanoGarden.list[1], it = __DDW3.G.interact.find(i => i.icon === '🌋' && Math.abs(i.x - v.x) < .5); it.run(); });
+    await sleep(5000); check('…a friend 60 m away does not see it', (await fxSeen()) === w0);
+    check('the shared moment went through the rules (a wave aimed at fx:volcano:<x>)', !relay.rejected);
 
     // ---- back to Earth, both sail out: each sees the other in a boat, and the states fit the rules
     for (const p of [A, B]) await p.evaluate(() => __DDW3.G.space.goHome());

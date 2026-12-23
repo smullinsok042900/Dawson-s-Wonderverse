@@ -185,7 +185,7 @@ let creature = null;
 // soft contact shadow on the ground under the creature (shrinks and fades as it jumps)
 const shadowMat = new THREE.MeshBasicMaterial({ map: G.aoTex, transparent: true, depthWrite: false, opacity: 1, polygonOffset: true, polygonOffsetFactor: -4 });
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), shadowMat); blob.rotation.x = -Math.PI / 2; blob.renderOrder = 3; blob.userData.dynamic = true; /* (build 33: it follows you; never part of a scenery slice) */ scene.add(blob);
-function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g = player.layer === 'room' && G.roomGround ? G.roomGround(x) : y > UG.ceil + .05 && !inShaftX(x) ? 0 : player.layer === 'in' ? 0 : UG.floor - ugDrop(x); if (player.layer === 'in' && y >= IN.f2 - .05) g = IN.f2; for (const z of platformIndex.query(G.platforms, x, player.layer, frameNow)) if (z.layer === player.layer && x >= z.a && x <= z.b && z.y <= y + .01 && z.y > g) g = z.y; return g; }
+function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g = player.layer === 'room' && G.roomGround ? G.roomGround(x) : y > UG.ceil + .05 && (!inShaftX(x) || (G.shaftCover && y >= -.05)) ? 0 : player.layer === 'in' ? 0 : UG.floor - ugDrop(x); if (player.layer === 'in' && y >= IN.f2 - .05) g = IN.f2; for (const z of platformIndex.query(G.platforms, x, player.layer, frameNow)) if (z.layer === player.layer && x >= z.a && x <= z.b && z.y <= y + .01 && z.y > g) g = z.y; return g; }
 // (build 144) SOMETHING IN HER HAND: G.hold(obj) puts a fishing rod, a snowball... at her side, moving with her (whichever
 //  friend she plays); G.hold(null) puts it down. The object is the activity's own (it is not freed here).
 const handG = new THREE.Group(); scene.add(handG);
@@ -199,7 +199,7 @@ function lookOf(kind) { const p = (world.patterns || {})[kind], look = p ? { bod
 function clothesOf(kind) { return (world.clothes || {})[kind] || null; }
 function setCreature(kind) {
   if (creature) { scene.remove(creature.root); freeLater(creature.root); } /* (build 107: free the old friend: it used to stay on the graphics chip) */
-  player.creature = kind; creature = makeCreature(kind, lookOf(kind)); scene.add(creature.root); wear(creature.parts, kind, (world.wear || {})[kind]); wearClothes(creature.parts, kind, clothesOf(kind)); /* (second slice: a skirt or tutu) */ /* (build 101: her outfit for this friend) */
+  player.creature = kind; creature = makeCreature(kind, lookOf(kind)); scene.add(creature.root); G.anim = creature.anim; /* (animation pass: the blend values, for the tests) */ wear(creature.parts, kind, (world.wear || {})[kind]); wearClothes(creature.parts, kind, clothesOf(kind)); /* (second slice: a skirt or tutu) */ /* (build 101: her outfit for this friend) */
   { const bb = new THREE.Box3().setFromObject(creature.root); G.headTop = bb.max.y - creature.root.position.y; } // (for the princess crown)
   document.querySelectorAll('.creatureChoice').forEach(b => b.classList.toggle('chosen', b.dataset.c === kind));
 }
@@ -380,7 +380,7 @@ G.tapBucket = (k, c, x) => {
 // ---------------- ball pit ----------------
 const pitM = new THREE.Matrix4();
 G.pit.balls.forEach(b => { b.hx = b.x; b.hz = b.z; b.hy = b.y; });
-G.splashPit = () => { G.pit.balls.forEach(b => { b.vy += 2 + Math.random() * 4; b.vx += (Math.random() - .5) * 3; }); Sound.pop(); Sound.whoosh(); burst(12, 1, 0, ['#65dcec', '#ffda68', '#b587ff', '#ff67ab'], 20, 3); discover('ballpit', 'Splash! Jump into the ball pit!'); };
+G.splashPit = () => { if (player.layer === '' && inShaftX(player.x) && player.y > -.1 && !player.ride) player.diveT = .6; /* (build 285: the 🐾 on the deep part dives her in) */ G.pit.balls.forEach(b => { b.vy += 2 + Math.random() * 4; b.vx += (Math.random() - .5) * 3; }); Sound.pop(); Sound.whoosh(); burst(12, 1, 0, ['#65dcec', '#ffda68', '#b587ff', '#ff67ab'], 20, 3); discover('ballpit', 'Splash! Jump into the ball pit!'); };
 function updatePit(dt) {
   const P = player, near = P.layer === '' && P.x > 6 && P.x < 18;
   for (const b of G.pit.balls) {
@@ -617,7 +617,7 @@ const DOORS = [
   { kind: 'door', layer: '', x: KINGDOM.castle, y: 0, z: -2.6, go: () => kingdom.enterCastle() },          // into the Princess Castle
   { kind: 'out', layer: 'castle', x: 2001.9, y: 0, z: -3.6, go: () => kingdom.leaveCastle() },             // and back out
 ];
-function dive() { const P = player; if (P.ride || P.layer !== '' || Math.abs(P.x - 12.6) > 4 || P.y > 1.5) return; P.x = 12.6; P.vy = -2; P.grounded = false; P.vx = 0; Sound.whoosh(); }
+function dive() { const P = player; if (P.ride || P.layer !== '' || Math.abs(P.x - 12.6) > 4 || P.y > 1.5) return; P.x = 12.6; P.vy = -2; P.grounded = false; P.vx = 0; P.diveT = .6; /* (build 285: the deep part is walked on now, so ▼ opens it) */ Sound.whoosh(); }
 G.useLift = () => {
   const P = player; if (P.ride || P.layer !== '' || Math.abs(P.x - UG.lift) > 2) { Sound.click(); return; }
   const down = P.y > -1; if (!P.grounded) return;
@@ -976,7 +976,7 @@ function jump() {
   if (P.ride && P.ride.type === 'kart') { if (P.ride.hop === 0) { P.ride.hopV = 7.5; Sound.boing(); discover('kartjump', 'Kart jump!'); } return; }
   if (P.ride) { if (P.ride.type === 'slide' || P.ride.type === 'coaster' || P.ride.noExit) return; /* (build 65: no hopping out of the roller coaster mid-air) */ const wasWhale = P.ride.type === 'whale'; P.y = Math.max(P.y, 0); const z = P.z; endRide(P.ride.type === 'carousel' ? 3 * P.facing : 0, 7); P.z = wasWhale ? 0 : z; if (wasWhale) { P.floaty = true; toast('🪂 Floating down gently!'); } Sound.jump(1); return; }
   if (P.swim) { P.vy = 5.6; Sound.tone(420 + Math.random() * 120, .12, 'sine', .05, 1.6); burst(P.x, P.y + .3, P.z, ['#65dcec', '#ffda68', '#ff67ab', '#fff'], 6, 1.5); discover('swim', 'Swim, swim! Tap JUMP to swim up.'); return; }
-  if (P.jumps < 2) { const J = CREATURES[P.creature].jump; P.vy = J[P.jumps] * (world.comfort?.relaxed ? 1.08 : 1) * (P.layer === 'space' && G.gravSign === -1 ? -1 : 1); P.jumps++; P.grounded = false; Sound.jump(P.jumps); burst(P.x, P.y + .1, P.z, ['#ffec83', '#fff', '#a9efff'], 8, 1.5); if (P.jumps === 2) discover('doublejump', 'Double jump! Reach the high places.'); }
+  if (P.jumps < 2) { const J = CREATURES[P.creature].jump; P.vy = J[P.jumps] * (world.comfort?.relaxed ? 1.08 : 1) * (P.layer === 'space' && G.gravSign === -1 ? -1 : 1); P.jumps++; if (P.jumps === 2) P.djN = (P.djN || 0) + 1; /* (animation pass: her own second JUMP, for the spin) */ P.grounded = false; Sound.jump(P.jumps); burst(P.x, P.y + .1, P.z, ['#ffec83', '#fff', '#a9efff'], 8, 1.5); if (P.jumps === 2) discover('doublejump', 'Double jump! Reach the high places.'); }
 }
 function doAction() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
@@ -1120,7 +1120,7 @@ const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFri
   setLook: ({ colour, pattern, clothes, eye } = {}) => { const k = player.creature; if (eye !== undefined) { world.eyes = world.eyes || {}; if (EYE_COLOURS.includes(eye)) world.eyes[k] = eye; else delete world.eyes[k]; } if (colour) { world.styles = world.styles || {}; world.styles[k] = colour; } if (clothes !== undefined) { world.clothes = world.clothes || {}; const c = cleanClothes(clothes); if (c) world.clothes[k] = c; else delete world.clothes[k]; } if (pattern !== undefined) { world.patterns = world.patterns || {}; const p = cleanPattern(pattern); if (p) world.patterns[k] = p; else delete world.patterns[k]; } setCreature(k); creature.cheer(); discover('pattern', 'Spots and stripes!'); saveSoon(); },
   rewear: () => { wear(creature.parts, player.creature, (world.wear || {})[player.creature]); creature.cheer(); G.mp && G.mp._outfitChanged && G.mp._outfitChanged(); },
   Sound, speak: t => voice.speak(t), spin: dx => { G.dressSpin = dx == null ? null : (G.dressSpin ?? creature.root.rotation.y) + dx * .015; },
-  opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = false; player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
+  opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = kk === 'scale' ? 1 : false; /* (build 287: keys.scale stays 1, or the keyboard arrows walked at speed 0 after dress-up) */ player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
   cheer: slot => { const m = creature.parts && creature.parts.worn && creature.parts.worn[slot]; if (!m) return; m.updateWorldMatrix(true, false); const p = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld); burst(p.x, p.y, p.z, ['#fff', '#ffe36e', '#ff9fd8', '#9fd8ff'], 14, 2.2); } });
 G.bubbles = initBubbles({ scene, P: player, keys, creature: () => creature, burst, Sound, say: m => toast(m), speak: t => voice.speak(t), headTop: () => G.headTop || 1.8, camPull: v => { G.camPull = v; }, place: el => G.besidePaw(el) }); /* (build 106: only does anything inside a Play Together room) */
 G.toast = toast; /* (build 195: the cave stairs hint) */ G.dress = dress; G.me = () => creature; G.wearMesh = accessoryMesh; G.lifeMesh = lifeMesh; G.lifePets = LIFE_PETS; G.wearCats = WEAR_CATS; G.wearItems = WEAR_ITEMS; G.wearPics = WEAR_PICS; /* (tests: her character) */
@@ -1152,7 +1152,12 @@ function updatePlayer(dt) {
   }
   if (h) P.facing = h;
   // swimming in the deep part of the ball pit
-  const swim = (P.layer === '' && inShaftX(P.x) && P.y < .45 && P.y > UG.swimBottom) || P.layer === 'sea'; // (build 43: everywhere in the deep pool and the underwater world)
+  // (build 285, the family's request) the deep part of the ball pit is walked ACROSS on top of the balls; she only sinks
+  //  down to the secret underground when she asks to: ▼ (or the stick pulled down) or the 🐾 while standing on it
+  if (P.diveT > 0) P.diveT -= dt;
+  const wantDive = keys.down || readStick().y < -.5 || P.diveT > 0;
+  const shaftCover = P.layer === '' && inShaftX(P.x) && P.y >= -.05 && !wantDive && !(P.swim && P.vy < 0); G.shaftCover = shaftCover;
+  const swim = (P.layer === '' && inShaftX(P.x) && P.y < .45 && P.y > UG.swimBottom && !shaftCover) || P.layer === 'sea'; // (build 43: everywhere in the deep pool and the underwater world)
   if (swim && !P.swim && P.vy <= 0 && P.layer === '') P.vy = -3.2; // plunge in with a splash
   if (swim && !P.swim && P.layer === '') { Sound.tone(300, .25, 'sine', .05, .6); burst(P.x, Math.max(P.y, 0) + .6, 0, ['#65dcec', '#ffda68', '#b587ff', '#ff67ab'], 12, 2); discover('dive', 'The deep part! Swim down through the balls to a secret place. JUMP swims up!'); }
   P.swim = swim; if (swim && P.layer === '') P.fromShaft = true;
@@ -1204,7 +1209,7 @@ function updatePlayer(dt) {
     }
   }
   // the floor: normally y 0; under the floor (or down the deep shaft) it is the underground floor
-  const gy = P.layer === 'sea' ? SEA.floor : P.layer === 'room' && G.roomGround ? G.roomGround(P.x) /* (build 158: the deep caves' river and digging wall go below the floor) */ : P.layer !== '' ? 0 : (P.y > UG.ceil + .05 && !inShaftX(P.x)) ? 0 : UG.floor - ugDrop(P.x); /* (build 195: the cave stairs step down) */
+  const gy = P.layer === 'sea' ? SEA.floor : P.layer === 'room' && G.roomGround ? G.roomGround(P.x) /* (build 158: the deep caves' river and digging wall go below the floor) */ : P.layer !== '' ? 0 : (P.y > UG.ceil + .05 && (!inShaftX(P.x) || shaftCover)) ? 0 : UG.floor - ugDrop(P.x); /* (build 195: the cave stairs step down) */
   if (P.y <= gy) { if (!P.grounded && P.vy < -6) Sound.land(); P.y = gy; P.vy = 0; P.grounded = true; P.groundZ = (P.layer === 'space' && G.iceZ != null && G.space && G.space.here() === 'uranus') ? G.iceZ : 0; /* (build 85: the Uranus rink steers your depth) */ if (gy < 0) discover('underground', 'A secret underground world! Explore the caves.'); }
   if (P.layer === '' && P.y < UG.ceil - .05) { // underground ceilings (low in the crawl tunnel, open under the shaft)
     const tun = P.x > UG.tunnel[0] && P.x < UG.tunnel[1], c = tun ? UG.tunnelCeil : inShaftX(P.x) ? null : UG.ceil, Hh = tun ? .9 : 1.5;
@@ -1565,7 +1570,7 @@ function frame() {
   if (handG.children.length) { const f = P.facing || 1; handG.visible = creature.root.visible; handG.position.set(ix + f * .42, iy + .62, iz + .32); handG.rotation.y = f > 0 ? 0 : Math.PI; } // (build 144) what she holds (a fishing rod, a snowball...)
   { const gy = P.ride ? P.y : groundUnder(P.x, P.y), hgt = Math.max(0, P.y - gy), k = Math.max(.25, 1 - hgt / 4); blob.visible = !(P.ride && (P.ride.type === 'slide' || P.ride.type === 'coaster')) && !P.swim && !G.playerHidden; blob.position.set(P.x, gy + .015, P.z); blob.scale.setScalar(k); shadowMat.opacity = k; }
   { const sliding = P.ride && (P.ride.type === 'slide' || P.ride.type === 'kart' || P.ride.type === 'train' || P.ride.type === 'whale'), k = Math.min(1, dt * 10), sm = (P.layer === 'space' && P.sizeMul) || 1, sy = (P.crawl ? .6 : sliding ? .62 : 1) * sm, sx = (P.crawl ? 1.15 : sliding ? .62 : 1) * sm; /* (build 71: P.sizeMul, the Mercury giant-and-tiny room) */ creature.root.scale.set(lerp(creature.root.scale.x, sx, k), lerp(creature.root.scale.y, sy, k), lerp(creature.root.scale.z, sx, k)); } G.playerBody = creature.root; // (build 48: the crown and wand sit on her as she is drawn: smaller on a ride)
-  creature.update(dt, { vx: P.vx, vy: P.vy, grounded: P.grounded || !!P.ride, seated: !!P.ride && P.ride.type !== 'slide' && !(P.ride.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy }); if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
+  creature.update(dt, { vx: P.vx, vy: P.vy, grounded: P.grounded || !!P.ride, seated: !!P.ride && P.ride.type !== 'slide' && !(P.ride.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0 }); if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
   G.bubbles.update(dt); /* (build 106: after the friend's own animation, so the bubble's sway and the tumble show) */
   creature.root.rotation.z = P.ride && P.ride.roll != null ? P.ride.roll : 0; // (build 65: tilt with the coaster car) (build 68: any ride can tilt you: bungee, skydiving)
   if (G.mp) G.mp.update(dt); // (build 52: the other players in your room)
@@ -1894,7 +1899,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '284'; G.build = GAME_BUILD;
+const GAME_BUILD = '287'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
