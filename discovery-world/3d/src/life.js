@@ -40,6 +40,27 @@ const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if
 const yawOf = (a, dx, dz) => a.sp.fwd === 'x' ? Math.atan2(-dz, dx) : Math.atan2(dx, dz);
 const setLeg = (B, name, angle) => { if (B[name]) B[name].rotation.z = angle; };
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate); // (animation pass) the share of the way to go this frame: the same motion at any frame rate
+// (animation pass 3) a happy double hop when she comes near: a little crouch, up, a soft landing, a smaller hop, settle.
+// k: seconds since it began (0..HAPPY), h: the first hop's height. Writes HH.y (lift) and HH.s (squash < 1 < stretch);
+// every piece meets the next with the same height and squash, so nothing jumps between frames.
+export const HAPPY = .86, HH = { y: 0, s: 1 };
+export function happyHop(k, h) {
+  const S = Math.sin, PI = Math.PI;
+  if (k < .12) { const x = k / .12; HH.y = 0; HH.s = 1 - .1 * S(PI * x) + .07 * x * x; }
+  else if (k < .42) { const u = (k - .12) / .3; HH.y = h * S(PI * u); HH.s = 1 + .07 * Math.abs(Math.cos(PI * u)); }
+  else if (k < .52) { const v = (k - .42) / .1; HH.y = 0; HH.s = 1.07 - .02 * v - .2 * S(PI * v); }
+  else if (k < .76) { const u = (k - .52) / .24; HH.y = h * .55 * S(PI * u); HH.s = 1 + .05 * Math.abs(Math.cos(PI * u)); }
+  else if (k < HAPPY) { const v = (k - .76) / .1; HH.y = 0; HH.s = 1.05 - .05 * v - .12 * S(PI * v); }
+  else { HH.y = 0; HH.s = 1; }
+  return HH;
+}
+// (animation pass 3) a new idle glance: back to the front, a look to one side (sometimes with a curious head tilt), or up at the sky
+function newGlance(a) {
+  const r = Math.random(); a.glT = .8 + Math.random() * 2.4;
+  if (r < .3) { a.glY = 0; a.glP = 0; a.glZ = 0; }
+  else if (r < .85) { a.glY = (Math.random() < .5 ? -1 : 1) * (.25 + Math.random() * .4); a.glP = (Math.random() - .5) * .12; a.glZ = Math.random() < .35 ? (Math.random() < .5 ? -.12 : .12) : 0; }
+  else { a.glY = (Math.random() - .5) * .3; a.glP = -.22; a.glZ = 0; a.glT = .7 + Math.random(); }
+}
 
 export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles = [] }) {
   const agents = [];
@@ -58,6 +79,8 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
       // personality: everyone's a little different
       cur: sp.cur * (.7 + Math.random() * .6), en: sp.en * (.7 + Math.random() * .6), sl: sp.sl * (.6 + Math.random() * .8),
       onLand: o.onLand, keepUpright: o.keepUpright, noTurn: !!o.noTurn, spin: 0, lastDir: 1,
+      // (animation pass 3) idle glances, the happy hop when she comes near, the length of the current tap reaction
+      glT: Math.random() * 2, glY: 0, glP: 0, glZ: 0, pitchH: 0, tiltH: 0, hzW: NaN, hzB: 0, near: false, happy: 0, tapDur: 1.6, play: 0, playT: 0,
     };
     agents.push(a); return a;
   }
@@ -90,6 +113,10 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
   function step(a, dt, t, P, ctx) {
     const dxP = P.x - a.x, dzP = (P.z ?? 0) - a.z, dPlayer = Math.hypot(dxP, dzP, (P.y - a.baseY) * .5);
     a.timer -= dt; a.cool -= dt; a.tapped = Math.max(0, a.tapped - dt); a.hopReact = Math.max(0, a.hopReact - dt); a.stretch = Math.max(0, a.stretch - dt);
+    // (animation pass 3) she comes near: a happy hop (once each time she arrives; a sleeper wakes with its stretch instead)
+    a.happy = Math.max(0, a.happy - dt);
+    if (!a.near && dPlayer < 3.2) { a.near = true; if (!a.follower && a.state !== 'sleep' && a.tapped <= 0 && a.sp.gait !== 'perch' && a.sp.gait !== 'slide') a.happy = HAPPY; }
+    else if (a.near && dPlayer > 5.5) a.near = false;
     // reactions: the player jumped nearby / ran past / came close to a sleeper
     if (ctx.jumped && dPlayer < 6 && a.state !== 'sleep' && a.hopReact <= 0 && !a.tapped) { a.hopReact = .55 + (a.follower ? a.slot * .08 : Math.random() * .15); }
     if (a.state === 'sleep' && dPlayer < 2.6) { a.state = 'idle'; a.timer = 1.6; a.stretch = 1.2; emote(a, '❗'); chirp(a); }
@@ -153,9 +180,14 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
       bob = a.sp.hover + Math.sin(t * 2.6 + a.seed) * .16; roll = clamp(-mvx * .08, -.3, .3);
     }
     // little reactions on top: a happy hop, a sit, a stretch, falling asleep
-    if (a.hopReact > 0) bob += Math.sin((1 - a.hopReact / .55) * Math.PI) * .35;
-    if (a.tapped > 0) { const k = 1 - a.tapped / 1.6; bob += Math.abs(Math.sin(k * Math.PI * 3)) * .4 * (1 - k); }
-    if (a.state === 'play' && a.radius > 0) { bob += Math.abs(Math.sin((t + a.seed) * 7)) * .22; a.yaw += dt * 5; }
+    if (a.hopReact > 0 && a.hopReact < .55) bob += Math.sin((1 - a.hopReact / .55) * Math.PI) * .35; // (animation pass 3: while it waits its turn it stands still; it used to dip into the ground first)
+    if (a.tapped > 0) { // (animation pass 3) three bounces that squash softly on each landing and stretch in the air; measured from the tap's own length (a 1.2 s trick used to start part-way into a bounce)
+      const k = 1 - a.tapped / a.tapDur, u = (k * 3) % 1, fade = 1 - k, att = Math.min(1, (a.tapDur - a.tapped) / .08), edge = Math.max(0, 1 - Math.min(u, 1 - u) / .2);
+      bob += Math.sin(Math.PI * u) * .4 * fade; sy *= 1 + fade * (.08 * Math.sin(Math.PI * u) - .14 * att * edge * edge);
+    }
+    if (a.happy > 0) { happyHop(HAPPY - a.happy, .24); bob += HH.y; sy *= HH.s; }
+    // (animation pass 3) playing: the bounces start from the ground and fade in and out with the spin (they used to start and stop at any height)
+    { const on = a.state === 'play' && a.radius > 0 && a.tapped <= 0; a.play += ((on ? 1 : 0) - a.play) * ease(dt, 10); if (on || a.play > .01) { a.playT += dt; bob += Math.abs(Math.sin(a.playT * 7)) * .22 * a.play; a.yaw += dt * 5 * a.play; } else { a.play = 0; a.playT = 0; } }
     a.sit += ((a.state === 'sit' || a.state === 'sleep' ? 1 : 0) - a.sit) * ease(dt, 3);
     a.sleep += ((a.state === 'sleep' ? 1 : 0) - a.sleep) * ease(dt, 2);
     if (a.stretch > 0) sy *= 1 + Math.sin((1 - a.stretch / 1.2) * Math.PI) * .12;
@@ -181,15 +213,24 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
       if (!ctx.armBusy(a)) { if (B.armL) B.armL.rotation.x = -s * amp * .6; if (B.armR) B.armR.rotation.x = s * amp * .6; }
     }
     // head: look at the player when near / curious / tapped, or at a point of interest; nod off when asleep
-    let hy = 0;
+    let hy = 0, idle = false;
     if (a.state === 'look' || a.state === 'curious' || a.tapped > 0 || dPlayer < 4 || a.follower) {
       const lx = a.state === 'look' ? a.lookX : P.x, lz = a.state === 'look' ? a.lookZ : (P.z ?? 0) + 2;
       hy = clamp(angDiff(a.yaw, yawOf(a, lx - a.x, lz - a.z)), -.7, .7);
-    } else hy = Math.sin(t * .5 + a.seed) * .25;
-    a.headYaw += (hy - a.headYaw) * ease(dt, 4);
+    } else idle = true;
+    // (animation pass 3) resting, it looks around: a quick glance, a hold, another glance (it used to sway its head on one slow sine)
+    if (idle) { if ((a.glT -= dt) <= 0) newGlance(a); hy = a.state === 'sleep' ? 0 : a.glY; }
+    a.headYaw += (hy - a.headYaw) * ease(dt, idle ? 7 : 4);
+    const tiltTo = a.tapped > 0 ? (dxP > 0 ? .16 : -.16) * (a.sp.fwd === 'x' ? -1 : 1) : idle && a.state !== 'sleep' ? a.glZ : 0;
+    a.pitchH += ((idle && a.state !== 'sleep' ? a.glP : 0) - a.pitchH) * ease(dt, 6); a.tiltH += (tiltTo - a.tiltH) * ease(dt, 6);
     const head = B.head || B.neck;
-    if (head) { head.rotation.y = a.headYaw; head.rotation.x = a.sleep * .35 + (a.state === 'look' ? Math.sin(t * 2 + a.seed) * .08 : 0); }
-    if (B.tail && (a.tapped > 0 || a.state === 'curious' || a.state === 'play' || (a.follower && v > .3))) B.tail.rotation.y = Math.sin(t * 16 + a.seed) * .6;
+    if (head) {
+      const quad = a.sp.fwd === 'x'; // (a four-legged head's nod is its z turn and its tilt its x turn; a two-legged head's the other way round)
+      head.rotation.y = a.headYaw; head.rotation.x = a.sleep * .35 + (a.state === 'look' ? Math.sin(t * 2 + a.seed) * .08 : 0) + (quad ? a.tiltH : a.pitchH);
+      // the z turn may also be written by the creature's own animation: add to what it wrote this frame, never pile up on our own last value
+      const zb = head.rotation.z === a.hzW ? a.hzB : head.rotation.z; a.hzB = zb; head.rotation.z = a.hzW = zb + (quad ? -a.pitchH : a.tiltH);
+    }
+    if (B.tail && (a.tapped > 0 || a.happy > 0 || a.state === 'curious' || a.state === 'play' || (a.follower && v > .3))) B.tail.rotation.y = Math.sin(t * 16 + a.seed) * .6;
   }
   function decideFollowerIdle(a) {
     const r = Math.random();
@@ -217,5 +258,5 @@ export function makeLife({ camera, emote = () => {}, chirp = () => {}, obstacles
   // (build 29) after a jump to somewhere else (map travel, doors, teleports), put the characters there back at once,
   // so a tap straight after arriving finds them (instead of waiting for the next update)
   function wake(cx = camera.position.x) { const cz = camera.position.z; for (const a of agents) if (a.detached && Math.hypot(a.x - cx, a.z - cz) <= 60) { a.detached.add(a.root); a.detached = null; a.root.updateMatrixWorld(true); } }
-  return { add, remove, update, wake, agents, tap(a, secs = 1.6, spin = 0) { a.tapped = secs; a.spin = spin; a.state = 'idle'; a.timer = secs + .5; a.sleep = 0; }, setFollower(a, on, slot = 0) { if (on && a.detached) { a.detached.add(a.root); a.detached = null; } a.follower = on; a.slot = slot; a.state = 'idle'; a.timer = .5; if (!on) { a.home.set(a.x, a.baseY, a.z); a.radius = Math.min(a.sp.r, 1); } } };
+  return { add, remove, update, wake, agents, tap(a, secs = 1.6, spin = 0) { a.tapped = a.tapDur = secs; a.happy = 0; a.spin = spin; a.state = 'idle'; a.timer = secs + .5; a.sleep = 0; }, setFollower(a, on, slot = 0) { if (on && a.detached) { a.detached.add(a.root); a.detached = null; } a.follower = on; a.slot = slot; a.state = 'idle'; a.timer = .5; if (!on) { a.home.set(a.x, a.baseY, a.z); a.radius = Math.min(a.sp.r, 1); } } };
 }

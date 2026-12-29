@@ -341,10 +341,14 @@ export function initFriends(G, api) {
       if (near && !c.greeted) { c.greeted = true; say(c, '👋😊'); }
       const p = c.parts, a = c.act;
       if (c.kind === 'snail') { c.x += (c.dir || (c.dir = 1)) * dt * .25; if (c.x > 254 || c.x < 249.5) c.dir *= -1; c.root.position.x = c.x; c.root.scale.x = c.dir > 0 ? 1 : -1; if (p.body) p.body.scale.setScalar(a > 0 ? Math.max(.05, 1 - Math.sin(a / 1.6 * Math.PI)) : 1); c.root.position.y = c.y + Math.abs(Math.sin(c.t * 2)) * .03; }
-      if (p.arm) p.arm.rotation.z = c.near > .5 || a > 0 ? 1.8 + Math.sin(c.t * 12) * .5 : .2;
+      // (animation pass 4) a real hello: when she arrives the arm swings up, waves a few times and comes back down by itself (it
+      //  used to jump straight up and wave without stopping for as long as she stood near); a tap waves again
+      { const isNear = c.near > .5; if (isNear && !c.wasNear) { c.wv = 1.7; G.helloBack && G.helloBack(); /* and her own friend waves back, if she stops to say hello */ } c.wasNear = isNear; c.wv = Math.max(0, (c.wv || 0) - dt);
+        const ww = c.ww = (c.ww || 0) + ((c.wv > 0 || a > 0 ? 1 : 0) - (c.ww || 0)) * (1 - Math.exp(-dt * 9));
+        if (p.arm) p.arm.rotation.z = .2 + ww * (1.6 + Math.sin(c.t * 12) * .5 * ww); }
       if (p.head) p.head.rotation.z = Math.sin(c.t * 1.5) * .08;
       if (p.tick) p.tick(dt, c.t, c.near > .5 || a > 0);
-      if (c.kind === 'owl' && p.eyes) p.eyes.forEach(e => { e.scale.y = c.near > .5 || a > 0 ? 1 : .12; });
+      if (c.kind === 'owl' && p.eyes) { const to = c.near > .5 || a > 0 ? 1 : .12, k = 1 - Math.exp(-dt * 7); for (let i = 0; i < p.eyes.length; i++) { const e = p.eyes[i]; e.scale.y += (to - e.scale.y) * k; } } // (animation pass 4: the sleepy owl opens and closes its eyes over a few frames)
       if (c.kind === 'frog' && p.drumTop) p.drumTop.position.y = .57 - (a > 0 ? Math.abs(Math.sin(a * 22)) * .05 : 0);
       if (c.kind === 'bear') p.bunch.position.y = 2.6 + Math.sin(c.t * 1.6) * .08;
     }

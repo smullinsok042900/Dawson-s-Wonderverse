@@ -7,6 +7,7 @@
 // ===================================================================
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
 import { holdButtons } from './hold-sure.js';
+import { BOING, BOING_T, boingY } from './boing.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -1032,8 +1033,20 @@ canvas.addEventListener('pointerdown', e => {
 });
 // (build 23) forgiving taps: if the finger misses, look around it (small fingers rarely hit the exact centre);
 // every successful tap gets a little bounce, a sparkle and a pop. Tapping empty ground walks you there.
-const bounces = [];
-function bounceObj(o) { if (!o || !o.scale || bounces.some(b => b.o === o) || (G.life && G.life.agents.some(a => a.root === o))) return; bounces.push({ o, t: 0, s0: o.scale.clone() }); }
+let helloT = 0; G.helloBack = () => { helloT = 2.5; };
+const bounces = []; G.boings = bounces; // (the list of things boinging now, for the tests)
+// (animation pass 4) THE TAP BOING: what she taps squashes down, springs up taller and wobbles to rest like jelly (it used to
+//  swell by a tenth for a third of a second, which was hard to see). Big things (more than about 2.5 m) wobble less, and
+//  a second tap on something still wobbling starts the boing again.
+//  A shape drawn far from its own origin (many are merged into one mesh in world coordinates) boings about the middle of its
+//  own base, so it stays where it stands (it used to swell away from the origin).
+function bounceObj(o, h) { if (!o || !o.scale || (G.life && G.life.agents.some(a => a.root === o))) return;
+  for (let i = 0; i < bounces.length; i++) if (bounces[i].o === o) { if (bounces[i].t > .3) bounces[i].t = 0; return; }
+  const m = h && h.object, geo = m && m.geometry, bs = geo && geo.boundingSphere, r = bs ? bs.radius * m.matrixWorld.getMaxScaleOnAxis() : 1; let c = null;
+  if (geo && m === o && !m.isInstancedMesh && !m.isSprite && !m.isSkinnedMesh) { if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox; c = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2); if (!(c.lengthSq() > 1e-4)) c = null; }
+  bounces.push({ o, t: 0, s0: o.scale.clone(), a: BOING * Math.max(.35, Math.min(1, 2.5 / Math.max(r, .01))), c, off: new THREE.Vector3() }); }
+function boingStep(b, y) { const o = b.o, w = 1 / Math.sqrt(y), s0 = b.s0; o.scale.set(s0.x * w, s0.y * y, s0.z * w);
+  if (b.c) { o.position.sub(b.off); b.off.set((s0.x - o.scale.x) * b.c.x, (s0.y - o.scale.y) * b.c.y, (s0.z - o.scale.z) * b.c.z).applyQuaternion(o.quaternion); o.position.add(b.off); } }
 function tapAt(cx, cy, ring) {
   pointerRay({ clientX: cx, clientY: cy });
   const targets = [creature.root, ...G.taps, ...bubbles.map(b => b.m), ...DOORS.filter(d => d.sprite.visible).map(d => d.sprite)];
@@ -1044,7 +1057,7 @@ function tapAt(cx, cy, ring) {
     let o = h.object; while (o && !o.userData.tap && !o.userData.creature) o = o.parent;
     if (!o || (ring && o.userData.creature)) continue;
     if (o.userData.creature) { creature.tickle(); Sound.giggle(); burst(player.x, player.y + 1.8, player.z, ['#ff8fc8', '#ffd84a', '#ff6fae'], 10, 2); discover('tickle', 'Hee hee! That tickles!'); return true; }
-    o.userData.tap(h); bounceObj(o); burst(h.point.x, h.point.y, h.point.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 5, 1.2); Sound.tone(880, .06, 'sine', .035, 1.5); return true;
+    o.userData.tap(h); bounceObj(o, h); burst(h.point.x, h.point.y, h.point.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 5, 1.2); Sound.tone(880, .06, 'sine', .035, 1.5); return true;
   }
   return false;
 }
@@ -1322,7 +1335,7 @@ function updateWorldAnim(dt, t) {
     if (W.spout > 0 && Math.random() < dt * 30) burst(W.g.position.x + 1.4, W.g.position.y + 1.8, W.g.position.z, ['#bfe8ff', '#ffffff', '#9fe6ff'], 3, 2.5); }
   G.skyPuffs.forEach(m => { m.position.y = SKY.y + .25 + Math.sin(t * 2 + m.position.x) * .04; });
   G.grassTime.value = t; windTime.value = t;
-  for (let i = bounces.length - 1; i >= 0; i--) { const b = bounces[i]; b.t += dt; const k = b.t / .32; if (k >= 1) { b.o.scale.copy(b.s0); bounces.splice(i, 1); } else b.o.scale.copy(b.s0).multiplyScalar(1 + Math.sin(k * Math.PI) * .1 * (1 - k * .4)); } // (build 23: a little bounce on every tap)
+  for (let i = bounces.length - 1; i >= 0; i--) { const b = bounces[i]; b.t += dt; if (b.t >= BOING_T) { boingStep(b, 1); bounces.splice(i, 1); } else boingStep(b, boingY(b.t, b.a)); } // (build 23: a little bounce on every tap; animation pass 4: a jelly boing)
   // (build 22) performance: lights only where you are (underground / indoor room), and far-away grass,
   // bushes and trees are not drawn at all
   poolDt += dt; if (++poolTick % 4 === 0) { updateLightPool(poolDt); poolDt = 0; }
@@ -1598,6 +1611,7 @@ function drawFrame() {
   if (handG.children.length) { const f = P.facing || 1; handG.visible = creature.root.visible; handG.position.set(ix + f * .42, iy + .62, iz + .32); handG.rotation.y = f > 0 ? 0 : Math.PI; } // (build 144) what she holds (a fishing rod, a snowball...)
   { const gy = P.ride ? P.y : groundUnder(P.x, P.y), hgt = Math.max(0, P.y - gy), k = Math.max(.25, 1 - hgt / 4); blob.visible = !(P.ride && (P.ride.type === 'slide' || P.ride.type === 'coaster')) && !P.swim && !G.playerHidden; blob.position.set(P.x, gy + .015, P.z); blob.scale.setScalar(k); shadowMat.opacity = k; }
   { const sliding = P.ride && (P.ride.type === 'slide' || P.ride.type === 'kart' || P.ride.type === 'train' || P.ride.type === 'whale'), k = Math.min(1, dt * 10), sm = (P.layer === 'space' && P.sizeMul) || 1, sy = (P.crawl ? .6 : sliding ? .62 : 1) * sm, sx = (P.crawl ? 1.15 : sliding ? .62 : 1) * sm; /* (build 71: P.sizeMul, the Mercury giant-and-tiny room) */ creature.root.scale.set(lerp(creature.root.scale.x, sx, k), lerp(creature.root.scale.y, sy, k), lerp(creature.root.scale.z, sx, k)); } G.playerBody = creature.root; // (build 48: the crown and wand sit on her as she is drawn: smaller on a ride)
+  if (helloT > 0) { helloT -= dt; if (helloT < 2 && !P.ride && P.grounded && Math.abs(P.vx) < .5 && creature.hello) { creature.hello(); helloT = 0; } } // (animation pass 4) she waves back half a second after a friend's hello, as soon as she stands still (never while she walks on)
   { const R = P.ride, hop = R && R.type === 'rocket' && R.phase === 'board'; /* (animation pass 2: she walks and hops into the rocket, she does not glide in sitting) */ creature.update(dt, { vx: P.vx, vy: P.vy, grounded: hop ? P.grounded : P.grounded || !!R, seated: !!R && !hop && R.type !== 'slide' && !(R.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0, swim: !R && !!P.swim, rideV: R ? (R.av ?? Math.abs(P.vx || 0)) : 0 }); } if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressTurn) { const q = G.dressTurn, k = Math.min(1, (q.t += dt) / 4); G.dressSpin = q.a0 + Math.PI * 2 * k * k * (3 - 2 * k); if (k >= 1) G.dressTurn = null; } if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
   G.bubbles.update(dt); /* (build 106: after the friend's own animation, so the bubble's sway and the tumble show) */
   creature.root.rotation.z = P.ride && P.ride.roll != null ? P.ride.roll : 0; // (build 65: tilt with the coaster car) (build 68: any ride can tilt you: bungee, skydiving)

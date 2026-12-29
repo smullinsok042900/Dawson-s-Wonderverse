@@ -319,23 +319,30 @@ export function plush(group, spec, opts = {}) {
   if (opts.accessories) opts.accessories(B, (bone, obj, x, y, z) => attach(bone, obj, x, y, z));
   sculptAsync(spec).then(geo => { setTimeout(() => globalThis.__ddwCompile && globalThis.__ddwCompile(holder), 0); const mesh = skin(geo, mat, sk); holder.add(mesh); const shells = opts.furShells ?? (opts.fur !== false ? 6 : 0); if (shells) addFur(mesh, { shells, length: opts.furLength ?? .018 * (spec.furScale || 1), density: opts.furDensity ?? 240 / (spec.furScale || 1) }); mesh.traverse(o => { if (o.isMesh) o.userData.tap = group.userData.tapAll; }); if (group.userData.onReady) group.userData.onReady(mesh); });
   // breathing, blinking, ears and tail
-  let blink = 1 + Math.random() * 3, t0 = Math.random() * 10, happyT = 0;
-  eyes.forEach(e => setLids(e, opts.lidOpen ?? 1, 0));
+  // (animation pass 4) the same life as before, made soft: the lids close and open over a few frames (they used to be shut or
+  //  open, nothing between) with a double blink now and then; the happy squint and smile ease in and out; the tail wags
+  //  faster and wider when excited without skipping (its speed used to change in one frame, so the tail jumped); each ear
+  //  flick swings out and back. Nothing is made per frame (the ear lists used to be built for every critter every frame).
+  let blink = 1 + Math.random() * 3, t0 = Math.random() * 10, happyT = 0, hp = 0, ex = 0, wag = Math.random() * 6;
+  const lidOpen = opts.lidOpen ?? 1, EARS = [[B.earL, 1], [B.earR, -1]].filter(e => e[0]), TIPS = [[B.earL2, 1, 2 + Math.random() * 5, 9], [B.earR2, -1, 3 + Math.random() * 6, 9]].filter(e => e[0]);
+  for (let i = 0; i < eyes.length; i++) setLids(eyes[i], lidOpen, 0);
   const tick = (dt, t, excited) => {
-    t += t0; blink -= dt; if (blink < 0) blink = 2 + Math.random() * 3;
+    t += t0; const d = Math.min(Math.max(dt, 0), .1), k8 = 1 - Math.exp(-d * 8);
+    blink -= dt; const lid = Math.min(1, Math.abs(blink - .09) / .09); if (blink < 0) blink = Math.random() < .18 ? .3 : 2 + Math.random() * 3;
     if (excited) happyT = .6; happyT = Math.max(0, happyT - dt);
-    const closed = blink < .12, happy = happyT > 0 ? 1 : 0;
-    eyes.forEach(e => setLids(e, closed ? 0 : (opts.lidOpen ?? 1) - happy * .2, happy));
+    hp += ((happyT > 0 ? 1 : 0) - hp) * (1 - Math.exp(-d * 12)); ex += ((excited ? 1 : 0) - ex) * k8;
+    for (let i = 0; i < eyes.length; i++) setLids(eyes[i], lid * (lidOpen - hp * .2), hp);
     glance(eyes, dt);
-    if (mouth) { const m = happy ? 1 : .001; mouth.scale.setScalar(mouth.scale.x + (m - mouth.scale.x) * Math.min(1, dt * 10)); }
+    if (mouth) { const m = happyT > 0 ? 1 : .001; mouth.scale.setScalar(mouth.scale.x + (m - mouth.scale.x) * (1 - Math.exp(-d * 10))); }
     const br = Math.sin(t * 2.1);
     (B.spine || B.chest).scale.set(1 + br * .015, 1 + br * .02, 1 + br * .015);
-    for (const [n, sg] of [['earL', 1], ['earR', -1]]) if (B[n]) { B[n].rotation.z = sg * Math.sin(t * 1.7 + sg) * .08 + (excited ? sg * Math.sin(t * 20) * .15 : 0); B[n].rotation.x = Math.sin(t * 1.3) * .05; }
-    if (B.tail) B.tail.rotation.y = Math.sin(t * (excited ? 14 : 3)) * (excited ? .5 : .2);
-    if (B.tail2) B.tail2.rotation.y = Math.sin(t * (excited ? 14 : 3) - .8) * .3;
-    if (B.tail3) { B.tail3.rotation.y = Math.sin(t * (excited ? 14 : 3) - 1.6) * .3; B.tail3.rotation.x = Math.sin(t * 1.1) * .08; }
-    if (B.tail4) B.tail4.rotation.y = Math.sin(t * (excited ? 14 : 3) - 2.4) * .35;
-    for (const [n, sg] of [['earL2', 1], ['earR2', -1]]) if (B[n]) B[n].rotation.z = (Math.sin(t * .9 + sg * 2) > .97 ? sg * .35 : 0); // an ear flick now and then
+    for (let i = 0; i < EARS.length; i++) { const e = EARS[i][0], sg = EARS[i][1]; e.rotation.z = sg * Math.sin(t * 1.7 + sg) * .08 + sg * Math.sin(t * 20) * .15 * ex; e.rotation.x = Math.sin(t * 1.3) * .05; }
+    wag += d * (3 + 11 * ex); const wa = .2 + .3 * ex;
+    if (B.tail) B.tail.rotation.y = Math.sin(wag) * wa;
+    if (B.tail2) B.tail2.rotation.y = Math.sin(wag - .8) * .3;
+    if (B.tail3) { B.tail3.rotation.y = Math.sin(wag - 1.6) * .3; B.tail3.rotation.x = Math.sin(t * 1.1) * .08; }
+    if (B.tail4) B.tail4.rotation.y = Math.sin(wag - 2.4) * .35;
+    for (let i = 0; i < TIPS.length; i++) { const T = TIPS[i]; if ((T[2] -= dt) < 0) { T[2] = 4 + Math.random() * 6; T[3] = 0; } T[3] += d; T[0].rotation.z = T[3] < .45 ? T[1] * .35 * Math.sin(Math.PI * T[3] / .45) : 0; } // an ear flick now and then
     if (B.head && !spec.eye.side) B.head.rotation.y = Math.sin(t * .6) * .15;
   };
   return { B, eyes, mouth, tick, holder };
