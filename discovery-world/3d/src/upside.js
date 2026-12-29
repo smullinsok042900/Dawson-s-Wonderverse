@@ -105,7 +105,12 @@ export function* upsideLanding(c) {
   for (let k = 0; k < 40; k++) props.put(CYL, X - 38 + k * ((PW + 76) / 40), CEIL - .25, 2.6, '#6a4a2a', [.06, .5 + (k % 3) * .2, .06]); // dangling roots
   yield;
   // hanging trees all along the sky land, houses near the landing, and mountains hanging far back
-  for (let k = 0; k < 46; k++) { const x = X - 30 + k * ((PW + 60) / 46) + Math.sin(k * 7.1) * 2, z = -4.5 - Math.abs(Math.sin(k * 3.7)) * 9; hangTree(props, x, z, .8 + Math.abs(Math.sin(k * 1.3)) * .6); }
+  // (overlap pass) a hanging tree never grows through a hanging house or the castle's rooms: it hangs just beside the house, or
+  // behind the castle. [middle x, middle z, half width, half depth] of the two houses here (their roofs) and of the castle.
+  const CLEAR = [[X + 62, -5.5, 2.35, 2.35], [X + 70, -7, 1.95, 1.95], [X + 162, -5.65, 7.3, 3.4]];
+  for (let k = 0; k < 46; k++) { let x = X - 30 + k * ((PW + 60) / 46) + Math.sin(k * 7.1) * 2, z = -4.5 - Math.abs(Math.sin(k * 3.7)) * 9; const s = .8 + Math.abs(Math.sin(k * 1.3)) * .6, r = 1.2 * s;
+    for (const [cx, cz, hw, hd] of CLEAR) if (Math.abs(x - cx) < hw + r && Math.abs(z - cz) < hd + r) { if (hw < 3) x = cx + (x < cx ? -1 : 1) * (hw + r + .15); else z = cz - hd - r - .15; }
+    hangTree(props, x, z, s); }
   for (let k = 0; k < 9; k++) props.put(CONE, X - 20 + k * 45, CEIL + 6 - 18 - (k % 3) * 4, -48 - (k % 2) * 8, ['#b9a0ff', '#9a80e0', '#c8b0ff'][k % 3], [14 + (k % 3) * 4, 26 + (k % 2) * 8, 14], [FLIP, 0, 0]);
   hangHouse(props, X + 62, -5.5, 3.4, 3.2, '#ffd0e8', '#7a5ae0'); hangHouse(props, X + 70, -7, 2.8, 2.6, '#c8f0ff', '#ff6fa5');
   for (let k = 0; k < 6; k++) hangTree(props, X + 14 + k * 17, -7 - (k % 2) * 3, .7, false); // trees standing on their heads
