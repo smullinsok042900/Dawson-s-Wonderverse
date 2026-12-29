@@ -303,7 +303,7 @@ export function initMultiplayer(G, api) {
       let r;
       try { r = await T.join(code, myState()); }
       catch (e) { room = null; say(roomProblem(e), true); render('home'); return; }
-      if (!r.ok) { room = null; say(r.full ? '🙈 That room is full: four friends are already playing!' : '📶 Could not join. Check the pictures and try again!', true); render('home'); return; }
+      if (!r.ok) { room = null; if (r.full) try { sessionStorage.removeItem(ROOM_KEY); } catch (e) { } /* (helper/mp: a full room is not tried again after a reload) */ say(r.full ? '🙈 That room is full: four friends are already playing!' : '📶 Could not join. Check the pictures and try again!', true); render('home'); return; }
       localStorage.setItem(ROOM_KEY, code); try { sessionStorage.setItem(ROOM_KEY, code); } catch (e) { } render('room'); Sound.chime();
       if (created) { say(`🏠 Your room! Show the four pictures to the others: ${sayCode(code)}.`, true); api.discover && api.discover('mpcreate'); }
       else { say('👫 You joined! Look for your friends.', true); api.discover && api.discover('mpjoin'); }
@@ -713,7 +713,14 @@ export function initMultiplayer(G, api) {
   }
   addEventListener('pagehide', () => flushPaint());
   // (the game reloads itself when a new build is published, or a page reload: if it was in a room, it goes straight back in)
-  { let c = null; try { c = sessionStorage.getItem(ROOM_KEY); } catch (e) { } if (make && validCode(c)) setTimeout(() => { if (!room) joinRoom(c); }, 2500); }
+  // (helper/mp) not just ONE try 2.5 s after loading: on a slow phone that try can be lost (still loading, the connection
+  //  not up yet), and she was simply out of the room after every update. It tries again a few times, and stops as soon as
+  //  she is in a room, is joining one herself, or left (the 🚪 forgets the room for this tab) or picked another room.
+  { let c = null; try { c = sessionStorage.getItem(ROOM_KEY); } catch (e) { }
+    if (make && validCode(c)) { const WAIT = [2500, 4000, 6000, 9000, 14000, 20000, 30000]; let n = 0;
+      const still = () => { let k = null; try { k = sessionStorage.getItem(ROOM_KEY); } catch (e) { } return k === c; };
+      const tryJoin = () => { if (room || !still()) return; if (!joining) joinRoom(c); if (++n < WAIT.length) setTimeout(tryJoin, WAIT[n]); };
+      setTimeout(tryJoin, WAIT[0]); } }
   return {
     update, _outfitChanged: () => { lastSent = ''; }, get room() { return room; }, get count() { return others.size + (room ? 1 : 0); }, others,
     _join: joinRoom, _leave: leaveRoom, _action: action, _drop: () => T && T.drop && T.drop(), _state: myState, _id: () => (T && T.id) || null,
