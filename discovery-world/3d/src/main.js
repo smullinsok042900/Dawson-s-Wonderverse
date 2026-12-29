@@ -1182,7 +1182,8 @@ const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), GP = new THR
 function walkToTap(e) {
   const P = player; if (!started || P.ride || P.stair || P.swim) return;
   pointerRay(e); groundPlane.constant = -(P.y + .05);
-  if (!ray.ray.intersectPlane(groundPlane, GP) || Math.abs(GP.x - P.x) < .6 || Math.abs(GP.x - P.x) > 22) return;
+  if (!ray.ray.intersectPlane(groundPlane, GP) || Math.abs(GP.x - P.x) < .6) return;
+  if (Math.abs(GP.x - P.x) > 22) GP.x = P.x + Math.sign(GP.x - P.x) * 22; // (ground far away, near the edge of the picture: she sets off that way; it used to do nothing at all)
   G.walkTo = GP.x; G.walkStuck = 0; G.walkLastX = P.x; G.tapStats.walk++;
   burst(GP.x, P.y + .15, P.z + .3, ['#ffffff', '#9fe6ff'], 6, 1); Sound.tone(660, .05, 'sine', .03, 1.3);
 }
@@ -2075,8 +2076,8 @@ window.__DDW3 = { THREE, scene,
   pick(cx, cy) { pointerRay({ clientX: cx, clientY: cy }); return ray.intersectObjects([creature.root, ...G.taps], true).filter(h=>isVisibleTarget(h.object,scene)).slice(0, 4).map(h => { let o = h.object, n = 0; while (o && !o.userData.tap && !o.userData.creature) { o = o.parent; n++; } return [h.object.type, h.distance.toFixed(2), o ? (o.userData.creature ? 'creature' : 'tap') : 'none', h.object.position.x.toFixed(1), o ? (o.name || Object.keys(o.userData).join('/')) : '', (() => { let r = h.object; while (r.parent && r.parent !== scene && !r.parent.userData.slice) r = r.parent; return r.name || r.type + '@' + r.position.x.toFixed(1); })()]; }); },
   // (touch controls) what a tap at this point of the screen would do, with the game's OWN targets (her creature, the
   // toys, the bubbles, the visible door pictures) and its own near-miss rings: 'direct', 'near' or null (empty ground).
-  // Nothing is set off. pick() above only knows the creature and the toys.
-  tapProbe(cx, cy) { gatherTapTargets(); if (tapFind(cx, cy, false)) return 'direct'; for (const r of TAP_RINGS) for (let k = 0; k < 8; k++) if (tapFind(cx + TAP_COS[k] * r, cy + TAP_SIN[k] * r, true)) return 'near'; return null; },
+  // Nothing is set off. pick() above only knows the creature and the toys. 'paint': the paint wall, where a touch paints.
+  tapProbe(cx, cy) { if (nearPaint()) { pointerRay({ clientX: cx, clientY: cy }); if (ray.intersectObject(G.paint.mesh)[0]) return 'paint'; } gatherTapTargets(); if (tapFind(cx, cy, false)) return 'direct'; for (const r of TAP_RINGS) for (let k = 0; k < 8; k++) if (tapFind(cx + TAP_COS[k] * r, cy + TAP_SIN[k] * r, true)) return 'near'; return null; },
   bodyScaleY: () => creature.parts.body.scale.y, friends, meadow, karts, train, marbles, kingdom: () => kingdom, meadowRestore: () => meadow.restored(),
   bubbles: () => bubbles.length, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, progs: renderer.info.programs.length }), post, quality: () => quality, nearDoor: () => nearDoor() && nearDoor().kind,
 };

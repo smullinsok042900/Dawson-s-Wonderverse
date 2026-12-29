@@ -195,6 +195,12 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
     }
     check(nearOK, `${tag}: a tap that just misses reaches the nearest thing (and does not walk her there)`, nearInfo);
     await liftAll();
+    // The thing that near miss reached may have taken her somewhere: into the reef (under water there is no ground to walk
+    // on) or onto a ride. The next checks are about GROUND, so she is put back on the path first, and it is checked that
+    // she stands there. Then a tap on empty ground must walk her, with no excuse.
+    await p.evaluate(() => { const D = __DDW3, P = D.player; D.G.closePanels(); if (P.swim || P.ride || P.stair || P.layer !== '') { P.swim = false; D.teleport(107); P.facing = 1; } D.G.walkTo = null; }); await sleep(2500);
+    const stands = () => p.evaluate(() => { const P = __DDW3.player; return { ok: P.grounded && !P.swim && !P.ride && !P.stair && P.layer === '' && !__DDW3.G.activityOpen, x: +P.x.toFixed(1), y: +P.y.toFixed(1), layer: P.layer, swim: !!P.swim, ride: P.ride ? P.ride.type : null }; });
+    await until(() => __DDW3.player.grounded, null, 8000); { const s = await stands(); check(s.ok, `${tag}: she stands on the path for the ground checks`, s); }
     const e = await findEmpty();
     if (!e) check(false, `${tag}: found a patch of empty ground to tap`, 'none found');
     else {
@@ -209,20 +215,23 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
       // the game's own tapProbe). A tap on empty ground must walk her, every time; a tap that was not on empty ground
       // must have reached the thing, and another empty spot is tapped, until one really was on empty ground.
       // (the touches carry real finger times, 0.08 s apart: at 1-2 frames a second they would else look like a long press)
-      await p.evaluate(() => { window.__land = null; window.__landFn = e => { __land = { probe: __DDW3.tapProbe(e.clientX, e.clientY) }; }; addEventListener('pointerdown', __landFn, true); });
+      await p.evaluate(() => { window.__land = null; window.__landFn = e => { __land = { probe: __DDW3.tapProbe(e.clientX, e.clientY) }; }; addEventListener('pointerdown', __landFn, true);
+        // (for the report only: what the game had in front of it when the finger lifted: how far away that ground is, and what she was doing)
+        window.__upFn = e => { const D = __DDW3, P = D.player, T = D.THREE, r = document.getElementById('game').getBoundingClientRect(), ray = new T.Raycaster(); ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), D.camera); const g = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -(P.y + .05)), new T.Vector3());
+          if (window.__land) __land.up = { away: g ? +(g.x - P.x).toFixed(1) : null, x: +P.x.toFixed(1), y: +P.y.toFixed(2), cam: D.camera.position.toArray().map(v => +v.toFixed(1)), ride: P.ride ? P.ride.type : null, stair: !!P.stair, swim: !!P.swim, open: !!D.G.activityOpen, on: e.target.id, ts: Math.round(e.timeStamp) }; }; addEventListener('pointerup', __upFn, true); });
       let q = e, ok = false; const tries = [];
       for (let n = 0; n < 6; n++) {
         if (n) { q = await findEmpty(); if (!q) { tries.push('no empty spot'); await sleep(800); continue; } }
         await p.evaluate(() => { window.__land = null; }); const s1 = await stats();
         const t0 = Date.now() / 1000; await touch('touchStart', [{ ...q, id: 1 }], t0); await sleep(60); await touch('touchEnd', [], t0 + .08);
-        await until(() => !!window.__land, null, 4000); const land = await p.evaluate(() => window.__land);
-        const walked = await until(a => __DDW3.G.tapStats.walk > a, s1.walk, land && land.probe === null ? 4000 : 300), s2 = await stats();
+        await until(() => !!window.__land, null, 4000); let land = await p.evaluate(() => window.__land);
+        const walked = await until(a => __DDW3.G.tapStats.walk > a, s1.walk, land && land.probe === null ? 4000 : 300), s2 = await stats(); land = await p.evaluate(() => window.__land) || land;
         tries.push({ at: q, land, before: s1, after: s2 });
         if (!land || land.probe === null) { ok = !!land && walked && s2.near === s1.near && s2.direct === s1.direct; break; } // (the real thing: it counts, pass or fail)
         if (walked || s2.near + s2.direct !== s1.near + s1.direct + 1) { ok = false; break; } // (it was over something, and did not reach it)
         await sleep(600); await liftAll(); await p.evaluate(() => { __DDW3.G.closePanels(); __DDW3.G.walkTo = null; });
       }
-      await p.evaluate(() => removeEventListener('pointerdown', __landFn, true));
+      await p.evaluate(() => { removeEventListener('pointerdown', __landFn, true); removeEventListener('pointerup', __upFn, true); });
       check(ok, `${tag}: a real tap on empty ground walks her there`, tries);
       await p.evaluate(() => { __DDW3.G.walkTo = null; });
     }

@@ -103,11 +103,12 @@ async function run(b, size) {
         // the same on a phone that is busy for 1.6 s just as the first tap is handled (a slow frame), and then a whole row of
         // quick taps: nothing is erased, however late the taps are handled
         if (kept) { await sleep(6000);
-          await p.evaluate(() => { window.__clicks = 0; document.getElementById('perfPanel').addEventListener('click', () => { if (!window.__clicks++) { const t = performance.now(); while (performance.now() - t < 1600); } }, true); });
+          await p.evaluate(() => { window.__clicks = 0; document.getElementById('perfPanel').addEventListener('click', () => { if (!window.__clicks++) { const t = performance.now(); while (performance.now() - t < 1600); } }); /* (added last, so it is busy just AFTER the game has asked: the dangerous moment) */ });
           const t0 = Date.now() / 1000, q = [{ ...w, id: 1 }]; await Promise.all([touch('touchStart', q, t0), touch('touchEnd', [], t0 + .04), touch('touchStart', q, t0 + .16), touch('touchEnd', [], t0 + .2)]);
           await until(() => window.__clicks === undefined || window.__clicks >= 2, null, 15000); await sleep(2500);
           const busy = await p.evaluate(() => ({ kept: window.__notReloaded === true && !__DDW3.G.erasing, taps: window.__clicks })).catch(() => ({ kept: false }));
           check(busy.kept && busy.taps >= 2, `${tag}: a double tap on "Start over" while the phone is busy erases nothing either`, busy);
+          await until(() => document.querySelector('#perfPanel [data-a=wipe]').dataset.armed !== '1', null, 20000); // (the question has gone away again; a tap on a question that has waited calmly is rightly the second one)
           const r0 = Date.now() / 1000; for (let i = 0; i < 12; i++) { await touch('touchStart', q, r0 + i * .25); await touch('touchEnd', [], r0 + i * .25 + .05); } await sleep(1500);
           const row = await p.evaluate(() => ({ kept: window.__notReloaded === true && !__DDW3.G.erasing, taps: window.__clicks })).catch(() => ({ kept: false }));
           check(row.kept && row.taps > busy.taps, `${tag}: a whole row of quick taps on "Start over" erases nothing`, row); }
