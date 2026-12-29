@@ -70,11 +70,22 @@ export function hangTree(b, x, z, s, down = true) {
   b.put(BALL, x - .5 * s, y0 + sgn * 2.5 * s, z - .2, '#ffc0e8', [.6 * s, .55 * s, .6 * s]);
 }
 /** a little house hanging from the sky land: walls, a roof that points DOWN, a door and windows */
+// (gfx) baked shading for things that HANG from the sky land: darker where they meet it (their "foot" is up there), darker
+// sides and backs, so a hanging house is no longer a flat box. Only vertex colours; nothing per frame.
+function hangShade(hex, hh, k = .26) {
+  const c = new THREE.Color(hex);
+  return (px, py, pz, nx, ny, nz, o) => { const t = Math.min(1, Math.max(0, (CEIL - py) / hh)); o.copy(c).multiplyScalar((1 - k * (1 - t) * (1 - t)) * (Math.abs(nx) > .6 ? .84 : nz < -.6 ? .72 : 1)); };
+}
 function hangHouse(b, x, z, w, h, col, roof) {
-  b.put(BOX, x, CEIL - h / 2, z, col, [w, h, w * .8]);
-  b.put(CONE, x, CEIL - h - .9, z, roof, [w * .75, 1.8, w * .65], [FLIP, Math.PI / 4, 0]);
+  // (gfx) the same house at the same size, in the same mesh: bevelled shaded walls, a white eave above the roof, white
+  // frames round the door and the windows, a roof that is lighter toward its tip
+  const body = K.bevelBox(w, h, w * .8, .14); b.put(body, x, CEIL - h / 2, z, hangShade(col, h)); body.dispose();
+  b.put(BOX, x, CEIL - h + .09, z, hangShade('#ffffff', h, .1), [w + .1, .18, w * .8 + .1]);
+  const rc = new THREE.Color(roof), rt = rc.clone().lerp(new THREE.Color('#ffffff'), .28);
+  b.put(CONE, x, CEIL - h - .9, z, (px, py, pz, nx, ny, nz, o) => o.copy(rt).lerp(rc, Math.min(1, Math.max(0, (py - (CEIL - h - 1.8)) / 1.8))).multiplyScalar(Math.abs(nx) > .6 ? .88 : 1), [w * .75, 1.8, w * .65], [FLIP, Math.PI / 4, 0]);
+  b.put(BOX, x, CEIL - .78, z + w * .4, '#ffffff', [.86, 1.56, .04]);
   b.put(BOX, x, CEIL - .75, z + w * .4 + .01, '#7a4a2a', [.7, 1.4, .05]);
-  for (const s of [-1, 1]) b.put(BOX, x + s * w * .28, CEIL - h * .55, z + w * .4 + .01, '#fff3a6', [.5, .5, .05]);
+  for (const s of [-1, 1]) { b.put(BOX, x + s * w * .28, CEIL - h * .55, z + w * .4, '#ffffff', [.62, .62, .04]); b.put(BOX, x + s * w * .28, CEIL - h * .55, z + w * .4 + .01, '#fff3a6', [.5, .5, .05]); b.put(BOX, x + s * w * .28, CEIL - h * .55, z + w * .4 + .03, '#ffffff', [.5, .04, .03]); }
   b.put(CYL, x + w * .3, CEIL - h - .6, z - .2, '#c8a8ff', [.2, 1.2, .2]); // a chimney pointing down
 }
 

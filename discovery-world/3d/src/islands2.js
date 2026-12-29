@@ -23,6 +23,18 @@ const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 
 const LOW = new THREE.SphereGeometry(1, 6, 4); // (build 275) a low-poly round shape for small or far beach things (about 40 triangles)
 for (const g of [BOX, CYL, SPH, CONE, LEAF, LOW]) g.userData.shared = true;
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+// (gfx, whole-game review: "the volcano stairs are plain flat blocks") LAVA-ROCK BLOCKS that read as 3D at no cost per frame:
+//  a finely divided box (so the grain and the dark foot show in its painted colours), an ash-grey top, darker sides, a
+//  lighter worn band along the top edge of the front and a dark seam at its left edge, so each step reads on its own even
+//  seen straight on. All of it goes into the area's existing batch (the same shared material, no extra draw call), at
+//  exactly the block's old size. (Checked in the browser: thin lava cracks on the fronts looked like scattered sticks, so
+//  they were taken out.)
+const RBOX = new THREE.BoxGeometry(1, 1, 1, 3, 6, 2); RBOX.userData.shared = true;
+function lavaRock(b, x, y0, z, w, h, d, c) {
+  b.put(RBOX, x, y0 + h / 2, z, K.shadeFn(c, y0, y0 + h, { topCol: '#8a7e78', top: 1.05, side: .7, ao: .6, noise: .14 }), [w, h, d]);
+  b.put(BOX, x, y0 + h - .07, z, '#9a8c84', [w + .04, .17, d + .04]); // the worn lighter band along its top edge (1.5 cm above the step: her feet stay on it)
+  b.put(BOX, x - w / 2 + .03, y0 + h / 2, z + d / 2 + .006, '#2a2428', [.06, h, .02]); // a dark seam where it meets the next block
+}
 const palm = (b, x, z, h = 5) => { b.put(CYL, x, h / 2, z, '#a07a4a', [.22, h, .22], [0, 0, .1]); for (let i = 0; i < 6; i++) b.put(LEAF, x + .3 + Math.cos(i) * 1.2, h + .1, z + Math.sin(i), '#4fcf6a', [1.4, .2, .45], [0, i, -.35]); };
 const kitOf = c => ({ add: c.add, Sound: c.Sound, api: c.api, tapIt: c.tapIt, U: c.U, P: c.P, G: c.G, say: c.say, disc: id => c.api.discover && c.api.discover(id) });
 
@@ -101,8 +113,8 @@ export function* volcanoLanding(c) {
 }
 function lookout(k) { // area 2: THE LAVA-ROCK CLIMB, THE LOOKOUT and THE ROCK SLIDE
   const s = k.s0, b = K.makeBatch(), P = k.P;
-  for (let j = 0; j < 10; j++) { const x = s + 10 + j * 1.6, y = .7 * (j + 1); b.put(BOX, x, y / 2, -1.2, j % 2 ? '#4a4450' : '#3a3540', [1.6, y, 2]); k.plat(x - .8, x + .8, y, { z: -1.2, step: true, stepMax: .8 }); }
-  const TOP = 7, tx = s + 27; b.put(BOX, tx + 2, TOP / 2, -1.2, '#3a3540', [5, TOP, 2.4]); k.plat(s + 25.2, tx + 4.5, TOP, { z: -1.2, step: true, stepMax: .8 });
+  for (let j = 0; j < 10; j++) { const x = s + 10 + j * 1.6, y = .7 * (j + 1); lavaRock(b, x, 0, -1.2, 1.6, y, 2, j % 2 ? '#6e6268' : '#5e545a'); k.plat(x - .8, x + .8, y, { z: -1.2, step: true, stepMax: .8 }); } // (gfx: shaded lava rock, was flat '#4a4450'/'#3a3540' boxes)
+  const TOP = 7, tx = s + 27; lavaRock(b, tx + 2, 0, -1.2, 5, TOP, 2.4, '#5e545a'); k.plat(s + 25.2, tx + 4.5, TOP, { z: -1.2, step: true, stepMax: .8 });
   b.put(CYL, tx + 1, TOP + .6, -1.6, '#8a5a3a', [.06, 1.2, .06]); b.put(CYL, tx + 1, TOP + 1.25, -1.6, '#ffd23f', [.14, .7, .14], [0, 0, 1.2]); // the telescope
   // THE ROCK SLIDE: a smooth grey chute from the lookout back down to the ground
   const sp = [[tx + 4.5, TOP], [tx + 9, TOP - 2.4], [tx + 15, 2.2], [tx + 21, .1]];
@@ -261,14 +273,14 @@ function craterRim(k, b, sx, TOP) {
 // glow mesh; lava bubbles are the usual sparkles, only made when she is near.
 function littleCrater(k, cx) {
   const b = K.makeBatch(); // (its own mesh in the shared shiny material: drawn nearest-first, so the ground behind it is not shaded twice)
-  const P = k.P, Z = -1.2, RIM = 4.2, LAVA = 2.9, IN = 4.5, STONES = [cx - 3, cx, cx + 3], SW = 1.2, ROCK = ['#4a4450', '#3a3540'];
+  const P = k.P, Z = -1.2, RIM = 4.2, LAVA = 2.9, IN = 4.5, STONES = [cx - 3, cx, cx + 3], SW = 1.2, ROCK = ['#6e6268', '#5e545a'];
   let from = 0, crossed = 0, bounced = 0, puffs = 0; const near = () => P.layer === 'space' && Math.abs(P.x - cx) < 16;
   for (const sd of [-1, 1]) {
-    for (let j = 0; j < 6; j++) { const x = cx + sd * (13 - j * 1.4), y = .7 * (j + 1); b.put(BOX, x, y / 2, Z, ROCK[j % 2], [1.4, y, 2.2]); k.plat(x - .7, x + .7, y, { z: Z, step: true, stepMax: .8 }); }
-    const rx = cx + sd * (IN + 1.15); b.put(BOX, rx, RIM / 2, Z, '#3a3540', [2.3, RIM, 2.4]); b.put(BOX, rx, RIM + .06, Z, '#5a4a48', [2.3, .12, 2.4]);
+    for (let j = 0; j < 6; j++) { const x = cx + sd * (13 - j * 1.4), y = .7 * (j + 1); lavaRock(b, x, 0, Z, 1.4, y, 2.2, ROCK[j % 2]); k.plat(x - .7, x + .7, y, { z: Z, step: true, stepMax: .8 }); } // (gfx: shaded lava rock)
+    const rx = cx + sd * (IN + 1.15); lavaRock(b, rx, 0, Z, 2.3, RIM - .02, 2.4, '#5e545a'); b.put(BOX, rx, RIM + .06, Z, '#5a4a48', [2.3, .12, 2.4]);
     k.plat(rx - 1.15, rx + 1.15, RIM, { z: Z, step: true, stepMax: .8, onLand: () => rimLand(sd) }); k.G.solids.push({ a: sd < 0 ? cx - IN - .6 : cx + IN, b: sd < 0 ? cx - IN : cx + IN + .6, top: RIM, layer: 'space', key: 'craterrim' + sd }); // (its inner side is solid: from the crater she can't pass through the rock; the outer steps climb up as usual)
   }
-  b.put(BOX, cx, RIM / 2, Z - 1.5, '#2a2630', [IN * 2, RIM, .8]); b.put(BOX, cx, LAVA / 2 - .1, Z, '#2a2630', [IN * 2, LAVA - .2, 2.4]); // the crater's back wall and floor
+  b.put(RBOX, cx, RIM / 2, Z - 1.5, K.shadeFn('#4a4248', 0, RIM, { ao: .5, noise: .14 }), [IN * 2, RIM, .8]); b.put(RBOX, cx, LAVA / 2 - .1, Z, K.shadeFn('#4a4248', 0, LAVA - .2, { ao: .5, noise: .14 }), [IN * 2, LAVA - .2, 2.4]); // the crater's back wall and floor (gfx: shaded)
   const ST = RIM - .3; for (const x of STONES) { b.put(CYL, x, (ST + LAVA) / 2, Z, '#5a5058', [SW * .9, ST - LAVA, .8]); b.put(CYL, x, ST - .1, Z, '#7a7068', [SW, .2, .9]);
     k.plat(x - SW, x + SW, ST, { z: Z, step: true, stepMax: .3 }); }
   b.add(new THREE.BoxGeometry(IN * 2, .2, 2.2, 18, 1, 4).translate(cx, LAVA - .1, Z), null, (px, py, pz, nx, ny, nz, o) => { K.ramp(['#ff4a10', '#ff9a1a', '#ffe06a'], .5 + Math.sin(px * 3.1 + pz * 5) * .35, o); }); // (the lava is part of the area's one mesh: no extra draw call)

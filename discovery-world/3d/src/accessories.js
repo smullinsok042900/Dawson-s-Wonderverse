@@ -13,8 +13,8 @@ import { makeBatch, shinyMat } from './spacekit.js';
 import { attach } from './sculpt.js';
 import { glass as glassMat } from './jupiter-world.js';
 import { PICS } from './accessory-pictures.js'; // (build 105) a real picture of every accessory, made from its own 3D model (tools/make-accessory-pictures.cjs)
-import { PATTERN_IDS } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
-import { CLOTHES, CLOTHES_SLOTS, clothesItem, measureBody, limOf } from './dress-clothes.js'; // (second slice: clothes)
+import { PATTERN_IDS, cleanPattern } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
+import { CLOTHES, CLOTHES_SLOTS, clothesItem, measureBody, limOf, cleanClothes, clothesLook } from './dress-clothes.js'; // (second slice: clothes)
 
 // where things sit on each friend (positions on the character at rest, as in characters.js)
 export const FIT = {
@@ -100,6 +100,12 @@ export const ITEMS = [
   ['umbrella', 'back', '☂️', (b, g) => { b.put(g.cyl, .14, .34, -.12, '#8a5a32', [.012, .7, .012], [0, 0, -.15]); b.put(g.cone, .195, .74, -.12, '#ff6fae', [.36, .14, .36]);
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b.put(g.ball, .195 + Math.sin(a) * .35, .665, -.12 + Math.cos(a) * .35, i % 2 ? '#ffd23f' : '#9fe6ff', .04); } b.put(g.ball, .195, .82, -.12, '#ffd23f', .03); }, { bob: true }],
   ['balloon', 'back', '🎈', (b, g) => { b.put(g.cyl, .12, .32, -.12, '#ffffff', [.006, .66, .006], [0, 0, -.18]); b.put(g.ball, .18, .78, -.12, '#ff4f6a', [.16, .19, .16]); b.put(g.cone, .17, .57, -.12, '#ff4f6a', [.03, .04, .03], [Math.PI, 0, 0]); b.put(g.ball, .13, .84, -.02, '#ffffff', [.03, .045, .02]); }, { bob: true }],
+  // ---- (Play Together slice: two more) ----
+  ['headphones', 'head', '🎧', (b, g) => { for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI; b.put(g.ball, Math.cos(a) * .27, -.13 + Math.sin(a) * .2, 0, '#5aa8ff', [.034, .034, .05]); } /* (a band over the top of her head: half a ring, so nothing shows under her chin) */
+    for (const s of [-1, 1]) { b.put(g.cyl, s * .29, -.14, 0, '#ff6fae', [.1, .07, .1], [0, 0, Math.PI / 2]); b.put(g.cyl, s * .33, -.14, 0, '#ffffff', [.07, .02, .07], [0, 0, Math.PI / 2]); } }],
+  ['ladybug', 'back', '🐞', (b, g) => { b.put(g.ball, 0, 0, -.1, '#e8303f', [.2, .2, .12]); b.put(g.box, 0, 0, -.2, '#2a1a22', [.012, .36, .03]); b.put(g.ball, 0, .19, -.08, '#2a1a22', [.09, .07, .07]);
+    for (const [x, y] of [[-.1, .08], [.1, .08], [-.12, -.07], [.12, -.07], [-.05, -.15], [.05, -.15]]) b.put(g.ball, x, y, -.19, '#2a1a22', [.035, .035, .02]);
+    for (const s of [-1, 1]) b.put(g.tor, s * .13, .02, .04, '#2a1a22', [.1, .16, .4], [0, Math.PI / 2, 0]); }],
 ];
 export const SLOTS = [['head', '🎩'], ['face', '👓'], ['neck', '🧣'], ['back', '🦋']];
 // special ones are found on the planets (planet id -> item); found items are kept in world.wearFound
@@ -110,12 +116,12 @@ export const FOUND_ON = Object.fromEntries(Object.entries(FOUND).map(([pl, id]) 
 export const CATS = [
   ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard', 'sunhat', 'mushroom', 'princesshat']],
   ['bows', 'bow', ['bow', 'tiara', 'starband', 'flowers', 'halo']],
-  ['ears', 'catears', ['catears', 'bunnyears', 'bearears', 'antennae']], // (build 266)
+  ['ears', 'catears', ['catears', 'bunnyears', 'bearears', 'antennae', 'headphones']], // (build 266)
   ['glasses', 'heartglasses', ['sunglasses', 'heartglasses', 'starglasses', 'roundglasses', 'goggles']],
   ['silly', 'mustache', ['mustache', 'rednose', 'mask', 'starcheeks', 'blush']], // (build 266: silly faces)
   ['necklaces', 'necklace', ['necklace', 'scarf', 'bowtie', 'medal', 'lei', 'bell', 'bandana', 'locket', 'tie']],
   ['wings', 'wings', ['wings', 'cape', 'angelwings', 'dragonwings', 'fairywings']],
-  ['other', 'backpack', ['backpack', 'rocketpack', 'shell', 'balloon', 'teddy', 'umbrella']],
+  ['other', 'backpack', ['backpack', 'rocketpack', 'shell', 'balloon', 'teddy', 'umbrella', 'ladybug']],
 ];
 // (build 266, the family's request: "more customization options for the characters") a COLOURS shelf too: big round paint
 //  pots, one tap paints her friend that colour (the same colours as the 🎨 panel, and more); kept for each friend.
@@ -211,6 +217,33 @@ export function tickWorn(P, t, run = 0) { if (!P || !P.worn) return; const w = P
 // a compact code for an outfit (for Play Together): "crown.sunglasses..wings" (head.face.neck.back)
 export const outfitCode = o => SLOTS.map(([s]) => (o && o[s]) || '').join('.');
 export const outfitFrom = code => { const o = {}; if (typeof code !== 'string' || code.length > 60) return o; code.split('.').forEach((id, i) => { if (id && ITEMS.some(q => q[0] === id && q[1] === SLOTS[i][0])) o[SLOTS[i][0]] = id; }); return o; };
+// (Play Together) HER LOOK for a friend: colour, pattern and its second colour, eye colour, and clothes. Sent in a field of
+//  its own (`d`) that older games never read, as one short text: "body.pattern.second.eyes.top.skirt.feet" (colours as 6
+//  hex digits, everything else a known id, empty parts left empty, empty ones at the end dropped), at most 54 letters
+//  (tests/dress-look-code.test.mjs checks the longest). Read back piece by piece: a piece this game does not know (from a
+//  newer game) is just left out, and parts added at the end by a newer game are ignored.
+const HEX6 = /^[0-9a-f]{6}$/, hx = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.slice(1).toLowerCase() : '';
+export const savedLook = (world, kind) => ({ body: ((world && world.styles) || {})[kind], pattern: ((world && world.patterns) || {})[kind] || null, eye: ((world && world.eyes) || {})[kind], clothes: ((world && world.clothes) || {})[kind] || null });
+export function lookCode(look) {
+  if (!look) return ''; const p = cleanPattern(look.pattern), c = cleanClothes(look.clothes) || {};
+  const eye = EYE_COLOURS.includes(look.eye) ? look.eye.slice(1) : '';
+  return [hx(look.body), p ? p.p : '', p ? hx(p.c) : '', eye, c.top || '', c.skirt || '', c.feet || ''].join('.').replace(/\.+$/, '');
+}
+export function lookFrom(code) {
+  if (typeof code !== 'string' || !code || code.length >= 60 || !/^[0-9a-z.]+$/.test(code)) return null;
+  const [b = '', p = '', c = '', e = '', top = '', skirt = '', feet = ''] = code.split('.');
+  const look = { body: HEX6.test(b) ? '#' + b : undefined, pattern: cleanPattern({ p, c: HEX6.test(c) ? '#' + c : undefined }), eye: EYE_COLOURS.includes('#' + e) ? '#' + e : undefined, clothes: cleanClothes({ top, skirt, feet }) };
+  return look.body || look.pattern || look.eye || look.clothes ? look : null;
+}
+// the style a friend is built with (creatures.js makeCreature) for a look; owner: whose look it is ('' hers, see dress-patterns.js)
+export function lookStyle(kind, look, owner = '') {
+  const st = { body: look && look.body }; if (owner) st.owner = owner; if (!look) return st;
+  if (look.pattern) { st.pattern = look.pattern.p; st.pat2 = look.pattern.c; }
+  if (look.eye) st.eye = look.eye;
+  const cl = look.clothes, M = knownMeasure(kind); /* painted clothes: only what fits this friend, once the body has been measured */
+  if (cl) { const ok = {}; for (const s in cl) if (!M || clothesFits(M, cl[s])) ok[s] = cl[s]; const c = clothesLook(FIT[kind], ok); if (c) st.clothes = c; }
+  return st;
+}
 
 // ---------- (dress-up expansion) little round pictures of the patterns, drawn once on a small canvas (no reading needed) ----------
 const patPics = new Map();

@@ -11,8 +11,8 @@ const str = (v, max) => v == null || (typeof v === 'string' && v.length < max);
 function playerOk(s) {
   if (!s || typeof s !== 'object' || !num(s.x, -2000, 9000) || !num(s.y, -100, 300) || !num(s.z, -100, 100)) return false;
   if (s.f != null && s.f !== 1 && s.f !== -1) return false; for (const k of ['g', 'r', 'h']) if (s[k] != null && typeof s[k] !== 'boolean') return false;
-  if (!str(s.l, 12) || !str(s.c, 12) || !str(s.ps, 60) || !str(s.a, 60) || !str(s.dk, 60) || (s.k != null && !num(s.k, -1, 4)) || (s.b != null && s.b !== 1)) return false;
-  return Object.keys(s).every(k => ['x', 'y', 'z', 't', 'f', 'g', 'r', 'h', 'l', 'c', 'k', 'ps', 'a', 'dk', 'b'].includes(k) || s[k] == null);
+  if (!str(s.l, 12) || !str(s.c, 12) || !str(s.ps, 60) || !str(s.a, 60) || !str(s.dk, 60) || !str(s.d, 60) || (s.d != null && !/^[0-9a-z.]*$/.test(s.d)) || (s.k != null && !num(s.k, -1, 4)) || (s.b != null && s.b !== 1)) return false;
+  return Object.keys(s).every(k => ['x', 'y', 'z', 't', 'f', 'g', 'r', 'h', 'l', 'c', 'k', 'ps', 'a', 'dk', 'b', 'd'].includes(k) || s[k] == null);
 }
 const eventOk = e => !!e && (e.t === 'wave' || e.t === 'bubble') && Object.keys(e).every(k => ['t', 'to', 'by', 'at'].includes(k)) && str(e.to, 60);
 const objOk = o => o == null || (typeof o === 'object' && ['b', 's', 'x'].includes(o.t) && Object.keys(o).every(k => ['t', 'i', 'v', 'segs', 'by', 'at'].includes(k)) && (o.t !== 'b' || (num(o.i, -1, 200) && num(o.v, -2, 11))));

@@ -12,7 +12,7 @@
 // The JUMP button reaches a ride through ride.onJump (main.js); the joystick through api.stick().
 // ===================================================================
 import * as THREE from 'three';
-import { makeBatch, shinyMat, glowMat } from './spacekit.js';
+import { makeBatch, shinyMat, glowMat, paintMat, shadeFn } from './spacekit.js';
 import { toy } from './creatures.js';
 
 const RB = ['#ff4f6a', '#ff9a2e', '#ffd23f', '#7fe0a0', '#5aa8ff', '#9b6cff', '#ff6fae'];
@@ -318,6 +318,21 @@ export function marsClimbPark(k, X) {
   k.G.bounceMeter = BM;
   k.add(tb.mesh(shinyMat())); k.add(hb.mesh(glowMat()));
   starField(k, [[wx + 9, 9, -1], [wx + 14.5, 16, -1], [wx + 8, 25, -1], [wx + 11, 14, -1]], () => { k.Sound.chime(); k.say('⭐ All the trampoline stars!', true); k.disc('marstrampstars'); });
+}
+
+// =================== (gfx, whole-game review) MARS: THE CANYON'S MESAS AND BIG RED STEPS ===================
+// They were seven plain flat-coloured boxes, each its own mesh in the glossy toy material (clearcoat and a grain map, worked
+// out per pixel). Now one mesh in the planet's own matte painted material (the ground's: no new shader): the same boxes,
+// the same sizes, with soft rock layers, dusty lighter tops, darker sides and foot, and a hard cap-rock rim on top.
+// 7 draw calls become 1, and the cheaper material covers the same screen area. ([x, w, h, z, d, colour] in metres.)
+export function marsCanyonRocks(k, mesas, steps, pal = { top: '#e0a072', cap: '#9e4a30', lip: '#dc9468' }) { // (pal: the dust, cap-rock and lip colours; the Moon's grey steps use it too)
+  const b = makeBatch(), rock = (x, w, h, z, d, c, cap) => {
+    const g = new THREE.BoxGeometry(w, h, d, Math.max(1, Math.round(w * 1.2)), Math.max(2, Math.round(h * 2)), Math.max(1, Math.round(d)));
+    b.put(g, x, h / 2, z, shadeFn(c, 0, h, { topCol: pal.top, bands: 1.1, bandK: .14, noise: .1, ao: .45, side: .7 })); g.dispose();
+    b.put(new THREE.BoxGeometry(1, 1, 1), x, h - cap / 2 + .015, z, shadeFn(cap > .2 ? pal.cap : pal.lip, h - cap, h, { ao: .2, top: 1.06 }), [w + .1, cap, d + .1]); };
+  for (const [x, w, h, z, d, c] of mesas) rock(x, w, h, z, d, c, .4);
+  for (const [x, w, h, z, d, c] of steps) rock(x, w, h, z, d, c, .1);
+  const m = b.mesh(paintMat()); m.receiveShadow = false; k.add(m); return m;
 }
 
 // =================== (build 86) MARS: THE CANYON TRAMPOLINE ===================

@@ -66,6 +66,7 @@ for (let r = 0; r < rounds; r++) for (const id of ids) {
     const t = performance.now(); try { space.update(1 / 60, frames.length / 60); } catch (e) { if (process.env.PROF_ERR) console.log("ERR", id, e.stack.split("\n").slice(0, 3).join(" | ")); } frames.push(performance.now() - t);
   }
   for (let k = 0; k < 20; k++) { const t = performance.now(); try { space.update(1 / 60, k); } catch (e) { } frames.push(performance.now() - t); }
+  if (process.env.PROF_TOP) console.log(id, 'slowest walking frames [m into the planet, ms]:', JSON.stringify(frames.map((ms, i) => [i * 2, +ms.toFixed(1)]).sort((a, b) => b[1] - a[1]).slice(0, 5))); // (PROF_TOP=1: where they are)
   const walk = fmt(frames);
   const t = performance.now(); space.goHome(); const free = +(performance.now() - t).toFixed(1);
   worstAll = Math.max(worstAll, arrive.worst, walk.worst, free);

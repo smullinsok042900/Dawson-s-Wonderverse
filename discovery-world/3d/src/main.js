@@ -6,6 +6,7 @@
 // No timers, no losing, no reading needed. Works offline (one HTML file).
 // ===================================================================
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
+import { makeSure } from './sure-tap.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -45,8 +46,8 @@ import { initBubbles } from './bubbles.js';
 import { freeObject, freeLater } from './dispose.js'; // (build 107) free creatures that are put away
 import { creatureMesh as lifeMesh, PET_KINDS as LIFE_PETS } from './planet-life.js'; // (build 107) for the pet pictures and tests // (build 106) magic bubbles in Play Together
 import { cleanPattern } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
-import { cleanClothes, clothesLook } from './dress-clothes.js'; // (dress-up, second slice: clothes)
-import { EYE_COLOURS, wearClothes, knownMeasure, clothesFits, FIT as WEAR_FIT, wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
+import { cleanClothes } from './dress-clothes.js'; // (dress-up, second slice: clothes)
+import { EYE_COLOURS, wearClothes, knownMeasure, lookStyle, savedLook, wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
 import { initMultiplayer } from './multiplayer.js';
 import { windTime, assetsReady, landmarksReady } from './assets.js';
 import { LOD, makeTree } from './nature.js';
@@ -195,11 +196,7 @@ function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g
 const handG = new THREE.Group(); scene.add(handG);
 G.hold = obj => { for (const o of [...handG.children]) handG.remove(o); if (obj) handG.add(obj); G.holding = obj || null; };
 // (dress-up expansion) her look for a friend: the colour (build 266) and the pattern with its second colour (dress-patterns.js)
-function lookOf(kind) { const p = (world.patterns || {})[kind], look = p ? { body: (world.styles || {})[kind], pattern: p.p, pat2: p.c } : { body: (world.styles || {})[kind] };
-  const eye = (world.eyes || {})[kind]; if (eye) look.eye = eye; /* (second slice: her chosen eye colour) */
-  const cl = clothesOf(kind), M = knownMeasure(kind); /* (second slice) painted clothes: only what fits this friend, once her body has been measured */
-  if (cl) { const ok = {}; for (const s in cl) if (!M || clothesFits(M, cl[s])) ok[s] = cl[s]; const c = clothesLook(WEAR_FIT[kind], ok); if (c) look.clothes = c; }
-  return look; }
+function lookOf(kind) { return lookStyle(kind, savedLook(world, kind)); } /* (second slice: eye colour and painted clothes too; Play Together: friends are dressed by the same code, accessories.js lookStyle) */
 function clothesOf(kind) { return (world.clothes || {})[kind] || null; }
 function setCreature(kind) {
   if (creature) { scene.remove(creature.root); freeLater(creature.root); } /* (build 107: free the old friend: it used to stay on the graphics chip) */
@@ -1946,7 +1943,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '301'; G.build = GAME_BUILD;
+const GAME_BUILD = '302'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
@@ -1998,15 +1995,18 @@ const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, 
   btn.addEventListener('pointerup', () => { clearTimeout(holdT); if (!opened && performance.now() - downAt < 700) { hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 2200); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
   pan.addEventListener('pointerdown', e => e.stopPropagation());
+  const wipeSure = makeSure(), backSure = new WeakMap(); // (one question for each button)
   pan.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') pan.classList.remove('show');
     if (a === 'wipe') { // two taps, so it can't happen by accident
-      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to erase everything'; setTimeout(() => { b.dataset.armed = ''; b.textContent = '🗑️ Start over (erase all progress)'; }, 4000); return; }
+      // (sure-tap.js: quick taps, however many, and a phone that is busy for a moment never erase anything)
+      if (!wipeSure(e.timeStamp, () => { b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to erase everything'; return () => { b.dataset.armed = ''; b.textContent = '🗑️ Start over (erase all progress)'; }; })) return;
       if (b.dataset.busy) return; b.dataset.busy = '1'; save(); await Promise.race([saveCopies.keepBefore('erased', rawSave()), new Promise(r => setTimeout(r, 3000))]); // (it can be put back)
       G.erasing = true; try { localStorage.removeItem(SAVE_KEY); } catch (err) { } location.reload(); return; }
     if (a.startsWith('back:')) { // two taps, like Start over
-      if (b.dataset.armed !== '1') { const was = b.textContent; b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to put this copy back'; setTimeout(() => { b.dataset.armed = ''; b.textContent = was; }, 4000); return; }
+      if (!backSure.has(b)) backSure.set(b, makeSure());
+      if (!backSure.get(b)(e.timeStamp, () => { const was = b.textContent; b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to put this copy back'; return () => { b.dataset.armed = ''; b.textContent = was; }; })) return;
       const t = await saveCopies.get(a.slice(5)); if (t) putBack(t); else copyTip.textContent = 'That copy could not be read, so nothing was changed.'; return; }
     if (a === 'openfile') { fileIn.click(); return; }
     if (a === 'keepfile') { save(); const t = validSave(rawSave()); if (!t) { copyTip.textContent = 'There is no saved game yet.'; return; }

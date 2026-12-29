@@ -6,6 +6,53 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 302 — BUILT-LOOKING SCENERY, WHOLE OUTFITS FOR FRIENDS, SMOOTHER ARRIVALS
+- Three finished slices (made as builds 292, 293 and 295, never published) on top of build 301, together so that they need one full test run.
+
+### BUILT-LOOKING SCENERY AT NO EXTRA COST (graphics helper's work) (made as 292)
+- Eighteen flat blocks around the game now look like real built things. The Volcano Island stairs are layered lava rock;
+  the Mars canyon and the Moon's steps have rock layers and dusty tops; the toy house, the Fluffkin House, the barn, the hen house, the bubble houses and the upside-down houses
+  have siding, corner posts, eaves and framed doors and windows. On Earth the Playhouse toys, the sledding steps, the
+  Balloon Hills steps, the crystal cave, the paddock fence, the seaside counter and steps, the jetty and the pier are
+  planked, stacked or stone-built. Snow edges wind in and out instead of a hard line, and the sea no longer flickers
+  against the beach.
+- Everything is painted into materials the game already had (`shadeFn`, `bevelBox`, `putBlock` in `src/spacekit.js`); no
+  new materials or shader programs, and many separate pieces became one, so draw calls are the same or fewer.
+- Uranus's Ice Palace keeps its old look: its new trims measured about 5 % slower right in front of it.
+
+### FRIENDS SEE HER WHOLE LOOK; NEW OUTFITS (dress-up helper's work) (made as 293)
+- In Play Together, friends now see each other's whole dress-up look: the body colour, the pattern and its second colour,
+  the eye colour, and the clothes (tops, dresses, skirts and tutus, shoes), as well as the hats and glasses they already
+  saw. The look travels as one short checked text (new optional player field `d`, at most 54 letters, each piece checked
+  against this game's lists). An older game simply ignores it.
+- **The family must paste `firebase-rules.json` into the database again** (MULTIPLAYER.md). Until then the game leaves
+  `d` out by itself and friends see the outfit as before.
+- Four new outfits (pajamas, a superhero suit, a striped jersey and sandals) and two new things to wear (headphones and a
+  ladybug backpack).
+- No extra draw calls for a dressed friend (20 on a friend's screen, the same as on her own); a friend's look is rebuilt
+  only once they stop tapping (0.6 s).
+
+### VENUS'S LOG RIDE AND PLUTO'S PARKS WITHOUT A HITCH (iPhone helper's work) (made as 295)
+- Walking up to Venus's giant log ride or into Pluto's bounce-castle park no longer gives a small hitch. Both are now
+  built a little at a time over a few frames (`venusLogRideSteps`, 6 parts; Pluto's bounce-castle park 5 parts and its
+  icy plains 2), and they still appear only when complete; if she lands inside one it is finished in that frame. The same
+  objects are made in the same order.
+- Node timing of the longest walking frame (desktop JavaScript only, not iPhone): Venus 13.5 → 4.5 ms, Pluto 13.7 → 9.6 ms.
+- Still one piece: Mars's climbing park and Pluto's inflatable park (other helpers' files).
+
+### Start over cannot be tapped by accident any more
+- Start over asked first, but any second tap erased everything, however fast: a double tap was enough. Now (`src/sure-tap.js`)
+  the question must have been on the screen, untouched, for a second, and the finger must come down a second later too, so
+  a double tap, a row of quick taps or a phone that is busy for a moment never erase anything. "Put this copy back" has
+  the same protection. `tests/start-over-sure.cjs` is new.
+
+### Tests of the final build 302
+- Tests: all on the final build-302 file, desktop browser with software rendering, not on an iPhone. `node --test` 214/214.
+  Full smoke test **350/350**, run alone. All 48 feature tests of the slices passed. Two needed another run:
+  `multiplayer.cjs` failed one check beside other browser jobs (back in the room after a reload) and passed **20/20** alone;
+  `start-over-sure.cjs` **7/7**, four times, after its own check for the restarted page was corrected (it looked before
+  the page's load event). Speed: see `PERFORMANCE_LOG.md`.
+
 ## Checkpoint: build 301 — A SMALL ERROR NEVER ENDS HER GAME
 - One error in any toy used to stop the whole world (the next frame was only asked for at the end of the last one), and the
   "Oops" screen, all words, covered it. Now the next frame always comes, the error is still reported, and nothing covers

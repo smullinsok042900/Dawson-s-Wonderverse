@@ -9,7 +9,7 @@
 // Everything reuses the world's shared materials and shapes (no new shader programs).
 // Every activity: one tap or one walk, a spoken line, a big reaction, nothing to read, no way to fail.
 // ===================================================================
-import { makeBatch, rocketParts, rocketGlass, shinyMat } from './spacekit.js';
+import { makeBatch, rocketParts, rocketGlass, shinyMat, paintMat, putBlock, tint } from './spacekit.js';
 import * as THREE from 'three';
 import { initRooms } from './rooms.js';
 import { toyHouses, makeSea, crates, hayBales, boulders } from './earthkit.js';
@@ -150,7 +150,7 @@ export function initExpansion(G, api) {
     object.traverse(o => {
       if (o.isSprite) return;
       if (o.geometry && !W.isShared(o.geometry) && !toyGeometries.has(o.geometry) && !o.geometry.userData?.shared) o.geometry.dispose();
-      for (const m of [].concat(o.material || [])) if (m && !W.isSharedMat(m) && !toyMaterials.has(m) && m !== shinyMat()) { /* (build 117: never the shared paint, used by many things: freeing it rebuilt its shader on the way back) */ if (m.map) m.map.dispose(); m.dispose(); }
+      for (const m of [].concat(o.material || [])) if (m && !W.isSharedMat(m) && !toyMaterials.has(m) && m !== shinyMat() && m !== paintMat()) { /* (build 117: never the shared paint, used by many things: freeing it rebuilt its shader on the way back) */ if (m.map) m.map.dispose(); m.dispose(); }
     });
   }
 
@@ -181,6 +181,9 @@ export function initExpansion(G, api) {
       cyl: (x, y, z, r1, r2, h, c, o) => W.cyl(x, y, z, r1, r2, h, c, P2(o)),
       sph: (x, y, z, r, c, o) => W.sph(x, y, z, r, c, P2(o)),
       add: o => { g.add(o); return o; },
+      // (gfx) several plain blocks as ONE shaded mesh in the shared glossy paint (light and shade baked into the colours):
+      // fill(put) gets put(x, yBottom, z, w, h, d, colour, options), like `block`
+      shaded: (fill, cast = true, matte = false) => { const b = makeBatch(); fill((x, y, z, w, h, d, col, o) => putBlock(b, x, y, z, w, h, d, col, o), b); const m = b.mesh(matte ? paintMat() : shinyMat()); /* (matte: the shared matte paint, for rock) */ m.castShadow = cast; g.add(m); return m; },
       toy: (e, s, x, y, z) => { const sp = physicalToy(e, s); sp.position.set(x, y, z); g.add(sp); return sp; },
       sign: (e, s, x, y, z, shadow) => { const sp = pictureSign(e, s, shadow); sp.position.set(x, y, z); g.add(sp); return sp; },
       remove: removeOwned,
@@ -406,9 +409,16 @@ export function initExpansion(G, api) {
         return (dt) => { open += ((want ? 1 : 0) - open) * Math.min(1, dt * 6); lid.rotation.x = -open * 1.9; if (prize) { pt += dt; prize.position.y = .9 + Math.min(1, pt) * 1.2; prize.scale.setScalar(Math.min(1, pt * 2) * 1.1); if (pt > 4) { g.remove(prize); prize = null; want = 0; } } };
       }).reduce((a, f) => (dt => { a && a(dt); f(dt); })); },
     // a crystal cave: walk through, tap the crystals to make them glow
-    () => { c.block(539, 0, -4.4, 14, 4.2, 1.2, '#6a5a7a', { r: .5 }); c.block(539, 3.7, -2.6, 14, .7, 3.6, '#7d6a8f', { r: .4 }); // (a back wall and an overhanging roof: the camera can still see you inside)
-      for (const x of [532.5, 545.5]) c.block(x, 0, -2.8, 1, 3.8, 2.4, '#6a5a7a', { r: .4 });
-      for (let x = 533.5; x < 545; x += 1.6) { const st = new THREE.Mesh(new THREE.ConeGeometry(.22, .8 + (x % 3) * .2, 8), c.mat('#8a7a9a', { r: .9 })); st.rotation.x = Math.PI; st.position.set(x, 3.3, -1.4 - (x % 2)); c.add(st); }
+    () => { // (a back wall and an overhanging roof: the camera can still see you inside)
+      // (gfx) the cave is ONE matte shaded mesh (it was 4 plain boxes and 8 separate stalactites): the same wall, roof and side
+      // walls, built of big rough-cut stones in three purples with dark feet, paler roof slabs, and stalactites with pale tips
+      c.shaded((put, b) => { const ROCK = ['#6a5a7a', '#75648a', '#5f506f'], o = { r: .16, side: .78, under: .5 };
+        [[2.6, 3.4, 2.2, 3, 2.8], [3.6, 2.4, 3.2, 2.2, 2.6], [2.2, 3, 3.6, 2.8, 2.4]].forEach((row, j) => { let x = 532; row.forEach((w, i) => { put(x + w / 2, j * 1.4, -4.4, w, 1.4, 1.2, ROCK[(i + j * 2) % 3], { ...o, ao: j ? .08 : .34 }); x += w; }); });
+        [3.2, 3.9, 3.3, 3.6].forEach((w, i, a) => { const x = 532 + a.slice(0, i).reduce((n, v) => n + v, 0); put(x + w / 2, 3.7, -2.6, w, .7, 3.6, i % 2 ? '#86739a' : '#7d6a8f', { ...o, r: .14, topCol: '#a495b8', ao: 0 }); });
+        for (const x of [532.5, 545.5]) [[0, 2], [2, 1.8]].forEach(([y, h], k) => put(x, y, -2.8, 1, h, 2.4, ROCK[k + (x > 540 ? 1 : 0)], { ...o, ao: k ? .08 : .34 }));
+        const tip = new THREE.Color('#c9bfe0'), root = new THREE.Color('#7a6a8c');
+        for (let x = 533.5; x < 545; x += 1.6) { const h = .8 + (x % 3) * .2, cg = new THREE.ConeGeometry(.22, h, 8); b.put(cg, x, 3.3, -1.4 - (x % 2), (px, py, pz, nx, ny, nz, out) => out.copy(root).lerp(tip, Math.min(1, Math.max(0, (3.7 - py) / h))), 1, [Math.PI, 0, 0]); cg.dispose(); }
+      }, true, true);
       const crystals = [534, 536.5, 539, 541.5, 544].map((x, i) => { const m = mat(RB[i + 2], { r: .2, em: RB[i + 2], ei: .05 }).clone(); const cr = new THREE.Mesh(new THREE.OctahedronGeometry(.45, 0), m); cr.scale.y = 1.8; cr.position.set(x, 1.1 + (i % 2) * .5, -2.4); c.add(cr); return { cr, m, on: false, x }; });
       for (const k of crystals) c.tap(k.cr, () => { k.on = !k.on; k.m.emissiveIntensity = k.on ? 1.6 : .05; Sound.withMusic(() => Sound.tone(NOTE[crystals.indexOf(k) + 2] * 2, .5, 'sine', .05, 1)); c.burst(k.x, 1.5, -2.2, [k.m.color.getStyle(), '#fff'], 8, 2);
         if (crystals.every(q => q.on)) { c.disc('cave', '✨ The whole cave is glowing!'); c.say('✨ The whole cave is glowing! You lit every crystal!'); } else c.say(k.on ? '💎 Glow!' : '💤 Sleepy crystal.'); }, k.x);
@@ -823,7 +833,11 @@ export function initExpansion(G, api) {
     () => { G.seasideDetail = buildSeasideDetail({ add: c.add }); },
     () => lifeHere(c, [['drawingblue', -123, -3.7]]),
     // the ice cream stand: tap the tubs to stack scoops, tap the cone to eat it
-    () => { c.block(-35, 0, -3.4, 3.4, 1.1, 1.2, '#ffffff', { r: .2 }); const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.2, 4).rotateY(Math.PI / 4), mat('#ff7ac8')); roof.position.set(-35, 3.2, -3.4); roof.scale.z = .6; /* (build 48: turned in its shape, then squashed: straight, not crooked) */ c.add(roof); for (const x of [-36.6, -33.4]) c.cyl(x, 0, -3.4, .07, .07, 2.6, '#ffffff');
+    () => { // (gfx) the counter and its two roof poles are one shaded mesh (they were 3): the same counter, with pink candy stripes on the front, a pale pink top and a pink foot board
+      c.shaded((put, b) => { put(-35, 0, -3.4, 3.4, 1.1, 1.2, '#ffffff', { r: .14, topCol: '#ffe3f1', ao: .2 });
+        for (let i = 0; i < 4; i++) put(-36.275 + i * .85, .2, -2.8, .425, .72, .03, '#ff9fd0', { r: .012, flat: true }); put(-35, 0, -2.8, 3.3, .16, .05, '#ff7ac8', { r: .02, flat: true });
+        const cy = new THREE.CylinderGeometry(.07, .07, 2.6, 8); for (const x of [-36.6, -33.4]) b.put(cy, x, 1.3, -3.4, '#f4f4f4'); cy.dispose(); });
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.6, 1.2, 4).rotateY(Math.PI / 4), mat('#ff7ac8')); roof.position.set(-35, 3.2, -3.4); roof.scale.z = .6; /* (build 48: turned in its shape, then squashed: straight, not crooked) */ c.add(roof);
       const flav = [['strawberry', '#ff8fb8'], ['vanilla', '#fff3d6'], ['mint', '#9ff0c8'], ['chocolate', '#8a5a3a']]; const cone = new THREE.Mesh(new THREE.ConeGeometry(.28, .8, 16), mat('#e8b06a', { r: .7 })); cone.rotation.x = Math.PI; cone.position.set(-35, 1.6, -2.5); c.add(cone); const scoops = [];
       // (build 189, hands-on) ORDERS: a picture bubble beside the stand shows the ice cream a friend wants (one scoop, then two,
       //  then three); she taps the tubs to build it, bottom scoop first. A wrong flavour is just named ("That is mint! The order
@@ -862,7 +876,11 @@ export function initExpansion(G, api) {
     // the lighthouse: steps up to the balcony (a gem waits there); tap the lamp to make the light spin
     () => { const shell = [c.cyl(-95, 0, -5.2, 1.5, 1.8, 7, '#ffffff', { seg: 28 })]; for (let k = 0; k < 3; k++) shell.push(c.cyl(-95, 1 + k * 2.2, -5.2, 1.55 + (2 - k) * .1, 1.6 + (2 - k) * .1, .7, '#ff4f6a', { seg: 28 })); const top = c.cyl(-95, 7, -5.2, 1.1, 1.1, 1.2, '#fff6b0', { m: { em: '#ffe36e', ei: .6 } }); const roof = new THREE.Mesh(new THREE.ConeGeometry(1.4, 1.2, 20), mat('#ff4f6a')); roof.position.set(-95, 8.8, -5.2); c.add(roof);
       const beam = new THREE.Mesh(new THREE.BoxGeometry(14, .5, .5), mat('#fff6b0', { em: '#fff3a0', ei: .9 })); beam.position.set(-95, 7.6, -5.2); beam.visible = false; c.add(beam);
-      for (const [a, b, y] of [[-89, -87.4, 1.1], [-91.4, -89.8, 2.2], [-93.8, -92.2, 3.3], [-97.6, -92.6, 4.4]]) { c.block((a + b) / 2, y - .25, -1.9, b - a, .3, 1.2, '#9a6a3a', { r: .06 }); c.plat(a, b, y, { z: -1.6 }); }
+      for (const [a, b, y] of [[-89, -87.4, 1.1], [-91.4, -89.8, 2.2], [-93.8, -92.2, 3.3], [-97.6, -92.6, 4.4]]) c.plat(a, b, y, { z: -1.6 });
+      // (gfx) the four wooden steps are one shaded mesh (they were 4 floating boxes): the same steps, each made of three planks, standing on two thin posts
+      c.shaded(put => { for (const [a, b, y] of [[-89, -87.4, 1.1], [-91.4, -89.8, 2.2], [-93.8, -92.2, 3.3], [-97.6, -92.6, 4.4]]) {
+        for (let i = 0; i < 3; i++) put((a + b) / 2, y - .25, -2.3 + i * .4, b - a, .3, .4, i % 2 ? '#a87444' : '#9a6a3a', { r: .05, topCol: i % 2 ? '#c08a56' : '#b27c4a', ao: 0, under: .5 });
+        for (const x of [a + .14, b - .14]) put(x, 0, -2.3, .12, y - .25, .12, '#7a5236', { plain: true, ao: .3 }); } });
       let spin = 0; c.tap(top, () => { spin = 6; beam.visible = true; Sound.tone(110, 1.2, 'sawtooth', .03, 1); c.say('💡 The lighthouse light is shining for the boats!'); c.disc('lighthouse', '💡 Tap the lighthouse lamp! Climb the steps for a gem.'); }); /* (build 155, the family's report "you can't enter the lighthouse": the lamp and the door were both 🐾 targets at the very same spot, and 🐾 took the lamp: now 🐾 is the door; the lamp is tapped) */
       // (build 149, the family's request: "like walking into an actual house") GO INSIDE THE LIGHTHOUSE: the red door takes her
       //  into the tower's own room (rooms.js): round windows on the sea and stairs climbing up to the great lamp at the top
@@ -871,7 +889,10 @@ export function initExpansion(G, api) {
       c.tap(ldoor, goIn, -95, { icon: '🚪', label: 'Lighthouse', action: 'Go inside!', hintY: 2.4, need: () => P.y < 1 }); for (const m of shell) c.tap(m, goIn); /* (build 155) tapping anywhere on the tower goes in too (she taps the tower, not the little door) */
       return dt => { if (spin > 0) { spin -= dt; beam.rotation.y += dt * 2; if (spin <= 0) beam.visible = false; } }; },
     // the little boat: ring the bell on the pier and it sails across the sea and back
-    () => { c.block(-115, .15, -6, 2.2, .3, 8, '#9a6a3a', { r: .05 }); const bellPost = c.cyl(-115, 0, -2.2, .06, .06, 1.6, '#9a6a3a'); const bell = c.sph(-115, 1.7, -2.2, .25, '#ffd23f', { m: { m: .6 } });
+    () => { // (gfx) the jetty is a shaded mesh of 16 planks in two browns between two side beams (it was one plain box of the same size)
+      c.shaded(put => { for (let i = 0; i < 16; i++) put(-115, .15, -9.75 + i * .5, 1.96, .3, .5, i % 2 ? '#a87444' : '#9a6a3a', { r: .045, topCol: i % 2 ? '#c08a56' : '#b27c4a', ao: 0, under: .5 });
+        for (const s of [-1, 1]) put(-115 + s * 1.04, .15, -6, .12, .3, 8, '#7a5236', { r: .04, ao: 0 }); });
+      const bellPost = c.cyl(-115, 0, -2.2, .06, .06, 1.6, '#9a6a3a'); const bell = c.sph(-115, 1.7, -2.2, .25, '#ffd23f', { m: { m: .6 } });
       const boat = new THREE.Group(); boat.position.set(-115, 0, -12.6); /* (build 62: moored clear of the pier's end, not in its boards) */ c.add(boat); const hull = new THREE.Mesh(boatHull(3, .75, 1.05), mat('#ff7a5c')); hull.position.y = -.05; { const rim = new THREE.Mesh(W.rbox(2.6, .1, 1.3, .05), mat('#ffffff')); rim.position.y = .74; boat.add(rim); } hull.castShadow = true; boat.add(hull); const mast = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 2.4, 8), mat('#9a6a3a')); mast.position.y = 1.6; boat.add(mast); const sail = new THREE.Mesh(new THREE.ConeGeometry(.9, 1.9, 3), mat('#ffffff')); sail.position.set(.35, 1.7, 0); sail.scale.z = .1; boat.add(sail);
       const gull = flyingBird(1.3); gull.position.set(-115, 4, -12.6); c.add(gull); let trip = 0; /* (build 144: a real flying gull circles the boat) */
       const go = () => { if (trip) return; trip = .001; Sound.bell ? Sound.bell(880, .06) : Sound.chime(); c.say('⛵ Ding ding! The boat is sailing!'); c.disc('boat', '⛵ Ring the bell on the pier and the boat sails away!'); };
@@ -1007,7 +1028,11 @@ export function initExpansion(G, api) {
     () => lifeHere(c, [['drawingteal', -288, -3.6]]),
     // the sledding hill: climb the snowy steps, tap the sled at the top and whoosh down the other side
     () => { const hill = c.sph(-328, -2.2, -5.5, 8, '#f3f8ff', { m: { r: .9, cc: 0 } }); hill.scale.set(1, .9, .55);
-      for (const [a, b, y] of [[-318.5, -320.5, 1.2], [-321, -323, 2.4], [-323.5, -325.5, 3.6], [-326, -331, 4.8]]) { c.block((a + b) / 2, 0, -2.0, Math.abs(b - a), y, 1.6, '#b9dcf5', { r: .3 }); /* (build 62: icy blue steps, not grey boxes against the snow) */ c.plat(Math.min(a, b), Math.max(a, b), y, { z: -1.9 }); } /* (build 124: the steps stand just behind her path, so she walks in front of them, never through them; she steps back onto them as she climbs) */
+      for (const [a, b, y] of [[-318.5, -320.5, 1.2], [-321, -323, 2.4], [-323.5, -325.5, 3.6], [-326, -331, 4.8]]) { c.plat(Math.min(a, b), Math.max(a, b), y, { z: -1.9 }); } /* (build 62: icy blue steps, not grey boxes against the snow) */
+      // (gfx) the four ice steps are one shaded mesh (they were 4 plain boxes), the same sizes: stacked ice blocks in two blues with soft courses, snow on top, a snow lip over the front
+      c.shaded(put => { for (const [a, b, y] of [[-318.5, -320.5, 1.2], [-321, -323, 2.4], [-323.5, -325.5, 3.6], [-326, -331, 4.8]]) { const x = (a + b) / 2, w = Math.abs(b - a);
+        for (let y0 = 0, k = 0; y0 < y - .01; y0 += 1.2, k++) for (let i = 0, n = Math.round(w / 2); i < n; i++) put(x - w / 2 + w / n * (i + .5), y0, -2.0, w / n, 1.2, 1.6, (k + i) % 2 ? '#a9d2f0' : '#b9dcf5', { r: .1, topCol: '#f6fbff', ao: y0 ? .1 : .26, side: .8, bands: .4, bandK: .05 });
+        put(x, y - .12, -1.19, w - .1, .12, .1, '#f6fbff', { r: .045, ao: 0 }); } }); /* (build 124: the steps stand just behind her path, so she walks in front of them, never through them; she steps back onto them as she climbs) */
       const sled = new THREE.Group(); sled.position.set(-330, 4.8, -1.9); c.add(sled); const base = new THREE.Mesh(W.rbox(1.3, .18, .7, .08), mat('#ff4f6a')); base.position.y = .25; sled.add(base); for (const z of [-.3, .3]) { const run = new THREE.Mesh(W.rbox(1.5, .06, .06, .03), mat('#ffd23f', { m: .5 })); run.position.set(0, .08, z); sled.add(run); }
       const path = new THREE.CatmullRomCurve3([new THREE.Vector3(-331, 5.4, -1.9), new THREE.Vector3(-334, 4.6, -1.4), new THREE.Vector3(-338, 2.6, -.6), new THREE.Vector3(-342, 1, -.2), new THREE.Vector3(-346, .6, 0)]);
       chute(c, mat, path, '#cfe9ff', '#ffffff'); /* (build 125) the icy run the sled slides down */
@@ -1105,16 +1130,25 @@ export function initExpansion(G, api) {
     () => { G.farmDetail = buildFarmDetail({ add: c.add }); },
     () => lifeHere(c, [['drawingwave', -486, -4.5]]),
     // the red barn: tap the doors and an animal comes out to say hello (a different one each time)
-    () => { c.block(-420, 0, -5.6, 7, 4.2, 4, '#d8443c', { r: .15 }); const roof = new THREE.Mesh(new THREE.ConeGeometry(5, 2.2, 4).rotateY(Math.PI / 4), mat('#8a2a24', { r: .8 })); roof.scale.z = .62; /* (build 48: the barn roof was crooked, like the house's was) */ roof.position.set(-420, 5.3, -5.6); c.add(roof);
-      c.block(-420, 4.2, -3.55, 7.2, .25, .2, '#ffffff', { r: .05 }); const rails = [], doors = [-1, 1].map(s2 => { const d = c.block(-420 + s2 * .8, 0, -3.5, 1.6, 2.8, .16, '#b8322c', { r: .08 }); rails.push(c.block(-420 + s2 * .8, 1.4, -3.4, 1.4, .14, .06, '#ffffff', { r: .02 })); return d; }); /* (build 124: each door's white rail slides with its door, so the animal never stands behind a rail floating in the doorway) */
-      { const hb = makeBatch(), bx = new THREE.BoxGeometry(1, 1, 1); hb.put(bx, -420, 2.95, -3.55, '#8a2a24', [1.5, 1.05, .12]); hb.put(bx, -420, 2.95, -3.47, '#ffffff', [1.6, .1, .06]); hb.put(bx, -420, 2.95, -3.47, '#ffffff', [.1, 1.1, .06]); c.add(hb.mesh(shinyMat())); bx.dispose(); } /* a real hayloft door with a white cross (one mesh), instead of the little door picture that floated on the wall */
+    () => { // (gfx) the barn body, its white eave board and the hayloft door are one shaded mesh (they were 3): the same 7 x 4.2 x 4 m body, with plank lines, white corner boards, a white frame round the doorway and a dark inside behind the sliding doors
+      c.shaded((put, hb) => { put(-420, 0, -5.6, 7, 4.2, 4, '#d8443c', { r: .12, ao: .22 }); put(-420, 4.2, -3.55, 7.2, .25, .2, '#ffffff', { r: .05, ao: 0 });
+        for (const s of [-1, 1]) { put(-420 + s * 3.33, 0, -3.6, .3, 4.2, .1, '#ffffff', { r: .03, ao: .15 }); for (const dx of [1.95, 2.55]) put(-420 + s * dx, .05, -3.6, .035, 4.1, .03, '#b23229', { r: .01, flat: true }); }
+        for (const dx of [-1.25, 1.25]) put(-420 + dx, 2.9, -3.6, .035, 1.25, .03, '#b23229', { r: .01, flat: true });
+        put(-420, 0, -3.6, 3.1, 2.76, .03, '#4a1f1c', { r: .01, flat: true }); put(-420, 2.76, -3.6, 3.5, .14, .04, '#ffffff', { r: .015, flat: true }); for (const s of [-1, 1]) put(-420 + s * 1.68, 0, -3.6, .14, 2.76, .04, '#ffffff', { r: .015, flat: true });
+        const bx = new THREE.BoxGeometry(1, 1, 1); hb.put(bx, -420, 2.95, -3.55, '#8a2a24', [1.5, 1.05, .12]); hb.put(bx, -420, 2.95, -3.47, '#ffffff', [1.6, .1, .06]); hb.put(bx, -420, 2.95, -3.47, '#ffffff', [.1, 1.1, .06]); bx.dispose(); }); /* a real hayloft door with a white cross, instead of the little door picture that floated on the wall */
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(5, 2.2, 4).rotateY(Math.PI / 4), mat('#8a2a24', { r: .8 })); roof.scale.z = .62; /* (build 48: the barn roof was crooked, like the house's was) */ roof.position.set(-420, 5.3, -5.6); c.add(roof);
+      const rails = [], doors = [-1, 1].map(s2 => { const d = c.block(-420 + s2 * .8, 0, -3.5, 1.6, 2.8, .16, '#b8322c', { r: .08 }); rails.push(c.block(-420 + s2 * .8, 1.4, -3.4, 1.4, .14, .06, '#ffffff', { r: .02 })); return d; }); /* (build 124: each door's white rail slides with its door, so the animal never stands behind a rail floating in the doorway) */
       const who = c.toy('🐴', 1.4, -420, 1.1, -3.1); who.visible = false; const ANI = [['🐴', 'a horse', 'Neigh!', 520], ['🐄', 'a cow', 'Moo!', 140], ['🐐', 'a goat', 'Maa!', 600], ['🐑', 'a sheep', 'Baa!', 480], ['🐓', 'a rooster', 'Cock-a-doodle-doo!', 900]]; let k = -1, show = 0;
       const open = () => { k = (k + 1) % ANI.length; setToySymbol(who, ANI[k][0]); who.position.z = -3.4; groundToy(who); who.visible = true; show = 4.2; Sound.tone(ANI[k][3], .25, 'sawtooth', .025, .7); Sound.tone(ANI[k][3] * .8, .3, 'sawtooth', .02, .7, .25); c.say(`${ANI[k][0]} ${ANI[k][2]} It's ${ANI[k][1]}!`); c.disc('barn', '🏚️ Tap the barn doors: who lives inside?'); };
       c.tap(doors[0], open, -420); c.tap(doors[1], open); c.tap(who, open);
       return (dt, t) => { if (show > 0) { show -= dt; const o = Math.min(1, (4.2 - show) * 3, show * 3), w = Math.min(1, (4.2 - show) / 1.2, show / 1.2); doors[0].position.x = -420.8 - o * 1.4; doors[1].position.x = -419.2 + o * 1.4; rails[0].position.x = doors[0].position.x; rails[1].position.x = doors[1].position.x;
         /* (build 144) it WALKS out on the ground, step by step (a little waddle), says hello, and walks back in: it no longer floats */ const walking = w < 1; who.position.z = -3.4 + w * 2.2; who.position.y = who.userData.groundY + (walking ? Math.abs(Math.sin(t * 12)) * .08 : 0); who.rotation.z = walking ? Math.sin(t * 12) * .1 : 0; who.rotation.y = show < 1.2 ? Math.PI : 0; if (show <= 0) { who.visible = false; who.rotation.y = 0; } } }; },
     // the hen house: tap the hen and she lays an egg in the basket; count to five and the chicks hatch
-    () => { c.block(-432, 0, -4.4, 2.6, 1.8, 2, '#f2c27a', { r: .1 }); const rf = new THREE.Mesh(new THREE.ConeGeometry(2, 1, 4).rotateY(Math.PI / 4), mat('#d8443c')); rf.scale.z = .7; /* (build 48: straight coop roof) */ rf.position.set(-432, 2.3, -4.4); c.add(rf);
+    () => { // (gfx) the hen house body is a shaded mesh (same size) with plank lines, a white-framed little doorway and white corner boards
+      c.shaded(put => { put(-432, 0, -4.4, 2.6, 1.8, 2, '#f2c27a', { r: .1, ao: .26 }); for (const y of [.5, .95, 1.4]) put(-432, y, -3.4, 2.44, .03, .03, '#d9a55c', { r: .01, flat: true });
+        put(-432.6, .12, -3.4, .62, .8, .05, '#ffffff', { r: .02, flat: true }); put(-432.6, .12, -3.39, .46, .7, .05, '#6b4a2a', { r: .02, flat: true });
+        for (const s of [-1, 1]) put(-432 + s * 1.24, 0, -3.4, .12, 1.8, .06, '#ffffff', { r: .02, ao: .15 }); });
+      const rf = new THREE.Mesh(new THREE.ConeGeometry(2, 1, 4).rotateY(Math.PI / 4), mat('#d8443c')); rf.scale.z = .7; /* (build 48: straight coop roof) */ rf.position.set(-432, 2.3, -4.4); c.add(rf);
       const hen = groundToy(c.toy('🐔', 1.1, -431, .7, -2.6)); /* (build 144: on the ground) */ c.cyl(-433.4, 0, -2.4, .55, .45, .45, '#c8925a', { r: .8 }); const eggs = []; const chicks = []; let hatch = 0;
       c.tap(hen, () => { if (hatch) return; const n = eggs.length; const e = c.sph(-433.6 + (n % 3) * .22, .55 + Math.floor(n / 3) * .14, -2.4 + (n % 2) * .1, .11, '#fff6e6', { m: { r: .6 } }); e.scale.y = 1.25; eggs.push(e); Sound.pop ? Sound.pop() : Sound.click(); hen.position.y = 1;
         c.say(`🥚 ${NUM[eggs.length]}!`); c.disc('eggs', '🐔 Tap the hen! Count her eggs.'); if (eggs.length === 5) { hatch = .001; c.say('🥚 Five eggs! Crack crack... the chicks are hatching!'); } }, -431);
@@ -1211,7 +1245,9 @@ export function initExpansion(G, api) {
         if (R.hop) { R = null; P.ride = null; P.z = 0; P.y = 1.25; P.vy = 3; P.grounded = false; c.say('🚜 Hop! Thank you, tractor!'); setTimeout(home, 1500); } }; },
     // cows grazing in the far field (tap one: moo!)
     () => { const cows = [[-438, -9], [-485, -10], [-510, -9.5]].map(([x, z]) => { const s = c.toy('🐄', 1.8, x, .9, z); c.tap(s, () => { Sound.tone(140, .5, 'sawtooth', .03, .6); c.say('🐄 Moooo!'); c.disc('cows'); }); return { s, x }; });
-      for (let x = -410; x > -534; x -= 3) c.block(x, 0, -7, .14, 1, .14, '#ffffff', { r: .03 }); c.block(-472, .7, -7, 124, .12, .08, '#ffffff', { r: .02 }); c.block(-472, .35, -7, 124, .12, .08, '#ffffff', { r: .02 });
+      // (gfx) the long white paddock fence is ONE shaded mesh (it was 44: 42 posts and 2 rails, each drawn on its own): the same posts and rails, now with shaded sides, a little cap on every post and a grey foot
+      c.shaded(put => { for (let x = -410; x > -534; x -= 3) { put(x, 0, -7, .14, 1, .14, '#ffffff', { r: .03, ao: .4, side: .8 }); put(x, 1, -7, .2, .05, .2, '#ffffff', { plain: true, ao: 0, side: .82 }); }
+        for (const y of [.7, .35]) put(-472, y, -7, 124, .12, .08, '#ffffff', { plain: true, ao: 0, top: 1.1, under: .62 }); });
       return (dt, t) => { for (const q of cows) q.s.position.x = q.x + Math.sin(t * .15 + q.x) * 1.5; }; },
   ];
 
@@ -1226,7 +1262,10 @@ export function initExpansion(G, api) {
     // the sea behind the pier (one shared-material plane), a foam line and the wooden pier going out over the water
     () => { const pierSea = makeSea(134, 40, 56, 14), sea = pierSea.mesh; sea.position.set(-602, .02, -26); c.add(sea); /* (build 61: soft grassy headlands hide the sea's straight ends) */ for (const hx of [-671, -533]) { const hd = c.sph(hx, -1.2, -28, 1, '#7fcf7a', { m: { r: .95, cc: 0 } }); hd.scale.set(9, 2.6, 22); hd.castShadow = false; }
       const foam = new THREE.Mesh(new THREE.PlaneGeometry(134, .8, 1, 1), mat('#ffffff', { r: .6, cc: 0 })); foam.rotation.x = -Math.PI / 2; foam.position.set(-602, .03, -6.2); c.add(foam);
-      c.block(-560, .5, -11, 3, .25, 12, '#b07a4a', { r: .04 }); for (const z of [-6, -10, -14, -17]) for (const dx of [-1.3, 1.3]) c.cyl(-560 + dx, 0, z, .14, .14, .8, '#7a5236');
+// (gfx) the pier's deck and its 8 posts are ONE shaded mesh (they were 9): the same deck, made of 24 planks in two browns between two side beams, on round posts that are dark and wet at the water
+      c.shaded((put, b) => { for (let i = 0; i < 24; i++) put(-560, .5, -16.75 + i * .5, 2.76, .25, .5, i % 2 ? '#bd8654' : '#b07a4a', { r: .04, topCol: i % 2 ? '#d09a66' : '#c48c58', ao: 0, under: .5 });
+        for (const s of [-1, 1]) put(-560 + s * 1.44, .5, -11, .12, .25, 12, '#8a5c3a', { r: .04, ao: 0 });
+        const cy = new THREE.CylinderGeometry(.14, .14, .8, 10), dry = new THREE.Color('#7a5236'), wet = new THREE.Color('#4a3020'); for (const z of [-6, -10, -14, -17]) for (const dx of [-1.3, 1.3]) b.put(cy, -560 + dx, .4, z, (px, py, pz, nx, ny, nz, out) => out.copy(py < .3 ? wet : dry)); cy.dispose(); });
       return (dt, t) => { foam.position.z = -6.2 + Math.sin(t * .8) * .3; pierSea.update(t); }; },
     // (build 144, the family's request: really fish) FISHING: tap the rod on its stand and she takes it (it is in her hand).
     //  Tap the water where you want to cast: the bobber flies out on its line and lands there. Wait... when the bobber dips
@@ -1398,7 +1437,11 @@ export function initExpansion(G, api) {
           q.k.position.set(x, y, -6); q.k.rotation.z = rz; A.set(X, 1.3, -2.6); B.set(x, y - .6, -6); q.str.position.copy(A).add(B).multiplyScalar(.5); q.str.scale.y = A.distanceTo(B); q.str.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); } }; },
     // the grassy hill: climb the steps, tap the rainbow mat at the top and slide down the other side
     () => { const hill = c.sph(-713, -3.2, -5.2, 8.5, '#86d482', { m: { r: .95, cc: 0 } }); hill.scale.set(1, .95, .55);
-      for (const [a, b, y] of [[-704.5, -706.5, 1.2], [-707, -709, 2.4], [-709.5, -711.5, 3.6], [-712, -716, 4.8]]) { c.block((a + b) / 2, 0, -2.0, Math.abs(b - a), y, 1.6, '#c98b5a', { r: .3 }); c.plat(Math.min(a, b), Math.max(a, b), y, { z: -1.9 }); } /* (build 124: the steps stand just behind her path, so she walks in front of them, never through them; she steps back onto them as she climbs) */ /* (build 62: wooden steps up the hill; green boxes in front of the green hill looked like broken scenery) */
+      for (const [a, b, y] of [[-704.5, -706.5, 1.2], [-707, -709, 2.4], [-709.5, -711.5, 3.6], [-712, -716, 4.8]]) { c.plat(Math.min(a, b), Math.max(a, b), y, { z: -1.9 }); }
+      // (gfx) the four wooden steps are one shaded mesh (they were 4 plain boxes), the same sizes: log-cabin courses in two browns, a grassy top, and darker end posts
+      c.shaded(put => { for (const [a, b, y] of [[-704.5, -706.5, 1.2], [-707, -709, 2.4], [-709.5, -711.5, 3.6], [-712, -716, 4.8]]) { const x = (a + b) / 2, w = Math.abs(b - a);
+        for (let y0 = 0, k = 0; y0 < y - .01; y0 += .4, k++) put(x, y0, -2.0, w, .4, 1.6, k % 2 ? '#b97c4c' : '#c98b5a', { r: .09, topCol: y0 + .5 > y ? '#8fd67f' : null, ao: y0 ? 0 : .3, side: .8 });
+        for (const s of [-1, 1]) put(x + s * (w / 2 - .12), 0, -1.19, .16, y - .06, .06, '#8f5c36', { r: .025, ao: .2 }); } }); /* (build 124: the steps stand just behind her path, so she walks in front of them, never through them; she steps back onto them as she climbs) */ /* (build 62: wooden steps up the hill; green boxes in front of the green hill looked like broken scenery) */
       const matG = new THREE.Group(); matG.position.set(-715, 4.8, -1.9); c.add(matG); RB.slice(0, 6).forEach((col, i) => { const st = new THREE.Mesh(W.rbox(1.4, .1, .16, .04), mat(col)); st.position.set(0, .06, -.4 + i * .16); matG.add(st); });
       const path = new THREE.CatmullRomCurve3([new THREE.Vector3(-716, 5.4, -1.9), new THREE.Vector3(-719, 4.6, -1.4), new THREE.Vector3(-723, 2.6, -.6), new THREE.Vector3(-727, 1, -.2), new THREE.Vector3(-731, .6, 0)]);
       chute(c, mat, path, '#ff8fc8', '#ffffff'); /* (build 125) the slide down the hill */

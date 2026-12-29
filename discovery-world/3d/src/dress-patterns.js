@@ -92,15 +92,19 @@ export function paintPattern(out, geo, boneNames, body, pat, col2) {
 // the patterned body for a sculpted geometry: a geometry that SHARES every attribute of the body (shape, skin, fur, index)
 // and only has its own colours. One per body shape (kept, like the bodies themselves: never freed with one creature, so
 // nothing shared is ever thrown away from under another model). Changing the pattern rewrites the colours in place.
+// (Play Together) `owner`: whose look it is. Hers is '' (the default); a friend in the room has one of their own ('f0',
+//  'f1'...: a few at most, reused as friends come and go), so a friend of the same shape and colour in another look never
+//  repaints hers.
 const patCache = new Map(), paintMore = paintClothes;
-ON_SIMPLIFIED.push(base => { const g = patCache.get(base); if (g && g.index !== base.index) g.setIndex(base.index); });
+ON_SIMPLIFIED.push(base => { const m = patCache.get(base); if (m) for (const g of m.values()) if (g.index !== base.index) g.setIndex(base.index); });
 // clothes (optional): { key, lim, programs } from accessories.js clothesLook(): painted over the pattern, into the same colours
-export function patternedGeometry(base, boneNames, body, pat, col2, clothes) {
+export function patternedGeometry(base, boneNames, body, pat, col2, clothes, owner = '') {
   const cl = clothes && clothes.programs && clothes.programs.length ? clothes : null;
   if (!base || (!isPattern(pat) && !cl)) return base;
-  let g = patCache.get(base);
+  let m = patCache.get(base); if (!m) patCache.set(base, m = new Map());
+  let g = m.get(owner);
   if (!g) { g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(base.attributes)) if (k !== 'color') g.setAttribute(k, a);
-    const ca = base.attributes.color; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ca.array.length), 3)); g.userData.shared = true; g.userData.patKey = ''; patCache.set(base, g); }
+    const ca = base.attributes.color; g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ca.array.length), 3)); g.userData.shared = true; g.userData.patKey = ''; m.set(owner, g); }
   if (g.index !== base.index) g.setIndex(base.index); // (the body's triangles are simplified a moment after start: follow them)
   if (base.boundingSphere) g.boundingSphere = base.boundingSphere; else g.computeBoundingSphere();
   const key = (isPattern(pat) ? pat + '|' + col2 + '|' + body : '') + (cl ? '~' + cl.key : '');

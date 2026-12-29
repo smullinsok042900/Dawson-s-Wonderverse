@@ -109,6 +109,9 @@ export const CLOTHES = [
   ['raincoat', 'top', '🧥', [['coat', '#ffd23f'], ['arms', '#ffd23f'], ['buttons', '#2f6fd0']]],
   ['overalls', 'top', '👖', [['top', '#ffd23f'], ['low', '#3d7bd8'], ['legs', '#3d7bd8'], ['belt', '#3d7bd8'], ['buttons', '#ffffff']]],
   ['swimsuit', 'top', '🩱', [['top', '#3fcf9e', 'stripes', '#fff3a6'], ['low', '#3fcf9e']]],
+  ['pajamas', 'top', '🌙', [['top', '#8fa8ff', 'dots', '#fff3a6'], ['arms', '#8fa8ff'], ['low', '#8fa8ff', 'dots', '#fff3a6'], ['legs', '#8fa8ff'], ['buttons', '#ffffff']]], // (Play Together slice: four more)
+  ['hero', 'top', '🦸', [['top', '#e03a4f'], ['low', '#2f6fd0'], ['belt', '#ffd23f'], ['badge', '#ffd23f', 'star']]],
+  ['jersey', 'top', '⚽', [['top', '#3fb84a', 'stripes', '#ffffff'], ['collar', '#ffffff'], ['badge', '#ffffff', 'heart']]],
   ['skirt', 'skirt', '🌷', 'skirt'],
   ['tutu', 'skirt', '🩰', 'tutu'],
   ['sneakers', 'feet', '👟', [['feet', '#ff4f6a'], ['sole', '#ffffff'], ['toe', '#ffffff']], 'feet'],
@@ -116,6 +119,7 @@ export const CLOTHES = [
   ['rainboots', 'feet', '☔', [['boots', '#ffd23f'], ['sole', '#2f6fd0']], 'feet'],
   ['slippers', 'feet', '🐾', [['feet', '#ff9fd2'], ['toe', '#ffffff']], 'feet'],
   ['socks', 'feet', '🧦', [['boots', '#ffffff', 'stripes', '#ff4f6a']], 'feet'],
+  ['sandals', 'feet', '🩴', [['sole', '#a86a32'], ['toe', '#ffd23f']], 'feet'],
 ];
 export const CLOTHES_SLOTS = ['top', 'skirt', 'feet'];
 export const clothesItem = id => CLOTHES.find(q => q[0] === id) || null;

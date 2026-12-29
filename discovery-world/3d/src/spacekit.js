@@ -134,6 +134,45 @@ export function roundBox(w, h, d, r = .1, seg = 3) {
   }
   return g;
 }
+/** (gfx) BAKED BLOCK SHADING, for plain blocky buildings drawn in a shared painted material: a colour function for a
+ *  batch's put/add that makes a box read as 3D at no cost per frame (only its vertex colours change). Tops lighter, sides
+ *  and backs darker, undersides darkest, and a soft darkening toward the block's foot (y0 = its bottom, y1 = its top, in
+ *  world metres). Optional `bands` (metres): soft horizontal layers (rock strata, ice courses); `noise`: patchy grain
+ *  (needs a subdivided box to show); `topCol`: a different colour on the top faces (dust, snow, ash). */
+const SH_W = new THREE.Color('#ffffff');
+export function shadeFn(hex, y0, y1, { top = 1.12, side = .74, back = .62, under = .5, ao = .42, bands = 0, bandK = .12, noise = 0, topCol = null } = {}) {
+  const base = new THREE.Color(hex), tc = topCol && new THREE.Color(topCol), h = Math.max(.01, y1 - y0);
+  return (px, py, pz, nx, ny, nz, o) => {
+    const t = Math.min(1, Math.max(0, (py - y0) / h)); let f = 1 - ao * (1 - t) * (1 - t);
+    f *= ny > .6 ? top : ny < -.6 ? under : Math.abs(nx) > .6 ? side : nz < -.6 ? back : 1;
+    if (bands && ny < .6) f *= 1 - bandK + bandK * 2 * (.5 + .5 * Math.sin(py / bands * Math.PI * 2 + Math.sin(px * .35) * .8));
+    if (noise) f *= 1 - noise + noise * 2 * noise2(px * .8 + pz * .6, py * .9 + pz * .3);
+    o.copy(ny > .6 && tc ? tc : base); if (f > 1) o.lerp(SH_W, Math.min(1, f - 1)); else o.multiplyScalar(f);
+  };
+}
+/** (gfx) a box with a REAL narrow bevel of radius r on every edge (108 triangles, fewer than the toy rounded box): the
+ *  silhouette of the game's rounded blocks, made for a batch. Built once per block while an area is made. */
+export function bevelBox(w, h, d, r = .12) {
+  r = Math.min(r, w * .49, h * .49, d * .49);
+  const g = new THREE.BoxGeometry(w, h, d, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, hw = w / 2 - r, hh = h / 2 - r, hd = d / 2 - r;
+  const inner = (v, half, lim) => Math.abs(v) < half - 1e-6 ? Math.sign(v) * lim : v; // (the two middle rows of each face move out to where the bevel starts)
+  for (let i = 0; i < p.count; i++) {
+    const x = inner(p.getX(i), w / 2, hw), y = inner(p.getY(i), h / 2, hh), z = inner(p.getZ(i), d / 2, hd);
+    const cx = Math.max(-hw, Math.min(hw, x)), cy = Math.max(-hh, Math.min(hh, y)), cz = Math.max(-hd, Math.min(hd, z));
+    N.set(x - cx, y - cy, z - cz); if (N.lengthSq() > 1e-12) { N.normalize(); p.setXYZ(i, cx + N.x * r, cy + N.y * r, cz + N.z * r); n.setXYZ(i, N.x, N.y, N.z); } else p.setXYZ(i, x, y, z);
+  }
+  g.deleteAttribute('uv'); return g;
+}
+/** (gfx) the gentle shading for Earth's bright toy blocks (the planets' default is stronger, for rock) */
+export const TOY_SHADE = { top: 1.1, side: .86, back: .72, under: .58, ao: .24 };
+/** (gfx) a colour mixed toward white (k > 0) or black (k < 0), as '#rrggbb' */
+export const tint = (hex, k) => '#' + new THREE.Color(hex).lerp(new THREE.Color(k > 0 ? '#ffffff' : '#000000'), Math.abs(k)).getHexString();
+/** (gfx) put one bevelled, shaded block into a batch. y0 = its bottom (like the world's `block`). `hex` may be a colour
+ *  function; o: shadeFn options, `r` the bevel, `flat: true` for a plain colour (thin trims), `plain: true` for an unbevelled box. */
+export function putBlock(b, x, y0, z, w, h, d, hex, o = {}) {
+  const g = o.plain ? new THREE.BoxGeometry(w, h, d) : bevelBox(w, h, d, o.r ?? .12); // (plain: 12 triangles, for small or thin pieces)
+  b.put(g, x, y0 + h / 2, z, typeof hex === 'function' || o.flat ? hex : shadeFn(hex, y0, y0 + h, { ...TOY_SHADE, ...o })); g.dispose(); return b;
+}
 /** a lumpy rock (several different ones; pick with k) */
 const ROCKS = [];
 export function rockGeo(k = 0, sharp = 0, lo = 0) {

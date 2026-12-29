@@ -94,3 +94,22 @@ test('a shared moment is one known attraction id and a place; nothing else gets 
   assert.equal(fxText('fireworks', 1), null); assert.equal(fxText('volcano', NaN), null);
   for (const bad of ['fx:chat:1', 'fx:volcano:hello', 'fx:volcano:1e9', 'fx:volcano:123456', 'fx:volcano', 'xfx:volcano:1']) { assert.equal(fxFrom(bad), null, bad); assert.equal(sanitizeEvent({ t: 'wave', to: bad }).fx, undefined, bad); }
 });
+
+// (Play Together look) a newer game in a room whose database still has OLDER rules: what those rules refuse is dropped,
+// the look (`d`) first and alone, so the friend still sees the outfit; a refusal that is not about a field drops nothing.
+import { writeState, stripState } from '../src/shared.js';
+test('older database rules: the look is dropped first, the outfit only if the rules refuse it too, nothing for other refusals', async () => {
+  const rules = known => st => Object.keys(st).every(k => known.includes(k) || st[k] == null) ? Promise.resolve(st) : Promise.reject(new Error('PERMISSION_DENIED'));
+  const base = ['x', 'y', 'z', 't', 'f', 'g', 'r', 'h', 'l', 'c', 'k', 'ps'], st = { x: 1, y: 0, z: 0, c: 'pip', a: 'crown...', b: null, dk: null, d: 'ff6fae.stars' };
+  // today's published rules (with `a`, `b` and `dk`, before the look): only the look is left out
+  let f = {}; assert.deepEqual(await writeState(f, rules([...base, 'a', 'b', 'dk']), st), { x: 1, y: 0, z: 0, c: 'pip', a: 'crown...', b: null, dk: null }); assert.deepEqual(f, { noD: true });
+  assert.deepEqual(await writeState(f, rules([...base, 'a', 'b', 'dk']), st), stripState(f, st), 'remembered: the next sends go through at once');
+  // the new rules: everything is sent
+  f = {}; assert.deepEqual(await writeState(f, rules([...base, 'a', 'b', 'dk', 'd']), st), st); assert.deepEqual(f, {});
+  // rules older than build 101: neither the look nor the outfit
+  f = {}; assert.deepEqual(await writeState(f, rules(base), st), { x: 1, y: 0, z: 0, c: 'pip' }); assert.ok(f.noD && f.noA);
+  // a refusal that is not about a field (off line, signed out): nothing is switched off
+  f = {}; await assert.rejects(writeState(f, () => Promise.reject(new Error('offline')), st)); assert.deepEqual(f, { noD: false, noA: false });
+  // no look chosen: nothing to drop
+  f = {}; const plain = { ...st, d: null }; assert.deepEqual(await writeState(f, rules([...base, 'a', 'b', 'dk']), plain), plain); assert.deepEqual(f, {});
+});

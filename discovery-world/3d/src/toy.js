@@ -39,7 +39,19 @@ export function* toyLanding(c) {
   yield;
   // giant toys in the background: crayons standing like trees, a toy house, a teddy, stacked rings
   for (let k = 0; k < 18; k++) { const x = X - 20 + k * 21, z = -14 - (k % 3) * 6, col = BRIGHT[k % 6]; props.put(CYL, x, 6, z, col, [1.1, 12, 1.1]); props.put(CONE, x, 13, z, col, [1.1, 2, 1.1]); props.put(CYL, x, 10.3, z, '#ffffff', [1.12, .6, 1.12]); }
-  props.put(BOX, X + 150, 9, -46, '#ffd0e0', [30, 18, 16]); props.put(CONE, X + 150, 24, -46, '#ff4f6a', [22, 12, 12], [0, Math.PI / 4, 0]); for (const dx of [-8, 8]) props.put(BOX, X + 150 + dx, 10, -37.9, '#9fd8ff', [5, 5, .3]); props.put(BOX, X + 150, 4.5, -37.9, '#8a5a3a', [5, 9, .3]);
+  { // the toy house far away (gfx, whole-game review: it was a flat pink box): the same size, its light and shade painted
+    //  into the colours (darker toward the ground and on the side, a lighter top) and toy-house trims: painted siding lines,
+    //  white corner posts and eaves, a skirting, framed windows with a cross, a framed door with a knob. All in the props batch.
+    const hx = X + 150, fz = -38, sh = (c, y0, y1, o) => K.shadeFn(c, y0, y1, { side: .72, ao: .4, ...o });
+    props.put(BOX, hx, 9, -46, sh('#ffd0e0', 0, 18), [30, 18, 16]); props.put(CONE, hx, 24, -46, sh('#ff4f6a', 18, 30, { ao: .45 }), [22, 12, 12], [0, Math.PI / 4, 0]);
+    for (let y = 1.5; y < 17.5; y += 1.5) props.put(BOX, hx, y, fz + .02, '#f2b4c8', [29.6, .12, .04]);                       // siding lines
+    props.put(BOX, hx, .5, -46, sh('#e88aa8', 0, 1, { ao: .3 }), [30.2, 1, 16.2]); props.put(BOX, hx, 17.7, -46, sh('#ffffff', 17.4, 18, { ao: 0 }), [30.4, .6, 16.4]); // skirting and eaves
+    for (const s of [-1, 1]) props.put(BOX, hx + s * 14.7, 9, fz - .35, sh('#ffffff', 0, 18, { ao: .25 }), [.8, 18, .8]);    // corner posts
+    for (const dx of [-8, 8]) { props.put(BOX, hx + dx, 10, -37.9, sh('#9fd8ff', 7.5, 12.5, { ao: .35 }), [5, 5, .3]);
+      for (const s of [-1, 1]) { props.put(BOX, hx + dx, 10 + s * 2.7, -37.85, '#ffffff', [5.8, .45, .4]); props.put(BOX, hx + dx + s * 2.7, 10, -37.85, '#ffffff', [.45, 5.8, .4]); }
+      props.put(BOX, hx + dx, 10, -37.8, '#ffffff', [.3, 5, .2]); props.put(BOX, hx + dx, 10, -37.8, '#ffffff', [5, .3, .2]); props.put(BOX, hx + dx, 7.2, -37.6, '#ffffff', [6.2, .35, .9]); } // sills
+    props.put(BOX, hx, 4.5, -37.9, sh('#8a5a3a', 0, 9, { ao: .3 }), [5, 9, .3]); props.put(BOX, hx, 9.2, -37.85, '#ffffff', [5.9, .45, .4]); for (const s of [-1, 1]) props.put(BOX, hx + s * 2.72, 4.6, -37.85, '#ffffff', [.45, 9.2, .4]);
+    props.put(BALL, hx + 1.6, 4.5, -37.6, '#ffd23f', .35); }
   for (const [i, x] of [X + 70, X + 260].entries()) { const z = -24; props.put(BALL, x, 8, z, '#c58a5a', [6, 6.5, 5]); props.put(BALL, x, 16, z, '#c58a5a', 4.2); for (const s of [-1, 1]) { props.put(BALL, x + s * 3.4, 19, z, '#c58a5a', 1.6); props.put(BALL, x + s * 1.5, 16.6, z + 3.7, '#2a2333', .45); props.put(BALL, x + s * 5.5, 9, z + 1, '#c58a5a', [1.8, 2.6, 1.8]); } props.put(BALL, x, 15.4, z + 3.9, '#3a2a2a', .6); props.put(BALL, x, 8, z + 4.2, '#e8c49a', [3, 3.6, 1]); if (i) props.put(BOX, x, 13, z + 4.4, '#ff4f6a', [4, .6, .4]); }
   for (let k = 0; k < 6; k++) props.put(CYL, X + 200, .6 + k * 1.2, -30, BRIGHT[k], [6 - k * .8, 1.1, 6 - k * .8]); props.put(CYL, X + 200, 4, -30, '#c8a070', [.5, 8, .5]); // ring stacker
   yield;
