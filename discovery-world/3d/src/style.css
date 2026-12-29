@@ -85,8 +85,8 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @keyframes spin{to{transform:rotate(360deg)}}
 #oops{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:8px;padding:20px;background:#4b2a8a;text-align:center}
 #oops[hidden]{display:none}
-#oops b{font-size:34px}#oops pre{white-space:pre-wrap;max-width:90vw;font-size:12px;background:rgba(0,0,0,.25);padding:8px;border-radius:8px}
-#oopsBtn{border:3px solid #fff;border-radius:999px;padding:10px 26px;font-size:18px;font-weight:900;color:#fff;background:#ff6fae}
+#oopsStar{width:min(120px,28vh);height:auto}#oops p{margin:0;font-size:14px;opacity:.85}#oops pre{white-space:pre-wrap;max-width:90vw;max-height:20vh;overflow:auto;margin:0;font-size:11px;opacity:.7;background:rgba(0,0,0,.25);padding:6px 8px;border-radius:8px}
+#oopsBtn{width:clamp(96px,30vh,132px);aspect-ratio:1;border:5px solid #fff;border-radius:50%;display:grid;place-items:center;padding:0;background:#ff6fae;animation:oopsPulse 1.6s ease-in-out infinite}#oopsBtn svg{display:block;width:62%;height:62%}@keyframes oopsPulse{50%{transform:scale(1.07)}}
 #stick{position:fixed;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:radial-gradient(circle,rgba(160,110,255,.25),rgba(120,70,220,.35));box-shadow:0 6px 18px #2c195460;pointer-events:none;z-index:12;opacity:0;transition:opacity .15s}
 #stick.show{opacity:1}
 #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:linear-gradient(150deg,#ffffff,#e9dcff);border:3px solid #b58cff;box-shadow:0 4px 10px #2c195470}

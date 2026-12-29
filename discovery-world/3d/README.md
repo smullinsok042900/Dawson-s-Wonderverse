@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 301: A small mishap never ends her game
+If one toy has a problem, the game simply carries on. If it is ever really stuck, she sees a sleepy star and one big pink button that starts it again with her progress.
+
 ## 3D build 300: Her game has a safety net
 For grown-ups, at the bottom of ⚙️ (hold it): earlier days of the game can be put back, "Start over" can be undone, and a copy can be kept as a file or moved to another device.
 

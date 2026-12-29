@@ -6,6 +6,17 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 301 — A SMALL ERROR NEVER ENDS HER GAME
+- One error in any toy used to stop the whole world (the next frame was only asked for at the end of the last one), and the
+  "Oops" screen, all words, covered it. Now the next frame always comes, the error is still reported, and nothing covers
+  the game while the world moves.
+- Only when five frames fail within three seconds, or the game cannot start, does the Oops screen show: a sleepy star and
+  one big round ↻ button. Her game is saved first.
+- Tests: all on the final build-301 file, desktop browser with software rendering, not on an iPhone. `node --test` 202/202.
+  Full smoke test **350/350**, run alone. `calm-errors.cjs` **8/8**: after one failed frame she still walks and nothing
+  covers the game; a stuck game shows the button with its arrow, and one tap starts it again with her progress.
+  `save-copies.cjs` 12/12 and `save-reopen.cjs` passed. Speed: see `PERFORMANCE_LOG.md`.
+
 ## Checkpoint: build 300 — SAVE COPIES (a safety net for her progress)
 - Everything she has found lived in one place with no copy: a damaged save or "Start over" lost it for good, and it could
   not move to a new phone. Now (`src/save-copies.js`, in IndexedDB, apart from the game's own save):

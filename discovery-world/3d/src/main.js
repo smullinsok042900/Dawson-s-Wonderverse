@@ -1556,7 +1556,17 @@ function step(dt) {
   if (world.sparkle && started && (Math.abs(player.vx) > 1 || !player.grounded) && Math.random() < dt * 14) { const c = (world.styles || {})[player.creature] || CREATURES[player.creature].body; burst(player.x - player.facing * .3, player.y + .3 + Math.random() * .6, player.z, [c, '#ffffff', '#ffe36e'], 2, .8); }
   updatePit(dt); updateWorldAnim(dt, T); updateParticles(dt);
 }
+// A SMALL MISHAP NEVER ENDS HER GAME. The next frame used to be asked for only at the end of this one, so one error in any toy
+// stopped the whole world, and the Oops screen covered it. Now the next frame is asked for all the same and the error is still
+// reported (tests and the console see it). Only when it keeps happening (5 failed frames in 3 s) is the game really stuck.
+const failedAt = []; let stuck = false;
+window.__playing = () => started && !stuck; // (the Oops screen asks: is she playing, and is the world still moving?)
 function frame() {
+  let ok = false;
+  try { drawFrame(); ok = true; }
+  finally { if (!ok) { const now = performance.now(); failedAt.push(now); while (failedAt.length && now - failedAt[0] > 3000) failedAt.shift(); G.failedFrames = (G.failedFrames || 0) + 1; if (failedAt.length >= 5) { stuck = true; save(); } else requestAnimationFrame(frame); } }
+}
+function drawFrame() {
   frameStarted = true;
   const frameT0 = performance.now(); frameNow = frameT0;
   { const now = performance.now(); if (lastFrameAt && perfMon && !G.activityOpen) perfMon.frame(now - lastFrameAt, now); lastFrameAt = now; } // (build 26: monitor: a few numbers per frame)
@@ -1936,7 +1946,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '300'; G.build = GAME_BUILD;
+const GAME_BUILD = '301'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
