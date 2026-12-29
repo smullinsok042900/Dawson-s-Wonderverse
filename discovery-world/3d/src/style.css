@@ -620,6 +620,9 @@ html.calm #learn .lgone span,html.calm #learn .lconf{visibility:hidden}
 /* (build 69) the giant Moon coaster: a big 🏁 button to get off (back to the station) at any time */
 #coasterSkip{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 132px);z-index:30;font-size:40px;min-width:76px;min-height:76px;border-radius:24px}
 #coasterSkip.show{display:flex}
+/* (one way off every ride: main.js getOff) */
+#coasterSkip.wiggle{animation:offWiggle .5s 3}
+@keyframes offWiggle{25%{rotate:-12deg}75%{rotate:12deg}}
 #coasterReplay{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 132px);z-index:30;font-size:40px;min-width:76px;min-height:76px;border-radius:24px}
 #coasterReplay.show{display:flex}
 

@@ -2,6 +2,7 @@
 // it; held on the little blue Earth in the sky, the call goes through ("Hello from Earth!" and the radio fact). JUMP lets go.
 // usage: NODE_PATH=$(npm root -g) node tests/moon-dish.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), drawn = !/norender/.test(process.env.DDW_FLAGS || '');
@@ -32,8 +33,8 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('pointed at Earth and held: the call goes through ("Hello from Earth!")', ok && await until(() => __DDW3.world.disc.has('moonradiocall'), null, 10000));
   if (drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'moon-dish.jpg'), type: 'jpeg', quality: 85 });
   check('after the call she lets go by herself', await until(() => !__DDW3.player.ride && !__DDW3.G.moonDish.on, null, 15000));
-  await page.keyboard.press('e'); await until(() => !!__DDW3.G.moonDish.on, null, 10000); await page.keyboard.press(' ');
-  check('JUMP lets go of the dish', await until(() => !__DDW3.player.ride && !__DDW3.G.moonDish.on, null, 10000));
+  await page.keyboard.press('e'); await until(() => !!__DDW3.G.moonDish.on, null, 10000); { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); }
+  check('🏁 lets go of the dish', await until(() => !__DDW3.player.ride && !__DDW3.G.moonDish.on, null, 10000));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('turning the dish makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

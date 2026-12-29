@@ -2,6 +2,7 @@
 // ice (and bumps gently off the edge); five pink ice hearts to collect; JUMP hops out.
 // usage: NODE_PATH=$(npm root -g) node tests/pluto-sled.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -28,7 +29,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('◀ ▶ ▲ ▼ steer her to all five pink hearts: "Pluto loves you!"', await ev(() => __DDW3.world.disc.has('plutohearts')));
   if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'pluto-sled.jpg'), type: 'jpeg', quality: 85 });
   const inside = await ev(x => { const r = __DDW3.player.ride; return Math.hypot((r.x - x) / 6.6, (r.z + .6) / 3.1) <= 1.001; }, X + 44.5); check('the sled stays on the ice plain', inside);
-  await page.keyboard.press(' '); check('JUMP hops her out onto the path', await until(() => !__DDW3.player.ride && __DDW3.player.z === 0 && __DDW3.player.y < .3, null, 10000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('🏁 hops her out onto the path', await until(() => !__DDW3.player.ride && __DDW3.player.z === 0 && __DDW3.player.y < .3, null, 10000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

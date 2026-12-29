@@ -141,8 +141,8 @@ export function uranusIcePalace(k) {
   const throne = new THREE.Mesh(new THREE.BoxGeometry(2.4, 3, 1.4), new THREE.MeshBasicMaterial({ visible: false })); throne.position.set(x(70), 1.5, -4.6); k.add(throne);
   k.tapIt(throne, () => { if (!near(P, x(70), 0, 6, 1.5)) return; S.chime(); k.api.burst(x(70), 3, -4, ['#ffd23f', '#ffffff', '#9fd8ff'], 24, 2); k.fact('👑 You sit on the ice throne! You are the queen of the Ice Palace!', 'uranusthrone');
     // (build 273) the throne waits for her (it used to stand her up after 3 seconds): JUMP, 🐾 or ◀ ▶ hops down; a voice hint once
-    rideTo(k, 'throne', R => { if (!R.onJump) { R.onJump = R.onPaw = () => { R.stop = true; }; G.throneRide = R; } P.x = x(70); P.y = 1.6; P.z = -4.2; P.facing = 1;
-      if (R.t > 4 && !R.hinted) { R.hinted = true; k.say('👑 Press JUMP to hop down from the throne.', true); }
+    rideTo(k, 'throne', R => { if (!R.onPaw) { R.getOff = R.onPaw = () => { R.stop = true; }; G.throneRide = R; } P.x = x(70); P.y = 1.6; P.z = -4.2; P.facing = 1;
+      if (R.t > 4 && !R.hinted) { R.hinted = true; k.say('👑 Tap the flag to hop down from the throne.', true); }
       const st = k.api.stick ? k.api.stick() : { x: 0 }; return R.stop || (R.t > .8 && Math.abs(st.x) > .5); }, () => { G.throneRide = null; P.y = 0; P.z = 0; P.x = x(72.5); }); }, x(70), 'uranusthrone');
   // ---- the CRYSTAL HALL (76–90): ring the crystals from the smallest to the biggest → a secret door opens ----
   const sizes = [.5, .7, .9, 1.1, 1.3], crys = sizes.map((s, i) => { const m = new THREE.Mesh(G0.oct, toy(['#9fe6ff', '#c9a6ff', '#ff9fd2', '#9fffd0', '#fff3a6'][i], { em: '#bfe6ff', ei: .3, cc: 1 })); m.scale.set(s * .6, s * 1.4, s * .6); m.position.set(x(78 + [2, 4.2, 0, 6.4, 8.6][i]), s * 1.4, -3.6); k.add(m); return m; });
@@ -174,7 +174,7 @@ export function uranusIcePalace(k) {
     else { R.wait = .7; } };
   const danceGo = () => { if (SD.on || P.ride || P.layer !== 'space' || Math.abs(P.x - x(98)) > 9 || P.y > 1.5) return; k.disc('uranusballroom');
     const R = { type: 'snowdance', noExit: true, stick: true, wait: 1.2, hop: 0, px: 0 }; SD.on = R; SD.done = 0; SD.want = null; P.ride = R; P.vx = P.vy = 0; arrow.visible = true;
-    R.onJump = () => move('up'); R.onPaw = () => { danceStop(); k.say('💃 Tap the ballroom to dance again!', true); };
+    R.onJump = () => move('up'); R.getOff = R.onPaw = () => { danceStop(); k.say('💃 Tap the ballroom to dance again!', true); };
     S.chime(); k.say('💃 Copy the snow dance! Watch the big arrow: push ◀ or ▶, or press JUMP when it points up!', true); };
   k.tapIt(hall, danceGo, x(98), 'uranusballroom');
   k.U.push(dt => { const R = SD.on; if (!R) return; if (P.ride !== R || P.layer !== 'space') { danceStop(); return; } dt = Math.min(dt, .1);
@@ -311,7 +311,7 @@ export function uranusIceTrail(k) {
         else if (!CR.told) { CR.told = 1; k.say('💎 Press JUMP to hop up and catch the ice crystals!', true); } }
       R.arches = passed.size; R.u = u; if (Math.random() < dt * v * .5) k.api.burst(P.x, .1, P.z, ['#ffffff', '#cfefff'], 2, .8);
       return u >= 1; },
-      () => { skating = false; for (const c of CR.list) c.m.visible = false; P.z = 0; P.y = 0; P.x = x(88); S.chime(); k.say('⛸️ What a skate! Tap the snowflake gate to skate again!', true); k.disc('uranusicetraildone'); k.G.iceTrailLast = { arches: passed.size }; });
+      R => { skating = false; for (const c of CR.list) c.m.visible = false; P.z = 0; P.y = 0; P.x = x(88); S.chime(); k.say('⛸️ What a skate! Tap the snowflake gate to skate again!', true); if (!R.quit) k.disc('uranusicetraildone'); k.G.iceTrailLast = { arches: passed.size }; });
     P.ride.onJump = () => { if (hopY === 0) { hopV = 4.5; CR.jt = P.ride ? P.ride.t : 0; S.boing && S.boing(); } };
     k.G.iceTrail = { len, get u() { return u; }, get v() { return v; }, get hop() { return hopY; } }; };
   k.tapIt(gate, go, x(86), 'uranusicetrail');

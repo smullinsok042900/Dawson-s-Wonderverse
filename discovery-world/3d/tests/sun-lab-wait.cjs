@@ -2,6 +2,7 @@
 // themselves after ten seconds without a touch. Now she stays, the voice says once how to let go, and the real JUMP lets go.
 // usage: NODE_PATH=$(npm root -g) node tests/sun-lab-wait.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), drawn = !/norender/.test(process.env.DDW_FLAGS || '');
@@ -20,7 +21,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     const stay = await until(t => { const R = __DDW3.player.ride; return !!(R && R.type === t && R.t > 14); }, type, 240000);
     const h = await ev(() => !!(__DDW3.player.ride && __DDW3.player.ride.hinted));
     check(name + ': with no touch for 14 s she still holds it (it used to let go after 10 s), and the voice says how to let go', stay && h);
-    await page.keyboard.press(' '); check(name + ': the real JUMP lets go', await until(() => !__DDW3.player.ride, null, 15000));
+    { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check(name + ': the real 🏁 lets go', await until(() => !__DDW3.player.ride, null, 15000));
   }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

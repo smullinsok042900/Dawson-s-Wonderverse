@@ -2,6 +2,7 @@
 // four dust sparkles at different heights to twirl through; JUMP lets go and she floats gently down.
 // usage: NODE_PATH=$(npm root -g) node tests/mars-dustdevil.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -26,7 +27,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   for (const k of Object.keys(held)) await hold(k, false);
   check('◀ ▶ ▲ ▼ steer her through all four dust sparkles: "What a whirl!"', await ev(() => __DDW3.world.disc.has('dustdevilstars')));
   if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mars-dustdevil.jpg'), type: 'jpeg', quality: 85 });
-  await page.keyboard.press(' '); check('JUMP lets go and she floats gently down to the ground', await until(() => !__DDW3.player.ride && __DDW3.player.y < .3, null, 60000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('🏁 lets go and she floats gently down to the ground', await until(() => !__DDW3.player.ride && __DDW3.player.y < .3, null, 60000));
   await ev(x => { __DDW3.player.x = x; }, X + 150);
   check('the dust devil drifts back to its place', await until(x => Math.abs(__DDW3.G.interact.find(i => i.disc === 'dustdevil').x - x) < 2.2, X + 64, 60000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

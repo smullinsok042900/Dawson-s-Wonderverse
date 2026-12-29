@@ -2,6 +2,7 @@
 // and glides back over Toy Town; ▲ flies up and slower, ▼ dives and faster; she lands softly; JUMP hops off and she floats down.
 // usage: NODE_PATH=$(npm root -g) node tests/toy-glider.cjs [index.html]   (desktop, software rendering)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -31,11 +32,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await page.keyboard.down('ArrowDown'); const landed = await until(() => !__DDW3.player.ride, null, 60000); await page.keyboard.up('ArrowDown');
   await until(() => __DDW3.player.grounded, null, 20000); const end = await ev(() => ({ x: +__DDW3.player.x.toFixed(1), y: +__DDW3.player.y.toFixed(2) }));
   check('she lands softly back in Toy Town', landed && end.y < .6 && end.x > 556 && end.x < 655, JSON.stringify(end));
-  // again, and hop off with JUMP: she floats down gently
+  // again, and hop off with 🏁: she floats down gently
   await ev(() => { const P = __DDW3.player; P.x = 656.6; P.y = 4.8; P.vx = P.vy = 0; P.grounded = true; }); await sleep(600); await ev(() => __DDW3.G.interact.find(i => i.disc === 'glider').run());
-  await page.keyboard.down('ArrowUp'); await sleep(2500); await page.keyboard.up('ArrowUp'); await page.keyboard.press(' '); const off = await until(() => !__DDW3.player.ride, null, 5000);
+  await page.keyboard.down('ArrowUp'); await sleep(2500); await page.keyboard.up('ArrowUp'); { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } const off = await until(() => !__DDW3.player.ride, null, 5000);
   let minVy = 0; for (let i = 0; i < 20; i++) { const v = await ev(() => __DDW3.player.grounded ? 0 : __DDW3.player.vy); minVy = Math.min(minVy, v); await sleep(100); }
-  check('JUMP hops off, and she floats down gently', off && minVy > -3.1, 'fastest fall ' + minVy.toFixed(2));
+  check('🏁 hops off, and she floats down gently', off && minVy > -3.1, 'fastest fall ' + minVy.toFixed(2));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

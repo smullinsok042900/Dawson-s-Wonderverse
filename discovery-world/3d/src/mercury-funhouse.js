@@ -13,6 +13,7 @@
 // (one mesh plus one character, drawn only while you are in that room): it looks like a mirror and costs almost nothing.
 // Speed: each part is one or two merged meshes with shaders prepared at start; per-frame work is a few distance checks.
 // ===================================================================
+import { quitter } from './getoff.js';
 import * as THREE from 'three';
 import { makeBatch, shinyMat, glowMat, col } from './spacekit.js';
 import { toy } from './creatures.js';
@@ -28,8 +29,8 @@ const mesh = (b, mat, shadow) => { const m = b.mesh(mat); if (shadow) m.castShad
 const onPlanet = P => P.layer === 'space';
 const near = (P, x, y, dx = 5, dy = 2) => onPlanet(P) && !P.ride && Math.abs(P.x - x) < dx && Math.abs(P.y - y) < dy;
 function rideTo(k, type, step, done) {
-  const P = k.P, R = { type, t: 0, noExit: true }; P.ride = R; P.vx = P.vy = 0;
-  k.U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; return; } R.t += dt; if (step(R, dt)) { R.over = true; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(); } });
+  const P = k.P, R = quitter({ type, t: 0, noExit: true }); P.ride = R; P.vx = P.vy = 0;
+  k.U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; return; } R.t += dt; if (R.quit || step(R, dt)) { R.over = true; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(R); } });
 }
 const F2 = 6.5, F3 = 13, BX0 = 224, BX1 = 320, ZB = -5;   // floors, the building's ends (from the planet's start X), the back wall
 
@@ -337,8 +338,8 @@ export function mercuryBumperCars(k) {
   const all = [me, ...pals], shown = v => { for (const c of all) c.g.visible = v; am.visible = agm.visible = v; };
   const boing = (a, c, hard) => { S.tone(hard ? 180 : 240, .18, 'square', .05, 2.2); S.tone(520, .12, 'triangle', .05, 1.6); k.api.burst((a.x + c.x) / 2, Y + .9, Z + .3, RB, hard ? 14 : 6, 1.6); a.squish = c.squish = 1; };
   const hop = () => { if (P.ride || !onPlanet(P) || Math.abs(P.y - Y) > 1.5 || Math.abs(P.x - me.x) > 3) return;
-    k.fact('🚗 Bumper cars! ◀ ▶ to drive, and BUMP the other cars! JUMP to hop out.', 'mercurybumperin'); S.tone(392, .2, 'triangle', .06, 1.3);
-    R = { type: 'bumper', t: 0, noExit: true }; P.ride = R; P.vx = P.vy = 0; R.onJump = () => { R.off = true; }; };
+    k.fact('🚗 Bumper cars! ◀ ▶ to drive, and BUMP the other cars! Tap the flag to hop out.', 'mercurybumperin'); S.tone(392, .2, 'triangle', .06, 1.3);
+    R = { type: 'bumper', t: 0, noExit: true }; P.ride = R; P.vx = P.vy = 0; R.getOff = () => { R.off = true; }; };
   const getOut = () => { const r = R; R = null; if (P.ride === r) { P.ride = null; P.y = Y; P.z = 0; P.x = Math.max(A, Math.min(B, me.x + (me.x > B - 2 ? -1.3 : 1.3))); P.vy = 0; P.grounded = true; } };
   k.tapIt(me.body, hop, me.x, null); G.interact.push({ get x() { return me.x; }, y: Y, layer: 'space', disc: 'mercurybumperin', run: hop, hintY: 2.4 });
   k.U.push((dt, t) => { const nearby = onPlanet(P) && Math.abs(P.x - x(248)) < 34 && P.y > F2 + 1; shown(nearby); if (!nearby && !R) return; dt = Math.min(dt, .1);

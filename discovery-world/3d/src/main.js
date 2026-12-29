@@ -8,6 +8,7 @@
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
 import { holdButtons } from './hold-sure.js';
 import { BOING, BOING_T, boingY } from './boing.js';
+import { canGetOff, pawDoes, pawPicture } from './getoff.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -299,7 +300,7 @@ const meadow = buildMeadow(G, { scene, world, Sound, burst: (x, y, z, c, n, sp) 
 G.startKart = () => {
   const P = player; if (P.ride || P.layer !== '' || P.x < KART.garage - 5 || P.x > KART.flag + 5 || P.y > .5) { Sound.click(); return; }
   P.ride = { type: 'kart', u: 0, v: 2, lap: 0, hop: 0, hopV: 0 }; P.vx = P.vy = 0; Sound.whoosh(); Sound.tone(220, .5, 'sawtooth', .03, 2.2);
-  discover('kart', 'Vroom! Hold ▶ to go faster, ◀ to slow down. JUMP hops, PAW parks.');
+  discover('kart', 'Vroom! Hold ▶ to go faster, ◀ to slow down. JUMP hops, the flag parks.');
 };
 function parkKart() { const P = player; if (!P.ride || P.ride.type !== 'kart') return; karts.honk(); P.ride = null; P.y = 0; P.vy = 0; P.vx = 0; P.grounded = true; P.groundZ = 0; burst(P.x, .5, P.z, ['#fff', '#ffd23f'], 10, 2); }
 const karts = initKarts(G, { scene, world, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), saveSoon: () => saveSoon(), startKart: () => G.startKart(), tap: (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.taps.push(obj); } });
@@ -439,7 +440,7 @@ G.rideWheel = () => {
   W.gondolas.forEach((g, i) => { const r = (TAU - ((W.angle + i / 10 * TAU) % TAU + TAU) % TAU) % TAU; if (r < rem) { rem = r; best = i; } });
   const R = P.ride = { type: 'wheel', i: best, phase: 'wait', rem, turned: 0, t: 0 }; P.vx = P.vy = 0;
   // JUMP: before boarding, changes her mind; in a car near the ground, steps out; higher up, the wheel hurries her car down
-  R.onJump = () => { if (R.phase === 'wait') { P.ride = null; P.grounded = true; } else if (R.phase === 'ride') { if (P.y < 2.5) { R.phase = 'off'; R.t = 0; } else R.hurry = true; } }; Sound.chime(); discover('wheel', 'Up, up, up on the Ferris wheel!');
+  R.getOff = () => { if (R.phase === 'wait') { P.ride = null; P.grounded = true; } else if (R.phase === 'ride') { if (P.y < 2.5) { R.phase = 'off'; R.t = 0; } else R.hurry = true; } }; Sound.chime(); discover('wheel', 'Up, up, up on the Ferris wheel!');
 };
 // where a car's floor spot is right now (from the wheel's angle, so it is exact in the same frame)
 G.wheelSeat = (i, out) => { const W = G.wheel, a = W.angle + i / 10 * Math.PI * 2, f = W.group.position; return out.set(f.x + Math.sin(a) * W.r, f.y - Math.cos(a) * W.r - 1.86, f.z + W.carZ + .1); };
@@ -463,8 +464,8 @@ function replayButton(show, C) { // (build 164) 🔁 RIDE AGAIN: shown for a whi
   replayC = show ? C : null; replayT = show ? 10 : 0; replayBtn.classList.toggle('show', !!show); if (show) G.besidePaw(replayBtn); }
 G.replayTick = dt => { if (replayT > 0 && (replayT -= dt) <= 0) replayButton(false); };
 function coasterButton(show) {
-  if (!coasterBtn) { coasterBtn = document.createElement('button'); coasterBtn.id = 'coasterSkip'; coasterBtn.className = 'pill'; coasterBtn.setAttribute('aria-label', 'get off the roller coaster'); coasterBtn.textContent = '🏁';
-    coasterBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const R = player.ride; if (R && R.type === 'coaster') { R.skip = true; Sound.click(); } }); document.body.appendChild(coasterBtn); }
+  if (!coasterBtn) { coasterBtn = document.createElement('button'); coasterBtn.id = 'coasterSkip'; coasterBtn.className = 'pill'; coasterBtn.setAttribute('aria-label', 'get off the ride'); coasterBtn.textContent = '🏁';
+    coasterBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound.unlocked = true; getOff(); }); document.body.appendChild(coasterBtn); }
   coasterBtn.classList.toggle('show', !!show); if (show) G.besidePaw(coasterBtn);
 }
 G.startCoaster = (C, o = {}) => { const P = player; if (P.ride) return; P.ride = { type: 'coaster', C, i: o.i ?? (C.homeI || 0), seat: o.seat || 0, /* (build 100: riding together: start where a friend's train is, in your own seat) */ clack: 0, said: '', cam: null, look: null, maxY: 0, maxV: 0, t: 0 }; P.vx = P.vy = 0; Sound.chime(); G.coasterRides = (G.coasterRides || 0) + 1; coasterButton(true); if (C.fp) G.playerHidden = true; /* (build 164) first person: she is the rider, the camera is her eyes */ replayButton(false); };
@@ -535,7 +536,7 @@ function updateRide(dt) {
     // (moved by kart.js / train.js)
   } else if (R.type === 'whale') {
     // (build 43) STEER THE SKY WHALE anywhere over the world: ◀ ▶ (or slide sideways) fly left and right, ▲ ▼ (or slide up
-    // and down) fly higher and lower. JUMP hops off and you float gently down. Neighbourhoods load ahead as you fly, like
+    // and down) fly higher and lower. 🏁 hops off and you float gently down. Neighbourhoods load ahead as you fly, like
     // on the train. With no input the whale just hovers and bobs.
     const W = G.whale, g = W.g.position, sd = stick && stick.active ? stick : null;
     const ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, sd.dx / 55)) : 0), iy = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, -sd.dy / 55)) : 0);
@@ -902,7 +903,7 @@ function launchTo(id, go) {
 G.launchTo = id => launchTo(id, true); // (tests: pick and press the button in one go)
 // (build 43) through the rainbow gate at the top of the stairs at either end of the world: into the Sky Kingdom
 G.toSky = () => { const P = player; world.flash = 1; P.layer = ''; P.x = 42; P.y = SKY.y + .05; P.z = SKY.z; P.vx = P.vy = 0; P.grounded = true; P.jumps = 0; P.facing = 1; snapCamera(); Sound.whoosh(); Sound.chime(); toast('🌈 Welcome to the Sky Kingdom!'); discover('skygate', 'The rainbow stairs lead up to the Sky Kingdom!'); saveSoon(); };
-G.tapWhale = () => { const W = G.whale, P = player; if (!P.ride && P.layer === '' && P.y > SKY.y - .6 && Math.abs(P.x - W.g.position.x) < 10) { P.ride = { type: 'whale', u: 0 }; P.vx = P.vy = 0; Sound.whoosh(); discover('whaleride', 'You are riding the sky whale! JUMP to hop off.'); } W.spout = 2.4; Sound.withMusic(() => [0, 4, 7, 4, 2, 0].forEach((n, i) => Sound.bell(NOTES[n % 8] / 2, .05, i * .22))); discover('whale', 'The sky whale sings you a song!'); };
+G.tapWhale = () => { const W = G.whale, P = player; if (!P.ride && P.layer === '' && P.y > SKY.y - .6 && Math.abs(P.x - W.g.position.x) < 10) { P.ride = { type: 'whale', u: 0 }; P.vx = P.vy = 0; Sound.whoosh(); discover('whaleride', 'You are riding the sky whale! Tap the flag to hop off.'); } W.spout = 2.4; Sound.withMusic(() => [0, 4, 7, 4, 2, 0].forEach((n, i) => Sound.bell(NOTES[n % 8] / 2, .05, i * .22))); discover('whale', 'The sky whale sings you a song!'); };
 G.bounceUp = () => { const P = player; if (P.ride || Math.abs(P.x - (UG.shaft[0] + UG.shaft[1]) / 2) > 2.5 || P.y > UG.floor + 1.5) return; P.x = (UG.shaft[0] + UG.shaft[1]) / 2; P.y = UG.floor + 1; P.vy = 13.5; P.grounded = false; Sound.boing(); discover('mushroomup', 'Boing! Back up into the ball pit. Swim to the top!'); };
 G.singCrystal = k => { k.lit = 1; k.cd = 1; Sound.withMusic(() => { Sound.bell(NOTES[k.i % 8] / 2, .06); Sound.bell(NOTES[(k.i + 2) % 8], .025, .08); }); burst(k.x, UG.floor + 1.5, -1.4, [k.c, '#fff'], 10, 2); discover('crystal', 'Singing crystals! Tap them or walk past them.'); };
 G.tapGem = k => { k.spin = 1.5; Sound.twinkle(); Sound.bell(NOTES[(k.i * 2) % 8], .04); burst(k.x, k.y + .5, -.6, [RAINBOW[k.i], '#fff'], 14, 2.5); discover('gem', 'Sparkly gems!'); };
@@ -955,7 +956,7 @@ function stickMove(e) {
 function stickEnd() { keys.left = keys.right = false; keys.scale = 1; stickUI(false); $('knob').style.transform = ''; stick = null; }
 function upAction() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
-  if (P.ride && (P.ride.type === 'whale' || P.ride.stick)) return; // (build 43: on the whale, ▲ flies higher; only JUMP hops off) (build 118: a ride steered with the arrows, e.g. the zip line: ▲ steers, it does not jump)
+  if (P.ride && (P.ride.type === 'whale' || P.ride.stick)) return; // (build 43: on the whale, ▲ flies higher; only 🏁 hops off) (build 118: a ride steered with the arrows, e.g. the zip line: ▲ steers, it does not jump)
   const d = nearDoor(); if (d && d.kind !== 'down') { d.go(); return; } // up at a door goes in/out; at the bottom of stairs or the lift goes up
   if (G.onRinkIce && P.layer === 'space') return; // (build 231) on Uranus's rink ice, ▲ glides away across the ice (it used to jump too, and a high jump let go of the ice)
   jump();
@@ -1072,15 +1073,42 @@ addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null
   }, { capture: true, passive: true });
 }
 
+// GETTING OFF (getoff.js has the rules): the 🏁 button beside 🐾, on every ride that can be left. JUMP never ends a ride.
+let offRide = null, offSince = 0, offShown = null, offCheers = 0;
+function getOff() {
+  const P = player, R = P.ride; if (!started || G.activityOpen || P.stair || !canGetOff(R)) return false;
+  Sound.click(); buzz(10);
+  if (R.type === 'coaster') R.skip = true;
+  else if (R.type === 'kart') parkKart();
+  else if (R.type === 'train') train.hopOff();
+  else if (R.type === 'rocket') { climbOut(G.rockets[R.key]); Sound.jump(1); }
+  else if (R.type === 'climb' || R.type === 'slide') { P.ride = null; P.z = 0; P.vx = P.vy = 0; P.grounded = false; P.floaty = true; }
+  else if (R.getOff) R.getOff();
+  else { const wasWhale = R.type === 'whale'; P.y = Math.max(P.y, 0); const z = P.z; endRide(R.type === 'carousel' ? 3 * P.facing : 0, 7); P.z = wasWhale ? 0 : z; if (wasWhale) { P.floaty = true; toast('🪂 Floating down gently!'); } Sound.jump(1); }
+  return true;
+}
+G.getOff = getOff;
+// once a frame: a new ride shows (or hides) the 🏁 button; a ride left early, high up, floats her down
+function syncGetOff() {
+  const P = player, R = P.ride || null;
+  if (R !== offRide) { if (offRide && offRide.quit && !R) { P.grounded = false; P.floaty = true; } offRide = R; offSince = performance.now(); offCheers = 0; offShown = null; if (R && replayT > 0) replayButton(false); }
+  const show = canGetOff(R); if (show !== offShown) { offShown = show; coasterButton(show); }
+}
+// JUMP (or 🐾) on a ride with no jump of its own: a giggle and sparkles, never the end of the ride. Pressed again: the
+// voice says how to get off, and 🏁 wiggles.
+function rideCheer() {
+  const P = player; Sound.giggle(); burst(P.x, P.y + 1.6, P.z, ['#ff8fc8', '#ffd84a', '#9fe6ff'], 8, 1.8);
+  if (canGetOff(P.ride) && ++offCheers === 2) { toast('🏁 Tap the flag to get off!'); coasterBtn.classList.remove('wiggle'); void coasterBtn.offsetWidth; coasterBtn.classList.add('wiggle'); }
+}
 function jump() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
-  if (P.ride && P.ride.type === 'rocket') { if (P.ride.phase === 'in') { climbOut(G.rockets[P.ride.key]); Sound.jump(1); } return; } // (build 48: JUMP climbs out before take-off)
+  if (P.ride && P.ride.type === 'rocket') { rideCheer(); return; } // (🏁 climbs out before take-off)
   if (P.ride && P.ride.type === 'climb') { P.ride.boost = .25; return; }
   if (P.ride && P.ride.type === 'coaster' && P.ride.C.onPaw) { P.ride.C.onPaw(P.ride); return; } // (build 164: JUMP grabs a star too)
   if (P.ride && P.ride.onJump) { P.ride.onJump(); return; } // (build 71: a planet ride can use the JUMP button: bungee jump, parachute, launch...)
   if (P.ride && P.ride.type === 'train') { train.whistle(); return; }
   if (P.ride && P.ride.type === 'kart') { if (P.ride.hop === 0) { P.ride.hopV = 7.5; Sound.boing(); discover('kartjump', 'Kart jump!'); } return; }
-  if (P.ride) { if (P.ride.type === 'slide' || P.ride.type === 'coaster' || P.ride.noExit) return; /* (build 65: no hopping out of the roller coaster mid-air) */ const wasWhale = P.ride.type === 'whale'; P.y = Math.max(P.y, 0); const z = P.z; endRide(P.ride.type === 'carousel' ? 3 * P.facing : 0, 7); P.z = wasWhale ? 0 : z; if (wasWhale) { P.floaty = true; toast('🪂 Floating down gently!'); } Sound.jump(1); return; }
+  if (P.ride) { rideCheer(); return; }
   if (P.swim) { P.vy = 5.6; Sound.tone(420 + Math.random() * 120, .12, 'sine', .05, 1.6); burst(P.x, P.y + .3, P.z, ['#65dcec', '#ffda68', '#ff67ab', '#fff'], 6, 1.5); discover('swim', 'Swim, swim! Tap JUMP to swim up.'); return; }
   if (P.jumps < 2) { const J = CREATURES[P.creature].jump; P.vy = J[P.jumps] * (world.comfort?.relaxed ? 1.08 : 1) * (P.layer === 'space' && G.gravSign === -1 ? -1 : 1); P.jumps++; if (P.jumps === 2) P.djN = (P.djN || 0) + 1; /* (animation pass: her own second JUMP, for the spin) */ P.grounded = false; Sound.jump(P.jumps); burst(P.x, P.y + .1, P.z, ['#ffec83', '#fff', '#a9efff'], 8, 1.5); if (P.jumps === 2) discover('doublejump', 'Double jump! Reach the high places.'); }
 }
@@ -1088,10 +1116,14 @@ function doAction() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
   if (P.ride && P.ride.type === 'coaster' && P.ride.C.onPaw) { P.ride.C.onPaw(P.ride); return; } // (build 164) a coaster's own 🐾: grab the star
   if (P.ride && P.ride.type === 'rocket') { if (P.ride.phase === 'in') { if (P.ride.dest) blastOff(); else showPicker(); } return; } // (build 48: PAW in the rocket: the planets, or the red button once one is picked)
-  if (P.ride && P.ride.type === 'kart') { parkKart(); return; }
-  if (P.ride && P.ride.type === 'train') { train.hopOff(); return; }
-  if (P.ride && P.ride.onPaw) { P.ride.onPaw(); return; } // (build 166) a ride's own 🐾 (the Mars rover's scoop)
-  if (P.ride) { jump(); return; }
+  if (P.ride) { // (the picture on 🐾 says which of these it is: getoff.js)
+    const does = pawDoes(P.ride);
+    if (does === 'own') P.ride.onPaw(); // (build 166) a ride's own 🐾 (the Mars rover's scoop)
+    else if (does === 'jump') jump();
+    else if (does === 'off') { if (performance.now() - offSince > 600) getOff(); } // (a second quick 🐾 tap, meant for getting on, does not throw her off again)
+    else rideCheer();
+    return;
+  }
   const d = nearDoor(); if (d) { d.go(); return; }
   const best = actionTarget();
   if (best) { best.run(); return; }
@@ -1106,9 +1138,11 @@ function actionTarget() {
 }
 let pawPrompt='';
 function updateActionPrompt(){
+ syncGetOff();
  const d=nearDoor(),it=G.actionTarget,ride=!!player.ride;
- const icon=ride?'⏏️':d?'🚪':it?.icon||(it?.disc?.startsWith('corner_')?'📖':it?.disc?.includes('pet')?'💖':it?.disc==='paint'?'🎨':'🐾');
- const label=ride?'Hop off':d?'Enter or use doorway':it?.action||it?.label||(it?.disc?.startsWith('corner_')?'Play a learning game':'Play with the nearby toy');
+ const pic=ride?pawPicture(player.ride):null;
+ const icon=ride?pic.icon:d?'🚪':it?.icon||(it?.disc?.startsWith('corner_')?'📖':it?.disc?.includes('pet')?'💖':it?.disc==='paint'?'🎨':'🐾');
+ const label=ride?pic.label:d?'Enter or use doorway':it?.action||it?.label||(it?.disc?.startsWith('corner_')?'Play a learning game':'Play with the nearby toy');
  if(pawPrompt!==label+icon){pawPrompt=label+icon;$('pawBtn').setAttribute('aria-label',label);$('pawLabel').textContent=icon;}
  G.actionTarget=it;
 }

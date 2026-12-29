@@ -4,6 +4,7 @@
 // walks to the red handle and presses 🐾 (one reminder). All with the real keys (arrows, e = 🐾, space = JUMP).
 // usage: NODE_PATH=$(npm root -g) node tests/mars-climb-wait.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -26,7 +27,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the giant wall: with ▲ let go she holds on and waits (no climbing by herself), with one reminder how to climb', hint && a1.type === 'rockclimb' && Math.abs(a1.y - a0.y) < .05 && a1.t > a0.t + 9, JSON.stringify({ a0, a1 }));
   await page.keyboard.down('ArrowUp'); const a2t = a1.t; await until(t => __DDW3.player.ride && __DDW3.player.ride.t > t + 1, a2t, 60000); await page.keyboard.up('ArrowUp'); const a2 = await ride();
   check('the giant wall: real ▲ climbs again', a2.type === 'rockclimb' && a2.y > a1.y + 1, JSON.stringify(a2));
-  await page.keyboard.press(' '); check('the giant wall: real JUMP lets go', await until(() => !__DDW3.player.ride || __DDW3.player.ride.type !== 'rockclimb', null, 30000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('the giant wall: real 🏁 lets go', await until(() => !__DDW3.player.ride || __DDW3.player.ride.type !== 'rockclimb', null, 30000));
   await until(() => __DDW3.player.grounded && !__DDW3.player.floatDown, null, 120000);
   // ---- 2. the rainbow wall (16 m): the same, then the zip line waits for her at the top ----
   check('the rainbow wall is on Mars', await find('marszipwallgo') && await until(() => !!__DDW3.G.marsZip, null, 30000));

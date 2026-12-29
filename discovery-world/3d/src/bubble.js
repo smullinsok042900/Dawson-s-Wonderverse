@@ -30,7 +30,7 @@ const stick = k => (k.api.stick ? k.api.stick() : { x: 0, y: 0 });
 /** a soft bubble the player rides inside: steer with the arrows, JUMP pops it */
 function bubbleRide(k, x0, opt = {}) {
   const P = k.P, G = k.G, m = shine(new THREE.Mesh(BALL, film())); m.scale.setScalar(1.3); m.userData.dynamic = true; k.add(m);
-  const R = { type: 'bubble', t: 0, noExit: false, stick: true, vx: 0, vy: 0, onJump: () => pop() }; P.ride = R; P.vx = P.vy = 0; P.x = x0; P.y = Math.max(P.y, .2);
+  const R = { type: 'bubble', t: 0, noExit: false, stick: true, vx: 0, vy: 0, getOff: () => pop() }; P.ride = R; P.vx = P.vy = 0; P.x = x0; P.y = Math.max(P.y, .2);
   let over = false; const pop = () => { if (over) return; over = true; m.visible = false; k.add && k.Sound.pop ? k.Sound.pop() : k.Sound.click(); k.api.burst(P.x, P.y + .6, P.z, ['#ffffff', '#c8e8ff', '#ffc8e8'], 16, 3); if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = false; P.floaty = true; } };
   k.U.push((dt, t) => { if (over) return; if (P.ride !== R) { pop(); return; }
     const st = stick(k); R.vx += (st.x * 4 - R.vx) * Math.min(1, dt * 2); R.vy += ((st.y * 3 + .45) - R.vy) * Math.min(1, dt * 2);
@@ -140,7 +140,7 @@ function houses(k) {
   k.U.push(() => { if (!sliding && P.grounded && !P.ride && Math.abs(P.y - 9.6) < .1 && P.x > sx - .6 && P.x < sx + 1 && P.vx > .5) slide(); });
   // a second bubble blower out here, for floating up to the houses another way
   const bx = s + 4; b.put(CYL, bx, 1.2, -1.8, '#b07cff', [.9, 2.4, .9]); const ring = new THREE.TorusGeometry(.9, .12, 8, 28); b.put(ring, bx, 4.4, -1.8, '#ffd23f'); ring.dispose();
-  k.G.interact.push({ x: bx, y: 0, layer: 'space', icon: '🫧', action: 'Bubble ride!', hintY: 2.4, run: () => { if (P.ride) return; k.say('🫧 Float up in a bubble! JUMP pops it.', true); bubbleRide(k, bx + 1.8); } });
+  k.G.interact.push({ x: bx, y: 0, layer: 'space', icon: '🫧', action: 'Bubble ride!', hintY: 2.4, run: () => { if (P.ride) return; k.say('🫧 Float up in a bubble! The flag pops it.', true); bubbleRide(k, bx + 1.8); } });
   bubbleWand(k, b, BALL, film); // (helper/expand) the giant bubble wand, x +206 (expansion-next.js)
   k.add(b.mesh(K.shinyMat()));
   populate(k, [['bubblefish', s + 60 - k.X, -2.6], ['foamy', s + 82 - k.X, -2.8]]);

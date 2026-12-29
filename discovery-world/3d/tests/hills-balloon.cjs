@@ -2,6 +2,7 @@
 // and rise, let go to sink gently, ◀ ▶ drift; three stars at different heights; a soft landing; JUMP hops out.
 // usage: NODE_PATH=$(npm root -g) node tests/hills-balloon.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -25,7 +26,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('she flies it up to the three stars (low, middle, high): "What a balloon pilot!"', await ev(() => __DDW3.world.disc.has('balloonstars')));
   if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'hills-balloon.jpg'), type: 'jpeg', quality: 85 });
   check('letting go, it floats down to a soft landing', await until(() => __DDW3.player.ride && __DDW3.player.ride.y <= 0, null, 40000));
-  await page.keyboard.press(' '); check('JUMP hops out', await until(() => !__DDW3.player.ride, null, 5000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('🏁 hops out', await until(() => !__DDW3.player.ride, null, 5000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

@@ -530,9 +530,9 @@ export function initSpace(G, api) {
         if (n < ROCKS.length) say(['🤖 Scoop! A Mars rock!', '🤖 Another Mars rock!', '🤖 One more rock to find!'][n - 1], true);
         else { say('🤖 You found all the Mars rocks! The scientists say THANK YOU!', true); disc('roverrocks'); api.burst(rv.position.x, 2.5, -3, ['#ff4f6a', '#ffd23f', '#7fe0a0', '#5aa8ff'], 30, 2.6); Sound.giggle && Sound.giggle();
           setTimeout(() => { got.fill(false); ROCKS.forEach((r, i) => putRock(i, 1)); }, 6000); } };
-      const hopOn = () => { if (P.ride || P.layer !== 'space') return; if (Math.abs(P.x - rv.position.x) > 6) return; fact('🤖 Hop on the rover! ◀ ▶ to drive, 🐾 to scoop up shiny rocks, JUMP to hop off!', 'rover');
+      const hopOn = () => { if (P.ride || P.layer !== 'space') return; if (Math.abs(P.x - rv.position.x) > 6) return; fact('🤖 Hop on the rover! ◀ ▶ to drive, 🐾 to scoop up shiny rocks, the flag to hop off!', 'rover');
         Sound.tone(500, .3, 'square', .03, 1.4); const R = rideR = { type: 'rover', t: 0, noExit: true }; P.ride = R; P.vx = P.vy = 0;
-        R.onJump = () => { R.off = true; }; R.onPaw = paw;
+        R.getOff = () => { R.off = true; }; R.onPaw = paw; R.pawIcon = '🪨';
         U.push(dt => { if (R.over) return; if (P.ride !== R || R.off) { R.over = true; rideR = null; if (P.ride === R) { P.ride = null; P.y = 0; P.z = 0; P.x = rv.position.x + 2.2 * (rv.position.x > RVB - 3 ? -1 : 1); P.vy = 0; P.grounded = true; } return; }
           dt = Math.min(dt, .1); R.t += dt; const sx = api.stick ? api.stick().x : 0; drive = sx;
           if (Math.abs(sx) > .15) { const nd = sx > 0 ? 1 : -1; if (nd !== dir) { dir = nd; spin = 1; } }
@@ -555,10 +555,10 @@ export function initSpace(G, api) {
       const spk = SPK.map(() => { const m = new THREE.Mesh(spkG, spkM); m.scale.set(.8, 1, .35); m.visible = false; m.userData.dynamic = true; add(m); return m; });
       let ddRide = null, ddx = X + 64, ddHome = X + 64;
       const ddGo = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - dd.position.x) > 5) return; swirl = 4; Sound.noise && Sound.noise(1.2, 300, 900, .04);
-        fact('🌪️ WHOOSH! The dust devil scoops you up! ▲ spin higher, ▼ go lower, ◀ ▶ steer, JUMP to let go!', 'dustdevil');
+        fact('🌪️ WHOOSH! The dust devil scoops you up! ▲ spin higher, ▼ go lower, ◀ ▶ steer, the flag to let go!', 'dustdevil');
         const R = ddRide = { type: 'dustdevil', t: 0, noExit: true, stick: true, h: .6, a: 0, got: SPK.map(() => false), off: false }; P.ride = R; P.vx = P.vy = 0; ddx = dd.position.x;
         spk.forEach((m, q) => { m.visible = true; m.position.set(X + 64 + SPK[q][0], SPK[q][1], -2.6); });
-        R.onJump = () => { if (!R.off) { R.off = true; say('🌪️ Let go! Float down gently!'); } };
+        R.getOff = () => { if (!R.off) { R.off = true; say('🌪️ Let go! Float down gently!'); } };
         U.push((dt, t) => { if (R.over) return; if (P.ride !== R) { R.over = true; ddRide = null; spk.forEach(m => { m.visible = false; }); return; }
           dt = Math.min(dt, .1); R.t += dt; const sk = api.stick ? api.stick() : { x: 0, y: 0 };
           if (!R.off) { ddx = Math.max(DDA, Math.min(DDB, ddx + sk.x * 3.2 * dt)); R.h = Math.max(.6, Math.min(13, R.h + (sk.y > .2 ? 3.2 : sk.y < -.2 ? -3 : -.25) * dt)); swirl = Math.max(swirl, 1 + R.h / 6);
@@ -675,10 +675,10 @@ export function initSpace(G, api) {
       const board = model(b => { for (const [x, z, r] of [[0, 0, .55], [-.45, .05, .4], [.45, -.05, .42], [0, .25, .36]]) b.put(K.geo.sph(2), x, 0, z, '#fff6ec', [r, r * .45, r * .8]); }, K.softMat(), false); board.visible = false; board.userData.dynamic = true; add(board);
       let sRide = null;
       const surf = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - SX) > 8) return; spin = 4; Sound.noise && Sound.noise(1.2, 200, 700, .05);
-        fact('🌀 Surf the Great Red Spot, a giant storm bigger than our whole Earth! ▲ go in to the middle, ▼ go out, JUMP to hop off!', 'redspot');
+        fact('🌀 Surf the Great Red Spot, a giant storm bigger than our whole Earth! ▲ go in to the middle, ▼ go out, the flag to hop off!', 'redspot');
         const R = sRide = { type: 'stormsurf', t: 0, noExit: true, stick: true, a: Math.PI / 2, r: 1.9, got: RST.map(() => false) }; P.ride = R; P.vx = P.vy = 0;
         rst.forEach(m => { m.visible = true; }); board.visible = true;
-        R.onJump = () => { R.off = true; };
+        R.getOff = () => { R.off = true; };
         U.push((dt, t) => { if (R.over) return; if (P.ride !== R || R.off) { R.over = true; sRide = null; rst.forEach(m => { m.visible = false; }); board.visible = false; if (P.ride === R) { P.ride = null; P.x = SX + Math.cos(R.a) * R.r * 3; P.y = 0; P.z = 0; P.vy = 0; P.grounded = true; Sound.boing && Sound.boing(); } return; }
           dt = Math.min(dt, .1); R.t += dt; const sk = api.stick ? api.stick() : { x: 0, y: 0 };
           R.r = Math.max(.55, Math.min(1.95, R.r + (sk.y > .2 ? -.5 : sk.y < -.2 ? .5 : 0) * dt)); R.a -= dt * (.55 / R.r + .15); spin = Math.max(spin, 2.2 - R.r);
@@ -795,7 +795,7 @@ export function initSpace(G, api) {
           if (k2 === 5) { R.top = true; say('⬡ You climbed the six-sided storm! You are on top of Saturn\'s hexagon!', true); disc('saturnhextop'); api.burst(X + 62, hy + 1, -5.2, ['#ffeec2', '#ffd23f', '#ffffff'], 20, 2); Sound.chime(); }
           else { if (R.top) R.top = false; const wpsi = hexes[from === 5 ? 4 : from].rotation.y, wa = R.ra - wpsi; R.k = k2; R.ra = wa + hexes[k2].rotation.y; }
           R.hop = .45; Sound.boing && Sound.boing(); };
-        R.onJump = () => hopTo(R.top ? 6 : R.k + 1); R.onDown = () => hopTo(R.top ? 4 : R.k - 1);
+        R.getOff = () => { R.off = true; }; R.onJump = () => { if (!R.top) hopTo(R.k + 1); else if (R.hop <= 0) { R.hop = .45; Sound.boing && Sound.boing(); } }; R.onDown = () => hopTo(R.top ? 4 : R.k - 1);
         U.push((dt, t) => { if (R.over) return; if (P.ride !== R || R.off) { R.over = true; hRide = null; hstars.forEach(m => { m.visible = false; }); if (P.ride === R) { P.ride = null; P.x = X + 62 + (P.x > X + 62 ? 4.6 : -4.6); P.y = 0; P.z = 0; P.vy = 0; P.grounded = true; Sound.boing && Sound.boing(); } return; }
           dt = Math.min(dt, .1); R.t += dt; R.hop = Math.max(0, R.hop - dt); const sk = api.stick ? api.stick() : { x: 0, y: 0 };
           if (sk.y < -.5 && !R.downHeld) { R.downHeld = true; R.onDown(); } else if (sk.y > -.3) R.downHeld = false;
@@ -875,7 +875,7 @@ export function initSpace(G, api) {
       const aimGo = () => { if (P.ride || P.layer !== 'space' || Math.abs(bv) > .5 || home > 0 || Math.abs(roll.position.x - (X + 44)) > .05) return;
         const R = { type: 'bowlaim', t: 0, noExit: true, stick: true, sweep: true, idle: 0 }; P.ride = R; P.vx = P.vy = 0; BW.aim = 0; BW.aimT = 0; arrow.visible = true;
         P.x = X + 42.4; P.y = 0; P.z = -2; P.facing = 1; R.go = () => { if (P.ride !== R) return; P.ride = null; P.z = 0; P.vy = 0; P.grounded = true; arrow.visible = false; roll.position.z = -2 + BW.aim; BW.rolls++; BW.start = pins.filter(o => !o.down).length; kick(); };
-        R.onJump = R.go; R.onPaw = R.go;
+        R.onJump = R.go; R.onPaw = R.go; R.pawIcon = '🎳'; R.getOff = () => { if (P.ride !== R) return; P.ride = null; P.z = 0; P.vy = 0; P.grounded = true; BW.left = (BW.left || 0) + 1; };
         say('🎳 Aim the arrow with ▲ ▼, then press JUMP to roll!', true);
         U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; arrow.visible = false; return; } dt = Math.min(dt, .1); R.t += dt; const sk = api.stick ? api.stick() : { y: 0 };
           if (Math.abs(sk.y) > .2) { R.sweep = false; R.idle = 0; BW.aim = Math.max(-1.2, Math.min(1.2, BW.aim - sk.y * 1.4 * dt)); } else { R.idle += dt; if (R.sweep) { BW.aimT += dt; BW.aim = Math.sin(BW.aimT * 1.1) * 1.1; } }
@@ -967,10 +967,10 @@ export function initSpace(G, api) {
       const gst = GST.map(() => { const m = new THREE.Mesh(gsG, gsM); m.scale.set(.8, 1, .35); m.visible = false; m.userData.dynamic = true; add(m); return m; });
       let gRide = null;
       const gGo = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - gx) > 5) return; Sound.noise && Sound.noise(1, 600, 2400, .04);
-        fact('⛲ WHOOSH! Ride the icy geyser! Hold ▲ to shoot higher, ◀ ▶ to lean, JUMP to hop off!', 'triton');
+        fact('⛲ WHOOSH! Ride the icy geyser! Hold ▲ to shoot higher, ◀ ▶ to lean, the flag to hop off!', 'triton');
         const R = gRide = { type: 'geyser', t: 0, noExit: true, stick: true, h: .7, lean: 0, got: GST.map(() => false), off: false }; P.ride = R; P.vx = P.vy = 0;
         gst.forEach((m, q) => { m.visible = true; m.position.set(gx + GST[q][0], GST[q][1], gz); });
-        R.onJump = () => { if (!R.off) { R.off = true; say('⛲ Hop off! Float down gently!'); } };
+        R.getOff = () => { if (!R.off) { R.off = true; say('⛲ Hop off! Float down gently!'); } };
         U.push((dt, t) => { if (R.over) return; if (P.ride !== R) { R.over = true; gRide = null; gst.forEach(m => { m.visible = false; }); return; }
           dt = Math.min(dt, .1); R.t += dt; const sk = api.stick ? api.stick() : { x: 0, y: 0 };
           if (!R.off) { R.h = Math.max(.7, Math.min(18, R.h + (sk.y > .2 ? 4 : sk.y < -.2 ? -3.5 : -.6) * dt)); R.lean = Math.max(-2.2, Math.min(2.2, R.lean + sk.x * 2.4 * dt - R.lean * (Math.abs(sk.x) > .15 ? 0 : 1.2) * dt));
@@ -1052,9 +1052,9 @@ export function initSpace(G, api) {
       const hpk = HPOS.map(([dx, dz]) => { const m = new THREE.Mesh(hgeo, hpM); m.scale.setScalar(.32); m.position.set(SC[0] + dx, .55, SC[1] + dz); m.visible = false; m.userData.dynamic = true; add(m); return m; });
       const sled = model(b => { b.add(hgeo.clone().rotateX(-Math.PI / 2).scale(.62, .5, .62), null, '#ff6fae'); b.put(K.geo.box(), 0, -.08, 0, '#ffd6ea', [1.4, .06, .5]); for (const z of [-.42, .42]) b.put(K.geo.box(), 0, -.16, z, '#c9cdd8', [1.5, .05, .06]); }); sled.visible = false; sled.userData.dynamic = true; add(sled);
       let sledR = null;
-      const sledGo = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - SC[0]) > 8) return; fact('💗 Pluto\'s big heart is a giant plain of ice! Hop in the heart sled: ◀ ▶ ▲ ▼ push it, JUMP hops out!', 'plutoheart');
+      const sledGo = () => { if (P.ride || P.layer !== 'space' || Math.abs(P.x - SC[0]) > 8) return; fact('💗 Pluto\'s big heart is a giant plain of ice! Hop in the heart sled: ◀ ▶ ▲ ▼ push it, the flag hops out!', 'plutoheart');
         const R = sledR = { type: 'heartsled', t: 0, noExit: true, stick: true, x: Math.max(SC[0] - SRX + .5, Math.min(SC[0] + SRX - .5, P.x)), z: SC[1] + 1.5, vx: 0, vz: 0, got: HPOS.map(() => false) }; P.ride = R; P.vx = P.vy = 0;
-        hpk.forEach(m => { m.visible = true; }); sled.visible = true; Sound.boing && Sound.boing(); R.onJump = () => { R.off = true; };
+        hpk.forEach(m => { m.visible = true; }); sled.visible = true; Sound.boing && Sound.boing(); R.getOff = () => { R.off = true; };
         U.push((dt, t) => { if (R.over) return; if (P.ride !== R || R.off) { R.over = true; sledR = null; hpk.forEach(m => { m.visible = false; }); sled.visible = false; if (P.ride === R) { P.ride = null; P.x = R.x; P.y = 0; P.z = 0; P.vy = 0; P.grounded = true; Sound.boing && Sound.boing(); } return; }
           dt = Math.min(dt, .1); R.t += dt; const sk = api.stick ? api.stick() : { x: 0, y: 0 };
           R.vx += sk.x * 5 * dt; R.vz -= sk.y * 4 * dt; const sp = Math.hypot(R.vx, R.vz); if (sp > 5) { R.vx *= 5 / sp; R.vz *= 5 / sp; } R.vx *= 1 - .25 * dt; R.vz *= 1 - .25 * dt; // (ice: it keeps gliding)
@@ -1077,7 +1077,7 @@ export function initSpace(G, api) {
       const midStar = model(b => b.put(K.geo.sph(1), 0, 0, 0, '#ffd23f', .16), K.shinyMat(), false); midStar.visible = false; midStar.userData.dynamic = true; add(midStar);
       const danceEnd = () => { const R = dnc.on; dnc.on = null; miniC.visible = midStar.visible = false; if (P.ride === R) { P.ride = null; P.y = 0; P.vy = 0; P.grounded = true; } P.z = 0; };
       const dance = () => { if (dnc.on || P.ride || P.layer !== 'space' || Math.abs(P.x - CC[0]) > 8) return; disc('charon');
-        const R = { type: 'charondance', noExit: true, stick: true, done: 0 }; dnc.on = R; dnc.a = Math.PI; dnc.total = 0; dnc.laps = 0; P.ride = R; P.vx = P.vy = 0; miniC.visible = midStar.visible = true; R.onJump = () => { danceEnd(); say('🌑 Tap Charon to dance again!', true); };
+        const R = { type: 'charondance', noExit: true, stick: true, done: 0 }; dnc.on = R; dnc.a = Math.PI; dnc.total = 0; dnc.laps = 0; P.ride = R; P.vx = P.vy = 0; miniC.visible = midStar.visible = true; R.getOff = () => { danceEnd(); say('🌑 Tap Charon to dance again!', true); };
         Sound.chime(); say('🌑 Charon, Pluto\'s moon, wants to dance! ◀ ▶ swing round the star together, face to face!', true); };
       tapIt(charon, dance, X + 70, 'charon'); G.charonDance = { dnc, miniC, midStar, CC };
       U.push((dt, t) => { const R = dnc.on; if (!R) return; if (P.ride !== R || P.layer !== 'space') { danceEnd(); return; } dt = Math.min(dt, .1);

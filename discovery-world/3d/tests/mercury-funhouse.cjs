@@ -1,6 +1,7 @@
 // (build 71) The Mercury carnival funhouse, every room, in a real browser (desktop, software rendering; not an iPhone result).
 // Usage: NODE_PATH=$(npm root -g) node tests/mercury-funhouse.cjs [index.html]
 const { chromium } = require('playwright'); const path = require('node:path');
+const getOff = require('./getoff-helper.cjs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -64,8 +65,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('bumper cars: ▶ drives her car into another car: BUMP', b1, `x ${bx0.toFixed(1)} → ${(await ev(() => __DDW3.player.x)).toFixed(1)}, cars ${JSON.stringify(await ev(() => __DDW3.G.bumper.cars()))}`);
   let b5 = false; for (let n = 0; n < 12 && !b5; n++) { const key = n % 2 ? 'ArrowLeft' : 'ArrowRight'; await page.keyboard.down(key); b5 = await page.waitForFunction(() => __DDW3.world.disc.has('mercurybumper5'), null, { timeout: 15000 }).then(() => true, () => false); await page.keyboard.up(key); }
   await page.keyboard.up('ArrowRight'); check('bumper cars: five bumps is a party (and the count starts again)', b5 && (await ev(() => __DDW3.G.bumper.bumps)) < 5, 'bumps now ' + (await ev(() => __DDW3.G.bumper.bumps)));
-  await page.keyboard.press(' '); const out = await page.waitForFunction(() => !__DDW3.player.ride && !__DDW3.G.bumper.riding, null, { timeout: 20000 }).then(() => true, () => false);
-  const py = await ev(() => __DDW3.player.y); check('bumper cars: JUMP hops out, still on floor 3', out && py > 12, 'y ' + py.toFixed(2));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } const out = await page.waitForFunction(() => !__DDW3.player.ride && !__DDW3.G.bumper.riding, null, { timeout: 20000 }).then(() => true, () => false);
+  const py = await ev(() => __DDW3.player.y); check('bumper cars: 🏁 hops out, still on floor 3', out && py > 12, 'y ' + py.toFixed(2));
   await sleep(2000); const c0 = await ev(() => __DDW3.G.bumper.cars()); await sleep(2500); const c1 = await ev(() => __DDW3.G.bumper.cars());
   check('bumper cars: the cars stay still while she walks (nothing bumps her)', c0.every((v, j) => Math.abs(v - c1[j]) < .3), JSON.stringify([c0, c1]));
   // the Big Top Slide all the way down

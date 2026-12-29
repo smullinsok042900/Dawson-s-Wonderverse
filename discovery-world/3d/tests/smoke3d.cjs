@@ -335,7 +335,7 @@ const UG_F = -6;
   { const n0 = await page.evaluate(() => __DDW3.friends.followers.length); await page.evaluate(() => { let done = false; __DDW3.friends.buddies.biscuit.root.traverse(o => { if (!done && o.userData.tap) { done = true; o.userData.tap(); } }); }); await sleep(300);
     const r = await page.evaluate(() => [__DDW3.friends.followers.length, __DDW3.world.buddies.biscuit]); check('tap a friend who follows you: they stay (tap again to bring them)', r[0] === n0 - 1 && r[1] === false, `followers ${n0} → ${r[0]}`); }
   await teleport(55, 9.6); await page.evaluate(() => __DDW3.G.tapWhale()); c = await waitFor(s => s.ride === 'whale' && s.y > 12, 5000); check('tap the sky whale: ride on its back', c.ride === 'whale' && c.y > 12, `ride=${c.ride} y=${c.y.toFixed(1)}`);
-  await press('#jumpBtn'); await sleep(300); check('JUMP hops off the whale onto the clouds', !(await S()).ride);
+  await press('#jumpBtn'); await sleep(300); check('JUMP leaves her on the whale (it never ends a ride)', !!(await S()).ride); await press('#coasterSkip'); await sleep(300); check('🏁 hops off the whale onto the clouds', !(await S()).ride);
   await teleport(16.5); { const r = await page.evaluate(() => new Promise(res => { const D = __DDW3, P = D.player; D.keys.right = true; let top = 0, n = 0; const f = () => { top = Math.max(top, P.y); if ((P.ride && P.ride.type === 'slide') || ++n > 600) { D.keys.right = false; return res([top, P.ride && P.ride.type]); } requestAnimationFrame(f); }; f(); }));
     check('walk up the steps by the ball pit to the little slide (no jumping needed)', r[0] > 3.7 && r[1] === 'slide', JSON.stringify(r)); }
   await teleport(60); await page.locator('#paintTools .swatch.tool').first().tap(); check('the paint wall has an eraser and a start-again button', await page.evaluate(() => __DDW3.world.paintColor === 'erase') && (await page.locator('#paintTools .swatch.tool').count()) === 2);
@@ -363,17 +363,17 @@ const UG_F = -6;
   // ---------- park rides ----------
   await teleport(139); { const p = await scr(144, 2.6, -5.4), pk = await page.evaluate(([x, y]) => JSON.stringify(__DDW3.pick(x, y)), [p.x, p.y]); await tapWorld(144, 2.6, -5.4); c = await waitFor(s => s.ride === 'carousel', 4000); check('tap the carousel to ride', c.ride === 'carousel', c.ride === 'carousel' ? '' : `hits ${pk} P.x=${c.x.toFixed(1)} ride=${c.ride}`); } // the carousel's centre pole (the animals move, so aim at the pole)
   await sleep(800); await shot('10_carousel.jpg');
-  await press('#jumpBtn'); await sleep(300); check('JUMP gets off the carousel', !(await S()).ride);
+  await press('#jumpBtn'); await sleep(300); check('JUMP leaves her on the carousel (it never ends a ride)', !!(await S()).ride); await press('#coasterSkip'); await sleep(300); check('🏁 gets off the carousel', !(await S()).ride);
   await waitFor(s => s.grounded, 3000);
   await teleport(159); await page.evaluate(() => __DDW3.G.rideWheel()); c = await S(); check('ride the Ferris wheel', c.ride === 'wheel');
   c = await waitFor(s => s.y > 1.5, 10000); /* (wait for it to rise: a fixed 2.5 s gave 1.48-1.8 m depending on how fast the test browser drew; (build 267) 4 s was also too short at times: the wheel needs about 1.2 s of game time, 11-13 frames, which took 3.1-4.6 s in the test browser in builds 266 and 267 alike) */ check('the Ferris wheel lifts you up', c.y > 1.5, `y=${c.y.toFixed(2)}`); await shot('11_ferris_wheel.jpg');
-  await press('#jumpBtn'); c = await waitFor(s => s.grounded && !s.ride, 8000); check('JUMP low on the Ferris wheel steps her out of the car onto the ground', c.grounded && !c.ride && c.y < .1 && Math.abs(c.z) < .1, `y=${c.y.toFixed(2)} z=${c.z.toFixed(2)} ride=${c.ride}`);
+  await press('#coasterSkip'); c = await waitFor(s => s.grounded && !s.ride, 8000); check('🏁 low on the Ferris wheel steps her out of the car onto the ground', c.grounded && !c.ride && c.y < .1 && Math.abs(c.z) < .1, `y=${c.y.toFixed(2)} z=${c.z.toFixed(2)} ride=${c.ride}`);
   { // (build 124) the wheel stops a car at the ground and she walks into it: her feet are on the car's floor, inside its walls
     await teleport(157); await page.evaluate(() => __DDW3.G.rideWheel()); c = await waitFor(s => s.wheelPhase === 'ride', 20000);
     const r = await page.evaluate(() => { const P = __DDW3.player, W = __DDW3.G.wheel, g = W.gondolas[P.ride.i].g, q = g.getWorldPosition(new __DDW3.THREE.Vector3()); return { dx: P.x - q.x, dy: P.y - (q.y - 1.88), dz: P.z - q.z, fy: q.y - 1.95 }; });
     check('the Ferris wheel brings a car down to the ground to board', c.wheelPhase === 'ride' && r.fy < .4, JSON.stringify(r));
     check('she stands on the floor inside the car (not beside or above it)', Math.abs(r.dx) < .5 && Math.abs(r.dy) < .12 && Math.abs(r.dz) < .6, JSON.stringify(r));
-    await press('#jumpBtn'); await waitFor(s => s.grounded && !s.ride, 8000);
+    await press('#coasterSkip'); await waitFor(s => s.grounded && !s.ride, 8000);
   }
   // ---------- star bits ----------
   const b0 = (await S()).bits; await teleport(151); await holdBtn('#rightBtn', 1200); c = await S(); check('walk through star bits to collect them', c.bits > b0, `${b0} → ${c.bits}`);
@@ -479,7 +479,7 @@ const UG_F = -6;
   await page.evaluate(() => { const P = __DDW3.player; P.x = 54; P.y = 9.55; P.z = -1.4; }); await sleep(500); await page.evaluate(() => __DDW3.G.tapWhale()); await sleep(500);
   { const x0 = await page.evaluate(() => __DDW3.player.x); await page.evaluate(() => { __DDW3.keys.right = true; }); await waitFor(s => s.x > x0 + 6, 20000); /* (build 43: hold until it has flown, not a fixed time: late in the test this machine draws only 1-2 frames a second) */ await page.evaluate(() => { __DDW3.keys.right = false; __DDW3.keys.up = true; }); await sleep(1500); await page.evaluate(() => { __DDW3.keys.up = false; });
     const r = await page.evaluate(() => ({ ride: __DDW3.player.ride && __DDW3.player.ride.type, x: __DDW3.player.x, y: __DDW3.player.y, inScene: __DDW3.G.whale.g.parent === __DDW3.G.scene && __DDW3.G.whale.g.visible })); check('steer the sky whale: it flies where you point (and stays visible: never in a scenery section)', r.ride === 'whale' && r.x > x0 + 5 && r.inScene, `x ${x0.toFixed(1)} → ${r.x.toFixed(1)}, y ${r.y.toFixed(1)}, whale in the scene: ${r.inScene}`);
-    await press('#jumpBtn'); await sleep(300); const v = await page.evaluate(() => [__DDW3.player.ride, __DDW3.player.vy]); check('JUMP hops off the flying whale and you float gently down', !v[0] && v[1] > -4, JSON.stringify(v)); }
+    await press('#coasterSkip'); await sleep(300); const v = await page.evaluate(() => [__DDW3.player.ride, __DDW3.player.vy]); check('🏁 hops off the flying whale and you float gently down', !v[0] && v[1] > -4, JSON.stringify(v)); }
   await sleep(4000);
   // 6. the deep pool: dive in, swim down through the tunnel into the underwater world, and climb back out
   await teleport(-8); await sleep(800); await page.evaluate(() => __DDW3.G.deepSea.dive()); await sleep(600); c = await S(); check('tap the Splash Pool: you dive into the deep pool and swim', c.layer === 'sea', `layer=${c.layer}`);

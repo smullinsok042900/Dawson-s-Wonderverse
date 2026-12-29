@@ -3,6 +3,7 @@
 // gently down onto the clouds.
 // usage: NODE_PATH=$(npm root -g) node tests/sky-kite.cjs [index.html]   (desktop, software rendering)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -24,10 +25,10 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     if (!s) break; await want([...(s.da > .06 ? ['ArrowRight'] : s.da < -.06 ? ['ArrowLeft'] : []), ...(s.dl > .25 ? ['ArrowUp'] : s.dl < -.25 ? ['ArrowDown'] : [])]); await sleep(80); }
   await want([]);
   check('she catches all six kite stars', await ev(() => __DDW3.world.disc.has('kitestars')), String(await ev(() => __DDW3.player.ride && __DDW3.player.ride.n)));
-  await page.keyboard.press(' '); const off = await until(() => !__DDW3.player.ride, null, 5000);
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } const off = await until(() => !__DDW3.player.ride, null, 5000);
   let minVy = 0; for (let i = 0; i < 200; i++) { /* (she may let go 20 m up: floating down at 3 m/s takes a while) */ const v = await ev(() => __DDW3.player.grounded ? 0 : __DDW3.player.vy); minVy = Math.min(minVy, v); if (await ev(() => __DDW3.player.grounded)) break; await sleep(100); }
   const land = await ev(() => ({ g: __DDW3.player.grounded, y: +__DDW3.player.y.toFixed(2) }));
-  check('JUMP lets go, and she floats gently down onto the clouds', off && minVy > -3.1 && land.g && land.y >= 9.4, JSON.stringify({ minVy: +minVy.toFixed(2), ...land }));
+  check('🏁 lets go, and she floats gently down onto the clouds', off && minVy > -3.1 && land.g && land.y >= 9.4, JSON.stringify({ minVy: +minVy.toFixed(2), ...land }));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

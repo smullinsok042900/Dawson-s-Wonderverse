@@ -3,6 +3,7 @@
 // a new spot to aim at. JUMP lets go. Real keys throughout.
 // usage: NODE_PATH=$(npm root -g) node tests/sun-prism.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), drawn = !/norender/.test(process.env.DDW_FLAGS || '');
@@ -29,7 +30,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('then the cloud floats on to a new spot', await until(() => __DDW3.G.sunPrism.spot !== 0, null, 20000), JSON.stringify(await ev(() => ({ ...__DDW3.G.sunPrism }))));
   const hit2 = await aim(2); const hit3 = hit2 && (await until(() => __DDW3.G.sunPrism.spot === 2, null, 20000)) && await aim(3); /* (the lit cloud glows, then floats on: aim once it has moved) */
   check('aiming again with ◀ ▶ finds the cloud at its next spots too', hit2 && hit3, JSON.stringify(await ev(() => ({ ...__DDW3.G.sunPrism }))));
-  await page.keyboard.press(' '); check('the real JUMP lets go of the prism', await until(() => !__DDW3.player.ride, null, 15000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('the real 🏁 lets go of the prism', await until(() => !__DDW3.player.ride, null, 15000));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the turning rainbow and the cloud make no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

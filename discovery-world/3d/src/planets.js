@@ -9,6 +9,7 @@
 // kit (from space.js): { X, s0 (where this area starts), add, sball, sbox, tapIt, fact, say, disc, Sound, U,
 //   P, G, api, placeAlien, plat, rocketSign, setSkyColor }
 // ===================================================================
+import { quitter } from './getoff.js';
 import { upside } from './upside.js';
 import { toyworld } from './toy.js';
 import { bubbleworld } from './bubble.js';
@@ -56,7 +57,7 @@ function marsClimbWall(k, X) {
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - wx) > 6 || P.y > 2) return; k.say('🧗 Climb up the giant rock wall! Hold ▲ to climb faster!', true);
     jupiterRide(k, 'rockclimb', (R, dt) => { const fast = k.api.keysUp && k.api.keysUp(); const y0 = P.y; P.y = Math.min(H + .3, P.y + dt * (fast ? 2.6 : 1.2)); P.x = wx + Math.sin(P.y * 1.1) * .6; P.z = -.05; R.roll = Math.sin(P.y * 2.2) * .15; P.facing = Math.sin(P.y * 1.1 + 1.5) > 0 ? 1 : -1;
       if (Math.floor(P.y / 1.2) !== Math.floor(y0 / 1.2)) k.Sound.tone(300 + P.y * 25, .06, 'triangle', .03, 1); R.maxY = Math.max(R.maxY || 0, P.y); return P.y >= H + .3; },
-      () => { P.y = H + .3; P.x = wx + .5; P.z = 0; P.vy = 0; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime && k.Sound.chime(); k.say('🏔️ You made it to the top! Now walk off the edge onto the giant trampoline!', true); k.disc('marsclimbtop'); }, { noExit: true }); };
+      R => { if (R.quit) { P.z = 0; return; } P.y = H + .3; P.x = wx + .5; P.z = 0; P.vy = 0; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime && k.Sound.chime(); k.say('🏔️ You made it to the top! Now walk off the edge onto the giant trampoline!', true); k.disc('marsclimbtop'); }, { noExit: true }); };
   k.tapIt(cliff, go, wx, 'marsclimbgo');
   k.tapIt(mat, () => k.fact('🤸 The giant trampoline! Climb the rock wall and jump off the top onto it!', 'marstrampoline'), tc, 'marstrampoline');
 }
@@ -105,7 +106,7 @@ function moonHome(k, X, dome, door, wins) {
   const goIn = () => { if (H.on || P.ride || P.layer !== 'space' || Math.abs(P.x - cx) > 8) return; k.disc('moonhome');
     if (H.done.size === 3) { H.done.clear(); H.air = 0; H.g = 0; berry.visible = false; H.cheer = 0; } // (all done last time: a fresh day in the station)
     const R = { type: 'moonhome', noExit: true, stick: true, was: k.G.downTaps || 0 }; H.on = R; P.ride = R; P.vx = P.vy = 0; P.x = cx; P.y = 0; P.z = ZIN; P.facing = 1; inside(true);
-    R.onJump = () => { leave(); k.say('🏠 Tap the moon station to go back in!', true); }; R.onPaw = () => job();
+    R.pawIcon = '👩‍🚀'; R.getOff = () => { leave(); k.say('🏠 Tap the moon station to go back in!', true); }; R.onPaw = () => job();
     k.Sound.tone(300, .2, 'sine', .04, 1.6); k.Sound.tone(500, .2, 'sine', .04, 1.6, .2);
     k.say('🏠 Pssh! Inside the moon station! ◀ ▶ walk about. Press ▼ to help at the bed, the air machine and the little garden.', true); };
   k.tapIt(dome, goIn, cx, 'moonhome'); k.tapIt(door, goIn);
@@ -160,7 +161,7 @@ const moon = {
       const point = () => { dir.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)); aim.lookAt(DP.x + dir.x, DP.y + dir.y, DP.z + dir.z); }; point();
       const stopAim = () => { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } R = null; };
       const callEarth = () => { if (R || call || P.ride || P.layer !== 'space') return; k.disc('moonradio'); yaw = Y0; pit = T0; point();
-        R = { type: 'moondish', noExit: true, stick: true, hold: 0, tick: 0, done: 0 }; P.ride = R; P.vx = P.vy = 0; R.onJump = () => { stopAim(); k.say('📡 Tap the dish to call Earth again!', true); };
+        R = { type: 'moondish', noExit: true, stick: true, hold: 0, tick: 0, done: 0 }; P.ride = R; P.vx = P.vy = 0; R.getOff = () => { stopAim(); k.say('📡 Tap the dish to call Earth again!', true); };
         k.say('📡 Point the dish at the little blue Earth in the sky! ◀ ▶ turn it, ▲ ▼ tilt it. Listen: the beeps get faster when you are close!', true); };
       k.tapIt(dishG, callEarth, X + 46, 'moonradio');
       k.U.push(dt => { if (call) { call += dt; dish.rotation.z = Math.sin(call * 6) * .25; if (call > 2.5) { call = 0; dish.rotation.z = 0; } }
@@ -338,8 +339,8 @@ const pluto = {
 // and higher, a merry-go-round, a seesaw with a teddy, a rocket spring-rider; and a 30 m tower with a glass lift up to a
 // see-through rainbow slide that spirals three times round the tower, then drops, corkscrews and wiggles down to the path.
 function jupiterRide(k, type, step, done, o = {}) { // a ride the planet drives itself (main.js just pauses walking while P.ride is set)
-  const P = k.P, R = { type, t: 0, noExit: o.noExit ?? type === 'jlift' }; P.ride = R; P.vx = P.vy = 0;
-  const f = dt => { if (P.ride !== R) return true; R.t += dt; if (step(R, dt)) { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(); return true; } };
+  const P = k.P, R = quitter({ type, t: 0, noExit: o.noExit ?? type === 'jlift' }); P.ride = R; P.vx = P.vy = 0;
+  const f = dt => { if (P.ride !== R) return true; R.t += dt; if (R.quit || step(R, dt)) { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(R); return true; } };
   k.U.push((dt) => { if (R.over) return; if (f(dt)) R.over = true; });
 }
 function jupiterPlayground(k, X) {
@@ -636,7 +637,7 @@ function neptuneBungee(k, X) {
         P.y = y; P.x = A.x; P.z = A.z; R.roll = y < T - .5 ? Math.PI : 0; if (R.t - R.t0 > 9) { ph = 'down'; R.roll = Math.PI; } }
       if (ph === 'down') { y = Math.max(0, y - dt * 3); P.y = y; if (y <= .5) R.roll = 0; if (y <= 0) { cord.visible = false; lift.position.y = .1; return true; } }
       Bv.set(P.x, P.y + (R.roll ? .2 : 1.2), P.z); cord.position.copy(A).add(Bv).multiplyScalar(.5); const d = Bv.clone().sub(A); cord.scale.set(1, d.length(), 1); cord.quaternion.setFromUnitVectors(up, d.normalize());
-      return false; }, () => { P.x = bx + 3.6; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say('🪢 What a jump! Tap the tower to go again!', true); }, { noExit: true });
+      return false; }, () => { cord.visible = false; lift.position.y = .1; P.x = bx + 3.6; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say('🪢 What a jump! Tap the tower to go again!', true); }, { noExit: true });
   };
   const tw = new THREE.Group(); tw.position.set(bx, 0, -4); k.add(tw); k.tapIt(lift, go, bx, 'neptunebungeego'); k.tapIt(tw, go);
 }
@@ -1063,7 +1064,7 @@ function saturnRingRace(k, X) {
   const go = (mode = 'race') => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - pad) > 9) return; if (mode === 'free') k.fact('⭐ Free drive! No racing: drive round Saturn\'s rings as long as you like. JUMP hops over the ice. Press the paw when you want to stop.', 'saturnfreedrive'); else k.fact('🏁 The Ring Raceway! YOU drive: ► to go faster, ◄ to slow down, ▲ ▼ to change lanes, JUMP to hop over the ice. Drive over the blue pads to BOOST, catch the stars and pass the racers! Press the paw when you want to stop.', 'saturnrace');
     let ph = 'up', a = 0, laps = 0, v = 0; const free = mode === 'free'; const start = kart.position.clone(), top = on(0, .4);
     jupiterRide(k, 'ringrace', (R, dt) => {
-      if (ph === 'up') { if (R.t < .05) { lane = 0; boost = 0; outer = 0; onOuter = false; pn = 0; R.hopped = 0; R.bumps = 0; R.onJump = () => { if (ph === 'race' && !hop && loopT < 0) { hop = .001; hv = 6.5; R.hops = (R.hops || 0) + 1; k.Sound.boing(); } }; R.onPaw = () => { R.stop = true; }; /* (build 272: the paw stops the race too, not only a free drive: she is never held in for three laps) */ for (const s of stars) { s.got = false; s.m.visible = true; } R.passed = new Set(); for (const o of rivals) { o.was = undefined; if (free) continue; o.a = o.l > 0 ? -.05 : -.025; /* (build 245: both start a little ahead, so there is someone to pass) */ o.m.visible = true; } } const q = Math.min(1, R.t / 3.5), e = q * q * (3 - 2 * q); kart.position.lerpVectors(start, top, e); kart.position.y += Math.sin(q * Math.PI) * 10; if (q >= 1) { ph = 'race'; k.say('🏁 Three, two, one... GO!', true); k.Sound.chime && k.Sound.chime(); } }
+      if (ph === 'up') { if (R.t < .05) { lane = 0; boost = 0; outer = 0; onOuter = false; pn = 0; R.hopped = 0; R.bumps = 0; R.onJump = () => { if (ph === 'race' && !hop && loopT < 0) { hop = .001; hv = 6.5; R.hops = (R.hops || 0) + 1; k.Sound.boing(); } }; R.getOff = R.onPaw = () => { R.stop = true; }; /* (build 272: the paw stops the race too, not only a free drive: she is never held in for three laps) */ for (const s of stars) { s.got = false; s.m.visible = true; } R.passed = new Set(); for (const o of rivals) { o.was = undefined; if (free) continue; o.a = o.l > 0 ? -.05 : -.025; /* (build 245: both start a little ahead, so there is someone to pass) */ o.m.visible = true; } } const q = Math.min(1, R.t / 3.5), e = q * q * (3 - 2 * q); kart.position.lerpVectors(start, top, e); kart.position.y += Math.sin(q * Math.PI) * 10; if (q >= 1) { ph = 'race'; k.say('🏁 Three, two, one... GO!', true); k.Sound.chime && k.Sound.chime(); } }
       else if (ph === 'race') { // (build 71) YOU DRIVE: ► faster, ◄ brake (no input: a gentle cruise), ▲ ▼ change lane; boost pads and stars
         const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 }, want = st.x > .2 ? 32 : st.x < -.2 ? 4 : 13; v += (want + boost - v) * Math.min(1, dt * (st.x < -.2 ? 2.5 : 1.2)); boost = Math.max(0, boost - dt * 6);
         lane = Math.max(-2, Math.min(2, lane + st.y * dt * 3)); const da = v / (RR + lane) * dt; a -= da; R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane)); const nn = norm(-a), stepA = norm(nn - pn), crossed = x => { const d = norm(x - pn); return stepA < 1 && d > 0 && d <= stepA; }; // (build 228: passing a thing is found even if a slow frame jumps right over it) R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane));

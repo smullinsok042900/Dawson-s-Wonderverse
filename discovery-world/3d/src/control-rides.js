@@ -11,6 +11,7 @@
 //              through; hold ▲ / JUMP as you land to bounce much higher (all the way back up to the cliff!).
 // The JUMP button reaches a ride through ride.onJump (main.js); the joystick through api.stick().
 // ===================================================================
+import { quitter } from './getoff.js';
 import * as THREE from 'three';
 import { makeBatch, shinyMat, glowMat, paintMat, shadeFn, noise2, sstep } from './spacekit.js';
 import { toy } from './creatures.js';
@@ -19,8 +20,8 @@ const RB = ['#ff4f6a', '#ff9a2e', '#ffd23f', '#7fe0a0', '#5aa8ff', '#9b6cff', '#
 const GEO = () => ({ box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(1, 1, 1, 12), ball: new THREE.SphereGeometry(1, 12, 9), lo: new THREE.SphereGeometry(1, 7, 5), torus: new THREE.TorusGeometry(1, .09, 6, 24), oct: new THREE.OctahedronGeometry(1) });
 const stick = k => (k.api.stick ? k.api.stick() : { x: 0, y: 0 });
 function ride(k, type, step, done) {
-  const P = k.P, R = { type, t: 0, noExit: true }; P.ride = R; P.vx = P.vy = 0;
-  k.U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; return; } R.t += dt; if (step(R, Math.min(dt, .1))) { R.over = true; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(R); } });
+  const P = k.P, R = quitter({ type, t: 0, noExit: true }); P.ride = R; P.vx = P.vy = 0;
+  k.U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; return; } R.t += dt; if (R.quit || step(R, Math.min(dt, .1))) { R.over = true; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(R); } });
   return R;
 }
 // stars you collect by touching them (one shared material); returns { list, left() }
@@ -86,9 +87,9 @@ export function neptuneBungee2(k, X) {
         R.roll = (y < A.y - .6 ? Math.PI + sway * .15 : 0) + R.spin; if (R.t - R.t0 > 14 && Math.abs(vy) < 6) { ph = 'down'; R.roll = Math.PI; pearl.visible = false; } }
       if (ph === 'down') { y = Math.max(0, y - dt * 3); sway *= .97; P.x = A.x + sway; P.y = y; if (y <= .5) R.roll = 0; if (y <= 0) { cord.visible = false; pearl.visible = false; lift.position.y = .1; for (const q of balloons) q.m.visible = false; return true; } }
       if (cord.visible) { Bv.set(P.x, P.y + (R.roll ? .2 : 1.2), P.z); cord.position.copy(A).add(Bv).multiplyScalar(.5); const d = Bv.clone().sub(A); cord.scale.set(1, d.length(), 1); cord.quaternion.setFromUnitVectors(up, d.normalize()); }
-      return false; }, R => { pearl.visible = false; if (R.back) { P.x = bx - 3.4; P.y = 0; P.z = 0; k.say('🛗 Back down safe! Tap the tower to jump another time!', true); k.disc('neptunebungeeback'); return; } P.x = bx + 5.5; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say(`🪢 ${R.bounces || 0} bounces! Tap the tower to jump again!`, true); k.disc('neptunebungeedone'); });
+      return false; }, R => { pearl.visible = false; if (R.quit) { R.back = true; cord.visible = false; lift.position.y = .1; for (const q of balloons) q.m.visible = false; } if (R.back) { P.x = bx - 3.4; P.y = 0; P.z = 0; k.say('🛗 Back down safe! Tap the tower to jump another time!', true); k.disc('neptunebungeeback'); return; } P.x = bx + 5.5; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say(`🪢 ${R.bounces || 0} bounces! Tap the tower to jump again!`, true); k.disc('neptunebungeedone'); });
     R.stick = true; R.spin = 0; R.flipBase = 0; R.flips = 0; // (build 232) ▲ steers here (climb to the giant board, flips); it used to be a JUMP too, so ▲ on the low board jumped instead of climbing
-    R.onPaw = () => { if (ph === 'ready' && !R.jumpNow) { ph = 'back'; R.back = true; k.Sound.tone(440, .15, 'triangle', .05, 1); k.say('🛗 Not today? The lift takes you back down.', true); } else R.onJump(); };
+    R.pawIcon = () => ph === 'ready' && !R.jumpNow ? '🛗' : '⬆️'; R.onPaw = () => { if (ph === 'ready' && !R.jumpNow) { ph = 'back'; R.back = true; k.Sound.tone(440, .15, 'triangle', .05, 1); k.say('🛗 Not today? The lift takes you back down.', true); } else R.onJump(); };
     R.onJump = () => { if (ph === 'ready') R.jumpNow = true; else if (ph === 'fall') { const stretch = (A.y - (y + 1)) - Lc; if (stretch > 0 && vy > -2) { vy += 5; k.Sound.tone(660, .12, 'triangle', .06, 2); k.api.burst(P.x, P.y, P.z, RB, 8, 1.6); } } };
     k.G.bungee = { R, balloons, pearl, PL, PY, get ph() { return ph; }, bx, T }; };
   const tw = new THREE.Group(); tw.position.set(bx, 0, -4); k.add(tw); k.tapIt(lift, go, bx, 'neptunebungeego'); k.tapIt(tw, go);
@@ -116,16 +117,16 @@ export function marsZipWall(k) {
     ride(k, 'zipline', (R, dt) => { R.f = Math.min(1, (R.f || 0) + dt * (.06 + (R.f || 0) * .2)); handle.position.copy(top).addScaledVector(d, R.f); handle.position.y -= .4; P.x = handle.position.x; P.y = handle.position.y - 2.1; P.z = -1; P.facing = 1; R.roll = Math.sin(R.t * 3) * .1;
       if (Math.random() < dt * 6) k.api.burst(P.x, P.y + 2, -1, ['#ffffff', '#ffd23f'], 2, 1); return R.f >= 1 || R.letGo; },
       R => { P.z = 0; handle.position.copy(top); handle.position.y -= .4; if (R.letGo) { P.vy = 0; P.grounded = false; P.floatDown = true; } else { P.y = 0; P.x = zx + 1; k.api.burst(P.x, 1, 0, RB, 16, 2.2); k.Sound.boing(); k.say('🪢 What a zip! Climb the rainbow wall again!', true); } });
-    P.ride.onJump = () => { if (P.ride && P.ride.type === 'zipline' && P.y < 6) P.ride.letGo = true; }; };
+    P.ride.getOff = () => { if (P.ride && P.ride.type === 'zipline') P.ride.letGo = true; }; };
   const climb = () => { if (P.layer !== 'space' || P.ride || P.x < wx - W - 2 || P.x > wx + W + 2 || P.y > H - 1) return;
     k.say('🧗 The rainbow wall! Climb up to ring the bell!', true); k.disc('marszipwall'); let idle = 0; P.x = Math.max(wx - W + .5, Math.min(wx + W - .5, P.x)); P.y = Math.max(.3, P.y);
     const R = ride(k, 'rockclimb2', (R, dt) => { const st = stick(k), moving = Math.abs(st.x) > .2 || Math.abs(st.y) > .2; idle = moving ? 0 : idle + dt;
-      let vy = st.y * 2.4, vx = st.x * 2; if (!moving && idle > 5 && !R.hinted) { R.hinted = 1; k.Sound.tone(587, .12, 'triangle', .05, 1); k.say('🧗 Push up to climb to the bell! Press JUMP to let go.', true); } // (build 267) she holds on and waits: no climbing by herself
+      let vy = st.y * 2.4, vx = st.x * 2; if (!moving && idle > 5 && !R.hinted) { R.hinted = 1; k.Sound.tone(587, .12, 'triangle', .05, 1); k.say('🧗 Push up to climb to the bell! Tap the flag to let go.', true); } // (build 267) she holds on and waits: no climbing by herself
       P.y = Math.max(0, Math.min(H + .3, P.y + vy * dt)); P.x = Math.max(wx - W + .4, Math.min(wx + W - .4, P.x + vx * dt)); P.z = -.05; if (moving) { R.reach = (R.reach || 0) + dt * 6; R.roll = Math.sin(R.reach) * .12; } else R.roll = (R.roll || 0) * Math.max(0, 1 - dt * 6); R.maxY = Math.max(R.maxY || 0, P.y);
       if (P.y >= H + .3) { R.end = 'top'; return true; } if (P.y <= 0 && st.y < -.2) { R.end = 'ground'; return true; } return !!R.end; },
       R => { P.z = 0; if (R.end === 'top') { P.y = H + .3; P.x = wx; P.grounded = true; ring = 2; k.Sound.chime(); k.api.burst(bell.position.x, bell.position.y, -1.6, ['#ffd23f', '#ffffff'], 20, 2.2); k.say('🔔 DING DONG! You rang the bell! Now walk to the red handle and press the paw button to zip down!', true); k.disc('marszipbell'); zipWait = 0; /* (build 267) the zip line waits for her: it used to start by itself */ }
         else if (R.end === 'let') { P.vy = 0; P.grounded = false; P.floatDown = true; } else P.y = 0; });
-    R.onJump = () => { R.end = 'let'; }; R.stick = true; /* (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall */ };
+    R.getOff = () => { R.end = 'let'; }; R.stick = true; /* (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall */ };
   k.tapIt(cliff, climb, wx, 'marszipwallgo');
   k.G.interact.push({ x: wx + W + .8, y: H + .3, layer: 'space', disc: 'marszipgo', run: () => { if (!P.ride && Math.abs(P.y - H - .3) < 1) zip(); }, hintY: 2.4 });
   k.U.push(dt => { if (!P.floatDown) return; if (P.ride || P.grounded) { P.floatDown = false; return; } P.vy = Math.max(P.vy, -3); });
@@ -195,7 +196,7 @@ export function neptuneSkyDive(k, X) {
       if (chuteOn && !R.flare && !R.flareCue && P.y < 3.6 && P.y > .8) { R.flareCue = 1; k.Sound.tone(780, .18, 'triangle', .06, 1.2); k.say('🪂 Nearly down! Press JUMP now!', true); }
       if (R.flare && chute.visible) chute.rotation.z = Math.sin(R.t * 5) * .06 - .18 * P.facing; else chute.rotation.z = 0;
       if (P.y <= 0) { R.landV = vy; P.y = 0; return true; } return false; },
-      R => { camBtn(k, null); if (k.G.camOverride && k.G.camOverride.skydive) k.G.camOverride = null; chute.visible = false; bal.position.y = 0; P.vy = 0; if (R.back) { P.x = bx + 2; P.y = 0; P.z = 0; k.say('🎈 Back down safe! Tap the balloon to fly up again!', true); k.disc('neptuneskyback'); return; } const bull = Math.hypot(P.x - tx, (P.z || 0) + 1) < 3.3; P.z = 0; k.api.burst(P.x, .6, 0, RB, bull ? 30 : 12, 2.6); k.Sound.chime();
+      R => { if (R.quit) R.back = true; camBtn(k, null); if (k.G.camOverride && k.G.camOverride.skydive) k.G.camOverride = null; chute.visible = false; bal.position.y = 0; P.vy = 0; if (R.back) { P.x = bx + 2; P.y = 0; P.z = 0; k.say('🎈 Back down safe! Tap the balloon to fly up again!', true); k.disc('neptuneskyback'); return; } const bull = Math.hypot(P.x - tx, (P.z || 0) + 1) < 3.3; P.z = 0; k.api.burst(P.x, .6, 0, RB, bull ? 30 : 12, 2.6); k.Sound.chime();
         const soft = !!R.flare; chute.rotation.z = 0;
         k.say(bull ? (soft ? '🎯 BULLSEYE, and feather-soft! A perfect landing!' : '🎯 BULLSEYE! A perfect landing on the target!') : soft ? '🪶 A feather-soft landing! Tap the balloon to dive again!' : '🪂 You landed! Tap the balloon to dive again!', true); k.disc(bull ? 'neptunebullseye' : 'neptuneskydived');
         if (soft) setTimeout(() => k.fact('🪶 You pulled the cords just in time! The parachute tipped up and caught more air, and the air pushed back and slowed you down. That push is called drag.', 'neptuneflare'), 1800);
@@ -245,10 +246,10 @@ export function* marsClimbParkSteps(k, X) {
   yield;
   // ---- climbing: joystick up/down/left/right; JUMP lets go; if you stop she holds on and waits (build 267) ----
   const climb = () => { if (P.layer !== 'space' || P.ride || P.x < wx - W - 3 || P.x > wx + W + 3 || P.y > H - 1) return;
-    k.say('🧗 Climb! Push the joystick up, down, left and right. Press JUMP to let go.', true); k.disc('marsclimbgo2');
+    k.say('🧗 Climb! Push the joystick up, down, left and right. Tap the flag to let go.', true); k.disc('marsclimbgo2');
     let idle = 0, hinted = false; P.x = Math.max(wx - W + .5, Math.min(wx + W - .5, P.x)); P.y = Math.max(.3, P.y);
     const R = ride(k, 'rockclimb', (R, dt) => { const st = stick(k), moving = Math.abs(st.x) > .2 || Math.abs(st.y) > .2;
-      idle = moving ? 0 : idle + dt; let vy = st.y * 2.4, vx = st.x * 2; if (!moving && idle > 5 && !hinted) { hinted = true; R.hinted = 1; k.Sound.tone(587, .12, 'triangle', .05, 1); k.say('🧗 Push up to climb! Press JUMP to let go.', true); } // (build 267) she holds on and waits: no climbing by herself
+      idle = moving ? 0 : idle + dt; let vy = st.y * 2.4, vx = st.x * 2; if (!moving && idle > 5 && !hinted) { hinted = true; R.hinted = 1; k.Sound.tone(587, .12, 'triangle', .05, 1); k.say('🧗 Push up to climb! Tap the flag to let go.', true); } // (build 267) she holds on and waits: no climbing by herself
       // (build 250) THE QUICK CRACK: in the crack, ▲ climbs almost twice as fast; climbed from the bottom all the way up: the canyon fact
       const inCrack = Math.abs(P.x - CX) < .7; if (inCrack && vy > 0 && moving) vy *= 1.8;
       if (inCrack && !R.inCrack && !R.crackSaid) { R.crackSaid = 1; k.Sound.tone(620, .15, 'triangle', .05, 1.6); k.say('🧗 The quick crack! Push up and zoom up it!', true); }
@@ -263,7 +264,7 @@ export function* marsClimbParkSteps(k, X) {
           if (crack) setTimeout(() => k.fact('🧗 You climbed the whole crack! Mars has a giant crack too: a canyon called Valles Marineris, so long it would stretch right across America!', 'marsclimbcrack'), 1500); }
         else if (R.end === 'let') { const onL = (P.x < wx - W + 1.6 && P.y > 9 && P.y < 13) ? 10.25 : (P.x < wx - W + 1.6 && P.y > 19 && P.y < 23) ? 20.25 : null; if (onL) { P.y = onL; P.x += P.x < wx ? -1.4 : 1.4; P.grounded = true; k.say('🧗 A ledge! Have a rest. Tap the wall to climb again.', true); } else { P.vy = 0; P.grounded = false; P.floatDown = true; } }
         else P.y = 0; });
-    R.onJump = () => { R.end = 'let'; }; R.stick = true; // (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall at once
+    R.getOff = () => { R.end = 'let'; }; R.stick = true; // (build 234) ▲ climbs: it used to be a JUMP too, which let go of the wall at once
     k.G.marsClimb = { R, CX }; };
   // (build 83) THE CAVE TUNNEL: from the first ledge, tap the cave mouth and crawl right through the rock to a new ledge on
   //  the other side of the wall (a second way across, with a gem waiting inside)

@@ -194,10 +194,10 @@ function telescope(k, b, ex, TOP) {
   for (const t of SCOPE.things) t.got = false;
   let ring = document.getElementById('scopeRing'); if (!ring) { ring = document.createElement('div'); ring.id = 'scopeRing'; ring.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0, rgba(0,0,0,0) 36vmin, rgba(10,8,20,.9) 40vmin)'; document.body.appendChild(ring); }
   ring.style.display = 'block';
-  k.say('🔭 Look through the telescope! Move it with ◀ ▶ ▲ ▼. Can you find a lizard, a fish and a cloud whale? JUMP to stop looking.', true);
+  k.say('🔭 Look through the telescope! Move it with ◀ ▶ ▲ ▼. Can you find a lizard, a fish and a cloud whale? Tap the flag to stop looking.', true);
   const dir = new THREE.Vector3(), to = new THREE.Vector3();
   const stop = () => { SCOPE.mesh.visible = false; if (G.camOverride && G.camOverride.scope) G.camOverride = null; ring.style.display = 'none'; SCOPE.on = null; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } };
-  R.onJump = () => { stop(); k.say('🔭 Tap the telescope to look again!', true); };
+  R.getOff = () => { stop(); k.say('🔭 Tap the telescope to look again!', true); };
   const step = dt => { if (SCOPE.on !== R) return true; if (P.ride !== R || Math.abs(P.x - E.x) > 2) { stop(); return true; } dt = Math.min(dt, .1); R.t += dt;
     const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 };
     R.yaw = Math.max(yaw0 - .9, Math.min(yaw0 + .9, R.yaw + st.x * .3 * dt)); R.pitch = Math.max(-.25, Math.min(.6, R.pitch + st.y * .22 * dt)); // (slow: the view is zoomed in)
@@ -236,18 +236,19 @@ function craterRim(k, b, sx, TOP) {
   let R = null, best = 0;
   const camAt = (pos, look) => { G.camOverride = { craterRim: true, pos, look }; };
   const end = () => { if (G.camOverride && G.camOverride.craterRim) G.camOverride = null; for (const g of gems) g.m.visible = false; cabin.position.copy(lo); R = null; };
+  const land = () => { P.ride = null; P.x = sx + .6; P.y = TOP; P.z = 0; P.vy = 0; P.grounded = true; end(); S.chime(); };
   const go = () => { if (P.layer !== 'space' || P.ride || R) return;
     R = { type: 'craterrim', t: 0, noExit: true, stick: true, ph: 'up', u: 0, a: A0, hop: 0, hv: 0, walked: 0, all: false }; P.ride = R; P.vx = P.vy = 0;
     for (const g of gems) { g.got = false; g.m.visible = true; }
     S.chime(); k.say('🚡 Up, up, up to the top of the volcano!', true); k.disc('craterrimcar');
-    R.onJump = () => { if (R.ph === 'walk' && R.hop === 0) { R.hv = 6.5; S.boing && S.boing(); } }; };
+    R.getOff = land; R.onJump = () => { if (R.ph === 'walk' && R.hop === 0) { R.hv = 6.5; S.boing && S.boing(); } }; };
   k.U.push((dt, t) => { if (!R) return; if (P.ride !== R) { end(); return; } dt = Math.min(dt, .1); R.t += dt;
     const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 };
     if (R.ph === 'up' || R.ph === 'down') { R.u = Math.min(1, R.u + dt / 9); const e = R.u * R.u * (3 - 2 * R.u), f = R.ph === 'up' ? e : 1 - e;
       cabin.position.lerpVectors(lo, top, f); P.x = cabin.position.x; P.y = cabin.position.y - 1.45; P.z = cabin.position.z; P.facing = 1;
       camAt([P.x + 3, P.y + 4 + f * 6, P.z + 14 + f * 6], [P.x, P.y + 1 - f * 3, P.z - 4]);
       if (R.u >= 1) { if (R.ph === 'up') { R.ph = 'walk'; R.u = 0; k.say('🌋 The top of the volcano! Walk round the crater with ◀ ▶. Find the six fire crystals! JUMP for the high ones!', true); }
-        else { P.ride = null; P.x = sx + .6; P.y = TOP; P.z = 0; P.vy = 0; P.grounded = true; end(); S.chime(); k.say('🚡 Back down at the lookout! Tap the cable car to go up again!', true); } }
+        else { land(); k.say('🚡 Back down at the lookout! Tap the cable car to go up again!', true); } }
       return; }
     // walking round the rim: ▶ goes to her right as the camera sees it (the camera stands outside the rim, looking in)
     const v = st.x > .3 ? 1 : st.x < -.3 ? -1 : 0, da = -v * 3.2 / RW * dt; R.a += da; R.walked += Math.abs(da);
