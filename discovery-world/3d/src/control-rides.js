@@ -164,6 +164,7 @@ export function neptuneSkyDive(k, X) {
   const stars = starField(k, [[bx + 2, 63, -1], [bx - 5, 53, -2], [bx + 7, 44, 0], [bx - 1, 35, -4], [bx + 5, 26, 1], [bx + 10, 15, -2]].map(([x, y, z]) => [x, y, z]), () => { k.Sound.chime(); k.say('⭐ All the sky stars!', true); k.disc('neptuneskystars'); });
   // the parachute (a colourful dome over her when it opens)
   const chute = new THREE.Group(); chute.visible = false; k.add(chute); { const cb = makeBatch(); for (let i = 0; i < 8; i++) cb.put(new THREE.SphereGeometry(1, 6, 4, i * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2), 0, 3, 0, RB[i % 7], [2.4, 1.3, 2.4]); for (let i = 0; i < 4; i++) cb.put(G0.cyl, Math.cos(i * 1.57) * 1.2, 2, Math.sin(i * 1.57) * 1.2, '#ffffff', [.02, 2.2, .02], [Math.sin(i * 1.57) * .5, 0, -Math.cos(i * 1.57) * .5]); chute.add(cb.mesh(shinyMat())); }
+  const TARGET = [[tx, -1]], spotT = (q, p) => { p.x = q[0]; p.y = q[1]; };
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - bx) > 7) return; k.fact('🪂 The Big Sky Dive! The balloon takes you way up high. Press JUMP to dive!', 'neptuneskydiver');
     let ph = 'up', vx = 0, vz = 0, vy = 0, hoopsGot = 0, wait = 0, rest = null; const hit = hoopPts.map(() => false), early = makeMemory(3), pullX = makePull({ farX: 7, farY: 7, speed: 2.2 }), spotX = (hp, p) => { if (hit[hoopPts.indexOf(hp)] || hp[1] > P.y + .6 || hp[1] < P.y - 16) return false; p.x = hp[0]; p.y = hp[2]; }; // (the hoops lean towards her: sideways and away/back)
     const R = ride(k, 'skydrop', (R, dt) => {
@@ -174,7 +175,7 @@ export function neptuneSkyDive(k, X) {
         if (R.go) { ph = 'fall'; vy = 0; k.Sound.whoosh(); k.say('🪂 Wheee! Steer with the joystick through the hoops! Press JUMP to open your parachute!', true); } return false; }
       if (ph === 'rest') { const sr = stick(k); P.x = Math.max(rest.x - rest.r + .5, Math.min(rest.x + rest.r - .5, P.x + sr.x * 3 * dt)); P.z = Math.max(rest.z - rest.r + .5, Math.min(rest.z + rest.r - .5, P.z - sr.y * 2 * dt)); P.y = rest.y + Math.sin(R.t * 3) * .04; R.roll = 0; P.facing = sr.x >= 0 ? 1 : -1; chute.visible = false;
         if (R.go2) { R.go2 = false; ph = 'fall'; vy = 4; R.open = false; R.left = rest; R.leftT = R.t; k.Sound.whoosh(); } return false; }
-      const st = stick(k), h2 = ph === 'fall' ? pullX(hoopPts, spotX, P.x, P.z, st.x, -st.y, dt) : null, hx = h2 ? h2.x : 0, hz = h2 ? h2.y : 0, starOn = ph === 'fall' && R.starT > 0; if (R.starT > 0) R.starT -= dt; // (build 233) 🐾: the star shape
+      const st = stick(k), h2 = ph === 'fall' ? pullX(hoopPts, spotX, P.x, P.z, st.x, -st.y, dt) : ph === 'chute' ? pullX(TARGET, spotT, P.x, P.z, st.x, -st.y, dt) : null, /* (falling: the hoops; under the parachute: the red target) */ hx = h2 ? h2.x : 0, hz = h2 ? h2.y : 0, starOn = ph === 'fall' && R.starT > 0; if (R.starT > 0) R.starT -= dt; // (build 233) 🐾: the star shape
       if (starOn && Math.random() < dt * 8) k.api.burst(P.x, P.y + .3, P.z, ['#ffffff', '#cfe3ff'], 2, .9);
       // (sky-dive steering fix) THE SAME DIVE AT EVERY FRAME RATE, AND QUICKER STEERING. The fall is worked out in pieces of at most 1/60 s
       //  with exact easing, so a slow phone and a fast one fall and steer the same way (it used to drift up to a metre in
