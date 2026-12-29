@@ -22,14 +22,14 @@
 //   Others are only drawn (and animated) when they are in the same place as you and within 80 m.
 // - Small: a room only ever carries small validated values (see shared.js), so it can never carry text or chat.
 // ===================================================================
-import { wear, outfitCode, outfitFrom } from './accessories.js'; // (build 101) friends see your outfit
+import { wear, wearClothes, outfitCode, outfitFrom, lookCode, lookFrom, lookStyle, savedLook } from './accessories.js'; // (build 101) friends see your outfit (Play Together look: colour, pattern, eyes, clothes)
 import * as THREE from 'three';
 import { FIREBASE_CONFIG, VOICE_CONFIG } from './mp-config.js';
 import { createVoice, voiceSupported, VOICE_ALLOWED_KEY, VOLUMES } from './voicechat.js';
 import { buildPet } from './friends.js';
 import { freeLater } from './dispose.js';
 import { SPACE } from './space.js'; // (helper/mp: which planet a friend is on)
-import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch, packPos, unpackPos, fxText } from './shared.js';
+import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch, packPos, unpackPos, fxText, writeState } from './shared.js';
 
 export const MAX_PLAYERS = 4;
 export const ANIMALS = [['🐶', 'dog'], ['🐱', 'cat'], ['🐰', 'bunny'], ['🦊', 'fox'], ['🐻', 'bear'], ['🐼', 'panda'], ['🐸', 'frog'], ['🐵', 'monkey'], ['🦁', 'lion'], ['🐷', 'pig'], ['🐮', 'cow'], ['🐔', 'chicken']];
@@ -86,8 +86,8 @@ function firebaseTransport(cfg) {
     offs.push(D.onValue(D.ref(db, '.info/serverTimeOffset'), s => { T.offset = Number(s.val()) || 0; })); /* (build 100: one clock for everyone, for shared rides) */
     return me;
   };
-  const noA = st => { if (!T.noA || !st || (st.a == null && st.b == null && st.dk == null)) return st; const { a, b, dk, ...rest } = st; return rest; }; /* (build 127: and the open-space rocket; then a friend out there is simply not seen until they land) */ /* (build 106: and the bubble flag) */ /* (build 101: rules older than build 101 refuse the outfit field: then it is simply not sent) */
-  const putMe = () => { const { D, db } = fb; meRef = D.ref(db, `${ROOM_PATH}/${room}/players/${me}`); D.onDisconnect(meRef).remove(); const p = D.set(meRef, { ...noA(last), t: D.serverTimestamp() }).catch(e => { if (last && (last.a != null || last.b != null || last.dk != null) && !T.noA) { T.noA = true; return D.set(meRef, { ...noA(last), t: D.serverTimestamp() }).catch(e2 => { T.noA = false; throw e2; }); } throw e; }); /* (helper/mp: only rules that refuse the outfit switch it off; any other refusal does not) */ if (voiceOn) p.then(() => putVoice(true)).catch(() => { }); return p; };
+  const put = (write, st) => writeState(T, write, st); /* (older database rules: the newer fields are dropped, see shared.js writeState) */
+  const putMe = () => { const { D, db } = fb; meRef = D.ref(db, `${ROOM_PATH}/${room}/players/${me}`); D.onDisconnect(meRef).remove(); const p = put(st => D.set(meRef, { ...st, t: D.serverTimestamp() }), last); if (voiceOn) p.then(() => putVoice(true)).catch(() => { }); return p; };
   // (build 62) talking: who has it on (voice/<uid>), and each player's private inbox for setting up calls (sig/<uid>)
   const putVoice = async on => { const { D, db } = fb, ref = D.ref(db, `${ROOM_PATH}/${room}/voice/${me}`); if (on) { await D.set(ref, true); D.onDisconnect(ref).remove(); } else { D.onDisconnect(ref).cancel(); await D.remove(ref); } };
   T.join = async (code, state) => {
@@ -114,7 +114,7 @@ function firebaseTransport(cfg) {
     offs.push(D.onChildAdded(inbox, s => { const v = s.val(); D.remove(s.ref).catch(quiet); if (!v || typeof v.d !== 'string' || v.d.length > 20000 || typeof v.f !== 'string') return; let msg; try { msg = JSON.parse(v.d); } catch (e) { return; } T.onSignal(v.f, msg); }, quiet));
     return { ok: true };
   };
-  T.send = state => { last = state; if (meRef) fb.D.update(meRef, { ...noA(state), t: fb.D.serverTimestamp() }).catch(() => { if ((state.a != null || state.b != null || state.dk != null) && !T.noA && meRef) { T.noA = true; fb.D.update(meRef, { ...noA(state), t: fb.D.serverTimestamp() }).catch(() => { T.noA = false; }); } }); }; /* (helper/mp: if the plain record is refused too, the outfit was not the problem: keep sending it) */
+  T.send = state => { last = state; if (meRef) { const ref = meRef; put(st => fb.D.update(ref, { ...st, t: fb.D.serverTimestamp() }), state).catch(() => { }); } };
   T.setShared = (key, obj) => {
     if (!fb || !room) return;
     const { D, db } = fb, ref = D.ref(db, `${ROOM_PATH}/${room}/objects/${key}`);
@@ -325,25 +325,28 @@ export function initMultiplayer(G, api) {
     if (!okId(id)) return;
     if (!s || typeof s !== 'object') { removeOther(id); return; }
     let o = others.get(id); const now = performance.now();
-    if (!o) { o = { id, interp: makeInterp(), colour: s.k ?? 0, kind: null, model: null, ring: null, mark: null, waveM: null, waveAt: 0, petSig: '', petCodes: '', petModels: [], seen: now }; others.set(id, o); say('👋 A friend joined the room!', true); Sound.chime(); if (panel.classList.contains('show')) render('room'); if (voiceIds.has(id)) vc.want(id, true); }
+    if (!o) { const used = new Set([...others.values()].map(q => q.slot)); let slot = 0; while (used.has(slot)) slot++; /* (Play Together look: a painted body of their own, see dress-patterns.js owner) */
+      o = { id, slot, look: '', lookAt: 0, lookHave: null, interp: makeInterp(), colour: s.k ?? 0, kind: null, model: null, ring: null, mark: null, waveM: null, waveAt: 0, petSig: '', petCodes: '', petModels: [], seen: now }; others.set(id, o); say('👋 A friend joined the room!', true); Sound.chime(); if (panel.classList.contains('show')) render('room'); if (voiceIds.has(id)) vc.want(id, true); }
     o.seen = now; o.colour = s.k ?? o.colour;
     const rk = typeof s.ps === 'string' && s.ps[0] === '~' ? s.ps.slice(1) : null; /* (build 134) a friend's rocket in open space */
     o.petSig = rk != null ? '' : typeof s.ps === 'string' ? s.ps : (Array.isArray(s.p) ? s.p.join(',') : '');
     const kind = api.CREATURES && api.CREATURES[s.c] ? s.c : 'pip'; /* (build 59: an unknown creature, e.g. from a newer game, shows as Pip) */
     o.outfit = typeof s.a === 'string' && s.a.length < 60 ? s.a : '';
+    { const lk = typeof s.d === 'string' && s.d.length < 60 ? s.d : ''; if (lk !== o.look) { o.look = lk; o.lookAt = now; } } /* (Play Together look: colour, pattern, eyes, clothes; an older game sends none) */
     const u = unpackPos(s); /* (helper/mp: a friend in a dimension or on an island is sent 8000 m nearer, marked '^') */
     const dkText = rk != null ? rk : typeof s.dk === 'string' ? s.dk : null, dk = dkText != null && dkText.length < 60 ? dkText.split(',').map(Number) : null, dkOk = dk && dk.length === 4 && dk.every(Number.isFinite) && u.l === 'deep'; /* (build 127) a friend's rocket in open space: exactly 4 numbers, or nothing */
     o.interp.push(now, { x: dkOk ? dk[0] + u.x * 2 : u.x, y: dkOk ? dk[1] + u.y * 2 : u.y, z: dkOk ? dk[2] + u.z * 2 : u.z, dk: dkOk ? dk : 0, f: s.f === -1 ? -1 : 1, g: !!s.g, r: !!s.r, l: u.l, h: !!s.h, c: kind, b: s.b === 1 ? 1 : 0 });
     const body = rk == null && typeof s.ps === 'string' ? (s.ps.split(',').find(q => /^#[0-9a-f]{6}$/.test(q)) || '') : o.body || ''; /* (helper/mp: the colour the friend chose; kept while they fly in open space) */
     if (o.kind !== kind || (o.body || '') !== body) { o.body = body; buildModel(o, kind); }
-    if (o.model && o.model.parts && o.wornCode !== o.outfit + '|' + kind) { o.wornCode = o.outfit + '|' + kind; wear(o.model.parts, kind, outfitFrom(o.outfit)); } /* (build 101: dressed as they dressed themselves) */
+    if (o.model && o.model.parts && o.wornCode !== o.outfit + '|' + kind) { o.wornCode = o.outfit + '|' + kind; wear(o.model.parts, kind, outfitFrom(o.outfit)); wearClothes(o.model.parts, kind, o.lookClothes); } /* (build 101: dressed as they dressed themselves) */
     if (o.ring && o.ring.userData.c !== o.colour) { o.ring.material.color.set(COLOURS[o.colour % 4]); o.mark.material.color.set(COLOURS[o.colour % 4]); o.mark.material.emissive.set(COLOURS[o.colour % 4]); o.ring.userData.c = o.colour; }
     if (s.k === myColour && id < (T && T.id || '')) fixColour();
   }
   function buildModel(o, kind) {
     if (o.model) { scene.remove(o.model.root); freeLater(o.model.root); } /* (build 107: free a friend's old model) */
     untap(o);
-    o.kind = kind; o.wornCode = null; o.model = makeCreature(kind, o.body ? { body: o.body } : {}); /* (helper/mp: in the colour they chose; the outfit is put on again) */ o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; q.userData.creature = false; /* (helper/mp: a friend is not MY creature: a tap tickles them, not me) */ }); scene.add(o.model.root);
+    const look = lookFrom(o.look); o.lookHave = o.look; o.lookClothes = look && look.clothes; /* (Play Together look) */
+    o.kind = kind; o.model = makeCreature(kind, look ? lookStyle(kind, look.body || !o.body ? look : { ...look, body: o.body }, 'f' + o.slot) : o.body ? { body: o.body } : {}); /* (helper/mp: an older game sends only the colour, in the pets text) */ o.wornCode = ''; o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; q.userData.creature = false; /* (helper/mp: a friend is not MY creature: a tap tickles them, not me) */ }); scene.add(o.model.root);
     o.model.root.userData.tap = () => tickleFriend(o); if (G.taps) G.taps.push(o.model.root); /* (helper/mp: tap a friend to tickle them) */
     if (!o.ring) { const col = COLOURS[o.colour % 4];
       o.ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .08, 8, 32), toy(col, { em: col, ei: .5 })); o.ring.rotation.x = Math.PI / 2; o.ring.userData = { dynamic: true, c: o.colour }; scene.add(o.ring);
@@ -632,8 +635,14 @@ export function initMultiplayer(G, api) {
       if (!P.ride && front < C.homeI + 70 && now - joinedAt > 20000 && Math.abs(P.x - (C.stationX - 4)) < 9 && P.y < 1.6 && Math.abs((P.z || 0) + 1) < 3 && G.startCoaster) {
         const seat = [1, 2, 3].find(k => !occupied.has(k)); if (seat != null) { joinedAt = now; trainOut = false; G.startCoaster(C, { i: front + 1, seat }); say('🎢 You hop on the coaster with your friend!', true); Sound.chime && Sound.chime(); } } }
   }
-  function myState() { const r = n => Math.round(n * 100) / 100; const dk = P.layer === 'deep' && G.deepRocket; /* (build 127) in open space: my place is sent as a half-size offset from my rocket (it stays within the database's limits; the tether keeps her < 110 m away), and the rocket as one short text */ const pos = packPos(dk ? (P.x - dk[0]) / 2 : r(P.x), dk ? (P.y - dk[1]) / 2 : r(P.y), dk ? (P.z - dk[2]) / 2 : r(P.z), P.layer || ''); /* (helper/mp: inside the database's limits everywhere, the dimensions and islands too) */ return { x: pos.x, y: pos.y, z: pos.z, f: P.facing >= 0 ? 1 : -1, g: !!(P.grounded || P.ride), r: !!(P.ride && P.ride.type !== 'slide'), l: pos.l, dk: null, /* (build 134: no longer a field of its own: older database rules refused it, so friends never saw the rocket) */ h: !!G.playerHidden && !(P.ride && P.ride.type === 'coaster') /* (build 164: on a first-person coaster she is hidden only from her own camera; friends still see her in her seat) */, c: P.creature || 'pip', k: myColour, ps: dk ? '~' + dk.join(',') : [...myPets(), ...myColour2()].join(','), /* (helper/mp: and the colour from the colours shelf, as '#rrggbb': an older game's pets filter skips it) */ /* (build 134) in open space the rocket rides in the pets text (`~x,y,z,turn`, under 60 letters), which every version of the rules accepts */ a: outfitCode((world.wear || {})[P.creature || 'pip']), b: G.bubbles && G.bubbles.stateFlag() ? 1 : null }; } /* (null: Firebase's update removes the flag again when the bubble pops) */ /* (build 106: b while inside a magic bubble) */
+  function myState() { const r = n => Math.round(n * 100) / 100; const dk = P.layer === 'deep' && G.deepRocket; /* (build 127) in open space: my place is sent as a half-size offset from my rocket (it stays within the database's limits; the tether keeps her < 110 m away), and the rocket as one short text */ const pos = packPos(dk ? (P.x - dk[0]) / 2 : r(P.x), dk ? (P.y - dk[1]) / 2 : r(P.y), dk ? (P.z - dk[2]) / 2 : r(P.z), P.layer || ''); /* (helper/mp: inside the database's limits everywhere, the dimensions and islands too) */ return { x: pos.x, y: pos.y, z: pos.z, f: P.facing >= 0 ? 1 : -1, g: !!(P.grounded || P.ride), r: !!(P.ride && P.ride.type !== 'slide'), l: pos.l, dk: null, /* (build 134: no longer a field of its own: older database rules refused it, so friends never saw the rocket) */ h: !!G.playerHidden && !(P.ride && P.ride.type === 'coaster') /* (build 164: on a first-person coaster she is hidden only from her own camera; friends still see her in her seat) */, c: P.creature || 'pip', k: myColour, ps: dk ? '~' + dk.join(',') : [...myPets(), ...myColour2()].join(','), /* (helper/mp: and the colour from the colours shelf, as '#rrggbb': an older game's pets filter skips it) */ /* (build 134) in open space the rocket rides in the pets text (`~x,y,z,turn`, under 60 letters), which every version of the rules accepts */ a: outfitCode((world.wear || {})[P.creature || 'pip']), d: myLook(P.creature || 'pip'), b: G.bubbles && G.bubbles.stateFlag() ? 1 : null }; } /* (null: Firebase's update removes the flag again when the bubble pops) */ /* (build 106: b while inside a magic bubble) */
   function myColour2() { const c = (world.styles || {})[P.creature || 'pip']; return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? [c.toLowerCase()] : []; }
+  // (Play Together look) her colour, pattern, eyes and clothes as one short text (accessories.js lookCode), or nothing.
+  //  Worked out again only when one of them changes (they are replaced, never changed in place, when she picks another).
+  const lookMemo = { k: null, s: null, p: null, e: null, c: null, code: null };
+  function myLook(kind) { const m = lookMemo, b = world.styles && world.styles[kind], p = world.patterns && world.patterns[kind], e = world.eyes && world.eyes[kind], c = world.clothes && world.clothes[kind];
+    if (m.k !== kind || m.s !== b || m.p !== p || m.e !== e || m.c !== c) { m.k = kind; m.s = b; m.p = p; m.e = e; m.c = c; m.code = lookCode(savedLook(world, kind)) || null; }
+    return m.code; }
   function myPets() { const list = Array.isArray(world.pets) ? world.pets : []; return list.slice(0, LIMITS.pets).map(petKey); }
   function update(dt) {
     if (G.bubbles && bubShown !== !!room) { bubShown = !!room; G.bubbles.showButton(bubShown); } /* (build 106: 🫧 only in a room) */
@@ -645,6 +654,7 @@ export function initMultiplayer(G, api) {
     for (const o of others.values()) {
       if (now - o.seen > 20000) { removeOther(o.id); continue; } // (a phone that vanished without saying goodbye)
       syncPeerPets(o);
+      if (o.model && o.lookHave !== o.look && now - o.lookAt > 600) { buildModel(o, o.kind); o.wornCode = o.outfit + '|' + o.kind; wear(o.model.parts, o.kind, outfitFrom(o.outfit)); wearClothes(o.model.parts, o.kind, o.lookClothes); } /* (Play Together look) a friend's new look, once they stop tapping through the colours */
       const st = o.interp.at(now); if (!st || !o.model) continue; const R = o.model.root;
       // (build 127) OPEN SPACE TOGETHER: out there things are far apart in every direction, so it is the distance in 3D that
       // counts; a friend flying is seen as their rocket, a friend on a spacewalk as themselves

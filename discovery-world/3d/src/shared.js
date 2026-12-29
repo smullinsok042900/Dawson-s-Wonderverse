@@ -148,10 +148,11 @@ export function playerOk(s) {
   const str = (v, max) => v == null || (typeof v === 'string' && v.length < max);
   if (s.f != null && s.f !== 1 && s.f !== -1) return false;
   for (const k of ['g', 'r', 'h']) if (s[k] != null && typeof s[k] !== 'boolean') return false;
-  if (!str(s.l, 12) || !str(s.c, 12) || !str(s.ps, 60) || !str(s.a, 60) || !str(s.dk, 60)) return false;
+  if (!str(s.l, 12) || !str(s.c, 12) || !str(s.ps, 60) || !str(s.a, 60) || !str(s.dk, 60) || !str(s.d, 60)) return false;
+  if (s.d != null && !/^[0-9a-z.]*$/.test(s.d)) return false; // (Play Together look: colours and ids only, accessories.js lookCode)
   if (s.k != null && !(typeof s.k === 'number' && s.k >= 0 && s.k < 4)) return false;
   if (s.b != null && s.b !== 1) return false;
-  const known = ['x', 'y', 'z', 't', 'f', 'g', 'r', 'h', 'l', 'c', 'k', 'ps', 'a', 'dk', 'b'];
+  const known = ['x', 'y', 'z', 't', 'f', 'g', 'r', 'h', 'l', 'c', 'k', 'ps', 'a', 'dk', 'b', 'd'];
   return Object.keys(s).every(k => known.includes(k) || s[k] == null);
 }
 
@@ -164,4 +165,21 @@ export const fxText = (id, x) => FX_IDS.includes(id) && Number.isFinite(+x) && M
 export function fxFrom(to) {
   const m = /^fx:([a-z]{2,16}):(-?\d{1,5}(?:\.\d)?)$/.exec(typeof to === 'string' ? to : '');
   return m && FX_IDS.includes(m[1]) ? { id: m[1], x: +m[2] } : null;
+}
+// (build 101) OLDER DATABASE RULES: rules older than build 101 refuse the outfit field `a` (and later the bubble flag `b`,
+//  build 106, and the open-space rocket `dk`, build 127); then they are simply not sent. (Play Together look) rules older
+//  than the look refuse `d`: then it is dropped FIRST, alone, so the outfit is still seen. Only rules that refuse a field
+//  switch it off (flags.noD, flags.noA, kept for the rest of the visit); if the plain record is refused too, that field was
+//  not the problem and it is sent again (helper/mp). write(state) returns a promise (Firebase set or update).
+export function stripState(flags, st) {
+  if (!st) return st; let o = st;
+  if (flags.noD && o.d != null) { const { d, ...rest } = o; o = rest; }
+  if (flags.noA && (o.a != null || o.b != null || o.dk != null || o.d != null)) { const { a, b, dk, d, ...rest } = o; o = rest; }
+  return o;
+}
+export function writeState(flags, write, st) {
+  return write(stripState(flags, st)).catch(e => {
+    if (st && st.d != null && !flags.noD) { flags.noD = true; return writeState(flags, write, st).catch(e2 => { flags.noD = false; throw e2; }); }
+    if (st && (st.a != null || st.b != null || st.dk != null) && !flags.noA) { flags.noA = true; return writeState(flags, write, st).catch(e2 => { flags.noA = false; throw e2; }); }
+    throw e; });
 }

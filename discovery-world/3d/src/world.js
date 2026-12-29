@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { toy, starGeometry } from './creatures.js';
+import { makeBatch, shinyMat, putBlock, tint } from './spacekit.js'; // (gfx) plain blocks as one shaded mesh
 import { NOTES } from './audio.js';
 import { STATIONS } from './train.js';
 import { plush, quadSpec } from './critterkit.js';
@@ -50,6 +51,11 @@ export function buildWorld(G) {
   }
   function cyl(x, y, z, r1, r2, h, color, o = {}) { if (y === 0 && h > .3 && !o.parent) ao(x, z, r2 * 3.2, r2 * 3.2); const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, o.seg || 32), o.mat || M(color, o.m)); m.position.set(x, y + h / 2, z); m.castShadow = o.cast ?? true; m.receiveShadow = true; return add(m, o.parent); }
   function sph(x, y, z, r, color, o = {}) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), o.mat || M(color, o.m)); m.position.set(x, y, z); m.castShadow = o.cast ?? true; return add(m, o.parent); }
+  // (gfx) SHADED BLOCKS: several plain toy blocks drawn as ONE mesh in the shared glossy paint, with light and shade baked
+  // into their colours (lighter tops, darker sides and feet). fill(put) gets put(x, yBottom, z, w, h, d, colour, options).
+  // The soft floor patches (ao) are added by the caller, exactly where the old blocks had them.
+  const shaded = (fill, cast = true, parent) => { const b = makeBatch(); fill((x, y, z, w, h, d, c, o) => putBlock(b, x, y, z, w, h, d, c, o)); const m = b.mesh(shinyMat()); m.castShadow = cast; return add(m, parent); };
+  const blockAO = (x, z, w, d) => ao(x, z, w * 1.5 + .4, d * 1.5 + .4);
   const plat = (a, b, y, o = {}) => { const p = { a, b, y, layer: o.layer || '', ...o }; G.platforms.push(p); return p; };
   // solid things in the creature's path: you can't walk through them (low ones you hop up onto by yourself)
   const solid = (a, b, top, o = {}) => { G.solids.push({ a, b, top, layer: o.layer || '' }); };
@@ -82,13 +88,23 @@ export function buildWorld(G) {
     }
     g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
   })();
+  const SNOW_EDGES = [-406, -274], SHORES = [[-156, -16, -7.9], [-669, -535, -5.9]]; // (gfx) where the snow meets the grass; [x0, x1, the sea's front edge + 0.1 m] of the two seas (expansion.js)
   const LAWN_FROM = 135, LAWN_TO = 394; // the outdoor part of the world is a real lawn (the castle courtyard keeps its tiles)
   function lawnPiece(x0, x1, z0, z1, kind) {
     const L = kind === 'sand' ? sandTextures() : kind === 'snow' ? snowTextures() : lawnTextures(), map = L.map.clone(), nm = L.normal.clone();
     for (const t of [map, nm]) { t.repeat.set((x1 - x0) / 4, (z1 - z0) / 4); t.offset.set(x0 / 4, -z1 / 4); t.needsUpdate = true; }
     // build 16: the lawn follows the rolling meadow (a gently curved surface, not a flat sheet)
     const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.ceil(x1 - x0), Math.ceil((z1 - z0) * 1.5)); geo.rotateX(-Math.PI / 2); geo.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
-    { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, terrainH(p.getX(i), p.getZ(i))); geo.computeVertexNormals(); }
+    { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, terrainH(p.getX(i), p.getZ(i)));
+      // (gfx, whole-game review) THE SNOW EDGES: the snow met the grass in a hard straight line across the floor (x -274 and
+      //  -406). Both pieces' vertices near a snow edge are pulled sideways by the same wavy amount (zero 10 m away, never
+      //  folding), so the edge winds in and out like real melting snow. The same triangles and materials: no cost per frame.
+      for (const e of SNOW_EDGES) for (let i = 0; i < p.count; i++) { const x = p.getX(i), d = Math.abs(x - e); if (d >= 10) continue; const z = p.getZ(i); p.setX(i, x + (3.2 * Math.sin(z * .55 + e) + 1.6 * Math.sin(z * 1.3 + 2.2)) * (1 - d / 10)); }
+      // (gfx) THE SHORE: the sea plane runs 4–6 m in under the sand's back edge, and where they were level they flickered
+      //  (z-fighting) as the sea bobbed. Under the sea the sand now slopes gently down (12 cm a metre), so the water line is a
+      //  clean edge just under the foam. Only the sand behind the foam moves; nothing she walks on.
+      if (kind === 'sand') for (const [s0, s1, zs] of SHORES) for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (z >= zs || x < s0 || x > s1) continue; p.setY(i, p.getY(i) + (z - zs) * .12 * Math.min(1, x - s0, s1 - x)); }
+      geo.computeVertexNormals(); }
     const f = new THREE.Mesh(geo, macroVariation(new THREE.MeshStandardMaterial({ map, normalMap: nm, normalScale: new THREE.Vector2(.7, .7), roughness: .93 }), { scale: .09, amount: .09 }));
     f.receiveShadow = true; add(f);
   }
@@ -155,9 +171,15 @@ export function buildWorld(G) {
   // =================== MEGA PLAYHOUSE ===================
   // BALL PIT
   const PIT = { a: 8, b: 16 };
-  block(8, 0, 0, .5, .9, 4.2, '#ff65b5', { r: .25 }); block(16, 0, 0, .5, .9, 4.2, '#ff65b5', { r: .25 });
+  // (gfx) the four pit walls are one shaded mesh of soft foam pads (they were 4 plain boxes): the same outer size and
+  // heights; the long walls are rows of pads in two tones, with lighter tops
+  shaded(put => {
+    for (const x of [8, 16]) { put(x, 0, 0, .5, .9, 4.2, '#ff65b5', { r: .16, topCol: '#ff9fd2' }); blockAO(x, 0, .5, 4.2); }
+    for (let i = 0; i < 10; i++) put(8.25 + .75 * (i + .5), 0, -1.9, .75, .9, .5, i % 2 ? '#ff7cc0' : '#ff65b5', { r: .12, topCol: i % 2 ? '#ffb3da' : '#ff9fd2' });
+    for (let i = 0; i < 10; i++) put(8.25 + .75 * (i + .5), 0, 1.9, .75, .55, .4, i % 2 ? '#ffc23a' : '#ffd84a', { r: .1, topCol: '#ffeb9a' });
+    blockAO(12, -1.9, 8.5, .5); blockAO(12, 1.9, 8.5, .4);
+  });
   for (const x of [8, 16]) { solid(x - .25, x + .25, .9); plat(x - .25, x + .25, .9); }
-  block(12, 0, -1.9, 8.5, .9, .5, '#ff65b5', { r: .25 }); block(12, 0, 1.9, 8.5, .55, .4, '#ffd84a', { r: .2 });
   const BALLS = 350, ballMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.24, 14, 10), toy('#ffffff', { r: .25, cc: 1 }), BALLS);
   ballMesh.castShadow = true; ballMesh.receiveShadow = true;
   const balls = [];
@@ -168,8 +190,18 @@ export function buildWorld(G) {
   // SLIDE TOWER (just behind the path, so you can always walk past it): jump up the steps to the top deck,
   // then walk off the deck into the big see-through TUBE SLIDE and whoosh down inside it
   const TZ = -1.9;
-  [[18.4, 1.0], [19.7, 2.0], [21, 3.0]].forEach(([x, y], i) => { block(x, 0, TZ, 1.2, y, 1.6, ['#7fd8ff', '#ffd84a', '#b58cff'][i], { r: .18 }); plat(x - .66, x + .66, y, { z: TZ, step: true, stepMax: 1.1 }); }); // stairs you walk up by yourself (no jumping needed)
-  block(22.4, 0, TZ, 1.8, 3.8, 2, '#ff9fd2', { r: .2 }); plat(21.5, 23.3, 3.8, { z: TZ, step: true, stepMax: 1.1 });
+  // (gfx) the three steps and the tower are one shaded mesh (they were 4 plain boxes), at the same sizes: lighter treads,
+  // a white strip under each tread, and on the tower two white bands and a little framed window
+  shaded(put => {
+    [[18.4, 1.0], [19.7, 2.0], [21, 3.0]].forEach(([x, y], i) => { const c = ['#7fd8ff', '#ffd84a', '#b58cff'][i];
+      put(x, 0, TZ, 1.2, y, 1.6, c, { r: .14, topCol: tint(c, .45) }); put(x, y - .3, TZ + .8, 1.0, .1, .04, '#ffffff', { r: .015, flat: true }); blockAO(x, TZ, 1.2, 1.6); });
+    put(22.4, 0, TZ, 1.8, 3.8, 2, '#ff9fd2', { r: .16, topCol: '#ffd1ea' }); blockAO(22.4, TZ, 1.8, 2);
+    for (const y of [.5, 3.3]) put(22.4, y, TZ + 1, 1.62, .12, .04, '#ffffff', { r: .015, flat: true });
+    put(22.4, 1.5, TZ + 1, .9, 1.1, .05, '#ffffff', { r: .02, flat: true }); put(22.4, 1.6, TZ + 1.03, .7, .9, .04, '#8fd8ff', { r: .015, flat: true });
+    put(22.4, 2.03, TZ + 1.05, .7, .05, .03, '#ffffff', { r: .01, flat: true }); put(22.4, 1.6, TZ + 1.05, .05, .9, .03, '#ffffff', { r: .01, flat: true });
+  });
+  [[18.4, 1.0], [19.7, 2.0], [21, 3.0]].forEach(([x, y]) => plat(x - .66, x + .66, y, { z: TZ, step: true, stepMax: 1.1 })); // stairs you walk up by yourself (no jumping needed)
+  plat(21.5, 23.3, 3.8, { z: TZ, step: true, stepMax: 1.1 });
   for (const x of [21.6, 23.2]) cyl(x, 3.8, TZ - .8, .07, .07, 1.4, '#ffffff');
   const roof = new THREE.Mesh(new THREE.ConeGeometry(1.6, 1.4, 6), M('#a15cff')); roof.position.set(22.4, 5.9, TZ - .3); roof.castShadow = true; add(roof);
   G.slidePath = new THREE.CatmullRomCurve3([[23.2, 4.3, TZ], [24.4, 4.0, TZ - .4], [25.8, 3.3, TZ - 1.2], [26.6, 2.4, TZ - 2.0], [25.9, 1.6, TZ - 2.8], [26.9, .9, TZ - 3.0], [28.6, .55, TZ - 2.2], [30.2, .55, TZ - .9], [31.4, .55, TZ + .2]].map(p => new THREE.Vector3(...p)), false, 'catmullrom', .4);
@@ -186,7 +218,13 @@ export function buildWorld(G) {
   G.tramp = trampTop;
   tap(trampTop, () => G.tapTramp(), { paw: [34, .5], disc: 'trampoline', hintY: 2.4 });
   // CLIMBING BLOCKS pyramid with a secret star on top
-  [[38, 1.2], [39.6, 2.4], [41.2, 3.6], [42.8, 2.4], [44.4, 1.2]].forEach(([x, h], i) => { block(x, 0, -.4, 1.5, h, 2, RAINBOW[i * 2 % 8], { r: .2 }); plat(x - .75, x + .75, h); solid(x - .75, x + .75, h); });
+  // (gfx) the five columns are one shaded mesh of stacked toy cubes (they were 5 plain boxes): the same footprint and
+  // heights; each 1.2 m cube has a lighter top and a pale panel on its front
+  shaded(put => [[38, 1.2], [39.6, 2.4], [41.2, 3.6], [42.8, 2.4], [44.4, 1.2]].forEach(([x, h], i) => {
+    const c = RAINBOW[i * 2 % 8];
+    for (let y = 0, k = 0; y < h - .01; y += 1.2, k++) { const ck = k % 2 ? tint(c, .14) : c; put(x, y, -.4, 1.5, 1.2, 2, ck, { r: .14, topCol: tint(c, .38), ao: y ? .1 : .24 }); put(x, y + .26, .585, .86, .68, .05, tint(c, .5), { r: .02, flat: true }); }
+    blockAO(x, -.4, 1.5, 2); plat(x - .75, x + .75, h); solid(x - .75, x + .75, h);
+  }));
 
   // (overhaul) extra props for the Playhouse: a woven rug, a ceiling of bunting and paper lanterns.
   if (!/[?&]nodetail/.test(location.search)) G.playhouseDetail = buildPlayhouseDetail({ scene, add }); // (?nodetail = A/B measurement)
@@ -428,11 +466,23 @@ export function buildWorld(G) {
 
   // =================== FLUFFKIN HOUSE (outside) ===================
   const H = new THREE.Group(); H.position.set(190, 0, -2.2); add(H);
-  block(0, 0, 0, 11, 6.5, 4, '#fff1b0', { parent: H, r: .4, m: { r: .5, cc: .4 } });
+  // (gfx) the house body and its four window frames are one shaded mesh (they were 5 plain boxes): the same 11 x 6.5 x 4 m
+  // body, now with clapboard lines, white corner posts and eave, a plinth, pink shutters and window sills
+  shaded(put => {
+    put(0, 0, 0, 11, 6.5, 4, '#fff1b0', { r: .25, ao: .2 });
+    for (let y = 1.05; y < 6.1; y += .62) put(0, y, 2, 10.3, .035, .03, '#e6cf86', { r: .01, flat: true });
+    put(0, 0, 2, 10.9, .5, .1, '#f0b6d6', { r: .04, ao: .3 }); put(0, 6.18, 2, 11.04, .32, .14, '#ffffff', { r: .05, ao: 0 });
+    for (const x of [-5.2, 5.2]) put(x, .5, 1.99, .36, 5.68, .12, '#ffffff', { r: .04, ao: .12 });
+    for (const [x, y] of [[-3.4, 3.8], [3.4, 3.8], [-3.4, 1.4], [3.4, 1.4]]) {
+      put(x, y, 2.02, 1.6, 1.3, .2, '#ffffff', { r: .08, ao: 0 }); put(x, y - .13, 2.1, 1.9, .13, .3, '#ffffff', { r: .04, ao: 0 });
+      for (const s of [-1, 1]) put(x + s * 1.02, y, 2.03, .36, 1.3, .1, '#ff8cc6', { r: .03, ao: .1 });
+    }
+    put(0, 0, 2.0, 2.3, 3.45, .12, '#ffffff', { r: .05, ao: .1 });
+  }, true, H);
   const hroof = new THREE.Mesh(new THREE.ConeGeometry(11.8 / Math.SQRT2, 3.6, 4).rotateY(Math.PI / 4), M('#ff65b5')); hroof.position.y = 8.3; hroof.scale.z = 4.9 / 11.8; /* (build 46: the pyramid is turned in its SHAPE before it is squashed front-to-back, so the roof is a straight rectangle over the 11 x 4 m house with a small overhang; turning the object squashed it on the slant, and from the sky the roof looked crooked) */ hroof.castShadow = true; H.add(hroof);
   const door = block(0, 0, 2.05, 1.9, 3.2, .3, '#a15cff', { parent: H, r: .5 });
   sph(.6, 1.6, 2.25, .1, '#ffd84a', { parent: H });
-  for (const [x, y] of [[-3.4, 3.8], [3.4, 3.8], [-3.4, 1.4], [3.4, 1.4]]) { block(x, y, 2.02, 1.6, 1.3, .2, '#ffffff', { parent: H, r: .3 }); const g = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1), new THREE.MeshStandardMaterial({ color: '#fff3a6', emissive: '#ffd76a', emissiveIntensity: .5 })); g.position.set(x, y + .65, 2.14); H.add(g); }
+  for (const [x, y] of [[-3.4, 3.8], [3.4, 3.8], [-3.4, 1.4], [3.4, 1.4]]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1), new THREE.MeshStandardMaterial({ color: '#fff3a6', emissive: '#ffd76a', emissiveIntensity: .5 })); g.position.set(x, y + .65, 2.14); H.add(g); }
   G.houseWindows = H;
   tap(door, () => G.enterHouse(), {});
   // the rainbow gate at the end of the castle plaza (once the right edge of the world). (build 274) It stood ACROSS the path,

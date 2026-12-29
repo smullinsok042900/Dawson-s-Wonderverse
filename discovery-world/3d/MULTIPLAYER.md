@@ -133,6 +133,19 @@ rules' fields are sent).
 - **Needs the rules once more** (the event type `bubble` and the `b` field). Until they are published again, bubbles are
   simply refused by the database: nothing else in a room changes.
 
+### Friends see your whole look (dress-up)
+- In a room, friends now see your colour, your pattern and its second colour, your eye colour and your clothes (top,
+  skirt or tutu, shoes), as well as the things you wear (hats, glasses...), as before.
+- What is sent: one short text in a new field, `d`, only when you chose something: for example
+  `ff6f91.stars.ffffff.2f6fff.dress.tutu.sneakers` (colours as 6 hex digits, then known ids; at most 54 letters).
+  Each phone checks every piece against its own lists, so anything unknown is just left out.
+- Older games ignore `d` (they still see the friend and the things they wear). The outfit field `a` is unchanged.
+- **Needs the rules once more** (the `d` field). Until they are published again, the database refuses `d`; the game then
+  stops sending it (only it: your outfit, bubbles and everything else still go through), and friends see your character
+  in its own colours with the things you wear, exactly as before.
+- Test: `node tests/dress-look-together.cjs index.html <an older build>.html` (three browsers; the relay in strict mode)
+  and `node --test tests/dress-look-code.test.mjs tests/shared.test.mjs`.
+
 ## The one thing left to do once: paste the rules
 
 1. Go to **console.firebase.google.com** and open the project (`dawsons-world`).

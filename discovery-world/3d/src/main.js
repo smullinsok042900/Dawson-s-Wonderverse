@@ -45,8 +45,8 @@ import { initBubbles } from './bubbles.js';
 import { freeObject, freeLater } from './dispose.js'; // (build 107) free creatures that are put away
 import { creatureMesh as lifeMesh, PET_KINDS as LIFE_PETS } from './planet-life.js'; // (build 107) for the pet pictures and tests // (build 106) magic bubbles in Play Together
 import { cleanPattern } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
-import { cleanClothes, clothesLook } from './dress-clothes.js'; // (dress-up, second slice: clothes)
-import { EYE_COLOURS, wearClothes, knownMeasure, clothesFits, FIT as WEAR_FIT, wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
+import { cleanClothes } from './dress-clothes.js'; // (dress-up, second slice: clothes)
+import { EYE_COLOURS, wearClothes, knownMeasure, lookStyle, savedLook, wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
 import { initMultiplayer } from './multiplayer.js';
 import { windTime, assetsReady, landmarksReady } from './assets.js';
 import { LOD, makeTree } from './nature.js';
@@ -195,11 +195,7 @@ function groundUnder(x, y) { if (player.layer === 'sea') return SEA.floor; let g
 const handG = new THREE.Group(); scene.add(handG);
 G.hold = obj => { for (const o of [...handG.children]) handG.remove(o); if (obj) handG.add(obj); G.holding = obj || null; };
 // (dress-up expansion) her look for a friend: the colour (build 266) and the pattern with its second colour (dress-patterns.js)
-function lookOf(kind) { const p = (world.patterns || {})[kind], look = p ? { body: (world.styles || {})[kind], pattern: p.p, pat2: p.c } : { body: (world.styles || {})[kind] };
-  const eye = (world.eyes || {})[kind]; if (eye) look.eye = eye; /* (second slice: her chosen eye colour) */
-  const cl = clothesOf(kind), M = knownMeasure(kind); /* (second slice) painted clothes: only what fits this friend, once her body has been measured */
-  if (cl) { const ok = {}; for (const s in cl) if (!M || clothesFits(M, cl[s])) ok[s] = cl[s]; const c = clothesLook(WEAR_FIT[kind], ok); if (c) look.clothes = c; }
-  return look; }
+function lookOf(kind) { return lookStyle(kind, savedLook(world, kind)); } /* (second slice: eye colour and painted clothes too; Play Together: friends are dressed by the same code, accessories.js lookStyle) */
 function clothesOf(kind) { return (world.clothes || {})[kind] || null; }
 function setCreature(kind) {
   if (creature) { scene.remove(creature.root); freeLater(creature.root); } /* (build 107: free the old friend: it used to stay on the graphics chip) */
@@ -1946,7 +1942,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '301'; G.build = GAME_BUILD;
+const GAME_BUILD = '302'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

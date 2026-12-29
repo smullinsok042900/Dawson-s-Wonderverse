@@ -1,5 +1,38 @@
 # Helper notes: dress-up expansion (branch helper/dressup)
 
+# Third slice: Play Together friends see her whole look (commit a47c197c), plus four outfits and two accessories
+- **The field.** There is a new optional player field `d`: one text, `body.pattern.second.eyes.top.skirt.feet`. Colours
+  are 6 hex digits; the other parts are known ids. Empty parts stay empty, and empty parts at the end are dropped.
+  Example: `ff6f91.stars.ffffff.2f6fff.dress.tutu.sneakers`. The longest possible code is 54 letters (a test checks it).
+  When nothing is chosen, the field is null. The code is in accessories.js: `lookCode`, `lookFrom`, `savedLook` and
+  `lookStyle`.
+- **Older games** never read `d`. The outfit field `a` is unchanged.
+- **Checks.** `lookFrom` checks every piece against this game's lists, so a piece from a newer game is just left out.
+  The field is also checked by firebase-rules.json (`d`: a text under 60 letters of `[0-9a-z.]`), shared.js
+  `playerOk` and the strict test relay.
+- **Rules not yet pasted.** shared.js `writeState` drops `d` first and alone, so the outfit, bubbles and the rest
+  still go through. A refusal that is not about a field drops nothing. **The family must paste firebase-rules.json
+  again** before friends see looks (MULTIPLAYER.md says so).
+- **Friends are dressed by the same code as her own character.** Each friend has a painted body of their own
+  (dress-patterns.js `owner`, one slot per friend in the room, reused). So a friend of the same shape and colour never
+  repaints her.
+- **Speed.**
+  - A new look is applied once the friend stops tapping (0.6 s), not on every tap.
+  - Her own code is worked out again only when it changes, so nothing is allocated per frame.
+  - A friend in a new body colour costs one sculpt, the same as when a friend switches to another character.
+  - A friend's look adds no draw calls: the pattern and clothes are paint, and the skirt is joined like hers.
+- **New things to wear.**
+  - Tops: pajamas 🌙, hero 🦸, jersey ⚽.
+  - Shoes: sandals 🩴.
+  - Accessories: headphones 🎧 (ears shelf) and ladybug 🐞 (a backpack, other shelf), with real pictures from
+    tools/make-accessory-pictures.cjs.
+  - All of them pass the per-friend fit tests (they show, and nothing is painted on a face).
+- **Tests.**
+  - tests/dress-look-code.test.mjs (6 tests).
+  - tests/shared.test.mjs: one more test, for writeState with older rules.
+  - tests/dress-look-together.cjs (browser): two new games and one older game in one room, with the relay in strict
+    mode. Run it as `node tests/dress-look-together.cjs index.html <older>.html`.
+
 # Browser verification (2026-12-18, desktop with software rendering, under the shared browser lock)
 - `tests/dressup.cjs`: **22 passed, 0 failed**. All 12 friends, every shelf including patterns, clothes and eyes, three
   screen sizes, reload, no page errors.

@@ -83,7 +83,10 @@ export function* wackyLanding(c) {
 function corridor(k) {
   const s = k.s0, b = K.makeBatch(), P = k.P, G = k.G, CE = 8;
   // the corridor: a floor and a ceiling 8 m up; orange stripes flip gravity as she walks through them
-  b.put(BOX, s + 30, CE + .3, -1.5, '#4fd8c8', [44, .6, 4]); G.platforms.push({ a: s + 8, b: s + 52, y: CE, layer: 'space', ceil: true, z: 0 });
+  // (gfx) the ceiling is 22 bevelled panels in two teal tones (it was one flat 44 m box of the same size), in the same mesh:
+  // the side she sees from below, and walks on when flipped, now reads as tiles
+  for (let i = 0; i < 22; i++) K.putBlock(b, s + 9 + i * 2, CE, -1.5, 2, .6, 4, i % 2 ? '#66e2d4' : '#4fd8c8', { r: .07, under: i % 2 ? 1 : .94, ao: 0, side: .86 });
+  G.platforms.push({ a: s + 8, b: s + 52, y: CE, layer: 'space', ceil: true, z: 0 });
   for (const [j, x] of [s + 14, s + 24, s + 34, s + 44].entries()) { zoneBox(k.add, x - .6, x + .6, 0, CE, '#ff9a2e', -1.2); b.put(BOX, x, .02, -1.2, '#ff9a2e', [1.2, .04, 4]); }
   let lastX = null; const stripes = [s + 14, s + 24, s + 34, s + 44];
   k.U.push(() => { if (P.ride || P.layer !== 'space') { lastX = P.x; return; } if (lastX != null) for (const x of stripes) if ((lastX - x) * (P.x - x) < 0 && P.x > s + 8 && P.x < s + 52) {
@@ -93,7 +96,7 @@ function corridor(k) {
   // THE GRAVITY WHEEL: a giant ring; she rides all the way round (upside down at the top)
   const wx = s + 76, R = 6, cy = R + .6, ring = new THREE.TorusGeometry(R + .5, .35, 10, 48); b.put(ring, wx, cy, -1.6, '#b07cff'); ring.dispose();
   for (let j = 0; j < 8; j++) { const a = j / 8 * Math.PI * 2; b.put(BOX, wx + Math.cos(a) * R / 2, cy + Math.sin(a) * R / 2, -1.6, '#c8b8ff', [.2, R, .2], [0, 0, a + Math.PI / 2]); }
-  b.put(BOX, wx, .3, -1.6, '#ffd23f', [2.4, .6, 2]);
+  K.putBlock(b, wx, 0, -1.6, 2.4, .6, 2, '#ffd23f', { r: .12, topCol: '#ffe98a' }); K.putBlock(b, wx, .2, -.6, 2.1, .16, .04, '#ff9a2e', { plain: true, flat: true }); // (gfx: the wheel's base is shaded, with a pale top and an orange band)
   const pts = []; for (let j = 0; j <= 40; j++) { const a = -Math.PI / 2 - j / 40 * Math.PI * 2; pts.push([wx + Math.cos(a) * R, cy + Math.sin(a) * R]); }
   let spinning = false; const go = () => { if (spinning || P.ride) return; spinning = true; k.say('🎡 The gravity wheel! All the way round, upside down at the top!', true); k.Sound.chime();
     pathRide(k, [[wx - .5, .6], ...pts, [wx + .5, .6]], { z: -1.2, speed: 6, flipAt: (u, y) => K.sstep(cy, cy + R * .9, y), done: () => { spinning = false; k.disc && k.disc('gravitywheel'); } }); };

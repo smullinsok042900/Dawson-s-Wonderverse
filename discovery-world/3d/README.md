@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 302: Built-looking scenery, whole outfits for friends, smoother arrivals
+Buildings, steps, fences, piers and rocks across Earth and the planets are shaded and detailed at no extra cost. Friends in Play Together see her whole look (colour, pattern, eyes, clothes), and there are new pajamas, a hero suit, a jersey, sandals, headphones and a ladybug backpack (paste firebase-rules.json into the database again). Venus's log ride and Pluto's parks appear without a hitch.
+
 ## 3D build 301: A small mishap never ends her game
 If one toy has a problem, the game simply carries on. If it is ever really stuck, she sees a sleepy star and one big pink button that starts it again with her progress.
 

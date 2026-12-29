@@ -309,7 +309,7 @@ function sproutSpec(body) {
 // (build 101) MORE FRIENDS: new playable friends live in new-friends.js and register themselves here: their own sculpted
 //  shape (spec), material, eyes and mouth (face), and their own way of moving (animate). The four first friends are unchanged.
 // (dress-up expansion) her chosen pattern ({ pattern, pat2 }) painted into the body's colours: the same mesh, no new draw call
-const withPattern = (geo, spec, body, style) => style.pattern || style.clothes ? patternedGeometry(geo, spec.bones.map(b => b.name), body, style.pattern, style.pat2, style.clothes) : geo; // (second slice: and her painted clothes)
+const withPattern = (geo, spec, body, style) => style.pattern || style.clothes ? patternedGeometry(geo, spec.bones.map(b => b.name), body, style.pattern, style.pat2, style.clothes, style.owner || '') : geo; // (second slice: and her painted clothes) (Play Together: a friend's look has its own owner)
 // (dress-up, second slice) her chosen eye colour ({ eye: '#hex' }) instead of the friend's own: the same eyes, another iris
 const eyeMaker = style => style.eye ? (r, iris, lid, light) => makeEye(r, style.eye, lid, light) : makeEye;
 export const FRIENDS = {};

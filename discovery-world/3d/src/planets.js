@@ -25,7 +25,7 @@ import { makeBatch, shinyMat, glowMat } from './spacekit.js';
 import { buildMoonCoaster } from './moon-coaster.js';
 import { jupiterSkyArea2, jupiterSkyArea3, halfPipe, glass as seeThrough, painted } from './jupiter-world.js';
 import { mercuryFunhouse, mercuryMazePlus, mercuryRotatingWalls, mercuryMirrorSparkles, mercuryBumperCars } from './mercury-funhouse.js';
-import { neptuneBungee2, neptuneSkyDive, marsClimbPark, starField, marsCanyonTramp, marsBounceRace, marsZipWall } from './control-rides.js';
+import { neptuneBungee2, neptuneSkyDive, marsClimbPark, starField, marsCanyonTramp, marsBounceRace, marsZipWall, marsCanyonRocks } from './control-rides.js';
 import { plutoInflatablePark, uranusIcePalace, uranusRinkFun, plutoMatchGame, uranusPalaceUpstairs, plutoRainbowTower, uranusIceTrail, uranusIceTunnels, plutoSquishMaze } from './big-parks.js';
 
 // (build 69) the giant Moon roller coaster lives in moon-coaster.js (its course in coaster-course.js)
@@ -125,6 +125,7 @@ function moonHome(k, X, dome, door, wins) {
 }
 
 // ---------- 🌕 THE MOON: crater valley and the explorer station; moon mountains and the hidden cave ----------
+const MOON_ROCK = { top: '#e4e4ee', cap: '#8e8e9c', lip: '#eeeef6' }; // (gfx) the Moon's colours for the shared layered-rock blocks
 const moon = {
   all: [k => buildMoonCoaster(k), k => { // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it (mobile review: the coaster and the rest are two parts, made on different slices)
     populate(k, [['rocky', 35, -3] /* (whole-game review: was 30, on the alien, whose 🐾 it hid) */, ['moonpup', 56, -2.6], ['dustbun', 66, -3.2], ['craterhop', 128, -2.8], ['lumi', 153, -2.4] /* (build 226: was 150, right at the moon station's door) */, ['stardrop', 178, -2.6], ['orbiter', 206, -3], ['boing', 250, -2.8], ['glowsnail', 298, -3.4] /* (whole-game review: was 304, on the moon buggy, which 🐾 could never start) */]); // (build 107) Moon friends and pets to befriend (planet-life.js)
@@ -139,7 +140,8 @@ const moon = {
     k => { const X = k.s0;
       // a giant crater: climb its rim, hop down inside, and land on the bouncy middle
       const cx = X + 20; k.sball(cx, -.2, -2.5, 9, .9, 4, '#b8b8c4', { r: .95 }); k.sball(cx, .05, -2.5, 6.5, .2, 3, '#8f8f9c', { r: 1 });
-      for (const s of [-1, 1]) { k.sbox(cx + s * 7.5, 0, -2.05, 2.2, 1.2, 2, '#c9c9d4', { r: .9 }); k.plat(cx + s * 7.5 - 1.1, cx + s * 7.5 + 1.1, 1.2, { step: true, stepMax: 1.3, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
+      marsCanyonRocks(k, [], [-1, 1].map(s => [cx + s * 7.5, 2.2, 1.2, -2.05, 2, '#c9c9d4']), MOON_ROCK); // (gfx: the two grey blocks, at the same size, are one shaded mesh of layered moon rock with a pale dusty top)
+      for (const s of [-1, 1]) { k.plat(cx + s * 7.5 - 1.1, cx + s * 7.5 + 1.1, 1.2, { step: true, stepMax: 1.3, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
       const pad = k.sball(cx, .02, -1.2, 1.3, .12, 1.3, '#ffd23f', { em: '#ffb000', ei: .5 }); let cool = 0;
       k.tapIt(pad, () => k.fact('🌕 Stand on the yellow spot in the crater and you bounce up high!', 'moonbounce'), cx, 'moonbounce');
       k.U.push((dt, t) => { const P = k.P; cool = Math.max(0, cool - dt); pad.scale.y = .12 + Math.sin(t * 4) * .02; if (!cool && P.grounded && P.layer === 'space' && Math.abs(P.x - cx) < 1.2 && P.y < .2) { cool = .6; P.vy = 5.5; P.grounded = false; P.jumps = 2; k.Sound.boing(); k.disc('moonbounce'); } });
@@ -186,7 +188,7 @@ const moon = {
     // ----- area 3: MOON MOUNTAINS and the HIDDEN CAVE -----
     k => { const X = k.s0;
       // a moon mountain to climb (big steps; a star waits at the top)
-      const steps = [[X + 12, 1.4], [X + 15, 2.8], [X + 18, 4.2], [X + 21, 5.6], [X + 24, 7]] /* (no gaps between steps) */; for (const [x, h] of steps) { k.sbox(x, 0, -2.3, 3, h, 2.4, '#b4b4c0', { r: .9 }); k.plat(x - 1.5, x + 1.5, h, { step: true, stepMax: 1.5, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
+      const steps = [[X + 12, 1.4], [X + 15, 2.8], [X + 18, 4.2], [X + 21, 5.6], [X + 24, 7]] /* (no gaps between steps) */; marsCanyonRocks(k, [], steps.map(([x, h]) => [x, 3, h, -2.3, 2.4, '#b4b4c0']), MOON_ROCK); /* (gfx: the five grey steps, at the same size, are one shaded mesh of layered moon rock with pale dusty tops; they were 5 plain boxes) */ for (const [x, h] of steps) { k.plat(x - 1.5, x + 1.5, h, { step: true, stepMax: 1.5, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
       k.sball(X + 20, -2, -8, 12, 11, 6, '#a4a4b2', { r: .95 });
       const star = k.sball(X + 24, 8, -1.6, .45, .45, .15, '#ffd23f', { em: '#ffd23f', ei: .8 }); let won = false;
       k.U.push((dt, t) => { star.rotation.y += dt * 2; star.position.y = 8 + Math.sin(t * 2) * .1; const P = k.P; if (!won && P.layer === 'space' && P.y > 6.8 && Math.abs(P.x - (X + 24)) < 1.6) { won = true; k.Sound.chime(); k.api.burst && k.api.burst(X + 24, 8, -1.6, ['#ffd23f', '#ffffff'], 18, 3); k.fact('⛰️ You climbed a moon mountain! What a view!', 'moonpeak'); } });
@@ -226,9 +228,11 @@ const mars = {
     // ----- area 2: CANYON COUNTRY -----
     [k => { const X = k.s0;
       // two tall flat-topped rocks (mesas) with big steps, and a deep canyon between them
-      for (const [mx, top] of [[X + 16, 6], [X + 34, 7.2]]) { k.sbox(mx, 0, -3.6, 8, top, 4, '#b8573a', { r: .95 }); }
-      for (const [a, b, y] of [[X + 9, X + 11, 1.5], [X + 10.2, X + 12, 3], [X + 11.2, X + 13, 4.5], [X + 12, X + 20, 6]]) { k.sbox((a + b) / 2, 0, -1.95, b - a, y, 1.6, '#c8653f', { r: .9 }); k.plat(a, b, y, { step: true, stepMax: 1.6, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
-      k.plat(X + 30, X + 38, 7.2, { z: -1.9 }); k.sbox(X + 34, 0, -1.95, 8, 7.2, 1.6, '#c8653f', { r: .9 }); marsCanyonTramp(k); // (build 86) the canyon trampoline
+      const STEPS = [[X + 9, X + 11, 1.5], [X + 10.2, X + 12, 3], [X + 11.2, X + 13, 4.5], [X + 12, X + 20, 6]];
+      for (const [a, b, y] of STEPS) k.plat(a, b, y, { step: true, stepMax: 1.6, z: -1.9 }); /* (build 126: just behind her path, she steps back onto them) */
+      k.plat(X + 30, X + 38, 7.2, { z: -1.9 });
+      marsCanyonRocks(k, [[X + 16, 8, 6, -3.6, 4, '#b8573a'], [X + 34, 8, 7.2, -3.6, 4, '#b8573a']], [...STEPS.map(([a, b, y]) => [(a + b) / 2, b - a, y, -1.95, 1.6, '#c8653f']), [X + 34, 8, 7.2, -1.95, 1.6, '#c8653f']]); // (gfx: the same boxes, one shaded mesh)
+      marsCanyonTramp(k); // (build 86) the canyon trampoline
       marsBounceRace(k); // (build 89) the bounce race
       const flag = k.sbox(X + 19, 6, -1.4, .08, 1.8, .08, '#ffffff'); const cloth = k.sbox(X + 19.5, 7.2, -1.4, .9, .55, .04, '#2fa8ff'); let viewed = false;
       k.U.push((dt, t) => { cloth.rotation.y = Math.sin(t * 2) * .2; const P = k.P; if (!viewed && P.layer === 'space' && P.y > 5.8 && P.x > X + 12 && P.x < X + 20) { viewed = true; k.Sound.chime(); k.fact('🏜️ What a view! Mars has a giant canyon called Valles Marineris. It is much, much bigger than the Grand Canyon on Earth!', 'marscanyon'); } });
@@ -313,21 +317,17 @@ const pluto = {
   all(k) { populate(k, [['frostfluff', 12, -2.8], ['snowballkid', 24, -2.6], ['heartling', 34, -3.4], ['heartbun', 58, -3], ['charondot', 72, -2.8], ['snowpup', 86, -3], ['icehamster', 100, -2.8], ['icesquirrel', 290, -3], ['babyyak', 296, -3] /* (build 252: were 316 and 326, on the hide-and-seek mounds and the surprise room, where they took the 🐾) */]); }, // (build 116) Pluto friends and pets (planet-life.js); none on the ice-slide plain (+37 to +51)
   sections: [
     // ----- area 2: THE BOUNCE CASTLE PARK -----
-    k => { const X = k.s0;
-      bounceCastle(k, X + 22, 7, ['#ff9fd2', '#ff6fae', '#fff3a6', '#c9a6ff'], 4.3);
-      bounceCastle(k, X + 46, 9, ['#9fd8ff', '#5aa8ff', '#fff3a6', '#ffb35c'], 5.8);
-      bounceCastle(k, X + 74, 12, ['#ffd23f', '#ff6fae', '#7fe0a0', '#5aa8ff'], 7.4, true);
-      plutoMatchGame(k); // (build 78) the puffy picture-matching game
-      plutoSquishMaze(k); // (build 100) the puffy squish maze (where the rainbow tower would stand)
+    [k => bounceCastle(k, k.s0 + 22, 7, ['#ff9fd2', '#ff6fae', '#fff3a6', '#c9a6ff'], 4.3), // (mobile review: in parts, one per frame)
+      k => bounceCastle(k, k.s0 + 46, 9, ['#9fd8ff', '#5aa8ff', '#fff3a6', '#ffb35c'], 5.8),
+      k => bounceCastle(k, k.s0 + 74, 12, ['#ffd23f', '#ff6fae', '#7fe0a0', '#5aa8ff'], 7.4, true),
+      k => plutoMatchGame(k), // (build 78) the puffy picture-matching game
+      k => { plutoSquishMaze(k); // (build 100) the puffy squish maze (where the rainbow tower would stand)
       // plutoRainbowTower(k); // (build 92: written and tested, but 7-15% slower where it is in view on desktop; off until it is lighter)
-      k.rocketSign(X + 4);
-    },
+      k.rocketSign(k.s0 + 4); }],
     // ----- area 3: the icy plains beyond (sparkling ice spires, and the way back to the rocket) -----
-    k => { const X = k.s0;
-      for (let i = 0; i < 7; i++) { const x = X + 14 + i * 13 + (i % 2) * 3, hh = 2.5 + (i * 7 % 5); k.sball(x, hh * .45, -6 - (i % 3) * 3, .7, hh, .7, i % 2 ? '#dcecff' : '#bcd4f2', { r: .2, cc: .8 }); }
-      plutoInflatablePark(k); // (build 71) the giant inflatable park
-      k.rocketSign(X + 4);
-    },
+    [k => { const X = k.s0;
+      for (let i = 0; i < 7; i++) { const x = X + 14 + i * 13 + (i % 2) * 3, hh = 2.5 + (i * 7 % 5); k.sball(x, hh * .45, -6 - (i % 3) * 3, .7, hh, .7, i % 2 ? '#dcecff' : '#bcd4f2', { r: .2, cc: .8 }); } },
+      k => { plutoInflatablePark(k); /* (build 71) the giant inflatable park */ k.rocketSign(k.s0 + 4); }],
   ],
 };
 
@@ -701,7 +701,7 @@ const neptune = {
 // ---------- (build 68) 🪵 VENUS: THE GIANT LOG RIDE ----------
 // Sit in a hollow log at the station; it floats up a lift to 18 m, winds along a high water channel, then plunges down
 // a giant drop into the splash pool: SPLASH! (pretend water: real Venus is far too hot for water)
-function venusLogRide(k, X) {
+function* venusLogRideSteps(k, X) {
   const P = k.P, st = X + 20, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
   // (build 71) a route about three times longer: lift 1 (22 m), a high channel, a drop, the jungle rapids, a crystal tunnel
   //  through a mountain, lift 2 (30 m), a high water bridge and a giant final drop into the splash pool
@@ -712,11 +712,12 @@ function venusLogRide(k, X) {
   let uTop = 0, yTop = -1; for (let u = 0; u < .4; u += .002) { const y = path.getPointAt(u).y; if (y > yTop) { yTop = y; uTop = u; } }
   // the flume: a water ribbon between two wooden walls, on posts (one mesh for the wood, one for the water)
   const N = Math.ceil(len / .7), wb = makeBatch(), box = new THREE.BoxGeometry(1, 1, 1), cyl = new THREE.CylinderGeometry(1, 1, 1, 8), tg = V3(), side = V3(), wpos = [], widx = [];
-  for (let i = 0; i <= N; i++) { const u = i / N, p = path.getPointAt(u); path.getTangentAt(u, tg); side.set(-tg.z, 0, tg.x).normalize(); const yaw = Math.atan2(-tg.z, tg.x), pitch = Math.asin(Math.max(-1, Math.min(1, tg.y)));
+  for (let i = 0; i <= N; i++) { if (i === N >> 1) yield; /* (mobile review: half the flume per frame) */ const u = i / N, p = path.getPointAt(u); path.getTangentAt(u, tg); side.set(-tg.z, 0, tg.x).normalize(); const yaw = Math.atan2(-tg.z, tg.x), pitch = Math.asin(Math.max(-1, Math.min(1, tg.y)));
     for (const sg of [-1, 1]) wb.put(box, p.x + side.x * .85 * sg, p.y + .15, p.z + side.z * .85 * sg, i % 2 ? '#a8703f' : '#bf8650', [.75, .5, .12], [0, yaw, pitch]);
     wb.put(box, p.x, p.y - .12, p.z, '#8a5a2a', [.75, .1, 1.8], [0, yaw, pitch]);
     if (i % 3 === 0 && p.y > 1.2) for (const sg of [-1, 1]) wb.put(cyl, p.x + side.x * .8 * sg, (p.y - .2) / 2, p.z + side.z * .8 * sg, '#7a4a22', [.09, p.y - .2, .09]);
     for (const sg of [-1, 1]) wpos.push(p.x + side.x * .78 * sg, p.y - .02, p.z + side.z * .78 * sg); if (i < N) { const a = i * 2; widx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+  yield;
   const wood = wb.mesh(shinyMat()); wood.castShadow = true; k.add(wood);
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); wg.setIndex(widx); wg.computeVertexNormals();
   // (build 87) FLOWING WATER: a painted water texture with white foam streaks that scrolls downstream (one texture
@@ -727,6 +728,7 @@ function venusLogRide(k, X) {
     const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const water = new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ map: wtex, roughness: 1, fog: false })); k.add(water); { const host = k.g.parent || k.g; (host.userData.ownedTextures ||= []).push(wtex); } /* (freed with the planet) */
   k.U.push(dt => { wtex.offset.y -= dt * 1.1; });
+  yield; // (mobile review: the ride is made in seven parts, one per frame; see venus.sections)
   // the splash pool with a rocky rim, and the station with a striped roof
   const pc = path.getPointAt(.965); const pool = k.sball(pc.x, -.25, pc.z - 1, 6.5, .35, 4.2, '#3f9fe8', { r: .1, cc: .8 });
   for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; k.sball(pc.x + Math.cos(a) * 6.6, .1, pc.z - 1 + Math.sin(a) * 4.3, .7, .45, .6, '#d8a060', { r: .9 }); }
@@ -748,6 +750,7 @@ function venusLogRide(k, X) {
   const log = new THREE.Group(); { const lb = makeBatch(); lb.put(new THREE.CylinderGeometry(.62, .62, 2.6, 18, 1, true), 0, .35, 0, '#8a5a3a', 1, [0, 0, Math.PI / 2]); for (const sx of [-1.3, 1.3]) lb.put(new THREE.CylinderGeometry(.62, .62, .08, 18), sx, .35, 0, '#e8c08a', 1, [0, 0, Math.PI / 2]);
     lb.put(new THREE.BoxGeometry(1, 1, 1), 0, .2, 0, '#6a4024', [2.4, .12, 1.1]); lb.put(new THREE.SphereGeometry(.2, 10, 8), 1.4, .9, 0, '#7fe0a0', [1, .6, 1]); log.add(lb.mesh(shinyMat())); }
   log.position.copy(path.getPointAt(0)); log.userData.dynamic = true; k.add(log);
+  yield;
   // (build 77) THE WATERFALL SHORTCUT: at the fork (a glowing arch on the high channel), steer ◀ and the log takes a short
   //  waterfall chute straight down to the rapids; go straight on for the long way round
   const nearU = (x, y, z) => { let bu = 0, bd = 1e9; for (let i = 0; i <= 600; i++) { const q = path.getPointAt(i / 600), d = (q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; bu = i / 600; } } return bu; };
@@ -762,6 +765,7 @@ function venusLogRide(k, X) {
   { const hp = new THREE.Mesh(halfPipe(pathC, 60, .95, ['#4fb8ff', '#cfefff'], 8), shinyMat()); k.add(hp); const cb = makeBatch(), oct = new THREE.OctahedronGeometry(1);
     for (let i = 0; i < 18; i++) { const q = pathC.getPointAt(.08 + i * .05), sd = i % 2 ? 1.6 : -1.6; cb.put(oct, q.x + (i % 3 - 1) * .4, q.y + 1.2 + (i % 3) * .5, q.z + sd, ['#b07bff', '#62f0ff', '#ff6fd8', '#7dffb0'][i % 4], [.28, .7, .28]); }
     cb.put(new THREE.TorusGeometry(1.8, .2, 6, 20, Math.PI), PF2.x, PF2.y, PF2.z, '#ff6fd8', 1, [0, Math.atan2(-(PJ2.z - PF2.z), PJ2.x - PF2.x) + Math.PI / 2, 0]); k.add(cb.mesh(glowMat())); }
+  yield;
   // (build 237) DUCK THE BRANCHES: three low leafy branches hang across the channel on flat stretches that every route
   //  passes (not on a part a fork skips); ▼ as the log passes and she leans right back under it (a ding); forget, and
   //  it is a leafy BONK and a giggle (no losing); duck all three in one ride: the hottest-planet fact
@@ -781,6 +785,7 @@ function venusLogRide(k, X) {
   let uBr = .85; { let ym = 0, um = .5; for (let u = .5; u < .95; u += .002) { const y = path.getPointAt(u).y; if (y > ym) { ym = y; um = u; } }
     for (let u = um; u < .95; u += .002) { path.getTangentAt(u, tg); if (tg.y < -.15) { uBr = u - .004; break; } } }
   k.G.venusBrink = { u: uBr };
+  yield;
   const place = (u, pth = path) => { const p = pth.getPointAt(u); pth.getTangentAt(u, tg); log.position.copy(p); log.rotation.set(0, Math.atan2(-tg.z, tg.x), 0); log.rotateZ(Math.asin(Math.max(-1, Math.min(1, tg.y)))); return p; };
   place(0);
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - st) > 8) return;
@@ -884,7 +889,7 @@ function venusVolcanoGarden(k, X) {
 const venus = {
   all(k) { populate(k, [['mistlamb', 14, -2.8], ['nimbus', 28, -2.6], ['airfish', 44, -2.8], ['coral', 58, -3.4], ['dewdrop', 74, -2.8], ['puffo', 88, -2.8], ['puffbird', 102, -3], ['cloudkit', 250, -3], ['sunsetfly', 290, -3]]); }, // (build 110) Venus friends and pets (planet-life.js)
   sections: [
-    k => { venusLogRide(k, k.s0); k.rocketSign(k.s0 + 4); },   // area 2: the giant log ride
+    [k => { k.logRide = venusLogRideSteps(k, k.s0); k.logRide.next(); }, ...Array(5).fill(k => k.logRide.next()), k => { while (!k.logRide.next().done); k.rocketSign(k.s0 + 4); }],   // area 2: the giant log ride (mobile review: in seven parts, one per frame)
     k => { const X = k.s0; for (let i = 0; i < 6; i++) k.sball(X + 14 + i * 15, .4, -7 - (i % 3) * 2, 2 + (i % 2), 1.2, 1.6, '#d8a060', { r: .9 }); venusVolcanoGarden(k, X - 220); k.rocketSign(X + 100); },   // area 3: (build 280) the Volcano Garden
   ],
 };

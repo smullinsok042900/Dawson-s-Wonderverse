@@ -117,7 +117,13 @@ function houses(k) {
   // each house sits on a giant bubble that bobs; its floor is a real platform that moves (and carries her)
   const H = [[s + 10, 2.2, 0], [s + 17, 3.6, 1.3], [s + 24, 5, 2.6], [s + 31, 6.4, 3.9], [s + 38, 7.8, 5.2]].map(([x, y, ph], j) => {
     const g = new THREE.Group(); g.position.set(x, y, -.8); g.userData.dynamic = true; k.add(g);
-    const hb = K.makeBatch(); hb.put(BOX, 0, .9, 0, PASTEL[j % 5], [2.4, 1.8, 2]); hb.put(CONE, 0, 2.3, 0, ['#ff6fa5', '#7a5ae0', '#4fb0ff', '#5fd36a', '#ff9a2e'][j], [1.8, 1.1, 1.6], [0, Math.PI / 4, 0]); hb.put(BOX, 0, .7, 1.01, '#ffffff', [.6, 1, .05]); hb.put(BOX, 0, -.05, 0, '#ffffff', [2.8, .1, 2.4]);
+    // (gfx) the same little house (still one mesh, same size), no longer a flat box: baked shading on the walls and roof, a
+    // coloured door in a white frame, two framed windows, a white eave and a bevelled floor plate
+    const hb = K.makeBatch(), RC = ['#ff6fa5', '#7a5ae0', '#4fb0ff', '#5fd36a', '#ff9a2e'][j], F = { plain: true, flat: true };
+    K.putBlock(hb, 0, 0, 0, 2.4, 1.8, 2, PASTEL[j % 5], { r: .14, ao: .2 }); hb.put(CONE, 0, 2.3, 0, K.shadeFn(RC, 1.75, 2.85, { top: 1.1, side: .9, back: .72, ao: .3 }), [1.8, 1.1, 1.6], [0, Math.PI / 4, 0]);
+    K.putBlock(hb, 0, 1.66, 0, 2.5, .14, 2.1, '#ffffff', { r: .05, ao: 0 }); K.putBlock(hb, 0, -.1, 0, 2.8, .1, 2.4, '#ffffff', { r: .045, ao: 0, under: .7 });
+    K.putBlock(hb, 0, .06, 1.0, .76, 1.2, .05, '#ffffff', F); K.putBlock(hb, 0, .06, 1.02, .6, 1.1, .05, RC, F); K.putBlock(hb, .2, .58, 1.05, .07, .07, .04, '#ffffff', F);
+    for (const sx of [-1, 1]) { K.putBlock(hb, sx * .82, .7, 1.0, .5, .5, .05, '#ffffff', F); K.putBlock(hb, sx * .82, .76, 1.02, .38, .38, .05, '#8fd8ff', F); K.putBlock(hb, sx * .82, .76, 1.04, .04, .38, .03, '#ffffff', F); K.putBlock(hb, sx * .82, .93, 1.04, .38, .04, .03, '#ffffff', F); }
     g.add(hb.mesh(K.shinyMat())); const bub = new THREE.Mesh(BALL, film()); bub.scale.setScalar(1.6); bub.position.y = -1.6; g.add(bub);
     const plat = { a: x - 1.4, b: x + 1.4, y, layer: 'space', z: -.8, step: true, stepMax: 1.7 }; k.G.platforms.push(plat);
     return { g, plat, y0: y, ph };
