@@ -6,6 +6,20 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 300 — SAVE COPIES (a safety net for her progress)
+- Everything she has found lived in one place with no copy: a damaged save or "Start over" lost it for good, and it could
+  not move to a new phone. Now (`src/save-copies.js`, in IndexedDB, apart from the game's own save):
+  - the start of each day she plays is kept by itself, for the last seven days;
+  - the game from just before "Start over", or before an earlier copy is put back, is kept too (the last five);
+  - ⚙️ lists the copies (two taps to put one back), saves a copy to a file, and opens one from a file. A wrong file, a full
+    or a blocked storage changes nothing.
+- The device is asked not to clear her game when space is short (not in Firefox, which would show a question).
+- Numbered 300 because builds 292 to 299 were already taken by work still being tested; this one does not need them.
+- Tests: all on the final build-300 file, desktop browser with software rendering, not on an iPhone. `node --test` 202/202.
+  Full smoke test **350/350**, run alone. `save-copies.cjs` **12/12**: Start over with the real buttons, one tap only
+  asks, two taps bring the erased game back, a copy goes out to a file and comes back, a wrong file changes nothing.
+  `save-reopen.cjs` (close, reopen, damaged save) passed. Speed: see `PERFORMANCE_LOG.md`.
+
 ## Checkpoint: build 291 — PLAY TOGETHER INSIDE AND IN THE REEF (multiplayer helper's work)
 - Two friends who go into the igloo, the lighthouse, the greenhouse, the space station or the secret tunnel together now
   see each other in there. Those insides are west of the database's position limit (-2000), so a friend inside was sent

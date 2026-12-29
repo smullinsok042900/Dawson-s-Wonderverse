@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 300, save copies (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
+- Against build 291, 4 runs, two in each order: −34 57.0 → 57.0, −50 54.5 → 55.8, −70 55.8 → 53.2, −88 56.5 → 55.5 ms;
+  all spots −1.0 %, every spot "same" in every run, draw calls the same (±1). Nothing new is drawn; a copy is written
+  once a day.
+
 ## Build 291, Play Together inside the houses and in the reef (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
 - Against build 290, 4 runs, two in each order: −34 66.0 → 66.0, −50 63.5 → 63.0, −70 60.0 → 61.8, −88 63.5 → 64.2 ms;
   all spots +0.8 %, every spot "same" in every run, draw calls the same (±1). The new work runs only for friends in a
