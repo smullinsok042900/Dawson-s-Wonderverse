@@ -8,14 +8,16 @@ const check = (n, ok, d = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${n}${d 
   const ready = () => p.waitForFunction(() => window.__DDW3 && document.querySelector('#loading.done'), null, { timeout: T });
   const open = async () => { await p.goto('file://' + FILE + '?test' + (process.env.DDW_FLAGS || ''), { timeout: T }); await ready(); };
   const settings = async () => { if (await p.locator('#overlay:not(.hidden) #playBtn').count()) await p.locator('#playBtn').tap(); const g = await p.locator('#gearBtn').boundingBox(); await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await p.mouse.down(); await p.waitForSelector('#perfPanel.show', { timeout: 60000 }); await p.mouse.up(); await p.waitForFunction(() => document.querySelector('.ppCopyTip').textContent, null, { timeout: 60000 }); };
-  const tap = s => p.locator(s).click({ timeout: 60000 }), twice = async s => { await tap(s); await p.waitForTimeout(200); const nav = p.waitForEvent('framenavigated', { timeout: T }); await tap(s); await nav; await ready(); };
+  const tap = s => p.locator(s).click({ timeout: 60000 }), calm = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 1200))))), // (the question must be on the screen, untouched, for a second: src/sure-tap.js)
+    twice = async s => { await tap(s); await calm(); const nav = p.waitForEvent('framenavigated', { timeout: T }); await tap(s); await nav; await ready(); };
   const has = m => p.evaluate(m => __DDW3.world.disc.has(m), m), add = m => p.evaluate(m => { __DDW3.world.disc.add(m); __DDW3.world.crown = true; __DDW3.save(); }, m);
   await open(); await settings(); check('with no copies yet the panel says so', !(await p.locator('.ppCopies button').count()));
   await tap('#perfPanel [data-a=close]'); await add('copy-a');
   await settings(); await twice('#perfPanel [data-a=wipe]'); check('Start over starts fresh', !(await has('copy-a')) && !(await p.evaluate(() => __DDW3.world.crown)));
   await settings(); const n1 = await p.locator('.ppCopies button').count(); check('the game from before Start over is offered', n1 === 1, await p.locator('.ppCopies').textContent());
   await tap('#perfPanel [data-a=close]'); await add('copy-b'); await settings(); const back = '.ppCopies button[data-a^="back:erased"]';
-  await tap(back); check('one tap only asks', !(await has('copy-a')) && await has('copy-b')); await p.waitForTimeout(4300); await twice(back);
+  await tap(back); check('one tap only asks', !(await has('copy-a')) && await has('copy-b')); await p.waitForTimeout(5600);
+  await p.locator(back).dblclick({ timeout: 60000 }); await p.waitForTimeout(1500); check('a fast double tap on a copy only asks', !(await has('copy-a')) && await has('copy-b')); await p.waitForTimeout(5600); await twice(back);
   check('two taps bring the erased game back', await has('copy-a') && await p.evaluate(() => __DDW3.world.crown) && !(await has('copy-b')));
   await settings(); check('and the game it replaced is kept too', await p.locator('.ppCopies button[data-a^="back:replaced"]').count() === 1);
   const dl = p.waitForEvent('download', { timeout: 60000 }); await tap('#perfPanel [data-a=keepfile]'); const f = path.join(os.tmpdir(), 'ddw-copy-test.json'); await (await dl).saveAs(f); check('the file holds the present game', JSON.parse(fs.readFileSync(f, 'utf8')).disc.includes('copy-a'));

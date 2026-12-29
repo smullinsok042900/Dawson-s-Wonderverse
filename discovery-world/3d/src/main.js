@@ -6,6 +6,7 @@
 // No timers, no losing, no reading needed. Works offline (one HTML file).
 // ===================================================================
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
+import { makeSure } from './sure-tap.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -1994,15 +1995,18 @@ const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, 
   btn.addEventListener('pointerup', () => { clearTimeout(holdT); if (!opened && performance.now() - downAt < 700) { hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 2200); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
   pan.addEventListener('pointerdown', e => e.stopPropagation());
+  const wipeSure = makeSure(), backSure = new WeakMap(); // (one question for each button)
   pan.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
     if (a === 'close') pan.classList.remove('show');
     if (a === 'wipe') { // two taps, so it can't happen by accident
-      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to erase everything'; setTimeout(() => { b.dataset.armed = ''; b.textContent = '🗑️ Start over (erase all progress)'; }, 4000); return; }
+      // (sure-tap.js: quick taps, however many, and a phone that is busy for a moment never erase anything)
+      if (!wipeSure(e.timeStamp, () => { b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to erase everything'; return () => { b.dataset.armed = ''; b.textContent = '🗑️ Start over (erase all progress)'; }; })) return;
       if (b.dataset.busy) return; b.dataset.busy = '1'; save(); await Promise.race([saveCopies.keepBefore('erased', rawSave()), new Promise(r => setTimeout(r, 3000))]); // (it can be put back)
       G.erasing = true; try { localStorage.removeItem(SAVE_KEY); } catch (err) { } location.reload(); return; }
     if (a.startsWith('back:')) { // two taps, like Start over
-      if (b.dataset.armed !== '1') { const was = b.textContent; b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to put this copy back'; setTimeout(() => { b.dataset.armed = ''; b.textContent = was; }, 4000); return; }
+      if (!backSure.has(b)) backSure.set(b, makeSure());
+      if (!backSure.get(b)(e.timeStamp, () => { const was = b.textContent; b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to put this copy back'; return () => { b.dataset.armed = ''; b.textContent = was; }; })) return;
       const t = await saveCopies.get(a.slice(5)); if (t) putBack(t); else copyTip.textContent = 'That copy could not be read, so nothing was changed.'; return; }
     if (a === 'openfile') { fileIn.click(); return; }
     if (a === 'keepfile') { save(); const t = validSave(rawSave()); if (!t) { copyTip.textContent = 'There is no saved game yet.'; return; }

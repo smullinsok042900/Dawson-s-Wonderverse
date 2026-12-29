@@ -40,6 +40,12 @@ are in `PERFORMANCE_LOG.md`.
 - Node timing of the longest walking frame (desktop JavaScript only, not iPhone): Venus 13.5 → 4.5 ms, Pluto 13.7 → 9.6 ms.
 - Still one piece: Mars's climbing park and Pluto's inflatable park (other helpers' files).
 
+### Start over cannot be tapped by accident any more
+- Start over asked first, but any second tap erased everything, however fast: a double tap was enough. Now (`src/sure-tap.js`)
+  the question must have been on the screen, untouched, for a second, and the finger must come down a second later too, so
+  a double tap, a row of quick taps or a phone that is busy for a moment never erase anything. "Put this copy back" has
+  the same protection. `tests/start-over-sure.cjs` is new.
+
 ### Tests of the final build 302
 - Tests: RESULTS302
 
