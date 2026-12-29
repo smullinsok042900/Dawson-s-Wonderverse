@@ -203,12 +203,27 @@ async function touchChecks(p, ctx, tag, check, opts = {}) {
       check(sHeld.walk === s0.walk && sHeld.near === s0.near && sHeld.direct === s0.direct, `${tag}: a finger resting on empty ground does nothing until it lifts`, { before: s0, held: sHeld });
       await touch('touchMove', [{ x: e.x + 30, y: e.y, id: 1 }]); await sleep(50); await touch('touchMove', [{ x: e.x + 60, y: e.y, id: 1 }]); await sleep(50); await touch('touchEnd', []); await sleep(300);
       const sDrag = await stats(); check(sDrag.walk === s0.walk && sDrag.walkTo === null, `${tag}: a finger that slides across the picture is not a tap (she does not walk)`, { before: s0, after: sDrag });
-      // (something that moves, a creature walking by or a bubble, may have come near the spot since it was chosen: then
-      //  the tap rightly reaches it. So the spot is checked again just before the tap, and another one found if needed.)
-      let q = e, s1 = await stats(), probe = null;
-      for (let n = 0; n < 4; n++) { probe = await p.evaluate(q => __DDW3.tapProbe(q.x, q.y), q); if (probe === null) break; q = (await findEmpty()) || q; }
-      s1 = await stats(); await touch('touchStart', [{ ...q, id: 1 }]); await sleep(60); await touch('touchEnd', []);
-      check(await until(a => __DDW3.G.tapStats.walk > a, s1.walk, 4000), `${tag}: a real tap on empty ground walks her there`, { at: q, probe, before: s1, after: await stats() });
+      // Something that moves (a bubble, a creature walking by) can come within a near miss of the spot between choosing it
+      // and the finger lifting: then the tap rightly reaches that thing, and it was not a tap on empty ground. So the
+      // spot is judged AT THE VERY MOMENT the finger lands, when the game decides (a capture listener, just before the game's own handler, asks
+      // the game's own tapProbe). A tap on empty ground must walk her, every time; a tap that was not on empty ground
+      // must have reached the thing, and another empty spot is tapped, until one really was on empty ground.
+      // (the touches carry real finger times, 0.08 s apart: at 1-2 frames a second they would else look like a long press)
+      await p.evaluate(() => { window.__land = null; window.__landFn = e => { __land = { probe: __DDW3.tapProbe(e.clientX, e.clientY) }; }; addEventListener('pointerdown', __landFn, true); });
+      let q = e, ok = false; const tries = [];
+      for (let n = 0; n < 6; n++) {
+        if (n) { q = await findEmpty(); if (!q) { tries.push('no empty spot'); await sleep(800); continue; } }
+        await p.evaluate(() => { window.__land = null; }); const s1 = await stats();
+        const t0 = Date.now() / 1000; await touch('touchStart', [{ ...q, id: 1 }], t0); await sleep(60); await touch('touchEnd', [], t0 + .08);
+        await until(() => !!window.__land, null, 4000); const land = await p.evaluate(() => window.__land);
+        const walked = await until(a => __DDW3.G.tapStats.walk > a, s1.walk, land && land.probe === null ? 4000 : 300), s2 = await stats();
+        tries.push({ at: q, land, before: s1, after: s2 });
+        if (!land || land.probe === null) { ok = !!land && walked && s2.near === s1.near && s2.direct === s1.direct; break; } // (the real thing: it counts, pass or fail)
+        if (walked || s2.near + s2.direct !== s1.near + s1.direct + 1) { ok = false; break; } // (it was over something, and did not reach it)
+        await sleep(600); await liftAll(); await p.evaluate(() => { __DDW3.G.closePanels(); __DDW3.G.walkTo = null; });
+      }
+      await p.evaluate(() => removeEventListener('pointerdown', __landFn, true));
+      check(ok, `${tag}: a real tap on empty ground walks her there`, tries);
       await p.evaluate(() => { __DDW3.G.walkTo = null; });
     }
   }
