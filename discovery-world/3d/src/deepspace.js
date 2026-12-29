@@ -341,11 +341,11 @@ export function initDeep(G, api) {
   function showHud(on) {
     if (on && !hud) {
       hud = document.createElement('div'); hud.id = 'deepHud';
-      hud.append(button('deepMap', '🗺️', 'picture map: where shall we fly?', openMap, { top: '116px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
-        button('deepWalk', '🧑‍🚀', 'float outside the rocket', () => S.mode === 'fly' ? startWalk() : backToRocket(), { top: '116px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' }),
-        button('deepLand', '🛬', 'land here', land, { top: '184px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
-        button('deepDock', '🛰️', 'dock at Star Station', () => dock(), { top: '184px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
-        button('deepInside', '🚪', 'go inside Star Station', () => goInside(), { top: '184px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' }), // (build 196) (touch: two rows at the right edge, above JUMP; only what can be used here is shown)
+      hud.append(button('deepMap', '🗺️', 'picture map: where shall we fly?', openMap, { top: '122px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepWalk', '🧑‍🚀', 'float outside the rocket', () => S.mode === 'fly' ? startWalk() : backToRocket(), { top: '122px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepLand', '🛬', 'land here', land, { top: '188px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepDock', '🛰️', 'dock at Star Station', () => dock(), { top: '188px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepInside', '🚪', 'go inside Star Station', () => goInside(), { top: '188px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' }), // (build 196) (touch: two rows at the right edge, above JUMP; only what can be used here is shown)
         button('deepDown', '⬇️', 'float down', () => { if (S.walk) S.walk.down = .9; }, { bottom: 'calc(22px + max(0px, var(--sab, 0px) - 8px))', right: 'calc(210px + max(0px, var(--sar, 0px) - 10px))' }),
         button('deepRise', '⏫', 'fly up', () => { S.climb = 1; }, { bottom: 'calc(92px + max(0px, var(--sab, 0px) - 8px))', right: 'calc(210px + max(0px, var(--sar, 0px) - 10px))' }), // (build 135) hold to fly up or down,
         button('deepSink', '⏬', 'fly down', () => { S.climb = -1; }, { bottom: 'calc(22px + max(0px, var(--sab, 0px) - 8px))', right: 'calc(210px + max(0px, var(--sar, 0px) - 10px))' })); // so she can reach the wormholes without the map

@@ -73,7 +73,7 @@ export function initOcean(G, api) {
     Object.assign(b.style, { position: 'fixed', fontSize: '30px', width: '62px', height: '62px', borderRadius: '20px', zIndex: 60, ...place }); return b;
   }
   function showHud(on) {
-    if (on && !hud) { hud = document.createElement('div'); hud.id = 'oceanHud'; hud.append(button('oceanMap', '🗺️', 'picture map: where shall we sail?', openMap, { top: '116px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }), button('oceanLand', '⚓', 'land here', land, { top: '184px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }), button('oceanDive', '🤿', 'scuba dive under the water', dive, { top: '116px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' })); document.body.appendChild(hud); }
+    if (on && !hud) { hud = document.createElement('div'); hud.id = 'oceanHud'; hud.append(button('oceanMap', '🗺️', 'picture map: where shall we sail?', openMap, { top: '122px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }), button('oceanLand', '⚓', 'land here', land, { top: '188px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }), button('oceanDive', '🤿', 'scuba dive under the water', dive, { top: '122px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' })); document.body.appendChild(hud); }
     if (hud) hud.style.display = on ? '' : 'none';
   }
   function refreshHud() { if (!hud || !S) return; hud.querySelector('#oceanLand').style.display = S.near ? '' : 'none'; hud.querySelector('#oceanLand').textContent = S.near === HOME ? '🏠' : '⚓'; }
