@@ -40,7 +40,7 @@ export function paintSky() {
     base.push(c); const r = Math.round(c[0] * 255), g = Math.round(c[1] * 255), b = Math.round(c[2] * 255); for (let x = 0, k = y * W * 4; x < W; x++, k += 4) { out[k] = r; out[k + 1] = g; out[k + 2] = b; out[k + 3] = 255; }
   }
   // 1b. a soft rainbow standing on the horizon (one per turn of the picture, so it comes by now and then as the sky drifts)
-  { const pd = W * SKY_REPEAT / 360, cx = 128 * pd / 2.84, RAD = 10.5, BAND = 2.2, cols = ['#ff6f8f', '#ffa45c', '#ffe066', '#7fe08a', '#6cc4ff', '#b48cff'].map(hex);
+  { const pd = W * SKY_REPEAT / 360, cx = 137 * pd, /* (just outside the right of her view at the start: it drifts in during the first minutes) */ RAD = 10.5, BAND = 2.2, cols = ['#ff6f8f', '#ffa45c', '#ffe066', '#7fe08a', '#6cc4ff', '#b48cff'].map(hex);
     for (let y = Math.max(0, Math.floor(rowOf(-1))); y <= Math.min(H - 1, Math.ceil(rowOf(RAD + 1))); y++) { const e = rowDeg(y);
       for (let x = Math.floor(cx - (RAD + 1) * pd); x <= cx + (RAD + 1) * pd; x++) { const az = (x - cx) / pd, r = Math.hypot(az, e), t = (RAD - r) / BAND; if (t <= 0 || t >= 1) continue;
         const f = t * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(f)), c = mix3(cols[i], cols[i + 1], f - i), a = .5 * sstep(0, .14, t) * sstep(1, .86, t) * sstep(-.5, 3, e);
@@ -88,5 +88,5 @@ export function makeEarthSky() {
   const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms,
     vertexShader: `uniform float drift; varying vec2 vUv; void main(){ vUv = vec2(uv.x * ${SKY_REPEAT}. + drift, uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
     fragmentShader: 'uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.); }' }));
-  return { mesh, tex, update(t) { uniforms.drift.value = (t * .0011) % 1; } }; // (about a fifth of a degree a second)
+  const sky = { mesh, tex, offset: 0 /* (a test can turn the sky) */, update(t) { uniforms.drift.value = (t * .0011 + sky.offset) % 1; } }; return sky; // (about a fifth of a degree a second)
 }
