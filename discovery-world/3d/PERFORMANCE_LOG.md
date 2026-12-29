@@ -4,6 +4,14 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 302, scenery, whole outfits, smoother arrivals (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 301, 2 runs per place, one in each order; no spot flagged slower: seaside −3.5 %, Uranus +2.7 %, Toy +2.8 %,
+  Venus −1.9 %, Pluto +0.2 %. The same file against itself measured −2.6 % on the same day, so differences this small are
+  the machine. Earlier runs of the scenery slice alone against build 291: Toy +1.6 % (5 runs), Volcano +1.2 % (6 runs),
+  Underground +1.2, Bubble +1.9, Mars −3.4, Pier −7.0, Woods, Frosty and Wacky −2.9, Trail −1.7, Hills −0.9, Farm +0.1,
+  Upside-Down +0.2 %.
+- Left out: new trims on Uranus's Ice Palace, about 3 ms (5 %) slower right in front of it.
+
 ## Build 301, a small error never ends her game (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
 - Against build 300, 8 runs, four in each order: −34 57.5 → 59.0, −50 56.0 → 57.4, −70 54.4 → 55.4, −88 57.8 → 59.1 ms;
   all spots +2.3 %, every spot "same" in every run, draw calls the same (±1). The first four runs averaged +5.4 %, so

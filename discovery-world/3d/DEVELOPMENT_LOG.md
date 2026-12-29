@@ -47,7 +47,11 @@ are in `PERFORMANCE_LOG.md`.
   the same protection. `tests/start-over-sure.cjs` is new.
 
 ### Tests of the final build 302
-- Tests: RESULTS302
+- Tests: all on the final build-302 file, desktop browser with software rendering, not on an iPhone. `node --test` 214/214.
+  Full smoke test **350/350**, run alone. All 48 feature tests of the slices passed. Two needed another run:
+  `multiplayer.cjs` failed one check beside other browser jobs (back in the room after a reload) and passed **20/20** alone;
+  `start-over-sure.cjs` **7/7**, four times, after its own check for the restarted page was corrected (it looked before
+  the page's load event). Speed: see `PERFORMANCE_LOG.md`.
 
 ## Checkpoint: build 301 — A SMALL ERROR NEVER ENDS HER GAME
 - One error in any toy used to stop the whole world (the next frame was only asked for at the end of the last one), and the
