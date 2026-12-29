@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { makeLife } from '../src/life.js';
-import { followLine, ROOM, LANES2, LANES3, HER, GAP, GAP_AHEAD, BACK, TURN, TIGHT } from '../src/follow-line.js';
+import { followLine, ROOM, LANES2, LANES3, HER, GAP, GAP_AHEAD, BACK, BACK_R, TURN, TIGHT } from '../src/follow-line.js';
 
 // what the three systems do each frame: say how long their friends are, then read everybody's place
 const R = { pet: .82, dino: .9, biscuit: 1.25, pom: 1.15, twinkle: .85, pal: 1.05, unicorn: 1.9, fluff: .75 };
@@ -57,7 +57,9 @@ test('a real turn moves only the friends who must change sides; a wiggle moves n
   assert.ok(crossed <= before.length / 2, crossed + ' of ' + before.length + ' friends had to change sides');
   // a small crowd all follows behind, so after a real turn all of it comes round
   followLine.update(9000, 1); const small = [['pet', 'pet'], ['pal'], []]; assert.ok(lineUp(...small).every(q => q.off < 0));
-  x = 9000; for (let i = 0; i < 60; i++) { x -= .1; followLine.update(x, -1); } assert.ok(lineUp(...small).every(q => q.off > 0));
+  // ...one at a time, one more for every PEEL metres she walks on, not all at once through each other
+  x = 9000; let seen = 0; for (let i = 0; i < 60; i++) { x -= .1; followLine.update(x, -1); const round = lineUp(...small).filter(q => q.off > 0).length; assert.ok(round - seen <= 1, 'two friends came round in one step'); seen = round; }
+  assert.equal(seen, 3, 'after 6 m everybody is behind her again');
 });
 
 test('the line swaps sides only after she has really walked the other way', () => {

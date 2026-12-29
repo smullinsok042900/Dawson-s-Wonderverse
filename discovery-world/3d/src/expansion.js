@@ -137,9 +137,23 @@ export function initExpansion(G, api) {
   // big soft hills far behind, so the new land doesn't end in nothing
   for (let x = 430; x < 910; x += 46) { const h = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), mat(pick(['#9fdc9a', '#8fd18f', '#b1e3a3']), { r: .95, cc: 0 })); h.scale.set(28 + rnd(10), 10 + rnd(8), 14); h.position.set(x + rnd(20), -3, -42 - rnd(10)); h.receiveShadow = true; scene.add(h); }
   // trees along the back of the outdoor neighbourhoods
-  for (const [a, b] of [[432, 546], [672, 786]]) for (let x = a + 4; x < b; x += 9 + rnd(6)) { const z = -8.5 - rnd(3); if (a === 672 && [682, 724, 766].some(gx => Math.hypot(x - gx, z + 11) < 7.5)) continue; /* (build 125: no tree growing through a greenhouse) */ api.makeTree(scene, x, z, .9 + Math.random() * .3); }
-  for (let x = -268; x < -152; x += 6 + rnd(4)) api.makeTree(scene, x, -7.5 - rnd(4), 1 + Math.random() * .35); // (the woods: a real forest behind the path)
-  for (let x = -532; x < -410; x += 13 + rnd(5)) api.makeTree(scene, x, -12 - rnd(3), 1 + Math.random() * .3); // (build 35: a few trees behind the farm fields)
+  // (overlap pass) They were placed with a fresh random number on every load, so on some days a tree grew out of the
+  // Trail's cliff, through one of the woods' own big trees, out of a haystack or a greenhouse, and no fixed review
+  // picture ever showed the same one twice. Now the rows come from a fixed seed (the same trees every time) and a tree
+  // that would stand in one of the things below is planted beside it instead (never left out).
+  { let seed = 20240607; const rr = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, ri = n => Math.floor(rr() * n);
+    // [from, to] along the path of what stands in each row's strip of ground (tools/overlap-tour.cjs earth, BAND=-16,-5.5)
+    const TRAIL = [[454.7, 465.3], [502.7, 513.3]], LAB = [[676.9, 687.1], [710.5, 729.1], [760.9, 771.1]], HAY = [[-522, -520], [-516.4, -514.6], [-461.9, -460.1], [-456, -454], [-442.8, -441.2], [-435.4, -433.6]],
+      WOODS = [[-267.4, -260.4], [-257.3, -254.8], [-245.2, -242.9], [-228.4, -225.6], [-218.3, -215.8], [-208.2, -205.9], [-197.4, -194.6], [-172.8, -170.3], [-158.2, -155.9]];
+    let last = -1e9;
+    const plant = (x, z, s, keep, room) => { // (room: the tree's own half width; it goes to the nearer free side, or the other one if a tree stands there already)
+      for (let pass = 0; pass < 3; pass++) for (const [a, b] of keep) if (x > a - room && x < b + room) { const lo = a - room, hi = b + room; x = (x - lo < hi - x && lo - last > 2.6) || hi - last < 2.6 && lo - last > 2.6 ? lo : hi; }
+      if (x - last < 2.2) x = last + 2.2 + rr(); // (never two trunks in one spot)
+      for (const [a, b] of keep) if (x > a - room && x < b + room) x = b + room;
+      last = x; api.makeTree(scene, x, z, s); };
+    for (const [a, b] of [[432, 546], [672, 786]]) { last = -1e9; for (let x = a + 4; x < b; x += 9 + ri(6)) plant(x, -8.5 - ri(3), .9 + rr() * .3, a === 432 ? TRAIL : LAB, 1.9); }
+    last = -1e9; for (let x = -268; x < -152; x += 6 + ri(4)) plant(x, -7.5 - ri(4), 1 + rr() * .35, WOODS, 1.7); // (the woods: a real forest behind the path)
+    last = -1e9; for (let x = -532; x < -410; x += 13 + ri(5)) plant(x, -12 - ri(3), 1 + rr() * .3, HAY, 1.4); } // (build 35: a few trees behind the farm fields)
   // the sea behind the beach (one big shared plane; it gently bobs)
   const seaW = makeSea(140, 60, 60, 18), sea = seaW.mesh; /* (build 53: rolling waves instead of a flat blue sheet) */ sea.position.set(-86, .02, -38); scene.add(sea); G.sea = sea; { const head = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), mat('#7fcf7a', { r: .95, cc: 0 })); head.scale.set(9, 2.6, 22); head.position.set(-158, -1.2, -30); head.receiveShadow = true; scene.add(head); } /* (build 60: a grassy headland where the beach meets the woods, so the sea tucks behind it instead of ending in a straight cut) */
   const foam = new THREE.Mesh(new THREE.PlaneGeometry(140, .9, 1, 1), mat('#ffffff', { r: .6, cc: 0 })); foam.rotation.x = -Math.PI / 2; foam.position.set(-86, .03, -8.2); scene.add(foam); G.foam = foam;
