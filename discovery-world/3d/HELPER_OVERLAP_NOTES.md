@@ -33,7 +33,7 @@ Everything here was measured on a desktop (software rendering, or node without a
   of follower and measures on every frame how much they stand inside each other or her; `shots`/`spots` take pictures.
 - Checks so it cannot quietly return: `tests/overlap-planets.test.mjs` (every place, no overlap the baseline does not
   know; runs with `node --test tests/*.test.mjs`), `tests/overlap-core.test.mjs` (the detector itself),
-  the followers get their own test with their commit.
+  `tests/follow-line.test.mjs` (the followers' line-up, with the real steering).
 
 Known blind spots of the detector (say so rather than trust it blindly):
 - two things built ONE STRAIGHT AFTER THE OTHER that share space count as one built thing (that is how a trunk and its
@@ -46,9 +46,18 @@ Known blind spots of the detector (say so rather than trust it blindly):
 
 ## What it found, ranked (most often seen first)
 
-1. **IN WORK (a separate commit after this one). The friends who follow her stand inside each other and inside her**
-   (everywhere, all the time). Three separate pieces of code line them up (`friends.js` + `life.js`, `expansion.js`,
-   `main.js`) and none knows about the others.
+1. **FIXED. The friends who follow her stand inside each other and inside her** (everywhere, all the time). Three
+   separate pieces of code lined them up (`friends.js` + `life.js`, `expansion.js`, `main.js`) and none knew about the
+   others; at every turn every line ran through her; while she ran each kind fell behind by a different amount.
+   Now one line-up (`src/follow-line.js`): each friend gets the room of its real length; the nearest stands a clear
+   step from her; behind her they fill only the piece of path that shows beside the arrow pad (two lanes, three when
+   there are more), the rest go ahead of her; "behind" changes sides only after she has walked 2.2 m the other way and
+   then only the friends who must change sides do; everybody is carried along at her real speed. Speech bubbles: a
+   friend's own remark waits while a neighbour within 2 m is talking.
+   In the page (desktop, 16 bodies): frames with friends inside each other 99.3% -> 8.1%, somebody inside her
+   21.7% -> 0%, a friend covering her on the screen 67% -> 1.6%, looks with two bubbles on each other 37% -> 0%.
+   STILL TO DO: after a real turn the friends cross over (20-25% of those frames have two of them overlapping), and
+   when she faces left the friends ahead of her reach under the arrow pad (about 3 of 15).
 2. **FIXED. Upside-down land: hanging trees grew through the hanging houses and through the castle's rooms** (18
    overlaps: canopies in walls, roofs, the long table). 46 trees were scattered along the sky land, then two houses and
    the walk-in castle were put in the same strip. Trees now hang beside a house or behind the castle (`upside.js`).

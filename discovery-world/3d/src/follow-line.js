@@ -81,10 +81,11 @@ function place(p, n, commit) {
   return kf;
 }
 
-/** how much of the path a friend needs: its real length, measured once (box = a THREE.Box3 of the caller's to measure with) */
+/** how much of the path a friend needs: its real length (box = a THREE.Box3 of the caller's to measure with). Measured on the
+ *  1st, 40th and 160th frame it follows and the longest kept: a friend that has just joined is still popping in, small. */
 export function roomOf(o, box, fallback = ROOM.pet) {
-  const u = o.userData; if (u.lineRoom) return u.lineRoom;
-  box.setFromObject(o); if (box.isEmpty()) return fallback;
-  const len = Math.max(box.max.x - box.min.x, box.max.z - box.min.z); if (!(len > .3)) return fallback;   // (not loaded yet, or still popping in)
-  return (u.lineRoom = Math.max(.6, Math.min(2.2, len * .85 + .15)));
+  const u = o.userData, n = u.lineSeen = (u.lineSeen || 0) + 1; if (n !== 1 && n !== 40 && n !== 160) return u.lineRoom || fallback;
+  box.setFromObject(o); if (box.isEmpty()) return u.lineRoom || fallback;
+  const len = Math.max(box.max.x - box.min.x, box.max.z - box.min.z); if (!(len > .3)) return u.lineRoom || fallback;   // (not loaded yet)
+  return (u.lineRoom = Math.max(u.lineRoom || 0, fallback * .8, Math.min(2.2, len * .85 + .15)));
 }
