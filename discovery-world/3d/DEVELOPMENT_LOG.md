@@ -6,6 +6,35 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 304 — FRIENDS SIDE BY SIDE, AN EASIER DRESS-UP MENU, A START OVER NO TAPS CAN SET OFF
+- Three finished slices on top of build 303, together so that they need one full test run.
+
+### Start over needs a three-second hold (touch helper's work)
+- Start over and putting a copy back need a three-second hold after the first tap (`src/hold-sure.js` replaces
+  `sure-tap.js`). Build 302's guard stopped double taps and quick rows, but a double tap, a pause of 1 to 5 seconds and one
+  more tap still erased the game: measured, 4 of 4 runs.
+- It acts when the finger lifts on the button, after 3 s by the finger's own times and 3 s of drawn frames (one frame counts
+  250 ms at most, so a stall cannot pass for a hold). Sliding off, a second finger, a cancelled touch, a scroll or a hidden
+  page starts again from the beginning. The copy made before erasing (build 300) is kept as before.
+- To check on the real iPhone: holding must not bring up Safari's long-press menu.
+
+### Fewer things inside each other (overlap helper's work)
+- `tools/overlap-audit.mjs` sees inside merged scenery and counts two different things that share space: 171 → 129 on the
+  19 planets, islands and dimensions; `--check` reports new ones. Many of the rest are meant (a post through a table), not all have
+  been looked at yet. Moved: the trees in Upside-Down Land's houses and castle, 29 ground rocks, three mounds on Pluto.
+- `src/follow-line.js`: pets, buddies, baby dinos, paw pals and baby Fluffkins share one line-up (they had three that did not
+  know of each other). In the page at 844x390, frames with two friends inside each other: 6 friends 36.4 → 2.2 %, 15 friends
+  99.3 → 8.1 %; with one inside her 13.9 → 1.5 % and 21.7 → 0 %. Bubbles on each other: 27.7 and 36.6 → 0 %.
+- Left: after she turns round, friends still cross each other for a moment (walking left, 23 % of frames).
+
+### An easier dress-up menu (dress-up helper's work)
+- Picture cards about 81 → 103 px at 844x390, four across; bigger shelves and friends. The 🎲 is a big round button (86 px)
+  beside her friend that wobbles now and then; a 🪞 above it turns her friend all the way round in a golden frame. While dressing,
+  only the menu, these two and the ✔ show.
+
+### Tests of the final build 304
+- Tests: RESULTS304
+
 ## Checkpoint: build 303 — SWIMMING, A LIVING ROCKET, A SKY DIVE THAT LISTENS, MORE DRESS-UP
 - Five finished slices (four made as builds 296 to 299, never published, and the sky-dive fix) on top of build 302, together so that they need one full test run.
 
