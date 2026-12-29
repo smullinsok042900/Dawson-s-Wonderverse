@@ -10,6 +10,7 @@ import { holdButtons } from './hold-sure.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { makeEarthSky } from './earth-sky.js';
 import { Sound, NOTES } from './audio.js';
 import { initAdventures, destinationArt } from './adventures.js';
 import { MAP_THUMBS } from './map-thumbs.js';
@@ -108,12 +109,8 @@ scene.add(sun, sun.target);
 // a soft cool light from behind: it outlines everything with a gentle rim, so shapes look rounder and more real
 const rim = new THREE.DirectionalLight('#d6e4ff', LIGHT.rim); rim.position.set(-6, 7, -12); scene.add(rim);
 // gradient sky dome + puffy clouds
-const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color('#7fb2ff') }, mid: { value: new THREE.Color('#c9b8ff') }, bot: { value: new THREE.Color('#ffd6ec') } },
-  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > .15 ? mix(mid, top, smoothstep(.15,.7,h)) : mix(bot, mid, smoothstep(-.1,.15,h)); gl_FragColor = vec4(c,1.); }',
-}));
+// (sky) one painted picture: the same gradient as before, a warm horizon and soft drifting clouds over every district (earth-sky.js)
+const earthSky = makeEarthSky(), sky = earthSky.mesh;
 scene.add(sky);
 const cloudMat = toy('#ffffff', { r: .9, cc: 0, em: '#fff4fb', ei: .35 });
 // (build 63) each cloud is ONE mesh (its five puffs merged): 1 draw call instead of 5, so the wider camera view costs less
@@ -1289,7 +1286,7 @@ function updateCamera(dt) {
   if (G.camOverride && G.camOverride.coaster && !(player.ride && player.ride.type === 'coaster')) G.coasterOff(); // (build 69: left the coaster another way, e.g. the map)
   if (G.camOverride) { const o = G.camOverride; camera.position.set(...o.pos); if (o.up) camera.up.set(...o.up); else camera.up.set(0, 1, 0); camera.lookAt(...o.look); } else if (camera.up.y !== 1) camera.up.set(0, 1, 0);
   { const z = G.camOverride && G.camOverride.fov; if (z ? camera.fov !== z : G.camZoomed) { camera.fov = z || fovFor(camera.aspect); camera.updateProjectionMatrix(); G.camZoomed = !!z; } } // (build 220: a ride camera can zoom, the telescope; back to the normal view after) /* (build 164: a ride camera can roll; the normal camera never does) */ // (close-up camera for checking models)
-  sky.position.x = camT.x; // the sky dome travels with you (the world is wider than the dome now)
+  sky.position.x = camT.x; if (sky.visible) earthSky.update(T); // the sky dome travels with you (the world is wider than the dome now); its clouds drift
   { const tex = 26 / 2048, sx = Math.round(camT.x / tex) * tex, sy = Math.round(Math.max(0, camT.y) / tex) * tex; const o = G.sunOff; if (o) sun.position.set(sx + o[0], o[1] + sy, o[2]); else sun.position.set(sx - 7, 16 + sy, 10); sun.target.position.set(sx, sy, 0); } // (snapped to shadow texels: no shimmering)
 }
 
