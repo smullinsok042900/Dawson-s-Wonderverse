@@ -143,7 +143,7 @@ const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.
   const glow = g.createRadialGradient(32, 32, 0, 32, 32, 30); glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(.16, 'rgba(255,255,255,.6)'); glow.addColorStop(.45, 'rgba(255,255,255,.16)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = glow; g.fillRect(0, 0, 64, 64);
   const star = (R, r, rot) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, R); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); for (let i = 0; i < 8; i++) { const a = rot + i * Math.PI / 4, q = i % 2 ? r : R; g.lineTo(32 + Math.cos(a) * q, 32 + Math.sin(a) * q); } g.closePath(); g.fill(); };
   star(31, 4.2, 0); star(17, 3.4, Math.PI / 4); return new THREE.CanvasTexture(c); })();
-const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .42, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .58, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 pts.frustumCulled = false; scene.add(pts);
 const tmpC = new THREE.Color();
 function burst(x, y, z = 0, colors = ['#fff', '#ffe36e', '#ff9fd8'], n = 16, sp = 3) {
