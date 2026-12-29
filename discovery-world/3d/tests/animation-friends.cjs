@@ -55,8 +55,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     check('...smoothly: no jump between two frames', rate(r, 'lift') < 4 && rate(r, 'sy') < 9, `up to ${fx(rate(r, 'lift'))} m/s, squash ${fx(rate(r, 'sy'))}/s`); }
 
   // ---- 1b. (animation pass 4) the hello wave: the arm swings up, waves, and comes back down by itself while she still stands there ----
-  { const up = r.filter(s => s.arm > 1.2).length, first = r.findIndex(s => s.arm > .25), jump = rate(r, 'arm');
-    check('the Painter Bunny waves hello: the arm swings up (it does not jump up in one frame)', up > 2 && first > 0 && jump < 16, `${up} frames with the arm up, fastest ${fx(jump)} rad/s`);
+  { const up = r.filter(s => s.arm > 1.2).length, first = r.findIndex(s => s.arm > .25);
+    // the most the arm may turn in one frame of d seconds: the swing up eases at 9 a second over 2.1 rad, the wave itself turns
+    // at 6 rad/s at most (so 0.33 rad in a 60 fps frame; never the whole 1.6 rad at once unless a frame lasts a quarter second)
+    let over = 0, worst = 0; for (let i = 1; i < r.length; i++) { const d = Math.min(.25, Math.max(r[i].dt, 1 / 60)), step = Math.abs(r[i].arm - r[i - 1].arm), most = 2.1 * (1 - Math.exp(-9 * d)) + 6 * d + .03; if (step > most) over++; worst = Math.max(worst, step / most); }
+    check('the Painter Bunny waves hello: the arm swings up (it does not jump up in one frame)', up > 2 && first > 0 && over === 0, `${up} frames with the arm up, ${over} frames too fast, the fastest at ${fx(100 * worst, 0)}% of what the ease allows`);
     const down = await until(() => { const a = __rec.who.agent; return Math.abs(__DDW3.player.x - a.x) < 3 && a.who.parts.arm.rotation.z * (a.who.parts.armS || 1) < .3; }, null, 12000);
     check('...and the wave ends by itself while she still stands near', down, JSON.stringify(await ev(() => { const a = __rec.who.agent; return { arm: +(a.who.parts.arm.rotation.z * (a.who.parts.armS || 1)).toFixed(2), dx: +(__DDW3.player.x - a.x).toFixed(2) }; }))); }
 
@@ -66,6 +69,9 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // she steps back so she does not stand in front of it on the screen
   await ev(() => { const a = __rec.who.agent; a.state = 'idle'; a.timer = 30; a.cool = 30; }); // (it stays where it is: a curious bunny would follow her and she would stand in front of it again)
   await walkUntil('ArrowLeft', () => __DDW3.player.x < __rec.who.agent.x - 2.2); await sleep(900);
+  // (with ?norender nothing is drawn, so nothing moves the bunny's bones to where it stands and a finger cannot find it:
+  //  do here what drawing a frame does, and only that)
+  await ev(() => { const a = __rec.who.agent; a.root.updateMatrixWorld(true); a.root.traverse(o => { if (o.isSkinnedMesh) { o.skeleton.update(); o.boundingSphere = null; o.boundingBox = null; } }); });
   const spot = await ev(() => { const a = __rec.who.agent; return __DDW3.toScreen(a.x, a.baseY + .9, a.z); });
   await recStart(); await page.touchscreen.tap(spot.x, spot.y);
   await until(() => __rec.s.some(s => s.tapped > 0), null, 5000); await sleep(1900); r = await recStop();

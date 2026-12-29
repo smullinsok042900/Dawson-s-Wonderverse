@@ -247,7 +247,7 @@ export function makeCreature(kind, style = {}) {
   }
   return {
     kind, root: P.root, parts: P, update, anim: A, /* (animation pass) the live blend values, for the tests: __DDW3.G.anim */
-    hello() { if (!A.act && A.run < .05) { A.act = kind === 'jelly' ? 'jiggle' : 'wave'; A.actT = 0; A.idle = 0; A.helloAct = true; } }, /* (animation pass 4) she waves back at a friend who says hello (only while she stands still) */
+    hello() { if (A.act || A.run >= .05) return false; A.act = kind === 'jelly' ? 'jiggle' : 'wave'; A.actT = 0; A.idle = 0; A.helloAct = true; return true; }, /* (animation pass 4) she waves back at a friend who says hello (only while she stands still) */
     tickle() { A.react = 1; A.act = null; A.helloAct = false; A.idle = 0; A.squash.v += kind === 'jelly' ? -16 : 8; },
     cheer() { A.squash.v += 8; A.react = Math.max(A.react, .6); },
   };
