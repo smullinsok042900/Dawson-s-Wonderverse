@@ -11,7 +11,7 @@
 //   - a top button or JUMP does not also tap the 3D world under it (no walking, no tapping a toy);
 //   - a wobbly double touch on 🗺️ opens the map and does NOT also travel by the picture that appears under the finger;
 //   - grown-ups only: a quick tap on ⚙️ does not open the grown-ups' panel (it needs a hold), and a fast double tap on
-//     "Start over" does not erase anything (the second tap must come a moment later);
+//     "Start over" does not erase anything, and nor does a row of taps (only a 3 s hold does);
 //   - the keyboard and the test hooks still work.
 // DESKTOP (software rendering) results that imitate a phone. They say nothing about how it feels in a real hand: see
 // HELPER_TOUCH_NOTES.md for what to try on the iPhone.
@@ -99,19 +99,18 @@ async function run(b, size) {
         await p.evaluate(() => { window.__notReloaded = true; document.querySelector('#perfPanel [data-a=wipe]').scrollIntoView({ block: 'center' }); }); await sleep(400);
         const w = await centre('#perfPanel [data-a=wipe]'); const d0 = Date.now() / 1000, dq = [{ ...w, id: 1 }]; await touch('touchStart', dq, d0); await touch('touchEnd', [], d0 + .04); await touch('touchStart', dq, d0 + .16); await touch('touchEnd', [], d0 + .2); await sleep(2000); // (real finger times, 0.16 s apart: at 1-2 frames a second the second tap would else really come a second later)
         const st = await p.evaluate(() => ({ kept: window.__notReloaded === true && !__DDW3.G.erasing, armed: document.querySelector('#perfPanel [data-a=wipe]').dataset.armed === '1' })).catch(() => ({ kept: false }));
-        const kept = st.kept; check(kept && st.armed, `${tag}: a fast double tap on "Start over" only arms it (it asks again) and erases nothing`, st);
-        // the same on a phone that is busy for 1.6 s just as the first tap is handled (a slow frame), and then a whole row of
-        // quick taps: nothing is erased, however late the taps are handled
-        if (kept) { await sleep(6000);
-          await p.evaluate(() => { window.__clicks = 0; document.getElementById('perfPanel').addEventListener('click', () => { if (!window.__clicks++) { const t = performance.now(); while (performance.now() - t < 1600); } }); /* (added last, so it is busy just AFTER the game has asked: the dangerous moment) */ });
+        const kept = st.kept; check(kept, `${tag}: a fast double tap on "Start over" erases nothing`, st);
+        // the same on a phone that is busy for 1.6 s just as the first tap is handled (a slow frame), and then, with the question
+        // still showing, a whole row of quick taps and a last single one after a pause: no number of taps erases (src/hold-sure.js)
+        if (kept) { await until(() => document.querySelector('#perfPanel [data-a=wipe]').dataset.armed !== '1', null, 20000);
+          await p.evaluate(() => { window.__clicks = window.__downs = 0; document.getElementById('perfPanel').addEventListener('pointerdown', () => { window.__downs++; }); document.getElementById('perfPanel').addEventListener('click', () => { if (!window.__clicks++) { const t = performance.now(); while (performance.now() - t < 1600); } }); /* (added last, so it is busy just AFTER the game has asked: the dangerous moment) */ });
           const t0 = Date.now() / 1000, q = [{ ...w, id: 1 }]; await Promise.all([touch('touchStart', q, t0), touch('touchEnd', [], t0 + .04), touch('touchStart', q, t0 + .16), touch('touchEnd', [], t0 + .2)]);
-          await until(() => window.__clicks === undefined || window.__clicks >= 2, null, 15000); await sleep(2500);
-          const busy = await p.evaluate(() => ({ kept: window.__notReloaded === true && !__DDW3.G.erasing, taps: window.__clicks })).catch(() => ({ kept: false }));
+          await until(() => window.__downs === undefined || window.__downs >= 2, null, 15000); await sleep(2500);
+          const busy = await p.evaluate(() => ({ kept: window.__notReloaded === true && !__DDW3.G.erasing, taps: window.__downs })).catch(() => ({ kept: false }));
           check(busy.kept && busy.taps >= 2, `${tag}: a double tap on "Start over" while the phone is busy erases nothing either`, busy);
-          await until(() => document.querySelector('#perfPanel [data-a=wipe]').dataset.armed !== '1', null, 20000); // (the question has gone away again; a tap on a question that has waited calmly is rightly the second one)
-          const r0 = Date.now() / 1000; for (let i = 0; i < 12; i++) { await touch('touchStart', q, r0 + i * .25); await touch('touchEnd', [], r0 + i * .25 + .05); } await sleep(1500);
-          const row = await p.evaluate(() => ({ kept: window.__notReloaded === true && !__DDW3.G.erasing, taps: window.__clicks })).catch(() => ({ kept: false }));
-          check(row.kept && row.taps > busy.taps, `${tag}: a whole row of quick taps on "Start over" erases nothing`, row); }
+          const r0 = Date.now() / 1000; for (let i = 0; i < 12; i++) { await touch('touchStart', q, r0 + i * .25); await touch('touchEnd', [], r0 + i * .25 + .05); } await sleep(2500); { const r1 = Date.now() / 1000; await touch('touchStart', q, r1); await touch('touchEnd', [], r1 + .05); } await sleep(1500);
+          const row = await p.evaluate(() => ({ kept: window.__notReloaded === true && !__DDW3.G.erasing, taps: window.__downs })).catch(() => ({ kept: false }));
+          check(row.kept && row.taps >= busy.taps + 13, `${tag}: a whole row of quick taps, a pause and one more tap on "Start over" erases nothing`, row); }
         if (kept) { await sleep(4500); const c = await centre('#perfPanel [data-a=close]'); if (c) await tapAt(c); await sleep(500); }
       }
     } }

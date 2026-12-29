@@ -83,7 +83,7 @@ What the checks cover (`tools/touch-checks.cjs`, used by both scripts; every tou
 - JUMP, its padding and a top button never tap the world or walk her.
 - A double touch on 🗺️ opens the map without travelling, and ✖ closes it.
 - The → key and the space bar still work, and the test hooks are there.
-- A quick tap on ⚙️ does not open the grown-ups' panel, but a hold does. A fast double tap on "Start over" only arms it and erases nothing.
+- A quick tap on ⚙️ does not open the grown-ups' panel, but a hold does. No number of taps on "Start over" erases anything.
 
 If a check fails, first find out whether the game or the check is wrong (the project's rule). The thresholds most likely
 to need adjusting after a first real run are the hit sizes of the top buttons, which are limited by the 5 px gap between
@@ -100,7 +100,7 @@ them and by a second row of buttons.
 7. **Taps in the world:** Tap just beside a toy or an animal: it answers. Tap empty ground: she walks there after the finger lifts. A slide across the picture does not move her.
 8. **Feedback:** Every button lights up the instant it is touched, and the pad ticks. (The iPhone cannot buzz from a web page, so there is no vibration there.)
 9. **Edges:** With the notch on the left and then on the right, the pad, JUMP and 🐾 are fully visible and easy to reach, and nothing sits under the Home bar. Try 🎨 at the paint wall: every colour can be picked.
-10. **Grown-ups only:** ⚙️ opens only when held. "Start over" needs two separate taps, the second at least about a second after the first.
+10. **Grown-ups only:** ⚙️ opens only when held. "Start over" asks on the first tap; then it must be held for 3 seconds, until the bar is full, and let go on the button.
 
 Tell us anything that feels too sensitive (for example, she starts walking when she meant to rest a thumb) or not
 sensitive enough. The dead zone (`dead = padR * .22`), the off-pad radius (`padR * 1.3`), the tap slide limit (18 px),
