@@ -341,14 +341,14 @@ export function initDeep(G, api) {
   function showHud(on) {
     if (on && !hud) {
       hud = document.createElement('div'); hud.id = 'deepHud';
-      hud.append(button('deepMap', '🗺️', 'picture map: where shall we fly?', openMap, { top: '116px', right: '18px' }),
-        button('deepWalk', '🧑‍🚀', 'float outside the rocket', () => S.mode === 'fly' ? startWalk() : backToRocket(), { top: '182px', right: '18px' }),
-        button('deepLand', '🛬', 'land here', land, { top: '248px', right: '18px' }),
-        button('deepDock', '🛰️', 'dock at Star Station', () => dock(), { top: '248px', right: '86px' }),
-        button('deepInside', '🚪', 'go inside Star Station', () => goInside(), { top: '314px', right: '86px' }), // (build 196)
-        button('deepDown', '⬇️', 'float down', () => { if (S.walk) S.walk.down = .9; }, { bottom: '22px', right: '210px' }),
-        button('deepRise', '⏫', 'fly up', () => { S.climb = 1; }, { bottom: '92px', right: '210px' }), // (build 135) hold to fly up or down,
-        button('deepSink', '⏬', 'fly down', () => { S.climb = -1; }, { bottom: '22px', right: '210px' })); // so she can reach the wormholes without the map
+      hud.append(button('deepMap', '🗺️', 'picture map: where shall we fly?', openMap, { top: '116px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepWalk', '🧑‍🚀', 'float outside the rocket', () => S.mode === 'fly' ? startWalk() : backToRocket(), { top: '116px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepLand', '🛬', 'land here', land, { top: '184px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepDock', '🛰️', 'dock at Star Station', () => dock(), { top: '184px', right: 'calc(18px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepInside', '🚪', 'go inside Star Station', () => goInside(), { top: '184px', right: 'calc(86px + max(0px, var(--sar, 0px) - 10px))' }), // (build 196) (touch: two rows at the right edge, above JUMP; only what can be used here is shown)
+        button('deepDown', '⬇️', 'float down', () => { if (S.walk) S.walk.down = .9; }, { bottom: 'calc(22px + max(0px, var(--sab, 0px) - 8px))', right: 'calc(210px + max(0px, var(--sar, 0px) - 10px))' }),
+        button('deepRise', '⏫', 'fly up', () => { S.climb = 1; }, { bottom: 'calc(92px + max(0px, var(--sab, 0px) - 8px))', right: 'calc(210px + max(0px, var(--sar, 0px) - 10px))' }), // (build 135) hold to fly up or down,
+        button('deepSink', '⏬', 'fly down', () => { S.climb = -1; }, { bottom: 'calc(22px + max(0px, var(--sab, 0px) - 8px))', right: 'calc(210px + max(0px, var(--sar, 0px) - 10px))' })); // so she can reach the wormholes without the map
       const stop = () => { if (S) S.climb = 0; }; for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, stop); for (const id of ['deepRise', 'deepSink']) hud.querySelector('#' + id).addEventListener('pointerleave', stop);
       document.body.appendChild(hud);
     }
@@ -466,7 +466,28 @@ export function initDeep(G, api) {
     api.discover('spacewalk');
   }
   function backToRocket() { if (S.mode === 'walk') { S.mode = 'back'; S.backT = 0; S.backFrom = S.walk.pos.clone(); Sound.chime(); refreshHud(); } }
-  function jump() { if (S && S.walk && S.mode === 'walk') S.walk.up = .9; }
+  function jump() { if (S && S.walk && S.mode === 'walk') S.walk.up = .9; else if (S && S.mode === 'fly') S.hop = .8; } // (in the rocket JUMP is a hop upwards)
+  // (touch) TAP A PLANET AND THE ROCKET FLIES THERE, as from the map: a quick tap on the picture, on or near a planet, a
+  // wormhole or a station. The arrows take over at once, as always.
+  const TARGETS = [...BODIES.map(q => q[0]), 'station', 'fixit', 'hoops', 'comet', ...DIMENSIONS.map(d => 'wh:' + d.id)], TV = new THREE.Vector3(), TW = new THREE.Vector3(); let press = null;
+  function targetAt(cx, cy) {
+    const cv = document.getElementById('game'), box = cv.getBoundingClientRect(), cam = G.camera, k = box.height / 2 / Math.tan(cam.fov * Math.PI / 360); let best = null, score = 1;
+    for (const id of TARGETS) { if (id === 'comet' && !SPOTS.comet) continue; targetPos(id, TV); const d = TW.copy(TV).sub(cam.position).length(), body = S.bodies.find(q => q.id === id), r = Math.max(34, (body ? body.r : id.startsWith('wh:') ? 14 : 8) / Math.max(1, d) * k + 12); TV.project(cam); if (TV.z > 1) continue;
+      const q = Math.hypot((TV.x + 1) / 2 * box.width + box.left - cx, (1 - TV.y) / 2 * box.height + box.top - cy) / r; if (q < score) { score = q; best = id; } }
+    return best;
+  }
+  { const cv = typeof document.getElementById === 'function' && document.getElementById('game');
+    if (cv && cv.addEventListener) { cv.addEventListener('pointerdown', e => { press = S && S.mode === 'fly' && !S.warping && !S.inside ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null; });
+      cv.addEventListener('pointerup', e => { const q = press; press = null; if (!q || q.id !== e.pointerId || !S || S.mode !== 'fly' || S.warping || S.inside || performance.now() < quietUntil || e.timeStamp - q.t > 600 || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 18) return; const id = targetAt(q.x, q.y); if (id && id !== S.auto && !(S.near && S.near.id === id)) flyTo(id); }); } }
+  // (touch) HEIGHT BY ITSELF: while she flies forwards, the rocket leans gently to the height of what is ahead of it, so one
+  // thumb on the pad is enough. ⏫, ⏬ and JUMP are stronger and always win.
+  function lean(dt, st) {
+    if (st.y < .1 || S.climb || S.hop > 0) { S.leanT = 0; return 0; }
+    if ((S.leanT = (S.leanT || 0) - dt) <= 0) { S.leanT = .3; S.leanTo = null; let best = 500; F.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+      for (const id of TARGETS) { if (id === 'comet' && !SPOTS.comet) continue; targetPos(id, TV).sub(S.pos); const y = TV.y; TV.y = 0; const d = TV.length(); if (d < 12 || d > best || TV.dot(F) < d * .94) continue; best = d; S.leanTo = S.pos.y + y; } }
+      { const h = S.hoops && S.hoopRace && S.hoops[S.hoopRace.next]; if (h) { TV.copy(h.m.position).sub(S.pos); const y = TV.y; TV.y = 0; const d = TV.length(); if (d < 160 && TV.dot(F) > d * .8) S.leanTo = S.pos.y + y; } } // (on the hoop trail: the next hoop)
+    return S.leanTo == null ? 0 : Math.max(-9, Math.min(9, (S.leanTo - S.pos.y) * .5));
+  }
 
   // ---------- every frame while she is out here ----------
   function ride(dt) {
@@ -484,7 +505,7 @@ export function initDeep(G, api) {
         const top = 90; if (st.y > .1) S.speed = Math.min(top, S.speed + 40 * dt * st.y); else if (st.y < -.1) S.speed = Math.max(-12, S.speed - 60 * dt * -st.y); else S.speed *= Math.exp(-.25 * dt);
       }
       // (build 135) up and down: hold ⏫ or ⏬ (it eases in and out; the autopilot steers height by itself)
-      if (S.climb) S.auto = null; S.vyc = (S.vyc || 0) + ((S.climb || 0) * 32 - (S.vyc || 0)) * Math.min(1, dt * 3); S.pos.y = Math.max(DEEP.oy - 260, Math.min(DEEP.oy + 260, S.pos.y + S.vyc * dt));
+      S.hop = Math.max(0, (S.hop || 0) - dt); if (S.climb || S.hop) S.auto = null; S.vyc = (S.vyc || 0) + ((S.climb || 0) * 32 + (S.hop > 0 ? 22 : 0) + (S.auto ? 0 : lean(dt, st)) - (S.vyc || 0)) * Math.min(1, dt * 3); S.pos.y = Math.max(DEEP.oy - 260, Math.min(DEEP.oy + 260, S.pos.y + S.vyc * dt));
       if (S.climb && !S.told.updown) { S.told.updown = 1; say(S.climb > 0 ? '⏫ Up, up, up!' : '⏬ Down we go!'); }
       F.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw)); S.pos.addScaledVector(F, S.speed * dt);
       // never inside a planet: a soft push back out
@@ -544,5 +565,5 @@ export function initDeep(G, api) {
     sky.mesh.position.copy(cam); sky.U.uTime.value = t;
   }
   return { enter, leave, ride, update, jump, prepare, active: () => !!(S && root && root.visible), state: () => S && { mode: S.mode, x: S.pos.x, y: S.pos.y, z: S.pos.z, speed: S.speed, auto: S.auto, near: S.near && S.near.id, belt: belt.size, got: { ...S.got }, atDock: !!S.atDock, walk: S.walk && S.walk.pos.toArray() }, flyTo: id => S && flyTo(id), dock: () => S && dock(),
-    /** test hooks: where things are, and putting her somewhere */ _t: { yaw: () => S && S.yaw, hoopScale: i => S.hoops[i].m.scale.x, hoopRace: () => S && S.hoopRace && { next: S.hoopRace.next, laps: S.hoopRace.laps, reset: S.hoopRace.reset, speed: S.speed }, stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), comet: () => S && S.comet && { pos: S.comet.g.position.toArray(), ice: S.comet.ice.filter(m => m.visible).map(m => m.position.clone().add(S.comet.g.position).toArray()), got: S.got.ice || 0, yaw: S.yaw, away: S.comet.tail[6].position.clone().normalize().toArray() }, dock: () => SPOTS.dock.toArray(), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
+    /** test hooks: where things are, and putting her somewhere */ _t: { targetAt, screen: id => { targetPos(id, TV).project(G.camera); const r = document.getElementById('game').getBoundingClientRect(); return TV.z > 1 ? null : { x: (TV.x + 1) / 2 * r.width + r.left, y: (1 - TV.y) / 2 * r.height + r.top }; }, yaw: () => S && S.yaw, hoopScale: i => S.hoops[i].m.scale.x, hoopRace: () => S && S.hoopRace && { next: S.hoopRace.next, laps: S.hoopRace.laps, reset: S.hoopRace.reset, speed: S.speed }, stars: () => S.stars.filter(m => m.visible).map(m => m.position.toArray()), hoops: () => S.hoops.map(h => h.m.position.toArray()), cave: () => S && S.cave ? { c: S.cave.C.toArray(), open: S.cave.OPEN.toArray(), r: S.cave.R, got: !S.cave.treasure.visible, spot: SPOTS.cave.toArray() } : null, bodyPos: id => { const b = S && S.bodies.find(q => q.id === id); return b ? [...b.pos.toArray(), b.r] : null; }, babies: () => (S.babies || []).filter(b => !b.got).map(b => [b.id, ...b.m.position.toArray()]), comet: () => S && S.comet && { pos: S.comet.g.position.toArray(), ice: S.comet.ice.filter(m => m.visible).map(m => m.position.clone().add(S.comet.g.position).toArray()), got: S.got.ice || 0, yaw: S.yaw, away: S.comet.tail[6].position.clone().normalize().toArray() }, dock: () => SPOTS.dock.toArray(), place: (x, y, z) => { S.auto = null; S.speed = 0; if (S.walk) S.walk.pos.set(x, y, z); else S.pos.set(x, y, z); } }, startWalk: () => S && startWalk(), back: () => S && backToRocket(), land: () => land() };
 }
