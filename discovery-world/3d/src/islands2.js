@@ -367,6 +367,7 @@ function lavaRaft(k, b) {
         return u >= 1; },
       () => { riding = false; const n = gems.filter(q => q.got).length; best = Math.max(best, n); last = { gems: n }; for (const g of gems) g.m.visible = false; raft.position.set(X0, 0, Z); raft.rotation.z = 0;
         P.x = X1 + 1.5; P.y = 0; P.z = 0; P.vy = 0; S.chime(); k.say(n === 3 ? '🌋 What a raft ride! Tap the raft to ride again!' : `🌋 What a raft ride! You caught ${['no', 'one', 'two'][n]} lava gem${n === 1 ? '' : 's'}. Tap the raft to try again!`, true); });
+    P.ride.cue = () => hopY === 0 && gems.some(g => { const d = g.m.position.x - P.x; return !g.got && d > .2 && d < v * .8 + .6; }) ? 'jump' : null; /* (a gem is coming) */
     P.ride.onJump = () => { if (hopY === 0) { hopV = 5.2; S.boing && S.boing(); } }; };
   k.tapIt(raft, go, X0, 'lavaraftride');
   k.G.lavaRaft = { X0, X1, Z, gems, go, get riding() { return riding; }, get last() { return last; }, get best() { return best; }, raft };

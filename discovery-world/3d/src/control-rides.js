@@ -89,7 +89,7 @@ export function neptuneBungee2(k, X) {
       if (cord.visible) { Bv.set(P.x, P.y + (R.roll ? .2 : 1.2), P.z); cord.position.copy(A).add(Bv).multiplyScalar(.5); const d = Bv.clone().sub(A); cord.scale.set(1, d.length(), 1); cord.quaternion.setFromUnitVectors(up, d.normalize()); }
       return false; }, R => { pearl.visible = false; if (R.quit) { R.back = true; cord.visible = false; lift.position.y = .1; for (const q of balloons) q.m.visible = false; } if (R.back) { P.x = bx - 3.4; P.y = 0; P.z = 0; k.say('🛗 Back down safe! Tap the tower to jump another time!', true); k.disc('neptunebungeeback'); return; } P.x = bx + 5.5; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say(`🪢 ${R.bounces || 0} bounces! Tap the tower to jump again!`, true); k.disc('neptunebungeedone'); });
     R.stick = true; R.spin = 0; R.flipBase = 0; R.flips = 0; // (build 232) ▲ steers here (climb to the giant board, flips); it used to be a JUMP too, so ▲ on the low board jumped instead of climbing
-    R.pawIcon = () => ph === 'ready' && !R.jumpNow ? '🛗' : '⬆️'; R.onPaw = () => { if (ph === 'ready' && !R.jumpNow) { ph = 'back'; R.back = true; k.Sound.tone(440, .15, 'triangle', .05, 1); k.say('🛗 Not today? The lift takes you back down.', true); } else R.onJump(); };
+    R.cue = () => ph === 'ready' && !R.jumpNow ? 'jump' : null; R.pawIcon = () => ph === 'ready' && !R.jumpNow ? '🛗' : '⬆️'; R.onPaw = () => { if (ph === 'ready' && !R.jumpNow) { ph = 'back'; R.back = true; k.Sound.tone(440, .15, 'triangle', .05, 1); k.say('🛗 Not today? The lift takes you back down.', true); } else R.onJump(); };
     R.onJump = () => { if (ph === 'ready') R.jumpNow = true; else if (ph === 'fall') { const stretch = (A.y - (y + 1)) - Lc; if (stretch > 0 && vy > -2) { vy += 5; k.Sound.tone(660, .12, 'triangle', .06, 2); k.api.burst(P.x, P.y, P.z, RB, 8, 1.6); } } };
     k.G.bungee = { R, balloons, pearl, PL, PY, get ph() { return ph; }, bx, T }; };
   const tw = new THREE.Group(); tw.position.set(bx, 0, -4); k.add(tw); k.tapIt(lift, go, bx, 'neptunebungeego'); k.tapIt(tw, go);
@@ -202,7 +202,7 @@ export function neptuneSkyDive(k, X) {
         if (soft) setTimeout(() => k.fact('🪶 You pulled the cords just in time! The parachute tipped up and caught more air, and the air pushed back and slowed you down. That push is called drag.', 'neptuneflare'), 1800);
         G_last.hoops = hoopsGot; G_last.bull = bull; G_last.gusts = R.gusts || 0; G_last.soft = soft; G_last.landV = R.landV; });
     camBtn(k, R);
-    R.onJump = () => { if (ph === 'ready') R.go = true; else if (ph === 'rest') R.go2 = true; else if (ph === 'fall') R.open = true;
+    R.cue = () => ph === 'ready' || ph === 'rest' ? 'jump' : null; R.onJump = () => { if (ph === 'ready') R.go = true; else if (ph === 'rest') R.go2 = true; else if (ph === 'fall') R.open = true;
       else if (ph === 'chute') { if (P.y < 3.6) { if (!R.flare) { R.flare = true; k.Sound.tone(520, .25, 'sine', .07, 1.8); k.api.burst(P.x, P.y + 3, P.z, ['#ffffff', '#cfe3ff'], 10, 1.6); } }
         else if (R.early == null || R.t - R.early > 2.5) { R.early = R.t; k.Sound.tone(330, .12, 'triangle', .05, 1); k.say('🪂 Not yet! Wait until you are nearly down, then press JUMP!', false); } } };
     // (build 233) ▲ ▼ steer here (away and back): they used to be a JUMP too, so steering ▲ opened the parachute at once (and dived her off a cloud island)

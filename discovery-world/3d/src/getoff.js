@@ -13,7 +13,7 @@ export function canGetOff(R) {
   if (R.type === 'coaster') return !R.skip;
   if (R.type === 'kart' || R.type === 'train' || R.type === 'climb') return true;
   if (R.type === 'rocket') return R.phase === 'in';
-  if (R.type === 'wheel') return R.phase === 'wait' || (R.phase === 'ride' && !R.hurry);
+  if (R.type === 'wheel') return R.phase !== 'off' && !R.hurry && !R.away;
   if (R.type === 'slide') return R.len > 60;   // (a long slide or the Sun's coaster; a short one is over before she could press)
   if (R.getOff) return !R.quit;
   return !R.noExit;

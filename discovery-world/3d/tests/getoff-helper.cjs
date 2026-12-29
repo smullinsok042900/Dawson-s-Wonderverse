@@ -1,9 +1,11 @@
 // The one way off every ride (used by the ride tests): the real JUMP must leave her ON the ride, and then the real big 🏁
 // button must be on the screen, on top, big enough for a small finger, and get her off when it is tapped. The caller then
 // checks where she lands. Returns { ok, stays, shown, onTop, size }.
-module.exports = async page => {
+// { jump: 'plays' }: on this ride JUMP is the play itself and may take her to its next part (the vines, the bowling ball), so
+// it is not pressed here; the 🏁 checks are the same.
+module.exports = async (page, { jump = 'stays' } = {}) => {
   if (!await page.evaluate(() => { window.__gr = __DDW3.player.ride; return !!window.__gr; })) return { ok: false, why: 'she is not on a ride' };
-  await page.keyboard.press(' ');
+  if (jump === 'stays') await page.keyboard.press(' ');
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 200)))));
   const stays = await page.evaluate(() => !!window.__gr && __DDW3.player.ride === window.__gr);
   const shown = await page.waitForFunction(() => { const b = document.getElementById('coasterSkip'); return !!b && b.classList.contains('show') && b.getBoundingClientRect().width > 0; }, null, { timeout: 15000 }).then(() => true, () => false);

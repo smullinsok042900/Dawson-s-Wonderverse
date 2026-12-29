@@ -8,6 +8,7 @@
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
 import { holdButtons } from './hold-sure.js';
 import { BOING, BOING_T, boingY } from './boing.js';
+import { cueOf, cueShows, firstThing, SPEAK } from './ridecue.js';
 import { canGetOff, pawDoes, pawPicture } from './getoff.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -188,7 +189,9 @@ function speak(msg) {
   const text = msg.replace(/\(.*?\)/g, '');
   if (performance.now() - lastSpeak < 900) return; lastSpeak = performance.now();
   if (G.learning && G.learning.isOpen()) return; // (the learning games do their own talking)
-  voice.speak(text);
+  // (one thing at a time: ridecue.js) a ride's first words come just before or after she sits down, so look once this
+  // step is done: is she on a ride whose button will glow and be named by itself?
+  queueMicrotask(() => { const R = player.ride, fresh = R && (R !== offRide || performance.now() - offSince < 1500), t = fresh && canCue(R) ? firstThing(text) : text; if (t) voice.speak(t); });
 }
 function discover(id, msg) { if (id === 'fluffkin') adventures?.event({type:'activity',id:'fluff_found'}); if (id === 'fluffhome') adventures?.event({type:'activity',id:'fluff_home'}); if (world.disc.has(id)) return false; world.disc.add(id); if (msg) toast('✨ ' + msg); Sound.chime(); player.happy = 1.4; if (creature) creature.cheer(); burst(player.x, player.y + 2.2, player.z, undefined, 18); save(); return true; }
 function updateCounters() {
@@ -440,7 +443,7 @@ G.rideWheel = () => {
   W.gondolas.forEach((g, i) => { const r = (TAU - ((W.angle + i / 10 * TAU) % TAU + TAU) % TAU) % TAU; if (r < rem) { rem = r; best = i; } });
   const R = P.ride = { type: 'wheel', i: best, phase: 'wait', rem, turned: 0, t: 0 }; P.vx = P.vy = 0;
   // JUMP: before boarding, changes her mind; in a car near the ground, steps out; higher up, the wheel hurries her car down
-  R.getOff = () => { if (R.phase === 'wait') { P.ride = null; P.grounded = true; } else if (R.phase === 'ride') { if (P.y < 2.5) { R.phase = 'off'; R.t = 0; } else R.hurry = true; } }; Sound.chime(); discover('wheel', 'Up, up, up on the Ferris wheel!');
+  R.getOff = () => { if (R.phase === 'wait') { P.ride = null; P.grounded = true; } else if (R.phase === 'board') R.away = true; /* (hopping in: straight out again) */ else if (R.phase === 'ride') { if (P.y < 2.5) { R.phase = 'off'; R.t = 0; } else R.hurry = true; } }; Sound.chime(); discover('wheel', 'Up, up, up on the Ferris wheel!');
 };
 // where a car's floor spot is right now (from the wheel's angle, so it is exact in the same frame)
 G.wheelSeat = (i, out) => { const W = G.wheel, a = W.angle + i / 10 * Math.PI * 2, f = W.group.position; return out.set(f.x + Math.sin(a) * W.r, f.y - Math.cos(a) * W.r - 1.86, f.z + W.carZ + .1); };
@@ -577,7 +580,7 @@ function updateRide(dt) {
       const k = Math.min(1, R.t / .9), e = k * k * (3 - 2 * k), seat = G.wheelSeat(R.i, V);
       const [ax, ay, az] = R.phase === 'board' ? R.from : [seat.x, seat.y, seat.z], [bx, by, bz] = R.phase === 'board' ? [seat.x, seat.y, seat.z] : [160 + 1.9, 0, 0];
       P.x = ax + (bx - ax) * e; P.y = ay + (by - ay) * e + Math.sin(k * Math.PI) * .45; P.z = az + (bz - az) * e; P.facing = R.phase === 'board' ? 1 : 1;
-      if (k >= 1) { if (R.phase === 'board') { R.phase = 'ride'; R.t = 0; Sound.chime(); } else { P.y = 0; P.z = 0; P.ride = null; P.grounded = true; P.jumps = 0; burst(P.x, .4, P.z, ['#fff', '#ffd84a', '#ff9fd0'], 10, 2); return; } }
+      if (k >= 1) { if (R.phase === 'board') { R.phase = R.away ? 'off' : 'ride'; R.t = 0; Sound.chime(); } else { P.y = 0; P.z = 0; P.ride = null; P.grounded = true; P.jumps = 0; burst(P.x, .4, P.z, ['#fff', '#ffd84a', '#ff9fd0'], 10, 2); return; } }
     } else { // once round, all the way to the top and back to the ground
       const st = Math.min(TAU - R.turned, (R.hurry ? 2.4 : .55) * dt); W.angle += st; R.turned += st;
       G.wheelSeat(R.i, V); P.x = V.x; P.y = V.y; P.z = V.z;
@@ -1100,7 +1103,27 @@ function rideCheer() {
   const P = player; Sound.giggle(); burst(P.x, P.y + 1.6, P.z, ['#ff8fc8', '#ffd84a', '#9fe6ff'], 8, 1.8);
   if (canGetOff(P.ride) && ++offCheers === 2) { toast('🏁 Tap the flag to get off!'); coasterBtn.classList.remove('wiggle'); void coasterBtn.offsetWidth; coasterBtn.classList.add('wiggle'); }
 }
+// WHAT TO TOUCH NOW on a ride (ridecue.js has the rules): the button glows, a hand taps it, the voice names it.
+const CUE_EL = { jump: 'jumpBtn', paw: 'pawBtn', up: 'upBtn', down: 'downBtn', left: 'leftBtn', right: 'rightBtn' };
+let cueBtn = null, cueHand = null, cueRide = null, cueSaid = 0, cueIdle = 0, cueUsed = false, cuePressed = false;
+const canCue = R => !!R && (!!R.cue || !!cueOf(R));
+function showCue(btn) {
+  if (btn === cueBtn) return; if (cueBtn) $(CUE_EL[cueBtn]).classList.remove('cueGlow'); cueBtn = btn;
+  if (!cueHand) { cueHand = document.createElement('div'); cueHand.id = 'cueHand'; cueHand.textContent = '👆'; cueHand.setAttribute('aria-hidden', 'true'); document.body.appendChild(cueHand); }
+  cueHand.classList.toggle('show', !!btn); if (!btn) return;
+  const el = $(CUE_EL[btn]); el.classList.add('cueGlow'); const r = el.getBoundingClientRect(); // (measured once, when it appears)
+  cueHand.style.left = Math.round(r.left + r.width / 2 - 20) + 'px'; cueHand.style.top = Math.round(Math.min(r.top + r.height * .55, innerHeight - 58)) + 'px';
+}
+function syncCue(dt) {
+  const R = player.ride || null; if (R !== cueRide) { cueRide = R; cueSaid = 0; cueIdle = 0; cueUsed = false; cuePressed = false; }
+  if (!R) { if (cueBtn) showCue(null); return; }
+  const cue = cueOf(R), touched = cuePressed || keys.up || keys.down || keys.left || keys.right; cuePressed = false;
+  if (touched) { cueIdle = 0; cueUsed = true; } else cueIdle += dt;
+  const show = cueShows(cue, { idle: cueIdle, used: cueUsed }) && !G.activityOpen; const was = cueBtn; showCue(show ? cue.btn : null);
+  if (show && !was && cueSaid < SPEAK && !voice.speaking() && performance.now() - lastSpeak > 1500) { cueSaid++; speak(cue.say); }
+}
 function jump() {
+  cuePressed = true;
   const P = player; if (!started || G.activityOpen || P.stair) return;
   if (P.ride && P.ride.type === 'rocket') { rideCheer(); return; } // (🏁 climbs out before take-off)
   if (P.ride && P.ride.type === 'climb') { P.ride.boost = .25; return; }
@@ -1113,6 +1136,7 @@ function jump() {
   if (P.jumps < 2) { const J = CREATURES[P.creature].jump; P.vy = J[P.jumps] * (world.comfort?.relaxed ? 1.08 : 1) * (P.layer === 'space' && G.gravSign === -1 ? -1 : 1); P.jumps++; if (P.jumps === 2) P.djN = (P.djN || 0) + 1; /* (animation pass: her own second JUMP, for the spin) */ P.grounded = false; Sound.jump(P.jumps); burst(P.x, P.y + .1, P.z, ['#ffec83', '#fff', '#a9efff'], 8, 1.5); if (P.jumps === 2) discover('doublejump', 'Double jump! Reach the high places.'); }
 }
 function doAction() {
+  cuePressed = true;
   const P = player; if (!started || G.activityOpen || P.stair) return;
   if (P.ride && P.ride.type === 'coaster' && P.ride.C.onPaw) { P.ride.C.onPaw(P.ride); return; } // (build 164) a coaster's own 🐾: grab the star
   if (P.ride && P.ride.type === 'rocket') { if (P.ride.phase === 'in') { if (P.ride.dest) blastOff(); else showPicker(); } return; } // (build 48: PAW in the rocket: the planets, or the red button once one is picked)
@@ -1772,7 +1796,7 @@ function drawFrame() {
   let n = 0; while (acc >= 1 / 60 && n < 15) { step(1 / 60); acc -= 1 / 60; n++; }
   if (n === 15) acc = 0; // (a physics step costs ~0.2-0.4 ms, so catching up keeps the game at real speed even when frames drop)
   const dt = Math.max(1 / 60, n / 60);
-  if (started) updateBits(T); updateHint(T); updateActionPrompt();
+  if (started) updateBits(T); updateHint(T); updateActionPrompt(); syncCue(dt);
   if (started) adventures?.update();
   const P = player;
   // build 17: draw the creature between the last two physics steps (smooth on 60/90/120 Hz screens), and move the camera every frame

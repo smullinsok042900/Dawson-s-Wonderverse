@@ -312,6 +312,7 @@ export function uranusIceTrail(k) {
       R.arches = passed.size; R.u = u; if (Math.random() < dt * v * .5) k.api.burst(P.x, .1, P.z, ['#ffffff', '#cfefff'], 2, .8);
       return u >= 1; },
       R => { skating = false; for (const c of CR.list) c.m.visible = false; P.z = 0; P.y = 0; P.x = x(88); S.chime(); k.say('⛸️ What a skate! Tap the snowflake gate to skate again!', true); if (!R.quit) k.disc('uranusicetraildone'); k.G.iceTrailLast = { arches: passed.size }; });
+    P.ride.cue = () => hopY === 0 && CR.list.some(c => !c.got && (c.u - u) * len > -.2 && (c.u - u) * len < v * .7) ? 'jump' : null; /* (an ice crystal is coming) */
     P.ride.onJump = () => { if (hopY === 0) { hopV = 4.5; CR.jt = P.ride ? P.ride.t : 0; S.boing && S.boing(); } };
     k.G.iceTrail = { len, get u() { return u; }, get v() { return v; }, get hop() { return hopY; } }; };
   k.tapIt(gate, go, x(86), 'uranusicetrail');

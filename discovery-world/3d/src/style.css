@@ -707,3 +707,9 @@ html #dressPanel .dKid{min-width:56px;min-height:56px} /* (the dress-up's own sh
   #mapPanel .mpGrid{grid-template-columns:repeat(6,auto)}
   #mapPanel .mpT.pic{width:min(132px,calc((100vw - 2 * max(16px,var(--sal),var(--sar)) - 92px) / 6));height:min(74px,calc((100dvh - 24px - 42px - 16px) / 3))}
 }
+/* (ridecue.js) WHAT TO TOUCH NOW on a ride: a still golden ring round the button and a hand that taps it (only the hand
+   moves, by transform, so it costs nothing to draw) */
+.ctrl.cueGlow{box-shadow:0 0 0 6px #ffe36e,0 0 24px 10px #ffd23faa}
+#cueHand{position:fixed;z-index:31;font-size:40px;line-height:1;width:40px;pointer-events:none;opacity:0;filter:drop-shadow(0 2px 3px #0006)}
+#cueHand.show{opacity:1;animation:cueTap .8s ease-in-out infinite}
+@keyframes cueTap{50%{transform:translateY(12px)}}

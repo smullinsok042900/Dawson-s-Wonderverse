@@ -10,7 +10,7 @@ test('no ride, a lift and a short slide have no button; a long slide, a whale an
   assert.equal(canGetOff({ type: 'slide', len: 120 }), true); assert.equal(canGetOff({ type: 'whale' }), true); assert.equal(canGetOff({ type: 'coaster', C: {} }), true);
   assert.equal(canGetOff({ type: 'coaster', C: {}, skip: true }), false);
   assert.equal(canGetOff({ type: 'rocket', phase: 'in' }), true); assert.equal(canGetOff({ type: 'rocket', phase: 'fly' }), false);
-  assert.equal(canGetOff({ type: 'wheel', phase: 'board' }), false); assert.equal(canGetOff({ type: 'wheel', phase: 'ride' }), true);
+  assert.equal(canGetOff({ type: 'wheel', phase: 'board' }), true); assert.equal(canGetOff({ type: 'wheel', phase: 'off' }), false); assert.equal(canGetOff({ type: 'wheel', phase: 'ride', hurry: true }), false); assert.equal(canGetOff({ type: 'wheel', phase: 'ride' }), true);
 });
 test('a ride made by a shared helper can be left, once; its 🐾 does not throw her off by surprise', () => {
   const R = quitter({ type: 'icetrail', noExit: true }); assert.equal(canGetOff(R), true); assert.equal(pawDoes(R), 'cheer');
