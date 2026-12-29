@@ -40,7 +40,7 @@ export function paintSky() {
     base.push(c); const r = Math.round(c[0] * 255), g = Math.round(c[1] * 255), b = Math.round(c[2] * 255); for (let x = 0, k = y * W * 4; x < W; x++, k += 4) { out[k] = r; out[k + 1] = g; out[k + 2] = b; out[k + 3] = 255; }
   }
   // 1b. a soft rainbow standing on the horizon (one per turn of the picture, so it comes by now and then as the sky drifts)
-  { const pd = W * SKY_REPEAT / 360, cx = 128 * pd / 2.84, RAD = 17, BAND = 3.4, cols = ['#ff6f8f', '#ffa45c', '#ffe066', '#7fe08a', '#6cc4ff', '#b48cff'].map(hex);
+  { const pd = W * SKY_REPEAT / 360, cx = 128 * pd / 2.84, RAD = 10.5, BAND = 2.2, cols = ['#ff6f8f', '#ffa45c', '#ffe066', '#7fe08a', '#6cc4ff', '#b48cff'].map(hex);
     for (let y = Math.max(0, Math.floor(rowOf(-1))); y <= Math.min(H - 1, Math.ceil(rowOf(RAD + 1))); y++) { const e = rowDeg(y);
       for (let x = Math.floor(cx - (RAD + 1) * pd); x <= cx + (RAD + 1) * pd; x++) { const az = (x - cx) / pd, r = Math.hypot(az, e), t = (RAD - r) / BAND; if (t <= 0 || t >= 1) continue;
         const f = t * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(f)), c = mix3(cols[i], cols[i + 1], f - i), a = .5 * sstep(0, .14, t) * sstep(1, .86, t) * sstep(-.5, 3, e);
@@ -69,10 +69,11 @@ export function paintSky() {
         for (let ch = 0; ch < 3; ch++) { let c = under[ch] + (body[ch] - under[ch]) * k1; c += (lit[ch] - c) * k2; c += (warm[ch] - c) * k3; c += (b[ch] - c) * haze; out[k + ch] += (c * 255 - out[k + ch]) * a + .5; } } }
   }
   const span = 360 / SKY_REPEAT;
-  // far, hazy little clouds low on the horizon; then the big cumulus; then a few thin high ones
-  for (let i = 0; i < 16; i++) cloud((i + R()) * span / 16, 1.2 + R() * 2.2, 5 + R() * 7, .62, .8, .42);
-  for (let i = 0; i < 9; i++) cloud((i + .15 + R() * .7) * span / 9, 3.6 + R() * 4.5 + (i % 2) * 3, 9 + R() * 11, .9 + R() * .25, .96, .06, UNDER[i % 4]);
-  for (let i = 0; i < 6; i++) cloud((i + R()) * span / 6, 19 + R() * 14, 10 + R() * 12, .34, .5, .25);
+  // (she sees the sky from just under the horizon to about 8 degrees above it before the buttons begin, so that is where
+  //  the clouds live) far, hazy little clouds low on the horizon; then the big cumulus; then a few thin high ones
+  for (let i = 0; i < 16; i++) cloud((i + R()) * span / 16, .3 + R() * 1.5, 4 + R() * 6, .62, .8, .42);
+  for (let i = 0; i < 9; i++) cloud((i + .15 + R() * .7) * span / 9, 1.3 + R() * 2.4 + (i % 2) * 1.7, 8 + R() * 9, .9 + R() * .25, .96, .06, UNDER[i % 4]);
+  for (let i = 0; i < 6; i++) cloud((i + R()) * span / 6, 9.5 + R() * 14, 9 + R() * 11, .34, .55, .2);
   return out;
 }
 
