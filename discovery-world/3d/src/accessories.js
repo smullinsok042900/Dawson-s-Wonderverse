@@ -14,6 +14,7 @@ import { attach } from './sculpt.js';
 import { glass as glassMat } from './jupiter-world.js';
 import { PICS } from './accessory-pictures.js'; // (build 105) a real picture of every accessory, made from its own 3D model (tools/make-accessory-pictures.cjs)
 import { PATTERN_IDS, cleanPattern } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
+import { GIFTS, GIFT_ON } from './dress-gifts.js'; // (dress-up surprises on the planets: gift boxes)
 import { CLOTHES, CLOTHES_SLOTS, clothesItem, measureBody, limOf, cleanClothes, clothesLook } from './dress-clothes.js'; // (second slice: clothes)
 
 // where things sit on each friend (positions on the character at rest, as in characters.js)
@@ -113,22 +114,31 @@ export const ITEMS = [
     for (const s of [-1, 1]) { b.put(g.ball, s * .1, .16, .07, '#5fd06a', .075); b.put(g.ball, s * .1, .17, .135, '#ffffff', .045); b.put(g.ball, s * .1, .175, .17, '#1a1a2a', .022); } for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.15 + i / 6 * .7); b.put(g.ball, Math.cos(a) * .09, .1 + Math.sin(a) * .04, .205, '#ff6f91', .014); } }], // (a little smile)
   ['pirate', 'head', '🏴‍☠️', (b, g) => { b.put(g.ball, 0, .03, 0, '#2a2a3a', [.21, .14, .21]); for (const s of [-1, 1]) b.put(g.cone, s * .2, .07, 0, '#2a2a3a', [.09, .22, .07], [0, 0, s * 1.2]); b.put(g.cyl, 0, .0, 0, '#2a2a3a', [.25, .03, .2]);
     b.put(g.tor, 0, .005, 0, '#ffd23f', [.25, .2, .2], [Math.PI / 2, 0, 0]); b.put(star(.06, .5, .02), 0, .1, .19, '#ffffff'); b.put(g.ball, .18, .14, -.05, '#ff4f6a', [.03, .07, .03]); }],
+  // ---- (dress-up surprises on the planets: each found in its own place's gift box, dress-gifts.js) ----
+  ['ringhat', 'head', '🪐', (b, g) => { b.put(g.ball, 0, .14, 0, '#f2cf7a', [.15, .14, .15]); b.put(g.tor, 0, .12, 0, '#d9a24a', [.152, .152, .25], [Math.PI / 2, 0, 0]); b.put(g.tor, 0, .18, 0, '#fff1c4', [.13, .13, .25], [Math.PI / 2, 0, 0]);
+    b.put(g.tor, 0, .14, 0, '#fff1c4', [.28, .28, .14], [Math.PI / 2 - .35, 0, .2]); b.put(g.tor, 0, .14, 0, '#c9a6ff', [.33, .33, .1], [Math.PI / 2 - .35, 0, .2]); b.put(g.tor, 0, .005, 0, '#b58cff', [.2, .2, .3], [Math.PI / 2, 0, 0]); }],
+  ['bubbles', 'neck', '🫧', (b, g) => { for (let i = 0; i < 11; i++) { const a = -Math.PI * .1 + i / 10 * Math.PI * 1.2, x = Math.sin(a - Math.PI * .5) * .25, z = Math.cos(a - Math.PI * .5) * .25, r = [.05, .035, .042][i % 3], y = -.03 - Math.sin(i / 10 * Math.PI) * .06;
+      b.put(g.ball, x, y, -z, ['#bfe8ff', '#ffd6f2', '#e6fbff'][i % 3], r); b.put(g.ball, x - r * .35, y + r * .4, -z + (z < 0 ? r * .7 : -r * .7), '#ffffff', r * .3); } }],
+  ['jellypack', 'back', '🍮', (b, g) => { b.put(g.cyl, 0, -.04, -.12, '#ff7ab8', [.2, .26, .13]); b.put(g.ball, 0, .09, -.12, '#ff9ccb', [.2, .07, .13]); b.put(g.ball, 0, .13, -.12, '#8a4a20', [.16, .045, .1]);
+    b.put(g.ball, 0, .2, -.12, '#e8303f', .05); b.put(g.cyl, .015, .26, -.12, '#3fa84a', [.008, .06, .008], [0, 0, -.3]); b.put(g.ball, -.08, -.02, -.25, '#ffd6ea', [.05, .07, .02]); for (const s of [-1, 1]) b.put(g.tor, s * .13, .02, .04, '#d94a8a', [.1, .16, .4], [0, Math.PI / 2, 0]); }],
 ];
 export const SLOTS = [['head', '🎩'], ['face', '👓'], ['neck', '🧣'], ['back', '🦋']];
 // special ones are found on the planets (planet id -> item); found items are kept in world.wearFound
 export const FOUND = { moon: 'helmet', saturn: 'starband', pluto: 'flowers', neptune: 'wings', mars: 'rocketpack', jupiter: 'fairywings', venus: 'princesshat', uranus: 'starcheeks' }; // (dress-up expansion: three more to earn)
-export const FOUND_ON = Object.fromEntries(Object.entries(FOUND).map(([pl, id]) => [id, pl]));
+export const FOUND_ON = { ...Object.fromEntries(Object.entries(FOUND).map(([pl, id]) => [id, pl])), ...GIFT_ON }; // (and the gift boxes' things: clothes too)
+/** where a surprise not found yet is, as the voice says it ('on the Moon', 'in the Bubble Universe') */
+export const whereOf = id => { const pl = FOUND_ON[id]; return !pl ? '' : GIFTS[pl] && GIFTS[pl].item === id ? GIFTS[pl].where : pl === 'moon' ? 'on the Moon' : 'on ' + pl.replace(/^./, m => m.toUpperCase()); };
 // (build 105) THE SHELVES she picks from: simple picture groups, each shown by a picture of one of its things. (Where a
 //  thing is worn, its slot, is separate: a hat and a bow both sit on top of the head, so wearing one swaps the other.)
 export const CATS = [
-  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard', 'sunhat', 'mushroom', 'princesshat', 'strawberry', 'froghat', 'pirate']],
+  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard', 'sunhat', 'mushroom', 'princesshat', 'strawberry', 'froghat', 'pirate', 'ringhat']],
   ['bows', 'bow', ['bow', 'tiara', 'starband', 'flowers', 'halo']],
   ['ears', 'catears', ['catears', 'bunnyears', 'bearears', 'antennae', 'headphones']], // (build 266)
   ['glasses', 'heartglasses', ['sunglasses', 'heartglasses', 'starglasses', 'roundglasses', 'goggles']],
   ['silly', 'mustache', ['mustache', 'rednose', 'mask', 'starcheeks', 'blush']], // (build 266: silly faces)
-  ['necklaces', 'necklace', ['necklace', 'scarf', 'bowtie', 'medal', 'lei', 'bell', 'bandana', 'locket', 'tie']],
+  ['necklaces', 'necklace', ['necklace', 'scarf', 'bowtie', 'medal', 'lei', 'bell', 'bandana', 'locket', 'tie', 'bubbles']],
   ['wings', 'wings', ['wings', 'cape', 'angelwings', 'dragonwings', 'fairywings']],
-  ['other', 'backpack', ['backpack', 'rocketpack', 'shell', 'balloon', 'teddy', 'umbrella', 'ladybug']],
+  ['other', 'backpack', ['backpack', 'rocketpack', 'shell', 'balloon', 'teddy', 'umbrella', 'ladybug', 'jellypack']],
 ];
 // (build 266, the family's request: "more customization options for the characters") a COLOURS shelf too: big round paint
 //  pots, one tap paints her friend that colour (the same colours as the 🎨 panel, and more); kept for each friend.
@@ -322,8 +332,9 @@ export function initDressUp(api) {
 #dressPanel .dItem img{width:86%;height:86%;object-fit:contain;pointer-events:none}
 #dressPanel .dItem.on{background:radial-gradient(circle,#fff6b8,#ffd23f);box-shadow:0 5px 0 #d99a00,0 0 0 5px #ff6fae}
 #dressPanel .dItem.on::after{content:"✔";position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;background:#3ac46a;color:#fff;font-size:19px;line-height:30px;text-align:center;box-shadow:0 2px 0 #1f8a45;pointer-events:none}
-#dressPanel .dItem.locked img{filter:grayscale(1) brightness(.75);opacity:.55}
-#dressPanel .dItem.locked::after{content:"🎁";position:absolute;right:2px;bottom:0;font-size:30px;pointer-events:none}
+#dressPanel .dItem.locked{background:linear-gradient(160deg,#fff,#f1e6ff)}
+#dressPanel .dItem.locked .dEmo{font-size:clamp(50px,15vh,78px)}
+#dressPanel .dPl{position:absolute;right:4%;bottom:4%;width:40%;height:40%;border-radius:50%;box-shadow:0 0 0 3px #fff,0 3px 5px #0004;font-style:normal;font-size:clamp(16px,5vh,26px);line-height:1;display:flex;align-items:center;justify-content:center;pointer-events:none}
 #dressPanel .dPal{width:74%;height:74%;border-radius:50%;background:conic-gradient(#ff6f91,#ffd45e,#7be08a,#5aa8ff,#b58cff,#ff6f91);box-shadow:inset 0 0 0 4px #fff;pointer-events:none}
 #dressPanel .dItem.dCol span{width:78%;height:78%;border-radius:50%;box-shadow:inset 0 -6px 0 #0002,0 0 0 4px #fff;pointer-events:none}
 #dressPanel .dEmo{font-size:clamp(46px,13vh,70px);line-height:1;pointer-events:none}
@@ -354,6 +365,10 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   const found = id => !FOUND_ON[id] || !!W().wearFound[id];
   const pic = id => PICS[id] || '';
   const img = id => pic(id) ? `<img src="${pic(id)}" alt="">` : `<span class="dEmo">${(ITEMS.find(q => q[0] === id) || [])[2] || '❔'}</span>`; // (a new thing without its picture yet shows its own emoji picture)
+  // (dress-up surprises) a thing not found yet: a big gift box with its place's picture (the place's own colours, and its sign)
+  const giftCard = id => { const pl = FOUND_ON[id], c = (api.placeColours && api.placeColours(pl)) || ['#ffffff', '#c9b6e8'], g = GIFTS[pl];
+    return `<span class="dEmo">🎁</span><i class="dPl" style="background:radial-gradient(circle at 35% 30%,${c[0]},${c[1]})">${g && g.icon ? g.icon : ''}</i>`; };
+  const notYet = id => { api.speak && api.speak(`A surprise! Find it ${whereOf(id)}!`); S('twinkle'); popId = id; render(); };
   const tap = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
   const S = (f, ...a) => api.Sound && api.Sound[f] && api.Sound[f](...a);
   const shelf = (k, c) => c[2].filter(id => fits(k, id)); // (only the things that fit this friend)
@@ -391,8 +406,8 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
     if (cat === 'clothes') { // (dress-up expansion, second slice) tops and dresses, then skirts, then shoes: one tap wears, a second takes off
       const cur = api.clothes(); let last = null;
       for (const id of clothesHere()) { const it = clothesItem(id); if (last && it[1] !== last) { const sep = document.createElement('div'); sep.className = 'dSep'; grid.appendChild(sep); } last = it[1];
-        const b = document.createElement('button'); b.className = 'dItem' + (cur[it[1]] === id ? ' on' : '') + (popId === id ? ' pop' : ''); b.innerHTML = `<span class="dEmo">${it[2]}</span>`; b.setAttribute('aria-label', id);
-        tap(b, () => { const now = { ...api.clothes() }, on = now[it[1]] !== id; if (on) now[it[1]] = id; else delete now[it[1]]; api.setLook({ clothes: now }); api.rewear(); popId = id;
+        const have = found(id), b = document.createElement('button'); b.className = 'dItem' + (have ? '' : ' locked') + (cur[it[1]] === id ? ' on' : '') + (popId === id ? ' pop' : ''); b.innerHTML = have ? `<span class="dEmo">${it[2]}</span>` : giftCard(id); b.setAttribute('aria-label', id);
+        tap(b, () => { if (!have) { notYet(id); return; } const now = { ...api.clothes() }, on = now[it[1]] !== id; if (on) now[it[1]] = id; else delete now[it[1]]; api.setLook({ clothes: now }); api.rewear(); popId = id;
           S('tone', on ? 660 : 420, .12, 'triangle', .06, on ? 1.5 : .8); if (on) S('pop'); render(); }); grid.appendChild(b); }
       panel.appendChild(grid); popId = null; return; }
     if (cat === 'patterns') { // (dress-up expansion) patterns on her colour, then the second colour's paint pots
@@ -405,9 +420,9 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
       panel.appendChild(grid); popId = null; return; }
     const c = CATS.find(q => q[0] === cat);
     for (const id of c ? shelf(k, c) : []) { const s = slotOf(id), have = found(id), b = document.createElement('button');
-      b.className = 'dItem' + (have ? '' : ' locked') + (o[s] === id ? ' on' : '') + (popId === id ? ' pop' : ''); b.innerHTML = img(id); b.setAttribute('aria-label', id);
+      b.className = 'dItem' + (have ? '' : ' locked') + (o[s] === id ? ' on' : '') + (popId === id ? ' pop' : ''); b.innerHTML = have ? img(id) : giftCard(id); b.setAttribute('aria-label', id);
       tap(b, () => {
-        if (!have) { api.speak && api.speak(`A surprise! Find it on ${FOUND_ON[id] === 'moon' ? 'the Moon' : FOUND_ON[id].replace(/^./, m => m.toUpperCase())}!`); S('twinkle'); popId = id; render(); return; }
+        if (!have) { notYet(id); return; }
         const on = o[s] !== id; if (on) o[s] = id; else delete o[s]; api.rewear(); api.save(); popId = id;
         S('tone', on ? 660 : 420, .12, 'triangle', .06, on ? 1.5 : .8); if (on) { S('pop'); api.cheer && api.cheer(s); } render(); });
       grid.appendChild(b); }
@@ -420,7 +435,7 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   function surprise() { const k = api.kind(), o = outfit();
     for (const [s] of SLOTS) { const can = ITEMS.filter(q => q[1] === s && fits(k, q[0]) && found(q[0]) && q[0] !== o[s]).map(q => q[0]); if (can.length && Math.random() < .75) o[s] = pick(can); else delete o[s]; }
     const colour = pick(COLOURS.filter(q => q !== api.colour())), pattern = Math.random() < .7 ? { p: pick(PATTERN_IDS), c: pick(COLOURS.filter(q => q !== colour)) } : null;
-    const clothes = {}; for (const sl of CLOTHES_SLOTS) { const can = clothesHere().filter(id => clothesItem(id)[1] === sl); if (can.length && Math.random() < (sl === 'skirt' ? .35 : .6)) clothes[sl] = pick(can); } // (second slice: clothes too)
+    const clothes = {}; for (const sl of CLOTHES_SLOTS) { const can = clothesHere().filter(id => clothesItem(id)[1] === sl && found(id)); if (can.length && Math.random() < (sl === 'skirt' ? .35 : .6)) clothes[sl] = pick(can); } // (second slice: clothes too)
     api.setLook({ colour, pattern, clothes }); api.rewear(); api.save(); popId = null; S('twinkle'); S('pop'); for (const [s] of SLOTS) if (o[s]) api.cheer && api.cheer(s);
     api.speak && api.speak('Surprise!'); render(); }
   function turnAround() { api.turn(); mirror.classList.add('show'); clearTimeout(mirrorT); mirrorT = setTimeout(() => mirror.classList.remove('show'), 4300); S('twinkle'); api.speak && api.speak('Turn around!'); }
@@ -431,5 +446,12 @@ body.dressing #bottom,body.dressing #stick,body.dressing #paintTools,body.dressi
   spin.addEventListener('pointermove', e => { if (lastX == null) return; const dx = e.clientX - lastX; lastX = e.clientX; api.spin && api.spin(dx); });
   spin.addEventListener('pointerup', () => { lastX = null; });
   return { open, close, render, surprise, turnAround, get isOpen() { return panel.classList.contains('show'); }, get shelf() { return cat; },
+    has: id => found(id),
+    surprises: () => Object.keys(FOUND_ON), // (the things to be found: on landing somewhere, or in a gift box)
+    // (dress-up surprises) a gift box opened: found for good, and put on her friend at once if it fits (true when worn)
+    gift(id) { const w = W(); w.wearFound[id] = true; let on = false;
+      if (ITEMS.some(q => q[0] === id)) { if (fits(api.kind(), id)) { outfit()[slotOf(id)] = id; api.rewear(); on = true; } }
+      else if (clothesItem(id) && clothesHere().includes(id)) { api.setLook({ clothes: { ...api.clothes(), [clothesItem(id)[1]]: id } }); api.rewear(); on = true; }
+      api.save(); if (panel.classList.contains('show')) render(); return on; },
     find(planet) { const id = FOUND[planet]; if (!id) return null; const w = W(); if (w.wearFound[id]) return null; w.wearFound[id] = true; api.save(); return id; } };
 }

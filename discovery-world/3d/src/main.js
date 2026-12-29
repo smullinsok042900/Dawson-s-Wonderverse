@@ -49,7 +49,7 @@ import { initBubbles } from './bubbles.js';
 import { freeObject, freeLater } from './dispose.js'; // (build 107) free creatures that are put away
 import { creatureMesh as lifeMesh, PET_KINDS as LIFE_PETS } from './planet-life.js'; // (build 107) for the pet pictures and tests // (build 106) magic bubbles in Play Together
 import { cleanPattern } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
-import { cleanClothes } from './dress-clothes.js'; // (dress-up, second slice: clothes)
+import { cleanClothes, clothesItem } from './dress-clothes.js'; // (dress-up, second slice: clothes)
 import { EYE_COLOURS, wearClothes, knownMeasure, lookStyle, savedLook, wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
 import { initMultiplayer } from './multiplayer.js';
 import { windTime, assetsReady, landmarksReady } from './assets.js';
@@ -1276,6 +1276,7 @@ const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFri
   setLook: ({ colour, pattern, clothes, eye } = {}) => { const k = player.creature; if (eye !== undefined) { world.eyes = world.eyes || {}; if (EYE_COLOURS.includes(eye)) world.eyes[k] = eye; else delete world.eyes[k]; } if (colour) { world.styles = world.styles || {}; world.styles[k] = colour; } if (clothes !== undefined) { world.clothes = world.clothes || {}; const c = cleanClothes(clothes); if (c) world.clothes[k] = c; else delete world.clothes[k]; } if (pattern !== undefined) { world.patterns = world.patterns || {}; const p = cleanPattern(pattern); if (p) world.patterns[k] = p; else delete world.patterns[k]; } setCreature(k); creature.cheer(); discover('pattern', 'Spots and stripes!'); saveSoon(); },
   rewear: () => { wear(creature.parts, player.creature, (world.wear || {})[player.creature]); creature.cheer(); G.mp && G.mp._outfitChanged && G.mp._outfitChanged(); },
   Sound, speak: t => voice.speak(t), spin: dx => { G.dressTurn = null; G.dressSpin = dx == null ? null : (G.dressSpin ?? creature.root.rotation.y) + dx * .015; },
+  placeColours: id => { const p = space.places.find(q => q[0] === id); return p ? p[1] : null; }, /* (dress-up surprises: the shelf's gift-box cards show the place's own colours) */
   turn: () => { G.dressTurn = { a0: G.dressSpin ?? creature.root.rotation.y, t: 0 }; }, /* (dress-up for a 5-year-old: the 🪞 mirror: her friend turns once all the way round, slowly) */
   opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = kk === 'scale' ? 1 : false; /* (build 287: keys.scale stays 1, or the keyboard arrows walked at speed 0 after dress-up) */ player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
   cheer: slot => { const m = creature.parts && creature.parts.worn && creature.parts.worn[slot]; if (!m) return; m.updateWorldMatrix(true, false); const p = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld); burst(p.x, p.y, p.z, ['#fff', '#ffe36e', '#ff9fd8', '#9fd8ff'], 14, 2.2); } });
@@ -1283,6 +1284,13 @@ G.bubbles = initBubbles({ scene, P: player, keys, creature: () => creature, burs
 G.toast = toast; /* (build 195: the cave stairs hint) */ G.dress = dress; G.me = () => creature; G.wearMesh = accessoryMesh; G.lifeMesh = lifeMesh; G.lifePets = LIFE_PETS; G.wearCats = WEAR_CATS; G.wearItems = WEAR_ITEMS; G.wearPics = WEAR_PICS; /* (tests: her character) */
 { const b = document.createElement('button'); b.className = 'pill'; b.id = 'dressBtn'; b.setAttribute('aria-label', 'dress up'); b.textContent = '👗'; $('styleBtn').after(b);
   b.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; if (dress.isOpen) dress.close(); else dress.open(); discover('dressup', '👗 Dress up your friend!'); }); }
+// (dress-up surprises on the planets) a gift box opened (dress-gifts.js, built with its place by space.js): a little party, and
+//  the new thing goes on her friend at once (or, if it does not fit this friend, onto the dress-up shelf for later)
+G.dressHas = id => dress.has(id);
+G.dressGift = (id, x, y, z) => { const on = dress.gift(id), it = WEAR_ITEMS.find(q => q[0] === id) || clothesItem(id);
+  burst(x, y, z, ['#ffd23f', '#ff6fae', '#5aa8ff', '#7be08a', '#ffffff'], 34, 3.6); burst(player.x, player.y + 1.4, player.z || 0, ['#ffd23f', '#ffffff', '#ff9fd8'], 18, 2.4);
+  Sound.chime(); Sound.twinkle && Sound.twinkle(); Sound.giggle && Sound.giggle(); creature.cheer && creature.cheer();
+  toast(`🎁 ${it ? it[2] : ''} ✨`); voice.speak(on ? 'A present! Look, you are wearing it!' : 'A present! It is on your dress-up shelf!'); discover('wear_' + id); saveSoon(); };
 let wearHere = null; // planet surprises: landing on some planets finds a new thing to wear
 function wearFind() { const h = player.layer === 'space' ? space.here() : null; if (h === wearHere) return; wearHere = h; if (!h || !WEAR_FOUND[h]) return; const id = dress.find(h); if (!id) return;
   const it = WEAR_ITEMS.find(q => q[0] === id); toast(`🎁 ${it ? it[2] : ''} A surprise to wear! Tap 👗`); Sound.chime(); discover('wear_' + id); }
@@ -1524,7 +1532,7 @@ function restore(d) {
   if (d.eyes && typeof d.eyes === 'object') { world.eyes = {}; for (const k of Object.keys(CREATURES)) if (EYE_COLOURS.includes(d.eyes[k])) world.eyes[k] = d.eyes[k]; } /* (second slice; older saves: her own eyes) */
   world.sparkle = d.sparkle === true;
   if (d.wear && typeof d.wear === 'object') { world.wear = {}; for (const k of Object.keys(CREATURES)) { const o = d.wear[k]; if (!o || typeof o !== 'object') continue; const c = {}; for (const [slot, id] of Object.entries(o)) if (typeof id === 'string' && WEAR_ITEMS.some(q => q[0] === id && q[1] === slot)) c[slot] = id; world.wear[k] = c; } } /* (build 101) */
-  if (d.wearFound && typeof d.wearFound === 'object') { world.wearFound = {}; for (const [id, v] of Object.entries(d.wearFound)) if (v === true && WEAR_ITEMS.some(q => q[0] === id)) world.wearFound[id] = true; }
+  if (d.wearFound && typeof d.wearFound === 'object') { world.wearFound = {}; for (const [id, v] of Object.entries(d.wearFound)) if (v === true && (WEAR_ITEMS.some(q => q[0] === id) || clothesItem(id))) world.wearFound[id] = true; } /* (dress-up surprises: shoes found in a gift box too) */
   if (d.kart && [['col', KART_COLS.length], ['shape', 3], ['wheels', 3]].every(([k, n]) => Number.isInteger(d.kart[k]) && d.kart[k] >= 0 && d.kart[k] < n)) world.kart = { col: d.kart.col, shape: d.kart.shape, wheels: d.kart.wheels };
   if (d.crown === true) world.crown = true;
   if (d.wand === true) world.wand = true; // (build 33)

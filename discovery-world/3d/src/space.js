@@ -32,6 +32,7 @@ import { toyLanding } from './toy.js';
 import { bubbleLanding } from './bubble.js';
 import { jellyLanding } from './jelly.js';
 import { wackyLanding } from './wacky.js';
+import { placeGift } from './dress-gifts.js'; // (dress-up surprises on the planets)
 
 export const SPACE = { ox: 5000, gap: 400, w: 110 };
 const SOFT_UNLIT = { jupiter: 1 }; // (build 211) places whose soft cloud batch draws unlit, and how much brighter (1: compared in screenshots, it looks the same)
@@ -1217,6 +1218,7 @@ export function initSpace(G, api) {
     g.userData.tris = matte.count() + props.count() + soft.count();
     // (build 50) the toolkit the new areas use (planets.js), and anything that spans the whole planet (Moon footprints)
     kits[id] = { X, g, add, tapIt, fact, say, disc, Sound, U, P, G, api, ground: (x, z) => (typeof H === 'function' ? H(x, z) : 0), /* (build 69) */ setSkyColor: color => sky.set({ ...LOOK[id].sky, mid: "#" + color.getHexString(), hor: "#" + color.getHexString() }), placeAlien: (x, z, k) => placeAlien(x, z, k, null) };
+    placeGift(id, { ...kits[id], K, calm }); /* (dress-up surprises: this place's gift box, if it has one and it is not opened yet: dress-gifts.js) */
     secs[id] = [true]; if (PLANET_EXTRA[id] && PLANET_EXTRA[id].all) { const k0 = areaKit(id, 0, g); for (const part of partsOf(PLANET_EXTRA[id].all)) { yield; part.call(PLANET_EXTRA[id], k0); } } /* (mobile review: what spans the whole planet (the Moon's and the Sun's coasters, the landing's friends) in its own slices, not in the slice that merged the ground) */
     scene.add(g); return g;
   }
