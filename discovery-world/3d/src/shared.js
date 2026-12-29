@@ -105,6 +105,9 @@ export function sanitizeEvent(raw) {
   // (helper/mp) a TICKLE: a wave aimed at one friend ('hi:<their id>'): the friend giggles and hearts pop over them. It
   //  rides in the wave the rules already accept (an older game just shows a wave); anything else in 'to' is dropped.
   if (raw.t === 'wave' && typeof raw.to === 'string' && /^hi:[\w-]{1,56}$/.test(raw.to)) e.to = raw.to;
+  // (helper/mp) a HIGH FIVE: two friends standing close, one taps the other ('h5:<their id>'): both raise a paw, clap and
+  //  sparkle on every phone. Same wave, same rules (an older game just shows a wave).
+  if (raw.t === 'wave' && typeof raw.to === 'string' && /^h5:[\w-]{1,56}$/.test(raw.to)) { e.to = raw.to; e.h5 = true; }
   // (helper/mp) a SHARED MOMENT at an attraction ('fx:<id>:<x>'): one of the few known ids and a place along the path.
   if (raw.t === 'wave' && typeof raw.to === 'string') { const f = fxFrom(raw.to); if (f) { e.to = raw.to; e.fx = f.id; e.x = f.x; } }
   return e;

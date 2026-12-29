@@ -2290,7 +2290,7 @@ BOOT('panels');
 const mp = initMultiplayer(G, { rocketMesh: () => deepRocketMesh(), scene, player, world, makeCreature, CREATURES, toy, Sound, voice, toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), compile: g => compileGroup(g),
   applyBlock: (i, t) => meadow.setBuildCell(i, t), applyPaint: segs => { for (const s of segs) paintRemote(s); }, applyClear: () => clearPaintRemote(),
   /* (helper/mp) go to a friend (the map's trip on Earth, the rocket to a planet), and giggle when a friend tickles you */
-  travelTo: x => travel(['👫', 'your friend', x]), flyTo: id => launchTo(id, true), tickleMe: () => creature && creature.tickle() });
+  travelTo: x => travel(['👫', 'your friend', x]), flyTo: id => launchTo(id, true), tickleMe: () => creature && creature.tickle(), highFiveMe: () => { if (creature) { creature.cheer(); creature.anim.act = 'wave'; creature.anim.actT = 0; creature.anim.idle = 0; } } });
 G.mp = mp;
 SHARE.block = (i, t) => mp.block(i, t);
 SHARE.paint = seg => mp.paint(seg);
