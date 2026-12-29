@@ -69,7 +69,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const spot = await ev(() => { const a = __rec.who.agent; return __DDW3.toScreen(a.x, a.baseY + .9, a.z); });
   await recStart(); await page.touchscreen.tap(spot.x, spot.y);
   await until(() => __rec.s.some(s => s.tapped > 0), null, 5000); await sleep(1900); r = await recStop();
-  const tapInfo = await ev(() => { const a = __rec.who.agent, P = __DDW3.player; return { px: +P.x.toFixed(2), ax: +a.x.toFixed(2), az: +a.z.toFixed(2), state: a.state, toast: document.getElementById('toast').textContent.slice(0, 40) }; });
+  const tapInfo = await ev(sp => { const a = __rec.who.agent, P = __DDW3.player, el = document.elementFromPoint(sp.x, sp.y); return { px: +P.x.toFixed(2), ax: +a.x.toFixed(2), az: +a.z.toFixed(2), state: a.state, under: el ? el.tagName + '#' + el.id + '.' + String(el.className).slice(0, 30) : null, ride: !!P.ride, layer: P.layer }; }, spot);
   { const i0 = r.findIndex(s => s.tapped > 0), tap = r.filter(s => s.tapped > 0), lift = Math.max(0, ...tap.map(s => s.lift)), lo = Math.min(1, ...tap.map(s => s.sy));
     const first = i0 > 0 ? Math.abs(r[i0].lift - r[i0 - 1].lift) : 9, firstMax = i0 > 0 ? 3.3 * Math.min(.25, r[i0].dt) + .02 : 0;
     check('a real tap on the Painter Bunny: it bounces, squashing softly on each landing', i0 > 0 && lift > .25 && lo < .97, `lift ${fx(lift)}, squash ${fx(lo, 3)}` + (i0 > 0 ? '' : ' tap at ' + JSON.stringify(spot) + ' ' + JSON.stringify(tapInfo)));
