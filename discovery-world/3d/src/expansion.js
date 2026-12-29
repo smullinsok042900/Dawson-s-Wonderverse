@@ -9,6 +9,7 @@
 // Everything reuses the world's shared materials and shapes (no new shader programs).
 // Every activity: one tap or one walk, a spoken line, a big reaction, nothing to read, no way to fail.
 // ===================================================================
+import { makePull } from './ridehelp.js'; // (a gentle lean towards the nearest star while she steers)
 import { makeBatch, rocketParts, rocketGlass, shinyMat, paintMat, putBlock, tint } from './spacekit.js';
 import * as THREE from 'three';
 import { followLine, roomOf, ROOM } from './follow-line.js';
@@ -535,7 +536,7 @@ export function initExpansion(G, api) {
         pb.put(bx, -1.2, .32, 0, '#ff9fc8', [.5, .5, .05]); return pb.mesh(shinyMat()); })();
       const plane = new THREE.Group(); plane.add(PL); PL.rotation.y = Math.PI; plane.userData.dynamic = true; c.add(plane); const home = () => { plane.position.set(656.4, 4.95, -1.8); plane.rotation.set(0, 0, 0); }; home();
       const starG = new THREE.OctahedronGeometry(.32, 0), stars = [[638, 7.6], [626, 4.4], [612, 8.2], [598, 5], [586, 3], [574, 6.4]].map(([x, y]) => { const sb = makeBatch(); sb.put(starG, 0, 0, 0, '#ffd23f', [1, 1.3, 1]); const m = sb.mesh(shinyMat()); m.userData.dynamic = true; m.position.set(x, y, -1.1); c.add(m); return { m, got: false }; });
-      let R = null, floatDown = false;
+      let R = null, floatDown = false; const pull = makePull({ farX: 14, farY: 3.5, speed: 1.3, dir: -1 }), spot = (q, p) => { if (q.got) return false; p.x = q.m.position.x; p.y = q.m.position.y - .7; };
       const start = () => { if (P.layer !== '' || P.ride || Math.abs(P.x - 656.6) > 2.2 || P.y < 4.5) { if (!P.ride) c.say('🧱 Climb up the giant toy blocks, then hop on the paper plane!'); return; }
         c.disc('glider', '✈️ The paper plane! Climb the toy blocks and fly over Toy Town!'); c.say('✈️ Wheee! ▲ to fly up, ▼ to dive, catch the stars, the flag to hop off!'); Sound.whoosh && Sound.whoosh();
         R = { type: 'glider', t: 0, noExit: true, stick: true, x: 656.4, y: 6.2, v: 3.5, n: 0 }; R.getOff = () => { if (R) R.hop = true; }; P.ride = R; P.vx = P.vy = 0; for (const q of stars) { q.got = false; q.m.visible = true; } };
@@ -545,11 +546,11 @@ export function initExpansion(G, api) {
         if (!R) return; if (P.ride !== R) { R = null; home(); return; }
         const st = api.stick ? api.stick() : { x: 0, y: 0 }; dt = Math.min(dt, .1); R.t += dt; const up = st.y > .3, dn = st.y < -.3;
         R.v += ((up ? 3.6 : dn ? 9 : 6) - R.v) * Math.min(1, dt * 1.5); const vy = up ? 1.6 : dn ? -3.4 : -.9;               // (▲ climbs and slows, ▼ dives and speeds up)
-        R.x -= R.v * dt; R.y = Math.min(11, R.y + vy * dt); const pitch = up ? -.25 : dn ? .3 : .06;
+        R.x -= R.v * dt; R.y = Math.min(11, R.y + (vy + pull(stars, spot, R.x, R.y, 0, st.y, dt).y) * dt); const pitch = up ? -.25 : dn ? .3 : .06;
         plane.position.set(R.x, R.y, -1.8); plane.rotation.z += (pitch - plane.rotation.z) * Math.min(1, dt * 4); plane.rotation.x = Math.sin(R.t * 2) * .06;
         P.x = R.x; P.y = R.y + .1; P.z = -1.8; P.facing = -1; P.vx = -R.v;
         if (Math.random() < dt * 8) c.burst(R.x + 1.3, R.y, -1.1, ['#ffffff', '#cfefff'], 1, .6);
-        for (const q of stars) if (!q.got && Math.abs(q.m.position.x - R.x) < 1 && Math.abs(q.m.position.y - (R.y + .7)) < 1.1) { q.got = true; q.m.visible = false; R.n++; Sound.tone(520 + R.n * 70, .15, 'sine', .07, 1.5); c.burst(q.m.position.x, q.m.position.y, -1.1, ['#ffd23f', '#ffffff'], 10, 1.6); }
+        for (const q of stars) if (!q.got && Math.abs(q.m.position.x - R.x) < 1.2 && Math.abs(q.m.position.y - (R.y + .7)) < 1.5) { q.got = true; q.m.visible = false; R.n++; Sound.tone(520 + R.n * 70, .15, 'sine', .07, 1.5); c.burst(q.m.position.x, q.m.position.y, -1.1, ['#ffd23f', '#ffffff'], 10, 1.6); }
         const landed = R.y <= .35 || R.x < 557;
         if (landed || R.hop) { const r = R; R = null; P.ride = null; P.z = 0; home();
           if (r.hop) { P.vy = 0; P.grounded = false; floatDown = true; c.say('🪂 You hopped off! Float down gently...'); }
@@ -733,7 +734,7 @@ export function initExpansion(G, api) {
       const dropG = new THREE.SphereGeometry(.38, 14, 10); dropG.scale(1, 1.25, 1);
       const drops = [[829, 6.5], [842, 9.5], [855, 5.5], [868, 8.5], [880, 6], [892, 10]].map(([x, y], i) => { const db = makeBatch(); db.put(dropG, 0, 0, 0, PAINT[i]); db.put(sph, -.12, .18, .3, '#ffffff', .09); const m = db.mesh(shinyMat()); m.userData.dynamic = true; m.position.set(x, y, -1.1); c.add(m); return { m, got: false, y }; });
       const rb = (() => { const b = makeBatch(); PAINT.forEach((col, i) => b.put(new THREE.TorusGeometry(15 - i * .7, .36, 6, 40, Math.PI), 856, 3, -14, col)); const m = b.mesh(shinyMat()); m.visible = false; c.add(m); return m; })();
-      let R = null, floatDown = false;
+      let R = null, floatDown = false; const pull = makePull({ farX: 9, farY: 4, speed: 1.1, dir: 1 }), spot = (q, p) => { if (q.got) return false; p.x = q.m.position.x; p.y = q.m.position.y - 1.4; };
       const start = () => { if (P.layer !== '' || P.ride || Math.abs(P.x - BX) > 2.6 || P.y > 1) return;
         c.disc('paintballoon', '🎈 The paint-pot balloon! Float over Art Plaza and catch the paint drops!'); c.say('🎈 Up we go! ▲ to go higher, ▼ to go lower, catch the paint drops! Tap the flag to hop off.'); Sound.whoosh && Sound.whoosh();
         R = { type: 'paintballoon', t: 0, noExit: true, stick: true, x: BX, y: 0, n: 0 }; R.getOff = () => { if (R) R.hop = true; }; P.ride = R; P.vx = P.vy = 0; for (const q of drops) { q.got = false; q.m.visible = true; } };
@@ -744,7 +745,7 @@ export function initExpansion(G, api) {
         dt = Math.min(dt, .1); R.t += dt; const st = api.stick ? api.stick() : { x: 0, y: 0 }, up = st.y > .3, dn = st.y < -.3;
         if (R.x >= END) R.y = Math.max(0, R.y - 2.4 * dt); // (the far end: down she comes, gently)
         else if (R.t < 2.5) R.y = Math.min(5.5, R.y + 2.4 * dt); // (lift-off)
-        else { R.x = Math.min(END, R.x + 2.4 * dt); R.y = Math.max(3, Math.min(11, R.y + (up ? 2 : dn ? -2 : -.15) * dt)); }
+        else { R.x = Math.min(END, R.x + 2.4 * dt); R.y = Math.max(3, Math.min(11, R.y + ((up ? 2 : dn ? -2 : 0) + pull(drops, spot, R.x, R.y, 0, st.y, dt).y) * dt)); /* (it stays at its height when she lets go) */ }
         bal.position.set(R.x, R.y, ZB); bal.rotation.z = Math.sin(R.t * 1.3) * .05;
         P.x = R.x; P.y = R.y + .55; P.z = ZB + .9; P.facing = 1; /* (in front of the basket, holding on: easy to see) */ P.vx = 0; P.vy = 0;
         for (const [i, q] of drops.entries()) if (!q.got && Math.abs(q.m.position.x - R.x) < 1.4 && Math.abs(q.m.position.y - (R.y + 1.4)) < 1.6) { q.got = true; q.m.visible = false; R.n++; Sound.tone([523, 587, 659, 698, 784, 880][i], .3, 'triangle', .07, 1.5); c.burst(q.m.position.x, q.m.position.y, -1.1, [PAINT[i], '#ffffff'], 14, 2); }
@@ -1419,26 +1420,27 @@ export function initExpansion(G, api) {
       let up = 0, flights = 0;
       const go = () => { if (up) return; up = .001; flights++; Sound.whoosh(); Sound.tone(160, .8, 'sawtooth', .03, 1.4); c.burst(X, 2.2, -4.2, ['#ffd23f', '#ff9a2e', '#ffffff'], 16, 2); c.say(flights % 2 ? '🎈 Whoosh! Up, up, up goes the balloon!' : '🎈 Up high! Now gently down again.'); c.disc('balloon', '🎈 Tap the hot-air balloon and it floats up into the sky!'); api.event?.({ type: 'activity', id: 'balloon_up' }); };
       // (build 162, every activity hands-on) FLY THE HOT-AIR BALLOON: standing next to it, a tap (or 🐾) puts her in the basket.
-      //  HOLD ▲ to fire the burner (flames, a roar) and the balloon rises; let go and it sinks gently; ◀ ▶ drift with the wind.
+      //  HOLD ▲ to fire the burner (flames, a roar) and the balloon rises; let go and it stays there; ▼ brings it down; ◀ ▶ drift with the wind.
       //  Three stars float at different heights (low, middle, high). Back on the ground, JUMP hops out. (Tapped from further
       //  away, it floats up and down by itself, as before.)
       const flame = new THREE.Mesh(new THREE.ConeGeometry(.22, .7, 10), new THREE.MeshBasicMaterial({ color: '#ffb23f', toneMapped: false })); flame.position.y = 2.1; flame.visible = false; bal.add(flame);
       const sg = new THREE.OctahedronGeometry(.4, 0), STARS = [[-688, 4], [-680, 7.5], [-672, 10.5]].map(([x, y]) => { const sb = makeBatch(); sb.put(sg, 0, 0, 0, '#ffd23f', [1, 1.3, 1]); const m = sb.mesh(shinyMat()); m.userData.dynamic = true; m.position.set(x, y, -3.4); m.visible = false; c.add(m); return { m, x, y, got: false }; });
-      let R = null;
+      let R = null; const pull = makePull({ farX: 7, farY: 3.5, speed: 1 }), spot = (q, p) => { if (q.got) return false; p.x = q.x; p.y = q.y - 2.5; };
       const board = () => { if (R || up || P.layer !== '' || P.ride) return; if (Math.abs(P.x - X) > 3.5) { go(); return; } R = { type: 'hotair', t: 0, noExit: true, stick: true, x: X, y: 0, vy: 0, n: 0, wasUp: false };
-        R.getOff = () => { if (R) R.hop = true; }; R.onJump = () => { if (R) c.say('🔥 Hold ▲ to fire the burner and go up! Let go to float down.'); }; P.ride = R; P.vx = P.vy = 0; for (const q of STARS) { q.got = false; q.m.visible = true; }
+        R.getOff = () => { if (R) R.hop = true; }; R.onJump = () => { if (R) c.say('🔥 Hold ▲ to fire the burner and go up!'); }; P.ride = R; P.vx = P.vy = 0; for (const q of STARS) { q.got = false; q.m.visible = true; }
         Sound.whoosh(); c.say('🎈 Into the basket! HOLD ▲ to fire the burner and fly up! ◀ ▶ to drift. Catch the three stars!'); c.disc('balloon', '🎈 Fly the hot-air balloon yourself!'); api.event?.({ type: 'activity', id: 'balloon_up' }); };
       c.tap(bal, board, X, { icon: '🎈', label: 'Hot-air balloon', action: 'Fly the balloon!', disc: 'balloon' });
       return (dt, t) => { const bob = Math.sin(t * 1.2) * .08;
         if (R) { if (P.ride !== R) { R = null; bal.position.set(X, 0, -4.2); flame.visible = false; for (const q of STARS) q.m.visible = false; if (G.balloonCam) { G.camLift = 0; G.camPull = 0; G.balloonCam = false; } return; }
           dt = Math.min(dt, .1); R.t += dt; const st = api.stick ? api.stick() : { x: 0, y: 0 }, burn = st.y > .3;
-          R.vy += ((burn ? 2.4 : -1.1) - R.vy) * Math.min(1, dt * (burn ? 1.5 : 2.5)); R.y = Math.max(0, Math.min(12, R.y + R.vy * dt)); if (R.y <= 0) R.vy = Math.max(0, R.vy); if (R.y > 1.5) R.wasUp = true;
-          if (R.y > .2) R.x = Math.max(-700, Math.min(-666, R.x + (Math.abs(st.x) > .3 ? Math.sign(st.x) * 2.2 : 0) * dt));
+          const sink = st.y < -.3, h = pull(STARS, spot, R.x, R.y, st.x, st.y, dt); /* (let go and it stays up there; ▼ comes down) */
+          R.vy += ((burn ? 2.4 : sink ? -1.6 : 0) - R.vy) * Math.min(1, dt * (burn ? 1.5 : 2.5)); R.y = Math.max(0, Math.min(12, R.y + (R.vy + (R.y > .2 ? h.y : 0)) * dt)); if (R.y <= 0) R.vy = Math.max(0, R.vy); if (R.y > 1.5) R.wasUp = true;
+          if (R.y > .2) R.x = Math.max(-700, Math.min(-666, R.x + ((Math.abs(st.x) > .3 ? Math.sign(st.x) * 2.2 : 0) + h.x) * dt));
           flame.visible = burn; flame.scale.set(1, .8 + Math.random() * .5, 1); if (burn && Math.random() < dt * 10) Sound.tone(80 + Math.random() * 30, .1, 'sawtooth', .015, 1);
           bal.position.set(R.x, R.y + bob * (R.y > .2 ? 1 : 0), -4.2); bal.rotation.y = Math.sin(R.t * .5) * .2;
           P.x = R.x; P.y = R.y + 1; P.z = -3.4; P.facing = 1; P.vx = P.vy = 0;
           G.camLift = Math.min(6, R.y * .5); G.camPull = 1; G.balloonCam = true;
-          for (const [i, q] of STARS.entries()) { if (!q.got) { q.m.rotation.y = t * 1.5; if (Math.abs(q.x - R.x) < 1.6 && Math.abs(q.y - (R.y + 2.5)) < 2) { q.got = true; q.m.visible = false; R.n++; Sound.tone([659, 784, 988][i], .3, 'triangle', .07, 1.5); c.burst(q.x, q.y, -3.4, ['#ffd23f', '#ffffff'], 14, 2); c.say(R.n < 3 ? `🎈 A star! ${NUM[R.n]}!` : '🎈 All three stars! What a balloon pilot!'); if (R.n === 3) c.disc('balloonstars'); } } }
+          for (const [i, q] of STARS.entries()) { if (!q.got) { q.m.rotation.y = t * 1.5; if (Math.abs(q.x - R.x) < 2 && Math.abs(q.y - (R.y + 2.5)) < 2.2) { q.got = true; q.m.visible = false; R.n++; Sound.tone([659, 784, 988][i], .3, 'triangle', .07, 1.5); c.burst(q.x, q.y, -3.4, ['#ffd23f', '#ffffff'], 14, 2); c.say(R.n < 3 ? `🎈 A star! ${NUM[R.n]}!` : '🎈 All three stars! What a balloon pilot!'); if (R.n === 3) c.disc('balloonstars'); } } }
           if (R.y <= 0 && R.wasUp && !R.landed) { R.landed = true; Sound.tone(300, .2, 'sine', .04, .8); c.say('🎈 A soft landing! Tap the flag to hop out, or ▲ to fly again.'); } if (R.y > .5) R.landed = false;
           if (R.hop) { const high = R.y > .5; P.y = R.y + 1; R = null; P.ride = null; P.z = 0; P.vy = high ? 0 : 3; P.floaty = high; /* (off up in the air: she floats down) */ P.grounded = false; flame.visible = false; for (const q of STARS) q.m.visible = false; const lx = bal.position.x; setTimeout(() => { bal.position.set(X, 0, -4.2); }, 1200); void lx; if (G.balloonCam) { G.camLift = 0; G.camPull = 0; G.balloonCam = false; } c.say('🎈 Thank you, balloon!'); }
           return; }

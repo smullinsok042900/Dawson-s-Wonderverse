@@ -10,6 +10,7 @@
 //           and the SOLAR LIGHT LAB (rainbow prism, long and short shadows, a solar panel fan, ice that melts).
 // Everything is pictures, sounds and the voice. Each area is a handful of meshes (batched), freed when she flies away.
 // ===================================================================
+import { makePull } from './ridehelp.js'; // (a gentle lean towards the nearest star while she steers)
 import { quitter } from './getoff.js';
 import * as THREE from 'three';
 import { makeBatch, shinyMat, glowMat } from './spacekit.js';
@@ -417,12 +418,13 @@ function solarSail(k, DX, DY) {
   const go = () => { if (P.ride || P.layer !== 'space') return; rides++; caught = 0; k.Sound.whoosh && k.Sound.whoosh(); k.disc('sunsail');
     k.say('⛵ The SOLAR SAIL! Sunlight pushes it along, like wind! Hold ▲ to fly up, ▼ to fly down, and catch the sun sparkles!', true);
     sms.forEach(m => { m.visible = true; m.userData.got = false; }); let x = DX, y = DY, vy = 0;
+    const pull = makePull({ farX: 9, farY: 5, speed: 2, dir: 1 }), spot = (m, p) => { if (m.userData.got || !m.visible) return false; p.x = m.position.x; p.y = m.position.y - .7; };
     on = sunRide(k, 'sunsail', (R, dt) => { dt = Math.min(dt, .1); const st = stick(k);
       x += SPEED * Math.min(1, .25 + R.t * .5) * dt;
-      if (x < DOWN) { const want = R.t < 1.6 ? 3 : st.y * 6; vy += (want - vy) * Math.min(1, dt * 4); y = Math.min(HI, Math.max(R.t < 1.6 ? DY : LO, y + vy * dt)); }
+      if (x < DOWN) { const want = R.t < 1.6 ? 3 : st.y * 6 + pull(sms, spot, x, y, 0, st.y, dt).y; vy += (want - vy) * Math.min(1, dt * 4); y = Math.min(HI, Math.max(R.t < 1.6 ? DY : LO, y + vy * dt)); }
       else { const u = Math.min(1, (x - DOWN) / (END - DOWN)); y = Math.max(0, y + (0 - y) * Math.min(1, dt * (1.2 + u * 3))); if (u >= 1) y = Math.max(0, y - 6 * dt); }
       P.x = x; P.y = y; P.z = 0; P.vx = P.vy = 0; P.facing = 1; sail.position.set(x, y, 0); sail.rotation.z = -vy * .04;
-      for (const [i, m] of sms.entries()) { if (m.userData.got || !m.visible) continue; const [sx, sy] = SP[i]; if (Math.abs(x - sx) < 1.3 && Math.abs(y + .7 - sy) < 1.6) { m.userData.got = true; m.visible = false; caught++; k.Sound.chime(); k.api.burst && k.api.burst(sx, sy, 0, ['#ffd23f', '#ffffff', '#ff9a2e'], 14, 2); k.say(`✨ A sun sparkle! ${caught} of ${SP.length}!`, true); } }
+      for (const [i, m] of sms.entries()) { if (m.userData.got || !m.visible) continue; const [sx, sy] = SP[i]; if (Math.abs(x - sx) < 1.4 && Math.abs(y + .7 - sy) < 1.8) { m.userData.got = true; m.visible = false; caught++; k.Sound.chime(); k.api.burst && k.api.burst(sx, sy, 0, ['#ffd23f', '#ffffff', '#ff9a2e'], 14, 2); k.say(`✨ A sun sparkle! ${caught} of ${SP.length}!`, true); } }
       return x >= END && y <= .01; },
       R => { on = null; best = Math.max(best, caught); sms.forEach(m => { m.visible = false; }); sail.position.set(DX, DY, 0); sail.rotation.z = 0; if (!R.quit) P.y = 0; P.vy = 0; P.grounded = true;
         if (caught === SP.length) { k.Sound.giggle && k.Sound.giggle(); k.api.burst && k.api.burst(P.x, 2, 0, ['#ffd23f', '#ff9a2e', '#ffffff', '#4fb0ff'], 30, 2.6); k.say('⛵ You caught ALL the sun sparkles! You are a solar sailor!', true); k.disc('sunsail8'); }

@@ -10,6 +10,7 @@
 //      three times) and a chest pops up; the third is the big treasure; tide-pool stepping stones and a lookout rock.
 // Everything is batched in the shared paint (a few meshes per area); no new shaders.
 // ===================================================================
+import { makeMemory } from './ridehelp.js'; // (an early press is remembered)
 import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { pathRide, star } from './upside.js';
@@ -355,20 +356,20 @@ function lavaRaft(k, b) {
   let riding = false, last = null, best = 0;
   const go = () => { if (P.layer !== 'space' || P.ride || riding || Math.abs(P.x - X0) > 8) return; riding = true; for (const g of gems) { g.got = false; g.m.visible = true; }
     k.say('🌋 The lava raft! Hold ▶ to go faster, ◀ to go slower. JUMP to catch the lava gems!', true); k.disc('lavaraft');
-    let u = 0, v = 3.5, hopV = 0, hopY = 0, blorp = 0;
+    let u = 0, v = 3.5, hopV = 0, hopY = 0, blorp = 0; const early = makeMemory(1.1), again = makeMemory(.5);
     rideTo(k, 'lavaraft', (R, dt) => { dt = Math.min(dt, .1); const st = k.api.stick ? k.api.stick() : { x: 0 }; const want = st.x > .3 ? 7 : st.x < -.3 ? 1.5 : 3.5; v += (want - v) * Math.min(1, dt * 1.5);
-        u = Math.min(1, u + v / L * dt); if (hopV || hopY > 0) { hopV -= 14 * dt; hopY = Math.max(0, hopY + hopV * dt); if (hopY === 0) hopV = 0; }
+        u = Math.min(1, u + v / L * dt); if (hopV || hopY > 0) { hopV -= 14 * dt; hopY = Math.max(0, hopY + hopV * dt); if (hopY === 0) hopV = again.use(R.t) ? 5.2 : 0; /* (pressed in the air: she hops again as she lands) */ }
         const x = X0 + u * L; raft.position.set(x, Math.sin(R.t * 2.2) * .04, Z); raft.rotation.z = Math.sin(R.t * 1.7) * .04;
         P.x = x; P.z = Z; P.y = .36 + hopY; P.facing = 1; R.u = u; R.hop = hopY;
         for (const g of gems) { if (g.got) { g.m.visible = false; continue; } g.m.rotation.y += dt * 2; g.m.position.y = GY + Math.sin(R.t * 3 + g.u * 9) * .1;
-          if (Math.abs(x - g.m.position.x) < .9 && hopY > .55) { g.got = true; S.chime(); k.api.burst(g.m.position.x, GY, Z, ['#ff3f7a', '#ffd23f', '#ffffff'], 16, 2.2); const n = gems.filter(q => q.got).length;
+          if (Math.abs(x - g.m.position.x) < 1.3 && (hopY > .4 || early.has(R.t))) /* (a JUMP a moment too early counts: the gem comes to her) */ { g.got = true; S.chime(); k.api.burst(g.m.position.x, GY, Z, ['#ff3f7a', '#ffd23f', '#ffffff'], 16, 2.2); const n = gems.filter(q => q.got).length;
             k.say(n < 3 ? `💎 A lava gem! ${n === 1 ? 'Two more!' : 'One more!'}` : '💎 You caught all three lava gems! Hooray!', true); if (n === 3) k.disc('lavaraftgems'); } }
         if ((blorp -= dt) < 0) { blorp = .5 + Math.random() * .8; k.api.burst(x + 2 + Math.random() * 6, .15, Z + (Math.random() - .5) * .8, ['#ffb23f', '#ff6a1a', '#ffd23f'], 4, 1.4); S.tone(90 + Math.random() * 40, .12, 'sine', .03, .6); }
         return u >= 1; },
       () => { riding = false; const n = gems.filter(q => q.got).length; best = Math.max(best, n); last = { gems: n }; for (const g of gems) g.m.visible = false; raft.position.set(X0, 0, Z); raft.rotation.z = 0;
         P.x = X1 + 1.5; P.y = 0; P.z = 0; P.vy = 0; S.chime(); k.say(n === 3 ? '🌋 What a raft ride! Tap the raft to ride again!' : `🌋 What a raft ride! You caught ${['no', 'one', 'two'][n]} lava gem${n === 1 ? '' : 's'}. Tap the raft to try again!`, true); });
     P.ride.cue = () => hopY === 0 && gems.some(g => { const d = g.m.position.x - P.x; return !g.got && d > .2 && d < v * .8 + .6; }) ? 'jump' : null; /* (a gem is coming) */
-    P.ride.onJump = () => { if (hopY === 0) { hopV = 5.2; S.boing && S.boing(); } }; };
+    P.ride.onJump = () => { const t = P.ride ? P.ride.t : 0; early.press(t); if (hopY === 0) { hopV = 5.2; S.boing && S.boing(); } else again.press(t); }; };
   k.tapIt(raft, go, X0, 'lavaraftride');
   k.G.lavaRaft = { X0, X1, Z, gems, go, get riding() { return riding; }, get last() { return last; }, get best() { return best; }, raft };
 }

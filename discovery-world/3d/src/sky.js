@@ -7,6 +7,7 @@
 //   • A giant corkscrew rainbow slide spirals all the way back down to the
 //     floor by the xylophone.
 // ===================================================================
+import { makePull } from './ridehelp.js'; // (a gentle lean towards the nearest star while she steers)
 import * as THREE from 'three';
 import { toy, ball, face } from './creatures.js';
 import { RAINBOW } from './world.js';
@@ -137,7 +138,7 @@ export function buildSky(G) {
       for (let i = 0; i < 5; i++) kite.add(at(new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), toy(RB6[i], { r: .5 })), Math.sin(i * 1.3) * .12, -.25 - i * .3, 0)); } // its tail of bows
     const strM = new THREE.MeshBasicMaterial({ color: '#ffffff' }), str = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1, 5), strM); add(str);
     const RSG = new THREE.OctahedronGeometry(.3), kstars = [[AX - 5, AY + 4], [AX - 2, AY + 7.5], [AX + 2.5, AY + 6], [AX + 5.5, AY + 3.2], [AX - 7, AY + 1.6], [AX + 1, AY + 9.8]].map(([x, y]) => { const m = new THREE.Mesh(RSG, toy('#ffd23f', { em: '#ffb000', ei: .8 })); m.position.set(x, y, KZ); m.visible = false; add(m); return { m, got: false }; });
-    let R = null, ang = -.5, len = 3.2, floatDown = false;
+    let R = null, ang = -.5, len = 3.2, floatDown = false; const pull = makePull({ farX: 4, farY: 3.5, speed: 1.1 }), spot = (q, p) => { if (q.got) return false; const dx = q.m.position.x - AX, dy = q.m.position.y + .2 - AY, l = Math.hypot(dx, dy); p.x = (Math.atan2(dx, dy) - ang) * l; p.y = l - len; }; // (measured along her arc and along the string)
     const place = () => { const x = AX + Math.sin(ang) * len, y = AY + Math.cos(ang) * len; kite.position.set(x, y, KZ); kite.rotation.z = -ang * .6;
       str.position.set((AX + x) / 2, (AY + y) / 2, (AZ + KZ) / 2); str.scale.y = len; str.rotation.z = -ang; return [x, y]; };
     place();
@@ -150,10 +151,11 @@ export function buildSky(G) {
       if (!R) { ang = -.35 + Math.sin(t * .7) * .1; len = 1.6; place(); return; } // (resting low over its post, easy to see and tap)
       if (P.ride !== R) { R = null; for (const q of kstars) q.m.visible = false; return; }
       dt = Math.min(dt, .1); R.t += dt; const st = A().stick ? A().stick() : { x: 0, y: 0 };
-      ang = Math.max(-1.25, Math.min(1.25, ang + (st.x > .3 ? 1 : st.x < -.3 ? -1 : 0) * 1.1 * dt + Math.sin(t * 1.3) * .05 * dt));
-      len = Math.max(2.5, Math.min(10, len + (st.y > .3 ? 2.6 : st.y < -.3 ? -2.6 : 0) * dt));
+      const h = pull(kstars, spot, 0, 0, st.x, st.y, dt);
+      ang = Math.max(-1.25, Math.min(1.25, ang + (st.x > .3 ? 1 : st.x < -.3 ? -1 : 0) * 1.1 * dt + Math.sin(t * 1.3) * .05 * dt + h.x / len * dt));
+      len = Math.max(2.5, Math.min(10, len + ((st.y > .3 ? 2.6 : st.y < -.3 ? -2.6 : 0) + h.y) * dt));
       const [x, y] = place(); P.x = x; P.y = y - .9; P.z = KZ + .25; P.facing = st.x < -.3 ? -1 : 1; P.vx = P.vy = 0;
-      for (const q of kstars) if (!q.got && Math.hypot(q.m.position.x - x, q.m.position.y - (y - .2)) < 1.3) { q.got = true; q.m.visible = false; R.n++; A().Sound && A().Sound.tone && A().Sound.tone(520 + R.n * 70, .15, 'sine', .07, 1.5); A().burst && A().burst(q.m.position.x, q.m.position.y, KZ, ['#ffd23f', '#ffffff'], 10, 1.6);
+      for (const q of kstars) if (!q.got && Math.hypot(q.m.position.x - x, q.m.position.y - (y - .2)) < 1.6) { q.got = true; q.m.visible = false; R.n++; A().Sound && A().Sound.tone && A().Sound.tone(520 + R.n * 70, .15, 'sine', .07, 1.5); A().burst && A().burst(q.m.position.x, q.m.position.y, KZ, ['#ffd23f', '#ffffff'], 10, 1.6);
         if (R.n === 6) { A().Sound && A().Sound.chime && A().Sound.chime(); A().toast && A().toast('🌟 All six kite stars! You are a super kite flier!'); A().discover && A().discover('kitestars', '🌟 Catch all six stars with the rainbow kite!'); } }
       if (R.hop) { R = null; P.ride = null; P.z = 0; P.vy = 0; P.grounded = false; floatDown = true; for (const q of kstars) q.m.visible = false; A().toast && A().toast('🪂 You let go! Float down gently...'); } }); }
   G.skyUpdate = (dt, t) => { for (const u of ups) u(dt, t); };

@@ -9,6 +9,7 @@
 // kit (from space.js): { X, s0 (where this area starts), add, sball, sbox, tapIt, fact, say, disc, Sound, U,
 //   P, G, api, placeAlien, plat, rocketSign, setSkyColor }
 // ===================================================================
+import { makeMemory } from './ridehelp.js'; // (an early press is remembered)
 import { quitter } from './getoff.js';
 import { upside } from './upside.js';
 import { toyworld } from './toy.js';
@@ -579,13 +580,14 @@ function neptuneWindSwings(k, X) {
             if (WS.got === SA.length) { WS.done++; k.Sound.chime(); k.fact('⭐ You caught all three wind stars! Neptune has the fastest winds of all: faster than a jet plane, and far faster than any storm on Earth!', 'neptuneswingstars'); } } }); }
         P.x = piv.position.x + Math.sin(a) * (L - .05); P.y = H - Math.cos(a) * (L - .05) - .35; P.z = -3; P.facing = Math.cos(th) >= 0 ? 1 : -1; R.maxA = Math.max(R.maxA || 0, Math.abs(a));
         if (Math.random() < .08) k.api.burst(P.x - 1, P.y + .8, P.z, ['#ffffff', '#cfefff'], 2, 1.5);
-        if (R.letGo) { flew = true; return true; }
+        if (R.letGo || (R.soon && R.soon())) { flew = true; return true; }
         // (build 269) SHE decides when to get off: ▼ hops off. Sitting still just lets the swing slow down (it used to
         //  put her off by itself after 8 s); once, after a while, the voice tells her how to hop off.
         if (!hinted && idleT > 8) { hinted = true; R.hinted = true; k.say('🌬️ Press ▼ to hop off the swing.', true); }
         return hopOff(k, R, taps0); },
         () => { piv.rotation.z = 0; P.z = 0; wsG.visible = false; if (flew) { const fv = Math.max(3, Math.min(5, 3 + (amp - 1.1) * 10)); /* (build 255: higher swing, farther flight; the wind carries her in a glide) */ glide(fv); P.grounded = false; k.Sound.whoosh(); k.say(TG.lands ? '🌬️ WHEEE! Lean ◀ ▶ to land on a ring!' : '🌬️ WHEEE! You let go and flew! Lean ◀ ▶ to land on a ring!', true); k.disc('neptuneswingfly'); } else P.y = 0; });
-      P.ride.onJump = () => { const R = P.ride; idleT = 0; if (amp > 1.1 && (R.maxA || 0) > 1.05 && Math.cos(th) > 0 && Math.abs(Math.sin(th)) > .8 && Math.sin(th) > 0) { R.letGo = true; return; } /* (only once it has really swung that high) */ amp = Math.min(1.3, amp + .14); k.Sound.tone(300 + amp * 300, .08, 'triangle', .05, 1.5); if (amp > 1.1) k.say('🌬️ So high! Press JUMP at the top to let go and fly!', false); };
+      const soon = makeMemory(3.4); P.ride.soon = () => amp > 1.1 && Math.cos(th) > 0 && Math.sin(th) > .97 && soon.use(P.ride.t); // (the very top, so the highest star is hers first)
+      P.ride.onJump = () => { const R = P.ride; idleT = 0; if (amp > 1.1 && (R.maxA || 0) > 1.05 && Math.cos(th) > 0 && Math.abs(Math.sin(th)) > .8 && Math.sin(th) > 0) { R.letGo = true; return; } /* (only once it has really swung that high) */ if (amp > 1.1 && (R.maxA || 0) > 1.05) soon.press(R.t); /* (high enough, pressed too early: she lets go at the top of the next forward swing) */ amp = Math.min(1.3, amp + .14); k.Sound.tone(300 + amp * 300, .08, 'triangle', .05, 1.5); if (amp > 1.1) k.say('🌬️ So high! Press JUMP at the top to let go and fly!', false); };
       k.say('🌬️ Press JUMP, or lean ▶ forward and ◀ back, to swing higher and catch the stars!', true); };
     k.tapIt(piv, go, sx + dx, i === 1 ? 'neptuneswing' : null); });
   k.tapIt(sock, () => k.fact('🌬️ A windsock shows which way the wind blows. On Neptune the wind is super fast!', 'neptunewindsock'), X + 12, 'neptunewindsock');
@@ -821,10 +823,10 @@ function* venusLogRideSteps(k, X) {
       if (!splashed && u > .93 && p.y < 1 && v > 6) { splashed = true; R.splashed = true; for (let i = 0; i < 4; i++) k.api.burst(p.x + (Math.random() - .5) * 2, .6 + i * .5, p.z, ['#ffffff', '#cfefff', '#4fb8ff'], 30, 5); k.Sound.whoosh && k.Sound.whoosh(); k.say('💦 SPLAAASH!', true); }
       if (!R.whee && u > .6 && v > 10) { R.whee = 1; k.Sound.whoosh && k.Sound.whoosh(); }
       P.x = p.x; P.y = p.y + .25; P.z = p.z; P.facing = tg.x >= 0 ? 1 : -1; R.roll = Math.max(-.6, Math.min(.6, Math.asin(Math.max(-1, Math.min(1, tg.y))) * (tg.x >= 0 ? 1 : -1)));
-      { const tp = k.G.downTaps || 0, st2 = k.api.stick ? k.api.stick() : { y: 0 }; if (tp !== taps0 || st2.y < -.5) { R.duckT = .9; taps0 = tp; } R.duckT = Math.max(0, (R.duckT || 0) - dt); if (R.duckT > 0) R.roll = 1.05 * (tg.x >= 0 ? 1 : -1); /* (build 237) ▼: lean right back */
+      { const tp = k.G.downTaps || 0, st2 = k.api.stick ? k.api.stick() : { y: 0 }; if (tp !== taps0 || st2.y < -.5) { R.duckT = .9; taps0 = tp; } R.duckT = Math.max(0, (R.duckT || 0) - dt); if (R.duckT > 0 || branches.some(br => !br.done && br.u - u < v * .5 / len && br.u >= u)) /* (she leans back by herself just before a branch; ▼ in time makes it a star duck) */ R.roll = 1.05 * (tg.x >= 0 ? 1 : -1); /* (build 237) ▼: lean right back */
         for (const br of branches) if (!br.done && (R.pu ?? 0) <= br.u && u >= br.u) { br.done = true; if (R.duckT > 0) { ducks++; R.ducks = ducks; k.Sound.tone(600 + ducks * 90, .15, 'triangle', .06, 1.4); k.api.burst(p.x, p.y + 1.7, p.z, ['#7fe0a0', '#ffffff'], 8, 1.4);
             if (ducks === branches.length) { k.Sound.chime(); k.fact('🌿 You ducked under every branch! Venus is the hottest planet of all, hotter than an oven, even though Mercury is closer to the Sun!', 'venusduck'); } else if (ducks === 1) k.say('🌿 Duck! Great ducking!', false); }
-          else { bonks++; R.bonks = bonks; k.Sound.boing(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + 1.7, p.z, ['#3cc46e', '#7fe0a0', '#6a4024'], 12, 1.8); if (bonks === 1) k.say('🌿 BONK! Leaves everywhere! Press ▼ to duck under the branches!', true); } } }
+          else { bonks++; R.bonks = bonks; k.Sound.boing(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + 1.7, p.z, ['#3cc46e', '#7fe0a0', '#6a4024'], 12, 1.8); if (bonks === 1) k.say('🌿 Under the branch! Leaves everywhere! Press ▼ to duck!', true); } } }
       return u >= 1; }, () => { P.x = st + 66; P.y = 0; P.z = 0; place(0); k.say('🪵 What a ride! Tap the log to ride again!', true); }, { noExit: true });
     if (P.ride) P.ride.onJump = () => { k.api.burst(P.x, P.y + .6, P.z, ['#ffffff', '#cfefff', '#4fb8ff'], 18, 3); k.Sound.pop && k.Sound.pop(); P.ride.splashes = (P.ride.splashes || 0) + 1;
       if (P.ride.brink != null && !P.ride.overEdge) { P.ride.push = true; return; } /* (build 253) at the brink JUMP is the big push */

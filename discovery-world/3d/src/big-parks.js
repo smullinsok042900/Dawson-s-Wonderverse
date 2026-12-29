@@ -300,15 +300,16 @@ export function uranusIceTrail(k) {
   k.G.iceCrystals = CR;
   const go = () => { if (P.layer !== 'space' || P.ride || skating || Math.abs(P.x - x(86)) > 6) return; skating = true; k.fact('⛸️ The winding ice trail! Hold ▶ to skate faster, ◀ to slow down. JUMP to hop!', 'uranusicetrail');
     let u = 0, v = 3, hopV = 0, hopY = 0; const passed = new Set();
-    if (!CR.list) makeCrystals(); CR.got = 0; CR.jt = -9; for (const c of CR.list) { c.got = false; c.m.visible = true; }
+    if (!CR.list) makeCrystals(); CR.got = 0; CR.jt = -9; for (const c of CR.list) { c.got = c.missed = false; c.m.visible = true; }
     rideTo(k, 'icetrail', (R, dt) => { const st = k.api.stick ? k.api.stick() : { x: 0 }; const want = st.x > .3 ? 9 : st.x < -.3 ? 2 : 4.5; v += (want - v) * Math.min(1, dt * 1.5); R.maxV = Math.max(R.maxV || 0, v);
       const u0 = u; u = Math.min(1, u + v / len * dt); const p = path.getPointAt(u); path.getTangentAt(u, tg);
       if (hopV || hopY > 0) { hopV -= 14 * dt; hopY = Math.max(0, hopY + hopV * dt); if (hopY === 0) hopV = 0; }
       P.x = p.x; P.z = p.z; P.y = hopY; P.facing = tg.x >= 0 ? 1 : -1; R.roll = Math.sin(R.t * 3) * .08 - (tg.z * Math.sign(tg.x || 1)) * .15;
       [.12, .27, .4, .55, .68, .82].forEach((au, i) => { if (!passed.has(i) && u0 <= au && u >= au) { passed.add(i); S.tone(523 + i * 70, .25, 'triangle', .07, 1.5); k.api.burst(arches[i].x, 1.8, arches[i].z, ['#ffffff', '#9fd8ff', '#c9a6ff'], 12, 1.8); } });
-      for (const c of CR.list) if (!c.got && u0 <= c.u && u >= c.u) { if (hopY > .2 || R.t - CR.jt < .6) { /* (a JUMP just before it counts too: kind on slow phones) */ c.got = true; c.m.visible = false; CR.got++; S.tone(784 + CR.got * 90, .2, 'sine', .07, 1.6); k.api.burst(c.m.position.x, c.m.position.y, c.m.position.z, ['#ffffff', '#7fe0ff', '#c9a6ff'], 12, 1.8); // (build 262)
+      for (const c of CR.list) { const past = (u - c.u) * len; if (c.got || c.missed || past < 0) continue; if (hopY > .2 || R.t - CR.jt < 1) { /* (a JUMP just before it counts too: kind on slow phones) */ c.got = true; c.m.visible = false; CR.got++; S.tone(784 + CR.got * 90, .2, 'sine', .07, 1.6); k.api.burst(c.m.position.x, c.m.position.y, c.m.position.z, ['#ffffff', '#7fe0ff', '#c9a6ff'], 12, 1.8); // (build 262)
           if (CR.got === CR.list.length) { CR.all++; S.chime(); k.fact('💎 You hopped up and caught every ice crystal! Uranus looks blue-green because of a gas called methane: it soaks up the red in sunlight, so only blue and green bounce back.', 'uranustrailcrystals'); } else k.say('💎 ' + CR.got + '!', false); }
-        else if (!CR.told) { CR.told = 1; k.say('💎 Press JUMP to hop up and catch the ice crystals!', true); } }
+        else if (past < Math.max(1.5, v * .4)) continue; /* (just past it: a JUMP now still counts) */
+        else { c.missed = true; if (!CR.told) { CR.told = 1; k.say('💎 Press JUMP to hop up and catch the ice crystals!', true); } } }
       R.arches = passed.size; R.u = u; if (Math.random() < dt * v * .5) k.api.burst(P.x, .1, P.z, ['#ffffff', '#cfefff'], 2, .8);
       return u >= 1; },
       R => { skating = false; for (const c of CR.list) c.m.visible = false; P.z = 0; P.y = 0; P.x = x(88); S.chime(); k.say('⛸️ What a skate! Tap the snowflake gate to skate again!', true); if (!R.quit) k.disc('uranusicetraildone'); k.G.iceTrailLast = { arches: passed.size }; });

@@ -9,6 +9,7 @@
 //   area 3:  THE TREEHOUSES: a rope ladder up, a wobbly rope bridge between two treehouses, and a ZIP LINE back down
 // Monkeys and parrots live here (planet-life.js). Everything is batched (a few meshes per area).
 // ===================================================================
+import { makeMemory } from './ridehelp.js'; // (an early press is remembered)
 import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { populate } from './planet-life.js';
@@ -56,7 +57,7 @@ export function* jungleLanding(c) {
   for (const x of [X + 28, X + 52]) { bar.put(CYL, x, .9, -1, '#9a6e44', [1.5, 1.8, 1.3]); bar.put(CYL, x, 1.81, -1, '#e0bc84', [1.35, .02, 1.15]); bar.put(CYL, x, 1.82, -1, '#b88a58', [.7, .02, .6]); } // a stump at each end (build 276: round, with rings on top; it was a dark box)
   const vineM = new THREE.MeshStandardMaterial({ color: '#4a8a2a', roughness: .8 }), vines = VX.map(x => { const piv = new THREE.Group(); piv.position.set(x, VY, -1); add(piv); const v = new THREE.Mesh(CYL, vineM); v.scale.set(.06, VL, .06); v.position.y = -VL / 2; piv.add(v); const lf = new THREE.Mesh(LEAF, vineM); lf.scale.set(.3, .15, .2); lf.position.y = -VL; piv.add(lf); piv.userData.dynamic = true; return piv; });
   for (const a of [X + 26.5, X + 50.5]) G.platforms.push({ a, b: a + 3, y: 1.8, layer: 'space', z: -1, step: true, stepMax: 1.9 }); // (the two stumps: she hops up onto them)
-  let R = null; const grab = i => { if (P.ride || P.layer !== 'space') return; if (i === 0) fact('🌿 Jungle vines are strong climbing plants. Monkeys swing on them from tree to tree!', 'vines'); R = { type: 'vine', t: 0, noExit: true, stick: true, i, ang: -.7, w: 0 }; R.cue = () => R && R.w > .2 && R.ang > -.1 ? 'jump' : null; R.getOff = () => { R = null; P.ride = null; P.x = X + 28; P.y = 1.8; P.z = -1; P.vx = P.vy = 0; P.grounded = true; }; R.onJump = () => { if (R && R.w > .2 && R.ang > -.1) R.leap = true; else if (R) say('🌿 Wait for the swing forward... then JUMP!'); }; P.ride = R; P.vx = P.vy = 0; Sound.whoosh && Sound.whoosh(); if (i === 0) say('🌿 Hold on to the vine! Wheee! JUMP when you swing forward to reach the next one!'); };
+  let R = null; const grab = i => { if (P.ride || P.layer !== 'space') return; if (i === 0) fact('🌿 Jungle vines are strong climbing plants. Monkeys swing on them from tree to tree!', 'vines'); R = { type: 'vine', t: 0, noExit: true, stick: true, i, ang: -.7, w: 0 }; R.cue = () => R && R.w > .2 && R.ang > -.1 ? 'jump' : null; R.getOff = () => { R = null; P.ride = null; P.x = X + 28; P.y = 1.8; P.z = -1; P.vx = P.vy = 0; P.grounded = true; }; const early = makeMemory(3.5); R.early = early; R.onJump = () => { if (!R) return; if (R.w > .2 && R.ang > -.1) R.leap = true; else { early.press(R.t); say('🌿 Hold on... and she jumps at the front!'); } }; /* (pressed too early: she lets go by herself at the front of the swing) */ P.ride = R; P.vx = P.vy = 0; Sound.whoosh && Sound.whoosh(); if (i === 0) say('🌿 Hold on to the vine! Wheee! JUMP when you swing forward to reach the next one!'); };
   for (const [i, v] of vines.entries()) tapIt(v, () => grab(i), VX[i], i === 0 ? 'jungleswing' : undefined);
   const SG = K.makeBatch(); star(kit, SG, X + 52, 4.5, 'vinestar'); add(SG.mesh(K.shinyMat())); add(bar.mesh(K.shinyMat()));
   U.push((dt, t) => { for (const [i, v] of vines.entries()) if (!R || R.i !== i) v.rotation.z = Math.sin(t * 1.3 + i) * .12;
@@ -65,6 +66,7 @@ export function* jungleLanding(c) {
     R.w += -Math.sin(R.ang) * 2.2 * dt; if (Math.abs(R.ang) < 1 && Math.abs(R.w) < 1.4) R.w += Math.sign(R.w || 1) * .35 * dt; R.ang += R.w * dt; // (a pendulum that keeps swinging by itself)
     const v = vines[R.i]; v.rotation.z = R.ang; const hx = VX[R.i] + Math.sin(R.ang) * VL, hy = VY - Math.cos(R.ang) * VL;
     P.x = hx; P.y = hy - 1.2; P.z = -1; P.facing = 1; P.vx = P.vy = 0;
+    if (!R.leap && R.w > .2 && R.ang > .1 && R.early.use(R.t)) R.leap = true;
     if (R.leap) { const from = R.i, r = R; R = null; P.ride = null; if (from < 2) { pathRide(kit, [[hx, hy - 1.2], [(hx + VX[from + 1]) / 2, hy + .6], [VX[from + 1] + Math.sin(-.6) * VL, VY - Math.cos(-.6) * VL - 1.2]], { z: -1, speed: 9, done: () => grab(from + 1) }); Sound.boing && Sound.boing(); }
       else { pathRide(kit, [[hx, hy - 1.2], [X + 51, 4], [X + 52, 1.8]], { z: -1, speed: 8, done: () => { P.y = 1.8; P.grounded = true; say('🌿 You made it across the mud! What a swinger!'); kit.disc('jungleswing'); } }); }
       void r; } });

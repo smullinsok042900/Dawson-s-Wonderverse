@@ -11,6 +11,7 @@
 //              through; hold ▲ / JUMP as you land to bounce much higher (all the way back up to the cliff!).
 // The JUMP button reaches a ride through ride.onJump (main.js); the joystick through api.stick().
 // ===================================================================
+import { makePull, makeMemory } from './ridehelp.js'; // (a gentle lean towards the hoops; an early press is remembered)
 import { quitter } from './getoff.js';
 import * as THREE from 'three';
 import { makeBatch, shinyMat, glowMat, paintMat, shadeFn, noise2, sstep } from './spacekit.js';
@@ -73,7 +74,7 @@ export function neptuneBungee2(k, X) {
           k.say(pearl.visible ? '🪢 JUMP! Hold ▼ to dive down to the moon pearl! Use ◀ ▶ to catch the stars! Press JUMP at the bottom to bounce higher! Hold ▲ to do flips!' : '🪢 JUMP! Use ◀ ▶ to catch the stars! Press JUMP at the bottom to bounce higher! Hold ▲ to do flips!', true); } }
       if (ph === 'fall') { const st = stick(k); vs += (st.x * 5 - sway * 1.2) * dt; vs *= Math.exp(-dt * 1.2); sway = Math.max(-3, Math.min(3, sway + vs * dt));
         R.dive = st.y < -.5; vy -= 11 * dt; const stretch = (A.y - (y + 1)) - Lc - (R.dive ? 2.2 : 0); if (stretch > 0) vy += 9 * stretch * dt; vy *= Math.exp(-dt * .45); y += vy * dt; y = Math.max(.6, y); R.minY = Math.min(R.minY ?? 99, y);
-        if (stretch > 0 && vy > 0 && !R.boing) { R.boing = 1; R.bounces = (R.bounces || 0) + 1; k.Sound.boing(); } if (vy < 0) R.boing = 0;
+        if (stretch > 0 && vy > 0 && !R.boing) { R.boing = 1; R.bounces = (R.bounces || 0) + 1; k.Sound.boing(); } if (vy < 0) R.boing = 0; if (R.soon && stretch > 0 && vy > -2 && R.soon.use(R.t)) R.onJump(); /* (a JUMP on the way down is used at the bottom) */
         P.y = y; P.x = A.x + sway; P.z = A.z;
         if (pearl.visible) { pearl.rotation.y += dt * 2; if (Math.abs(P.x - pearl.position.x) < 1.3 && P.y > pearl.position.y - 1 && P.y < pearl.position.y + .8) { pearl.visible = false; PL.got.add(PL.key); k.Sound.tone(880, .3, 'sine', .07, 1.5); k.api.burst(pearl.position.x, pearl.position.y, A.z, ['#9fe6ff', '#ffffff', '#5a8bff'], 14, 2);
             if (PL.got.size === 3) { PL.got.clear(); k.Sound.chime(); k.fact('🔵 All three moon pearls! Neptune has a big moon called Triton, and it goes round Neptune backwards: the opposite way to all the other big moons!', 'neptunebungeepearls'); } else k.say('🔵 A moon pearl! ' + (3 - PL.got.size) + ' more: try another board!', true); } }
@@ -88,9 +89,9 @@ export function neptuneBungee2(k, X) {
       if (ph === 'down') { y = Math.max(0, y - dt * 3); sway *= .97; P.x = A.x + sway; P.y = y; if (y <= .5) R.roll = 0; if (y <= 0) { cord.visible = false; pearl.visible = false; lift.position.y = .1; for (const q of balloons) q.m.visible = false; return true; } }
       if (cord.visible) { Bv.set(P.x, P.y + (R.roll ? .2 : 1.2), P.z); cord.position.copy(A).add(Bv).multiplyScalar(.5); const d = Bv.clone().sub(A); cord.scale.set(1, d.length(), 1); cord.quaternion.setFromUnitVectors(up, d.normalize()); }
       return false; }, R => { pearl.visible = false; if (R.quit) { R.back = true; cord.visible = false; lift.position.y = .1; for (const q of balloons) q.m.visible = false; } if (R.back) { P.x = bx - 3.4; P.y = 0; P.z = 0; k.say('🛗 Back down safe! Tap the tower to jump another time!', true); k.disc('neptunebungeeback'); return; } P.x = bx + 5.5; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say(`🪢 ${R.bounces || 0} bounces! Tap the tower to jump again!`, true); k.disc('neptunebungeedone'); });
-    R.stick = true; R.spin = 0; R.flipBase = 0; R.flips = 0; // (build 232) ▲ steers here (climb to the giant board, flips); it used to be a JUMP too, so ▲ on the low board jumped instead of climbing
+    R.stick = true; R.spin = 0; R.flipBase = 0; R.flips = 0; R.soon = makeMemory(1.5); // (build 232) ▲ steers here (climb to the giant board, flips); it used to be a JUMP too, so ▲ on the low board jumped instead of climbing
     R.cue = () => ph === 'ready' && !R.jumpNow ? 'jump' : null; R.pawIcon = () => ph === 'ready' && !R.jumpNow ? '🛗' : '⬆️'; R.onPaw = () => { if (ph === 'ready' && !R.jumpNow) { ph = 'back'; R.back = true; k.Sound.tone(440, .15, 'triangle', .05, 1); k.say('🛗 Not today? The lift takes you back down.', true); } else R.onJump(); };
-    R.onJump = () => { if (ph === 'ready') R.jumpNow = true; else if (ph === 'fall') { const stretch = (A.y - (y + 1)) - Lc; if (stretch > 0 && vy > -2) { vy += 5; k.Sound.tone(660, .12, 'triangle', .06, 2); k.api.burst(P.x, P.y, P.z, RB, 8, 1.6); } } };
+    R.onJump = () => { if (ph === 'ready') R.jumpNow = true; else if (ph === 'fall') { const stretch = (A.y - (y + 1)) - Lc; if (!(stretch > 0 && vy > -2)) { if (vy < 0) R.soon.press(R.t); } else { vy += 5; k.Sound.tone(660, .12, 'triangle', .06, 2); k.api.burst(P.x, P.y, P.z, RB, 8, 1.6); } } };
     k.G.bungee = { R, balloons, pearl, PL, PY, get ph() { return ph; }, bx, T }; };
   const tw = new THREE.Group(); tw.position.set(bx, 0, -4); k.add(tw); k.tapIt(lift, go, bx, 'neptunebungeego'); k.tapIt(tw, go);
 }
@@ -164,7 +165,7 @@ export function neptuneSkyDive(k, X) {
   // the parachute (a colourful dome over her when it opens)
   const chute = new THREE.Group(); chute.visible = false; k.add(chute); { const cb = makeBatch(); for (let i = 0; i < 8; i++) cb.put(new THREE.SphereGeometry(1, 6, 4, i * Math.PI / 4, Math.PI / 4, 0, Math.PI / 2), 0, 3, 0, RB[i % 7], [2.4, 1.3, 2.4]); for (let i = 0; i < 4; i++) cb.put(G0.cyl, Math.cos(i * 1.57) * 1.2, 2, Math.sin(i * 1.57) * 1.2, '#ffffff', [.02, 2.2, .02], [Math.sin(i * 1.57) * .5, 0, -Math.cos(i * 1.57) * .5]); chute.add(cb.mesh(shinyMat())); }
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - bx) > 7) return; k.fact('🪂 The Big Sky Dive! The balloon takes you way up high. Press JUMP to dive!', 'neptuneskydiver');
-    let ph = 'up', vx = 0, vz = 0, vy = 0, hoopsGot = 0, wait = 0, rest = null; const hit = hoopPts.map(() => false);
+    let ph = 'up', vx = 0, vz = 0, vy = 0, hoopsGot = 0, wait = 0, rest = null; const hit = hoopPts.map(() => false), early = makeMemory(3), pullX = makePull({ farX: 7, farY: 7, speed: 2.2 }), spotX = (hp, p) => { if (hit[hoopPts.indexOf(hp)] || hp[1] > P.y + .6 || hp[1] < P.y - 16) return false; p.x = hp[0]; p.y = hp[2]; }; // (the hoops lean towards her: sideways and away/back)
     const R = ride(k, 'skydrop', (R, dt) => {
       if (R.far) k.G.camOverride = { skydive: true, pos: [P.x + 5, P.y + 18, P.z + 26], look: [P.x, Math.max(0, P.y - 16), P.z - 1] }; else if (k.G.camOverride && k.G.camOverride.skydive) k.G.camOverride = null;   /* (build 96: the 📷 high view, in every part of the dive) */
       if (ph === 'up') { bal.position.y = Math.min(TOP, bal.position.y + dt * 12); P.x = bx; P.z = -2.5; P.y = bal.position.y + 1.6; if (bal.position.y >= TOP) { ph = 'ready'; wait = 0; k.say('🪂 So high! Press JUMP to dive!', true); } return false; }
@@ -173,19 +174,19 @@ export function neptuneSkyDive(k, X) {
         if (R.go) { ph = 'fall'; vy = 0; k.Sound.whoosh(); k.say('🪂 Wheee! Steer with the joystick through the hoops! Press JUMP to open your parachute!', true); } return false; }
       if (ph === 'rest') { const sr = stick(k); P.x = Math.max(rest.x - rest.r + .5, Math.min(rest.x + rest.r - .5, P.x + sr.x * 3 * dt)); P.z = Math.max(rest.z - rest.r + .5, Math.min(rest.z + rest.r - .5, P.z - sr.y * 2 * dt)); P.y = rest.y + Math.sin(R.t * 3) * .04; R.roll = 0; P.facing = sr.x >= 0 ? 1 : -1; chute.visible = false;
         if (R.go2) { R.go2 = false; ph = 'fall'; vy = 4; R.open = false; R.left = rest; R.leftT = R.t; k.Sound.whoosh(); } return false; }
-      const st = stick(k), starOn = ph === 'fall' && R.starT > 0; if (R.starT > 0) R.starT -= dt; // (build 233) 🐾: the star shape
+      const st = stick(k), h2 = ph === 'fall' ? pullX(hoopPts, spotX, P.x, P.z, st.x, -st.y, dt) : null, hx = h2 ? h2.x : 0, hz = h2 ? h2.y : 0, starOn = ph === 'fall' && R.starT > 0; if (R.starT > 0) R.starT -= dt; // (build 233) 🐾: the star shape
       if (starOn && Math.random() < dt * 8) k.api.burst(P.x, P.y + .3, P.z, ['#ffffff', '#cfe3ff'], 2, .9);
       // (sky-dive steering fix) THE SAME DIVE AT EVERY FRAME RATE, AND QUICKER STEERING. The fall is worked out in pieces of at most 1/60 s
       //  with exact easing, so a slow phone and a fast one fall and steer the same way (it used to drift up to a metre in
       //  three seconds between 10 and 60 frames a second). She also answers the joystick twice as quickly (SKY_STEER 4, it
       //  was 2): turning round in the air used to take most of two seconds, too slow to reach a hoop on the other side.
       for (let rem = dt; rem > 1e-6;) { const h = Math.min(rem, 1 / 60), chuteOn = ph === 'chute', sp = chuteOn ? 3 : 7, es = 1 - Math.exp(-h * SKY_STEER); rem -= h;
-        vx += (st.x * sp - vx) * es; vz += (-st.y * sp * .7 - vz) * es;
+        vx += (st.x * sp + hx - vx) * es; vz += (-st.y * sp * .7 + hz - vz) * es;
         { let gu = null; for (let i = 0; i < gusts.length; i++) if (Math.abs(P.y - gusts[i].y) < 2) { gu = gusts[i]; break; }
           if (gu) { vx += gu.d * 10 * h; if (R.inG !== gu) { R.inG = gu; R.gusts = (R.gusts || 0) + 1; R.gustDx = 0; k.Sound.whoosh(); k.say('💨 A gust of wind! Steer against it!', false); } R.gustDx += vx * h; } else R.inG = null; }
-        vy += ((chuteOn ? (R.flare ? -.9 : -3) : starOn ? -4.5 : -13) - vy) * (1 - Math.exp(-h * (chuteOn ? 2.5 : starOn ? 3 : .9)));                    // gentle air resistance: a steady fall, then slow under the parachute
+        vy += ((chuteOn ? (R.flare ? -.9 : P.y < 3 ? -1.7 : -3) : starOn ? -4.5 : -13) - vy) * (1 - Math.exp(-h * (chuteOn ? 2.5 : starOn ? 3 : .9)));                    // gentle air resistance: a steady fall, then slow under the parachute
         P.x = Math.max(X + 20, Math.min(X + 108, P.x + vx * h)); P.z = Math.max(-7, Math.min(4, P.z + vz * h)); P.y += vy * h;
-        for (let i = 0; i < hoopPts.length; i++) { const hp = hoopPts[i]; if (!hit[i] && Math.abs(P.y + .6 - hp[1]) < 1.2 && Math.hypot(P.x - hp[0], P.z - hp[2]) < 2.8) { hit[i] = true; hoopsGot++; k.Sound.tone(520 + hoopsGot * 80, .2, 'sine', .07, 1.5); k.api.burst(hp[0], hp[1], hp[2], RB, 16, 2.4); if (hoopsGot === hoopPts.length) k.say('🎉 Through every hoop!', true); } }
+        for (let i = 0; i < hoopPts.length; i++) { const hp = hoopPts[i]; if (!hit[i] && Math.abs(P.y + .6 - hp[1]) < 1.2 && Math.hypot(P.x - hp[0], P.z - hp[2]) < 3.2) { hit[i] = true; hoopsGot++; k.Sound.tone(520 + hoopsGot * 80, .2, 'sine', .07, 1.5); k.api.burst(hp[0], hp[1], hp[2], RB, 16, 2.4); if (hoopsGot === hoopPts.length) k.say('🎉 Through every hoop!', true); } }
         for (let i = 0; i < islands.length; i++) { const isl = islands[i]; if (!(isl === R.left && R.t - R.leftT < 2) && vy < 0 && P.y - vy * h >= isl.y - .1 && P.y <= isl.y + .1 && Math.hypot(P.x - isl.x, P.z - isl.z) < isl.r) /* (her height before and after this step) */ { ph = 'rest'; rest = isl; P.y = isl.y; vy = 0; vx = vz = 0; R.rests = (R.rests || 0) + 1; k.Sound.boing(); k.api.burst(P.x, P.y, P.z, ['#ffffff'], 12, 1.6); k.say('☁️ A cloud island! Walk about, then press JUMP to dive again!', true); return false; } }
         if (ph === 'fall' && (R.open || P.y < 18)) { ph = 'chute'; chute.visible = true; k.Sound.boing(); k.say('🪂 Parachute open! Steer to the red target!', true); }
         if (P.y <= 0) break; }
@@ -194,6 +195,7 @@ export function neptuneSkyDive(k, X) {
       // (build 249) THE FLARE: nearly down under the parachute, the voice says "press JUMP now!"; JUMP pulls the cords, the
       //  parachute tips up and catches more air, and she floats down feather-soft (pressed too high: "not yet!")
       if (chuteOn && !R.flare && !R.flareCue && P.y < 3.6 && P.y > .8) { R.flareCue = 1; k.Sound.tone(780, .18, 'triangle', .06, 1.2); k.say('🪂 Nearly down! Press JUMP now!', true); }
+      if (chuteOn && !R.flare && P.y < 3.6 && P.y > .3 && early.use(R.t)) R.onJump(); /* (pressed a little too early: it pulls the cords now, at the right moment) */
       if (R.flare && chute.visible) chute.rotation.z = Math.sin(R.t * 5) * .06 - .18 * P.facing; else chute.rotation.z = 0;
       if (P.y <= 0) { R.landV = vy; P.y = 0; return true; } return false; },
       R => { if (R.quit) R.back = true; camBtn(k, null); if (k.G.camOverride && k.G.camOverride.skydive) k.G.camOverride = null; chute.visible = false; bal.position.y = 0; P.vy = 0; if (R.back) { P.x = bx + 2; P.y = 0; P.z = 0; k.say('🎈 Back down safe! Tap the balloon to fly up again!', true); k.disc('neptuneskyback'); return; } const bull = Math.hypot(P.x - tx, (P.z || 0) + 1) < 3.3; P.z = 0; k.api.burst(P.x, .6, 0, RB, bull ? 30 : 12, 2.6); k.Sound.chime();
@@ -204,7 +206,7 @@ export function neptuneSkyDive(k, X) {
     camBtn(k, R);
     R.cue = () => ph === 'ready' || ph === 'rest' ? 'jump' : null; R.onJump = () => { if (ph === 'ready') R.go = true; else if (ph === 'rest') R.go2 = true; else if (ph === 'fall') R.open = true;
       else if (ph === 'chute') { if (P.y < 3.6) { if (!R.flare) { R.flare = true; k.Sound.tone(520, .25, 'sine', .07, 1.8); k.api.burst(P.x, P.y + 3, P.z, ['#ffffff', '#cfe3ff'], 10, 1.6); } }
-        else if (R.early == null || R.t - R.early > 2.5) { R.early = R.t; k.Sound.tone(330, .12, 'triangle', .05, 1); k.say('🪂 Not yet! Wait until you are nearly down, then press JUMP!', false); } } };
+        else { early.press(R.t); if (R.early == null || R.t - R.early > 2.5) { R.early = R.t; k.Sound.tone(330, .12, 'triangle', .05, 1); k.say('🪂 Float down... nearly there!', false); } } } };
     // (build 233) ▲ ▼ steer here (away and back): they used to be a JUMP too, so steering ▲ opened the parachute at once (and dived her off a cloud island)
     R.stick = true; R.stars = 0; R.starT = 0;
     // (build 233) THE STAR SHAPE: 🐾 while falling: she spreads out like a star and the air holds her up for a moment (time to steer for a star)
