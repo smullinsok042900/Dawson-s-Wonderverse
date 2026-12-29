@@ -43,7 +43,7 @@ export function paintSky() {
   { const pd = W * SKY_REPEAT / 360, cx = 137 * pd, /* (just outside the right of her view at the start: it drifts in during the first minutes) */ RAD = 10.5, BAND = 2.2, cols = ['#ff6f8f', '#ffa45c', '#ffe066', '#7fe08a', '#6cc4ff', '#b48cff'].map(hex);
     for (let y = Math.max(0, Math.floor(rowOf(-1))); y <= Math.min(H - 1, Math.ceil(rowOf(RAD + 1))); y++) { const e = rowDeg(y);
       for (let x = Math.floor(cx - (RAD + 1) * pd); x <= cx + (RAD + 1) * pd; x++) { const az = (x - cx) / pd, r = Math.hypot(az, e), t = (RAD - r) / BAND; if (t <= 0 || t >= 1) continue;
-        const f = t * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(f)), c = mix3(cols[i], cols[i + 1], f - i), a = .5 * sstep(0, .14, t) * sstep(1, .86, t) * sstep(-.5, 3, e);
+        const f = t * (cols.length - 1), i = Math.min(cols.length - 2, Math.floor(f)), c = mix3(cols[i], cols[i + 1], f - i), a = .62 * sstep(0, .14, t) * sstep(1, .86, t) * sstep(-.5, 3, e);
         const k = (y * W + ((x % W) + W) % W) * 4; for (let ch = 0; ch < 3; ch++) out[k + ch] += (c[ch] * 255 - out[k + ch]) * a + .5; } } }
   // 2. clouds. Each is a row of round puffs: their thickness is added up in a small buffer, the bottom is cut soft and flat,
   //    and the colour runs from a lavender-pink underside to a sunlit white top with a little shape shading.
