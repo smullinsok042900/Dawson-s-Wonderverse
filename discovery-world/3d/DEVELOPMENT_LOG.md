@@ -15,7 +15,10 @@ are in `PERFORMANCE_LOG.md`.
     or a blocked storage changes nothing.
 - The device is asked not to clear her game when space is short (not in Firefox, which would show a question).
 - Numbered 300 because builds 292 to 299 were already taken by work still being tested; this one does not need them.
-- Tests: RESULTS300
+- Tests: all on the final build-300 file, desktop browser with software rendering, not on an iPhone. `node --test` 202/202.
+  Full smoke test **350/350**, run alone. `save-copies.cjs` **12/12**: Start over with the real buttons, one tap only
+  asks, two taps bring the erased game back, a copy goes out to a file and comes back, a wrong file changes nothing.
+  `save-reopen.cjs` (close, reopen, damaged save) passed. Speed: see `PERFORMANCE_LOG.md`.
 
 ## Checkpoint: build 291 — PLAY TOGETHER INSIDE AND IN THE REEF (multiplayer helper's work)
 - Two friends who go into the igloo, the lighthouse, the greenhouse, the space station or the secret tunnel together now
