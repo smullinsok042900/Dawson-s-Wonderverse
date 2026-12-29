@@ -721,7 +721,7 @@ export function initMultiplayer(G, api) {
   { let c = null; try { c = sessionStorage.getItem(ROOM_KEY); } catch (e) { }
     if (make && validCode(c)) { const WAIT = [2500, 4000, 6000, 9000, 14000, 20000, 30000]; let n = 0;
       const still = () => { let k = null; try { k = sessionStorage.getItem(ROOM_KEY); } catch (e) { } return k === c; };
-      const tryJoin = () => { if (room || !still()) return; if (!joining) joinRoom(c, false, n < WAIT.length - 1); if (++n < WAIT.length) setTimeout(tryJoin, WAIT[n]); };
+      const tryJoin = () => { if ((room && !joining) || !still()) return; /* (room is set while a join is still under way: that one may yet fail, so keep the next try) */ if (!joining) joinRoom(c, false, n < WAIT.length - 1); if (++n < WAIT.length) setTimeout(tryJoin, WAIT[n]); };
       setTimeout(tryJoin, WAIT[0]); } }
   return {
     update, _outfitChanged: () => { lastSent = ''; }, get room() { return room; }, get count() { return others.size + (room ? 1 : 0); }, others,
