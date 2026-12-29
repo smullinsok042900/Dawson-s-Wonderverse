@@ -5,6 +5,7 @@
 // Fluffkin rescue, the walk-in Fluffkin House with stairs, saving.
 // No timers, no losing, no reading needed. Works offline (one HTML file).
 // ===================================================================
+import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -1603,7 +1604,9 @@ function frame() {
 }
 
 // ---------------- boot ----------------
-const saved = load();
+const saved = load(), saveCopies = makeSaveCopies();
+if (saved) { let first = null; try { first = localStorage.getItem(SAVE_KEY); } catch (e) { } setTimeout(() => { saveCopies.keepToday(first); }, 9000); } // the day's starting point, once things are calm (save-copies.js)
+if (!/Firefox/.test(navigator.userAgent)) $('playBtn').addEventListener('click', () => { try { const st = navigator.storage; if (st && st.persist) st.persist().catch(() => { }); } catch (e) { } }, { once: true }); // (ask the device not to clear her game when space is short; Safari and Chrome decide without a question, Firefox would show one)
 restore(saved);
 setCreature(player.creature);
 document.querySelectorAll('.introPick').forEach(x => x.classList.toggle('picked', x.dataset.c === player.creature));
@@ -1960,16 +1963,26 @@ const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, 
     <div class="ppTier ppTalk">🎤 Talking in Play Together (live microphone, private room only): <button data-a="vc-off">Off</button><button data-a="vc-on">On</button></div>
     <div class="ppTier ppMode">Graphics: <button data-a="m-auto">Auto</button><button data-a="m-quality">Quality</button><button data-a="m-balanced">Balanced</button><button data-a="m-performance">Performance</button></div>
     <button data-a="full" class="small fsOnly">⛶ Full screen</button>
-    <button data-a="reset" class="small">↺ Reset automatic graphics</button><button data-a="wipe" class="small danger">🗑️ Start over (erase all progress)</button></div>`;
+    <button data-a="reset" class="small">↺ Reset automatic graphics</button><button data-a="wipe" class="small danger">🗑️ Start over (erase all progress)</button>
+    <div class="ppInfo ppCopyTip"></div><div class="ppTier ppCopies"></div><button data-a="keepfile" class="small">💾 Save a copy of the game to a file</button><button data-a="openfile" class="small">📂 Open a copy from a file</button><input class="ppFile" type="file" hidden></div>`;
   document.body.appendChild(pan);
   const block = document.createElement('div'); block.id = 'perfBlock'; block.innerHTML = '<div>⏱️ <span></span></div>'; document.body.appendChild(block);
   const ta = pan.querySelector('textarea'), info = pan.querySelector('.ppInfo'), monB = pan.querySelector('[data-a=mon] b');
   const refreshVoices = () => { const box = pan.querySelector('.ppVoices'); const vs = voice.voices ? voice.voices() : []; box.innerHTML = vs.length ? 'Voice: ' + vs.map(v => `<button data-a="v:${v.name.replace(/"/g, '')}" class="${v.current ? 'on' : ''}">${v.name}${v.quality ? ' ★' : ''}</button>`).join('') : ''; };
+  // SAVE COPIES (save-copies.js): earlier days, and the game from just before "Start over" or a put-back, can come back
+  const copyTip = pan.querySelector('.ppCopyTip'), copyBox = pan.querySelector('.ppCopies'), fileIn = pan.querySelector('.ppFile'), rawSave = () => { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } };
+  const copyName = c => (c.id.startsWith('erased') ? 'Before Start over, ' : c.id.startsWith('replaced') ? 'Before the last put-back, ' : 'Start of ') + new Date(c.at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ` (${c.found} found)`;
+  const refreshCopies = async () => { const cs = await saveCopies.list(); copyTip.textContent = cs.length ? 'Earlier copies of the game. Putting one back keeps today\'s game as a copy too.' : 'Earlier copies of the game will show here after a day of play.'; copyBox.innerHTML = cs.map(c => `<button data-a="back:${c.id}">↩️ ${copyName(c)}</button>`).join(''); };
+  const putBack = async text => { // the present game is kept first; if either step fails, nothing changes
+    save(); const nowText = rawSave(); if (validSave(nowText) && !await saveCopies.keepBefore('replaced', nowText)) { copyTip.textContent = 'This device could not keep a copy of today\'s game, so nothing was changed.'; return; }
+    try { try { localStorage.setItem(SAVE_KEY, text); } catch (e) { localStorage.removeItem(PORTRAIT_KEY); localStorage.setItem(SAVE_KEY, text); } } catch (e) { copyTip.textContent = 'There is not enough room on this device, so nothing was changed.'; return; }
+    G.erasing = true; location.reload(); };
+  fileIn.addEventListener('change', async () => { const f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!f) return; let t = null; try { t = f.size <= MAX_COPY ? validSave(await f.text()) : null; } catch (e) { } if (!t) { copyTip.textContent = 'That file is not a copy of this game, so nothing was changed.'; return; } putBack(t); });
   const refresh = () => { refreshVoices(); pan.querySelectorAll('.ppTier button').forEach(b => b.classList.toggle('on', /^vc-/.test(b.dataset.a) ? b.dataset.a === (G.mp && G.mp.voiceAllowed ? 'vc-on' : 'vc-off') : /^m-/.test(b.dataset.a) ? b.dataset.a === 'm-' + (G.gfx || {}).mode : +b.dataset.a[1] === learning.tier())); pan.querySelector('.fsOnly').style.display = fsAvailable() ? '' : 'none'; monB.textContent = perfMon.isShown() ? 'on' : 'off'; const g = G.gfx || {}; info.textContent = `Graphics level ${g.level ?? '?'} of 5 (0 = best; ${g.mode === 'auto' ? 'changes by itself if the game runs slowly' : 'fixed: ' + g.mode}) · ${DEV.kind}${DEV.ios ? ' (Apple)' : DEV.android ? ' (Android)' : ''}${DEV.standalone ? ', Home Screen app' : ''} · picture ${canvas.width}×${canvas.height}${g.changes && g.changes.length ? ' · ' + g.changes.slice(-3).join(', ') : ''}`; ta.value = perfMon.report(); };
   // (build 28) iPhone: a long press makes Safari start its own gesture, which CANCELS the touch (pointercancel) even
   // though the finger is still down. So only a real lift ends the hold; a quick tap shows a small "hold me" hint.
   let holdT = null, downAt = 0, opened = false;
-  const openPanel = () => { opened = true; refresh(); pan.classList.add('show'); Sound.click && Sound.click(); };
+  const openPanel = () => { opened = true; refresh(); refreshCopies(); pan.classList.add('show'); Sound.click && Sound.click(); };
   const hint = document.createElement('div'); hint.id = 'gearHint'; hint.textContent = '✋ Hold ⚙️ (grown-ups)'; document.body.appendChild(hint);
   btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); clearTimeout(holdT); opened = false; downAt = performance.now(); holdT = setTimeout(openPanel, 700); });
   btn.addEventListener('pointerup', () => { clearTimeout(holdT); if (!opened && performance.now() - downAt < 700) { hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 2200); } });
@@ -1980,7 +1993,16 @@ const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, 
     if (a === 'close') pan.classList.remove('show');
     if (a === 'wipe') { // two taps, so it can't happen by accident
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to erase everything'; setTimeout(() => { b.dataset.armed = ''; b.textContent = '🗑️ Start over (erase all progress)'; }, 4000); return; }
+      if (b.dataset.busy) return; b.dataset.busy = '1'; save(); await Promise.race([saveCopies.keepBefore('erased', rawSave()), new Promise(r => setTimeout(r, 3000))]); // (it can be put back)
       G.erasing = true; try { localStorage.removeItem(SAVE_KEY); } catch (err) { } location.reload(); return; }
+    if (a.startsWith('back:')) { // two taps, like Start over
+      if (b.dataset.armed !== '1') { const was = b.textContent; b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to put this copy back'; setTimeout(() => { b.dataset.armed = ''; b.textContent = was; }, 4000); return; }
+      const t = await saveCopies.get(a.slice(5)); if (t) putBack(t); else copyTip.textContent = 'That copy could not be read, so nothing was changed.'; return; }
+    if (a === 'openfile') { fileIn.click(); return; }
+    if (a === 'keepfile') { save(); const t = validSave(rawSave()); if (!t) { copyTip.textContent = 'There is no saved game yet.'; return; }
+      const name = `discovery-world-copy-${dayKey(new Date())}.json`, file = typeof File === 'function' ? new File([t], name, { type: 'application/json' }) : null;
+      if (DEV.ios && file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e && e.name === 'AbortError') return; } } // (iPhone: the share sheet's "Save to Files")
+      const u = URL.createObjectURL(new Blob([t], { type: 'application/json' })), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); return; }
     if (/^t[123]$/.test(a)) { learning.setTier(+a[1]); refresh(); }
     if (/^m-/.test(a)) { setGfxMode(a.slice(2)); refresh(); }
     if (/^vc-/.test(a) && G.mp) { G.mp.setVoiceAllowed(a === 'vc-on'); refresh(); } // (build 62: a grown-up allows live talking; off by default)
