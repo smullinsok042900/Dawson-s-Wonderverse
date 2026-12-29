@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 301, a small error never ends her game (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
+- Against build 300, 8 runs, four in each order: −34 57.5 → 59.0, −50 56.0 → 57.4, −70 54.4 → 55.4, −88 57.8 → 59.1 ms;
+  all spots +2.3 %, every spot "same" in every run, draw calls the same (±1). The first four runs averaged +5.4 %, so
+  four more were made on a freshly started machine: −0.9 %. The change adds one function call and one true/false per
+  frame and draws nothing, so the first four are taken as noise.
+
 ## Build 300, save copies (desktop, software rendering; `tests/perf/compare.cjs seaside`; not iPhone numbers)
 - Against build 291, 4 runs, two in each order: −34 57.0 → 57.0, −50 54.5 → 55.8, −70 55.8 → 53.2, −88 56.5 → 55.5 ms;
   all spots −1.0 %, every spot "same" in every run, draw calls the same (±1). Nothing new is drawn; a copy is written
