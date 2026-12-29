@@ -52,9 +52,21 @@ async function run(b, size) {
   const tabs = await p.evaluate(() => [...document.querySelectorAll('#dressPanel .dTab')].map(t => t.getAttribute('aria-label')));
   for (const t of tabs) { await p.evaluate(t => { const e = document.querySelector(`#dressPanel .dTab[aria-label="${t}"]`); e.scrollIntoView({ inline: 'center', block: 'nearest' }); }, t); await sleep(150); await tap(`#dressPanel .dTab[aria-label="${t}"]`); await sleep(350); await look('dress-up ' + t, '#dressPanel'); }
   await tap('#dressDone'); await sleep(700); await closeAll();
+  // a pet tile: a tap sends the pet home / brings it along once; a finger that slides on it scrolls and changes nothing
+  const petTaps = async () => {
+    const k = await p.evaluate(() => { const k = document.querySelector('#petsPanel .mpT').dataset.k; __DDW3.G.expansion.befriend(k); return k; });
+    const on = () => p.evaluate(k => [__DDW3.G.expansion.palList().find(q => q.kind === k).follow, document.querySelector(`#petsPanel .mpT[data-k="${k}"]`).classList.contains('on')].join(), k), sel = `#petsPanel .mpT[data-k="${k}"]`;
+    await tap(sel); await sleep(600); const a = await on(); await tap(sel); await sleep(600); const b2 = await on();
+    check(a === 'false,false' && b2 === 'true,true', `${name} pets: a tap sends a pet home, the next brings it along`, [a, b2]);
+    const cdp = await ctx.newCDPSession(p), r = await p.locator(sel).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height * .8, at = y => [{ x, y, id: 1, radiusX: 8, radiusY: 8, force: 1 }];
+    const slide = async (y0, y1) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(y0) }); for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y0 + (y1 - y0) * i / 6) }); await sleep(30); } await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(600); };
+    await slide(y, y - 70); const top = await p.evaluate(() => document.querySelector('#petsPanel .mpGrid').scrollTop), c = await on();
+    check(top > 15 && c === 'true,true', `${name} pets: a finger sliding on a pet scrolls the pets and changes nothing`, [top, c]); await cdp.detach();
+  };
   // the panels behind the top buttons
   for (const [btn, panel, label] of [['#styleBtn', '#stylePanel', 'colours (🎨)'], ['#petsBtn', '#petsPanel', 'pets'], ['#mapBtn', '#mapPanel', 'map'], ['#mpBtn', '#mpPanel', 'play together'], ['#nurseryBtn', '#nurseryPanel', 'nursery'], ['#adventureBtn', '#adventurePanel', 'adventures']]) {
     await tap(btn); await sleep(1100); await look(label, panel);
+    if (btn === '#petsBtn') await petTaps();
     await closeAll(); await p.evaluate(() => { for (const id of ['nurseryPanel', 'adventurePanel']) { const e = document.getElementById(id); if (e && !e.hidden) { const x = e.querySelector('[aria-label^="Close"], .adventureClose, #nurseryClose, #adventureClose'); if (x) x.click(); } } }); await sleep(500);
   }
   // the paint colours and the building blocks (shown as at the paint wall and the block wall)

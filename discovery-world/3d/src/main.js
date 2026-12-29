@@ -2236,9 +2236,19 @@ function trainArrived(i) {
   const pn = document.createElement('div'); pn.id = 'petsPanel'; pn.innerHTML = '<div class="mpIn"><button class="mpX" aria-label="close">✖</button><div class="mpGrid pets"></div></div>'; document.body.appendChild(pn);
   const grid = pn.querySelector('.mpGrid');
   const draw = () => { grid.innerHTML = expansion.palList().map(q => `<button class="mpT pet ${q.found ? (q.follow ? 'on' : '') : 'unknown'}" data-k="${q.kind}">${q.pic ? `<img class="petPic${q.found ? '' : ' shadow'}" src="${q.pic}" alt="">` : q.found ? q.emoji : '❓'}<span class="pf">${q.found ? (q.follow ? '💖' : '🏠') : ''}</span></button>`).join('');
-    grid.querySelectorAll('.mpT').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = expansion.togglePal(b.dataset.k); if (r) toast(r); else voice.speak(expansion.palHint(b.dataset.k)); draw(); })); };
+  };
+  // (touch) the pets scroll with one finger, so a tile acts when the finger LIFTS on it: a finger that slides to see more
+  // pets (the browser then sends pointercancel) must not send a pet home. The tile still lights up the moment it is touched.
+  let down = null; const tileOf = e => e.target.closest && e.target.closest('.mpT');
+  grid.addEventListener('pointerdown', e => { const b = tileOf(e); e.stopPropagation(); down = b ? { id: e.pointerId, k: b.dataset.k, x: e.clientX, y: e.clientY, top: grid.scrollTop } : null; });
+  grid.addEventListener('pointercancel', () => { down = null; });
+  grid.addEventListener('pointerup', e => {
+    const d = down, b = tileOf(e); if (!d || d.id !== e.pointerId) return; down = null;
+    if (!b || b.dataset.k !== d.k || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24 || Math.abs(grid.scrollTop - d.top) > 6) return;
+    const r = expansion.togglePal(d.k), at = grid.scrollTop; if (r) toast(r); else voice.speak(expansion.palHint(d.k)); draw(); grid.scrollTop = at;
+  });
   const tapEl = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound.unlocked = true; fn(e); });
-  tapEl(btn, () => { if (G.activityOpen) return; draw(); pn.classList.add('show'); Sound.click(); voice.speak('Your pet friends! Tap one to bring it along, or to send it home.'); });
+  tapEl(btn, () => { if (G.activityOpen) return; draw(); pn.classList.add('show'); grid.scrollTop = 0; Sound.click(); voice.speak('Your pet friends! Tap one to bring it along, or to send it home.'); });
   tapEl(pn.querySelector('.mpX'), () => { pn.classList.remove('show'); Sound.click(); });
 }
 // (build 55) PLAY TOGETHER: private family rooms (multiplayer.js). Nothing connects until Create or Join is pressed.

@@ -697,3 +697,10 @@ html #dressPanel .dDice,html #dressPanel .dOff{width:clamp(58px,15.5vh,72px);hei
    293 as well: 1693 px of pets in a 326 px panel on a 640×360 phone). The grid now scrolls inside the panel with one
    finger; the tiles keep their size and the ✖ stays where it was. */
 #petsPanel .mpGrid{max-height:calc(100dvh - 24px - 42px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px 6px;margin:-10px -6px}
+/* (touch) THE MAP FITS A SHORT PHONE AGAIN. Under 360 px tall the map had 6 columns so that its 16 places fit, but the later
+   picture-map rules above put it back to 4 columns x 4 rows: the bottom row was under the screen's edge (Pixel 5, Galaxy
+   S9+ and iPhone 15 in the browser). 6 columns again, with the pictures sized to fit three rows. */
+@media (max-height:360px){
+  #mapPanel .mpGrid{grid-template-columns:repeat(6,auto)}
+  #mapPanel .mpT.pic{width:min(132px,calc((100vw - 2 * max(16px,var(--sal),var(--sar)) - 92px) / 6));height:min(74px,calc((100dvh - 24px - 42px - 16px) / 3))}
+}
