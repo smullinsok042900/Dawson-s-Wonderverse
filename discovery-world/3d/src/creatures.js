@@ -207,6 +207,7 @@ export function makeCreature(kind, style = {}) {
     // idle actions after standing still for a while
     if (A.run < .05 && s.grounded && !s.seated && !A.act) { A.idle += dt; if (A.idle > 4.5) { A.idle = 0; A.act = ({ pip: ['wave', 'look', 'hop'], sprout: ['wave', 'look', 'hop'], zuzu: ['twirl', 'look', 'hop'], jelly: ['jiggle', 'look', 'hop'] }[kind] || ['twirl', 'look', 'hop'])[Math.floor(Math.random() * 3)]; A.actT = 0; } } else if (A.run > .05 || !s.grounded) A.idle = 0;
     if (A.act) { A.actT += dt; if (A.actT > 1.6) A.act = null; }
+    if (A.helloAct) { if (!A.act) A.helloAct = false; else if (speed > .3 || !s.grounded || s.seated || s.swim) { A.act = null; A.helloAct = false; } } // (animation pass 4) her buttons always come first: the wave back stops the moment she walks, jumps or gets on a ride
     if (A.act !== A.prevAct) { A.prevAct = A.act; if (A.poseT > .22) A.poseT = dt; } // (animation pass 4) an idle wave or jiggle blends in and out over a few frames (the arm used to jump up in one frame)
     const act = A.act, ak = A.actT;
     if (act === 'hop' && ak < .05) A.squash.v += 7;
@@ -246,8 +247,8 @@ export function makeCreature(kind, style = {}) {
   }
   return {
     kind, root: P.root, parts: P, update, anim: A, /* (animation pass) the live blend values, for the tests: __DDW3.G.anim */
-    hello() { if (!A.act && A.run < .05) { A.act = kind === 'jelly' ? 'jiggle' : 'wave'; A.actT = 0; A.idle = 0; } }, /* (animation pass 4) she waves back at a friend who says hello (only while she stands still) */
-    tickle() { A.react = 1; A.act = null; A.idle = 0; A.squash.v += kind === 'jelly' ? -16 : 8; },
+    hello() { if (!A.act && A.run < .05) { A.act = kind === 'jelly' ? 'jiggle' : 'wave'; A.actT = 0; A.idle = 0; A.helloAct = true; } }, /* (animation pass 4) she waves back at a friend who says hello (only while she stands still) */
+    tickle() { A.react = 1; A.act = null; A.helloAct = false; A.idle = 0; A.squash.v += kind === 'jelly' ? -16 : 8; },
     cheer() { A.squash.v += 8; A.react = Math.max(A.react, .6); },
   };
 }

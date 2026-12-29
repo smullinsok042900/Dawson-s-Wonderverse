@@ -84,6 +84,14 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     check('resting, the Painter Bunny looks around: quick glances that hold', idle.length > 20 && n >= 1 && still / idle.length > .35, `${n} glances, holding ${fx(100 * still / Math.max(1, idle.length), 0)}% of frames, head range ${fx(range)}`);
     check('...never snapping', rate(idle, 'head') < 12, `up to ${fx(rate(idle, 'head'))} rad/s`); }
 
+  // ---- 3b. (animation pass 4) her buttons come first: walking off in the middle of the wave back stops the wave at once ----
+  await ev(() => { window.__waved = false; const f = () => { const A = __DDW3.G.anim; if (A && (A.act === 'wave' || A.act === 'jiggle')) window.__waved = true; else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await walkUntil('ArrowRight', () => Math.abs(__DDW3.player.x - __rec.who.agent.x) < 1.4);
+  const again = await until(() => window.__waved, null, 6000);
+  await ev(() => { window.__w = { t0: performance.now(), moved: 0, stopped: 0, x0: __DDW3.player.x }; const f = () => { const D = __DDW3, A = D.G.anim, w = window.__w, t = performance.now() - w.t0; if (!w.moved && Math.abs(D.player.x - w.x0) > .05) w.moved = t; if (!w.stopped && A.act !== 'wave' && A.act !== 'jiggle') w.stopped = t; if (t < 3000 && !(w.moved && w.stopped)) requestAnimationFrame(f); else w.done = true; }; requestAnimationFrame(f); });
+  await page.keyboard.down('ArrowLeft'); await until(() => window.__w.done, null, 6000); await page.keyboard.up('ArrowLeft');
+  { const w = await ev(() => window.__w); check('◀ in the middle of her wave back: she walks at once and the wave stops (the buttons come first)', again && w.moved > 0 && w.moved < 700 && w.stopped > 0 && w.stopped < 700, JSON.stringify({ waved: again, movedAfterMs: Math.round(w.moved), waveStoppedAfterMs: Math.round(w.stopped) })); }
+
   if (ONLY === 'bunny') { console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0); }
   // ---- 4. a planet friend: the Pink Chalk Friend (Earth, x 827) ----
   await ev(() => { __DDW3.teleport(827 - 9); __DDW3.G.expansion.buildNow(827); }); await sleep(2500);
