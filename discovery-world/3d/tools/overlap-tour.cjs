@@ -81,7 +81,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const startSampler = page => page.evaluate(() => {
     const D = __DDW3, G = D.G, THREE = D.THREE, box = new THREE.Box3(), rad = new Map();
     const R = o => { let r = rad.get(o); if (r === undefined) { box.setFromObject(o); r = box.isEmpty() ? .35 : Math.max(.22, Math.min(.75, (box.max.x - box.min.x + box.max.z - box.min.z) / 4 * .85)); rad.set(o, r); } return r; };
-    const S = window.__crowd = { frames: 0, any: 0, withHer: 0, pairsSum: 0, worst: 0, worstPair: '', byKind: {}, marks: {}, on: true, mark: 'start' };
+    const S = window.__crowd = { frames: 0, any: 0, withHer: 0, pairsSum: 0, worst: 0, worstPair: '', byKind: {}, marks: {}, on: true, mark: 'start', scrHer: 0, underPad: 0, offScreen: 0, bubbleMax: 0, bubbleStacked: 0, bubbleLooks: 0 };
+    // AS THE CAMERA SEES IT: each body as a rectangle on the screen (its width and height, measured once), in CSS pixels
+    const hgt = new Map(), v = new THREE.Vector3(), W = innerWidth, Hh = innerHeight, rects = [];
+    const Hof = o => { let h = hgt.get(o); if (h === undefined) { box.setFromObject(o); h = box.isEmpty() ? 1 : Math.max(.4, Math.min(3, box.max.y - box.min.y)); hgt.set(o, h); } return h; };
+    const px = (x, y, z, out) => { v.set(x, y, z).project(G.camera); out[0] = (v.x + 1) / 2 * W; out[1] = (1 - v.y) / 2 * Hh; }, q0 = [0, 0], q1 = [0, 0];
+    const rect = (o, i) => { const r = rects[i] ||= [0, 0, 0, 0], p = o.position, w = R(o); px(p.x - w, p.y, p.z, q0); px(p.x + w, p.y + Hof(o), p.z, q1); r[0] = Math.min(q0[0], q1[0]); r[1] = Math.min(q0[1], q1[1]); r[2] = Math.max(q0[0], q1[0]); r[3] = Math.max(q0[1], q1[1]); return r; };
+    const share = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w <= 0 || h <= 0) return 0; return w * h / Math.max(1, Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]))); };
+    const PAD = [0, Hh * .56, W * .215, Hh], spr = [];
     const tick = () => { if (!S.on) return; requestAnimationFrame(tick);
       const P = D.player; if (P.layer !== '' || P.ride) return;
       const A = [{ n: 'her', k: 'her', o: G.playerBody }];
@@ -92,14 +99,25 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i].o.position, c = A[j].o.position; if (A[i].o.visible === false || A[j].o.visible === false || Math.abs(a.y - c.y) > 1) continue;
         const need = R(A[i].o) + R(A[j].o), d = Math.hypot(a.x - c.x, a.z - c.z), pen = (need - d) / need; if (pen < .3) continue; // (bodies share more than 30% of their widths)
         n++; if (i === 0) her++; const key = A[i].k + '+' + A[j].k; S.byKind[key] = (S.byKind[key] || 0) + 1; if (pen > S.worst) { S.worst = pen; S.worstPair = A[i].n + '+' + A[j].n + ' @' + S.mark; } }
+      // on the screen: a friend covering her (more than a quarter of her picture or of its own), friends under the arrow pad or off the picture
+      { const hr = rect(A[0].o, 0); let cover = 0, pad = 0, offs = 0;
+        for (let i = 1; i < A.length; i++) { if (A[i].o.visible === false) continue; const r = rect(A[i].o, i), cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
+          if (share(hr, r) > .25) cover++; if (cx < 0 || cx > W) offs++; else if (cx < PAD[2] && cy > PAD[1]) pad++; }
+        if (cover) { S.scrHer++; M.scrHer = (M.scrHer || 0) + 1; } S.underPad += pad; M.underPad = (M.underPad || 0) + pad; S.offScreen += offs; M.offScreen = (M.offScreen || 0) + offs; }
+      // speech bubbles (every 5th frame): how many at once, and whether two lie on top of each other on the screen
+      if (S.frames % 5 === 0) { spr.length = 0; for (const o of D.scene.children) if (o.isSprite && o.renderOrder === 11 && o.visible) spr.push(o);
+        let stacked = 0; for (let i = 0; i < spr.length; i++) { const a = spr[i].position, sa = spr[i].scale, ra = rects[40 + i] ||= [0, 0, 0, 0]; px(a.x - sa.x / 2, a.y - sa.y / 2, a.z, q0); px(a.x + sa.x / 2, a.y + sa.y / 2, a.z, q1); ra[0] = q0[0]; ra[1] = q1[1]; ra[2] = q1[0]; ra[3] = q0[1];
+          for (let j = 0; j < i; j++) if (share(ra, rects[40 + j]) > .15) stacked++; }
+        S.bubbleLooks++; S.bubbleMax = Math.max(S.bubbleMax, spr.length); if (stacked) S.bubbleStacked++; }
       S.frames++; M.frames++; if (n) { S.any++; M.any++; } if (her) { S.withHer++; M.withHer++; } S.pairsSum += n; M.pairs += n; S.bodies = A.length; };
     requestAnimationFrame(tick);
   });
   const key = (page, k, v) => page.evaluate(([k, v]) => { __DDW3.keys[k] = v; }, [k, v]);
   const script = async (page, each) => { // the same little walk every time
-    const steps = [['walk right', 'right', 5000], ['stand', null, 3500], ['walk left', 'left', 3500], ['stand again', null, 3000], ['wiggle', 'wiggle', 5000], ['after wiggle', null, 3000]];
+    const steps = [['walk right', 'right', 5000], ['stand', null, 3500], ['walk left', 'left', 3500], ['stand again', null, 3000], ['to and fro', 'wiggle', 5000], ['after to and fro', null, 3000], ['wiggle', 'jiggle', 3000], ['after wiggle', null, 2500]];
     for (const [name, k, ms] of steps) { await page.evaluate(n => { if (window.__crowd) window.__crowd.mark = n; }, name);
-      if (k === 'wiggle') { for (let i = 0; i < 10; i++) { await key(page, i % 2 ? 'left' : 'right', true); await sleep(ms / 10); await key(page, i % 2 ? 'left' : 'right', false); } }
+      if (k === 'jiggle') { for (let i = 0; i < 24; i++) { await key(page, i % 2 ? 'left' : 'right', true); await sleep(ms / 24); await key(page, i % 2 ? 'left' : 'right', false); } }
+      else if (k === 'wiggle') { for (let i = 0; i < 10; i++) { await key(page, i % 2 ? 'left' : 'right', true); await sleep(ms / 10); await key(page, i % 2 ? 'left' : 'right', false); } }
       else { if (k) await key(page, k, true); await sleep(ms); if (k) await key(page, k, false); }
       if (each) await each(name); } };
   const sizes = process.env.CROWD ? [process.env.CROWD] : ['small', 'big'];
@@ -108,7 +126,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       const S = await page.evaluate(() => { const S = window.__crowd; S.on = false; return S; });
       const pc = (a, n) => n ? Math.round(a / n * 1000) / 10 : 0;
       res[size] = { who, bodies: S.bodies, frames: S.frames, framesWithOverlap: pc(S.any, S.frames) + '%', framesInsideHer: pc(S.withHer, S.frames) + '%', overlappingPairsPerFrame: +(S.pairsSum / Math.max(1, S.frames)).toFixed(2), worst: +S.worst.toFixed(2), worstPair: S.worstPair, byKind: S.byKind,
-        moments: Object.fromEntries(Object.entries(S.marks).map(([k, m]) => [k, { overlap: pc(m.any, m.frames) + '%', insideHer: pc(m.withHer, m.frames) + '%', pairs: +(m.pairs / Math.max(1, m.frames)).toFixed(2) }])) };
+        onScreen: { framesAFriendCoversHer: pc(S.scrHer, S.frames) + '%', friendsUnderThePad: +(S.underPad / Math.max(1, S.frames)).toFixed(2), friendsOffThePicture: +(S.offScreen / Math.max(1, S.frames)).toFixed(2), mostBubblesAtOnce: S.bubbleMax, looksWithBubblesOnEachOther: pc(S.bubbleStacked, S.bubbleLooks) + '%' },
+        moments: Object.fromEntries(Object.entries(S.marks).map(([k, m]) => [k, { overlap: pc(m.any, m.frames) + '%', insideHer: pc(m.withHer, m.frames) + '%', pairs: +(m.pairs / Math.max(1, m.frames)).toFixed(2), coversHer: pc(m.scrHer || 0, m.frames) + '%', underPad: +((m.underPad || 0) / Math.max(1, m.frames)).toFixed(2) }])) };
       console.log('crowd', size, JSON.stringify(res[size])); await page.close(); }
     fs.writeFileSync(path.join(out, 'crowd.json'), JSON.stringify(res, null, 1)); }
   if (has('shots')) for (const size of sizes) { const page = await open(flags.replace('&norender', '')); await seed(page, size); await sleep(1500);

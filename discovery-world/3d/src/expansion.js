@@ -11,6 +11,7 @@
 // ===================================================================
 import { makeBatch, rocketParts, rocketGlass, shinyMat, paintMat, putBlock, tint } from './spacekit.js';
 import * as THREE from 'three';
+import { followLine, roomOf, ROOM } from './follow-line.js';
 import { initRooms } from './rooms.js';
 import { toyHouses, makeSea, crates, hayBales, boulders } from './earthkit.js';
 import { makeToyModel } from './toy-models.js';
@@ -309,14 +310,15 @@ export function initExpansion(G, api) {
         else m.visible = false; }
       if (first && petBubble) petBubble.visible = false; return; }
     if (petBubble) petBubble.visible = false;
-    let slot = 0; for (const k of Object.keys(followers)) { const f = followers[k], m = f.m; slot++;
-      const out = (P.layer === '' || P.layer === 'space') && !G.playerHidden && !(P.ride && P.ride.type === 'rocket'), aboard = !!(P.ride && P.ride.type !== 'rocket') /* (build 120: on a ride — the Ferris wheel, the zip line, a plane — they wait on the ground and run after her when she gets off; they used to float in the air beside her) */, tx = out && !aboard ? P.x - (P.facing || 1) * (1.6 + slot * 1.3) : m.position.x, ty = out && !aboard ? (P.grounded || f.lastGround == null ? (f.lastGround = Math.max(P.layer === 'space' ? -50 : 0, P.y - .1)) : f.lastGround) /* (build 120: when she jumps they stay where she last stood; they used to rise into the air under her) */ : (aboard && P.layer === '' ? 0 : m.position.y); /* (build 107: they come along to the planets too, riding in the rocket with her) */ /* (build 48: pets wait on the ground while you fly off in the rocket) */
+    let slot = 0; for (const k of Object.keys(followers)) { const f = followers[k], m = f.m; slot++; followLine.setRoom(1, slot - 1, roomOf(m, _gb, ROOM.pal));
+      const out = (P.layer === '' || P.layer === 'space') && !G.playerHidden && !(P.ride && P.ride.type === 'rocket'), aboard = !!(P.ride && P.ride.type !== 'rocket') /* (build 120: on a ride — the Ferris wheel, the zip line, a plane — they wait on the ground and run after her when she gets off; they used to float in the air beside her) */, tx = out && !aboard ? P.x + followLine.off(1, slot - 1) /* (overlap pass) her place in the one line-up all her followers share (follow-line.js) */ : m.position.x, ty = out && !aboard ? (P.grounded || f.lastGround == null ? (f.lastGround = Math.max(P.layer === 'space' ? -50 : 0, P.y - .1)) : f.lastGround) /* (build 120: when she jumps they stay where she last stood; they used to rise into the air under her) */ : (aboard && P.layer === '' ? 0 : m.position.y); /* (build 107: they come along to the planets too, riding in the rocket with her) */ /* (build 48: pets wait on the ground while you fly off in the rocket) */
       if (Math.abs(tx - m.position.x) > 25) m.position.x = tx; // (after a jump somewhere else, it arrives with you)
-      const dx = tx - m.position.x; m.position.x += dx * Math.min(1, dt * 3); m.position.y += (ty - m.position.y) * Math.min(1, dt * 6); m.position.z += (1.5 + slot * .45 - m.position.z) * Math.min(1, dt * 3);
-      const moving = Math.abs(dx) > .3; m.userData.body.position.y = moving ? Math.abs(Math.sin(t * 12 + slot)) * .12 : 0;
-      if (k === 'crab') m.rotation.y = 0; else m.rotation.y = dx >= 0 ? 0 : Math.PI; if (k === 'penguin') { m.userData.body.rotation.z = moving ? Math.sin(t * 10) * .12 : 0; } if (k === 'parrot') { m.userData.body.position.y = .7 + Math.sin(t * 5) * .15; if (m.userData.wing1) { m.userData.wing1.rotation.x = Math.sin(t * 18) * .6; m.userData['wing-1'].rotation.x = -Math.sin(t * 18) * .6; } } if (m.userData.curl) m.userData.curl.rotation.y = t * 6; if (k === 'robot' && m.userData.bulb) m.userData.bulb.material.emissiveIntensity = .5 + Math.abs(Math.sin(t * 4)) * .8;
+      const dx = tx - m.position.x; m.position.x += dx * Math.min(1, dt * 3) + (out && !aboard && Math.abs(dx) < 6 ? followLine.walk * dt : 0); /* (overlap pass) keeps pace with her, like the pets: it used to fall 2 m behind its place when she ran */ m.position.y += (ty - m.position.y) * Math.min(1, dt * 6); m.position.z += (followLine.lane(1, slot - 1) - m.position.z) * Math.min(1, dt * 3);
+      const pace = out && !aboard ? followLine.walk : 0, moving = Math.abs(dx) > .3 || Math.abs(pace) > .5; m.userData.body.position.y = moving ? Math.abs(Math.sin(t * 12 + slot)) * .12 : 0;
+      if (k === 'crab') m.rotation.y = 0; else m.rotation.y = (Math.abs(pace) > .5 ? pace : dx) >= 0 ? 0 : Math.PI; if (k === 'penguin') { m.userData.body.rotation.z = moving ? Math.sin(t * 10) * .12 : 0; } if (k === 'parrot') { m.userData.body.position.y = .7 + Math.sin(t * 5) * .15; if (m.userData.wing1) { m.userData.wing1.rotation.x = Math.sin(t * 18) * .6; m.userData['wing-1'].rotation.x = -Math.sin(t * 18) * .6; } } if (m.userData.curl) m.userData.curl.rotation.y = t * 6; if (k === 'robot' && m.userData.bulb) m.userData.bulb.material.emissiveIntensity = .5 + Math.abs(Math.sin(t * 4)) * .8;
       if (f.play > 0) { f.play -= dt; m.userData.body.position.y = Math.abs(Math.sin(t * 11)) * .3; m.rotation.y = f.face; } // (build 41: playing with a friend)
       if (m.userData.tail) m.userData.tail.rotation.y = Math.sin(t * 6) * .4; if (LIFE[k]) lifeAnimate(k, m, t, moving); m.visible = (P.layer === '' || P.layer === 'in' || P.layer === 'space') && !(P.ride && P.ride.type === 'rocket'); }
+    followLine.setCount(1, slot);
     // (build 41) PALS PLAY TOGETHER: when two or more friends follow you and you stand still for a moment, now and then two
     // friends next to each other turn to face each other and hop about, with a little burst of hearts and a giggle.
     const ks = Object.keys(followers); still = P.layer === '' && Math.abs(P.vx) < .3 && !P.ride ? still + dt : 0;

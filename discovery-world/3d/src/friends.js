@@ -11,6 +11,7 @@
 // ===================================================================
 import * as THREE from 'three';
 import { makeLife } from './life.js';
+import { followLine, roomOf, ROOM } from './follow-line.js';
 import { LOD } from './nature.js';
 import { toy, ball, face, starGeometry } from './creatures.js';
 import { plushNormal } from './nature.js';
@@ -47,7 +48,7 @@ export function initFriends(G, api) {
   G.life = life;
   const SPEC = { biscuit: 'dog', pom: 'lamb', twinkle: 'fairy', bear: 'bear', bunny: 'bunny', frog: 'frog', penguin: 'penguin', owl: 'owl', beaver: 'beaver', unicorn: 'unicorn', hedgehog: 'hedgehog', fox: 'fox', tops: 'unicorn', rosie: 'person', luna: 'person' };
   const WANDER = { bear: .6, bunny: .8, frog: 0, owl: 0, unicorn: 1.4, penguin: 1.0, beaver: .9, hedgehog: .9, fox: .9, tops: 1.2, rosie: .7, luna: .7 };
-  let prevVy = 0, still = 0;
+  let prevVy = 0, still = 0, lastPX = 0; const lineBox = new THREE.Box3();
   // a soft shadow on the ground under a character (makes them sit in the world)
   const shadowMat = G.aoTex ? new THREE.MeshBasicMaterial({ map: G.aoTex, transparent: true, depthWrite: false, opacity: .85, polygonOffset: true, polygonOffsetFactor: -2 }) : null;
   function contactShadow(root, w, d) { if (!shadowMat) return; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shadowMat); m.rotation.x = -Math.PI / 2; m.position.y = .015; m.renderOrder = 1; root.add(m); root.userData.shadow = m; }
@@ -190,6 +191,13 @@ export function initFriends(G, api) {
   function bubbleTex(text) { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.97)'; g.strokeStyle = '#c9a6ff'; g.lineWidth = 8; g.beginPath(); g.roundRect(8, 8, 240, 110, 46); g.fill(); g.stroke(); g.beginPath(); g.moveTo(100, 114); g.lineTo(128, 152); g.lineTo(150, 114); g.fill(); g.font = '64px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 66); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
   const bubbleCache = new Map();
   function say(c, text, quiet) {
+    // (overlap pass) speech bubbles never lie on top of each other: a bubble is 1.8 m wide, so while a neighbour within
+    // 2 m is talking, a friend's own little remark waits (it is not shown), and at most two such remarks show near her at a
+    // time. A bubble she ASKED for (a tap, a hello) always shows, and the neighbours' bubbles make way for it.
+    { const cx = c.root.position.x; let near = 0;
+      for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; if (b.c === c) continue; const d = Math.abs(b.c.root.position.x - cx);
+        if (d < 2) { if (quiet) return; scene.remove(b.s); b.s.material.dispose(); bubbles.splice(i, 1); } else if (d < 9) near++; }
+      if (quiet && near >= 2) return; }
     const old = bubbles.find(b => b.c === c); if (old) { scene.remove(old.s); old.s.material.dispose(); bubbles.splice(bubbles.indexOf(old), 1); }
     if (!bubbleCache.has(text)) bubbleCache.set(text, bubbleTex(text)); // (build 24: each picture is made once and reused; before, every bubble made and uploaded a new texture that was never freed)
     const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleCache.get(text), depthTest: false })); s2.scale.set(1.8, 1.12, 1); s2.renderOrder = 11; add(s2);
@@ -315,8 +323,11 @@ export function initFriends(G, api) {
     }
     // (build 23) creatures: their own breathing/blinking first, then the behaviour system moves them
     const jumped = P.vy > 3 && prevVy <= 3; prevVy = P.vy; still = Math.abs(P.vx) < .2 && !P.ride ? still + dt : 0;
+    // (overlap pass) everybody who follows her shares ONE line (follow-line.js): each takes the room its kind needs, one after the other
+    followLine.update(P.x, P.facing); followLine.layout(); followLine.setCount(0, followers.length);
+    const walk = dt > 0 && !P.ride && Math.abs(P.x - lastPX) < 1.5 ? Math.max(-12, Math.min(12, (P.x - lastPX) / dt)) : 0; lastPX = P.x; followLine.walk = walk; // (how fast she really moves along the path: 0 against a wall, on a ride or after a jump somewhere else)
     followers.forEach((f, i) => {
-      if (f.agent) f.agent.slot = i;
+      followLine.setRoom(0, i, roomOf(f.root, lineBox, ROOM[f.kind])); if (f.agent) { f.agent.slot = i; f.agent.lineOff = followLine.off(0, i); f.agent.lineLane = followLine.lane(0, i); }
       f.trick = Math.max(0, f.trick - dt);
       const moving = f.agent ? Math.hypot(f.agent.vx, f.agent.vz) > .3 : false;
       if (f.pet && f.pet.tick) f.pet.tick(dt, t, f.trick > 0 || (f.agent && f.agent.tapped > 0));
@@ -337,7 +348,7 @@ export function initFriends(G, api) {
       if (c.kind === 'frog' && p.drumTop) p.drumTop.position.y = .57 - (a > 0 ? Math.abs(Math.sin(a * 22)) * .05 : 0);
       if (c.kind === 'bear') p.bunch.position.y = 2.6 + Math.sin(c.t * 1.6) * .08;
     }
-    life.update(dt, t, P, { jumped, playerStill: still, trailAt: i => trail[Math.min(trail.length - 1, i)] || [P.x, P.y, P.z], armBusy: a => !!(a.who && (a.who.near > .5 || a.who.act > 0)) });
+    life.update(dt, t, P, { jumped, playerStill: still, walk, trailAt: i => trail[Math.min(trail.length - 1, i)] || [P.x, P.y, P.z], armBusy: a => !!(a.who && (a.who.near > .5 || a.who.act > 0)) });
     followers.forEach(f => { if (f.agent) f.pos.set(f.agent.x, f.agent.baseY, f.agent.z); });
     for (const p of pets) if (p.waiting && p.agent) p.pos.set(p.agent.x, p.agent.baseY, p.agent.z);
     if (pets[0]) petPos.copy(pets[0].pos);

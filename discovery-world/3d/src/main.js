@@ -24,6 +24,7 @@ import { initSea, SEA } from './sea.js';
 import { initSpace } from './space.js';
 import { makeBatch, paintMat, shinyMat, softMat, glowMat } from './spacekit.js';
 import { buildWorld, RAINBOW, mergeStaticChildren } from './world.js';
+import { followLine, roomOf, ROOM } from './follow-line.js';
 import { UG, inShaftX, ugDrop, buildUnderground } from './underground.js';
 import { initFriends, PET_COLS, EARS, TAILS, PATS } from './friends.js';
 import { SKY, buildSky } from './sky.js';
@@ -237,6 +238,7 @@ bigStar.position.set(G.secretStar[0], G.secretStar[1], 0); bigStar.castShadow = 
 // ---------------- the six baby Fluffkins ----------------
 const FLUFF_COLS = ['#ff8fd0', '#8fd8ff', '#ffd45e', '#a98cff', '#7be08a', '#ffa36b'];
 const fluffs = G.fluffSpots.map(([x, y, z = 0], i) => { const m = makeFluff(FLUFF_COLS[i]); scene.add(m.root); m.root.userData.dynamic = true; return { i, hx: x, hy: y, hz: z, state: 'wait', m, px: x, py: y, pz: z }; });
+const fluffBox = new THREE.Box3();
 function updateFluffs(dt, t) {
   const P = player; world.trail.unshift([P.x, P.y, P.z]); if (world.trail.length > 200) world.trail.length = 200;
   let k = 0;
@@ -252,8 +254,10 @@ function updateFluffs(dt, t) {
       }
     } else if (f.state === 'follow') {
       k++; const tp = world.trail[Math.min(world.trail.length - 1, 10 + k * 14)] || [P.x, P.y, P.z];
-      if (Math.abs(tp[0] - f.px) > 20) { f.px = tp[0]; f.py = tp[1]; }
-      f.px += (tp[0] - f.px) * Math.min(1, dt * 7); f.py += (tp[1] - f.py) * Math.min(1, dt * 7); f.pz += (tp[2] + .9 - f.pz) * Math.min(1, dt * 5);
+      if (Math.abs(P.x - f.px) > 26) { f.px = tp[0]; f.py = tp[1]; }
+      // (overlap pass) the Fluffkins take the end of the ONE line all her followers share (follow-line.js): they used to walk inside the pets and pals
+      followLine.setRoom(2, k - 1, roomOf(f.m.root, fluffBox, ROOM.fluff)); const fx = P.x + followLine.off(2, k - 1), fz = tp[2] + followLine.lane(2, k - 1);
+      f.px += (fx - f.px) * Math.min(1, dt * 7) + (Math.abs(fx - f.px) < 6 ? followLine.walk * dt : 0); f.py += (tp[1] - f.py) * Math.min(1, dt * 7); f.pz += (fz - f.pz) * Math.min(1, dt * 5);
       m.position.set(f.px, f.py, f.pz); m.visible = true; f.m.update(dt, 'follow', Math.sign(P.x - f.px) || 1);
     } else { // home: asleep in its bed upstairs (or bouncing when woken)
       const b = G.beds[f.i]; b.slot.getWorldPosition(V); m.position.copy(V); m.position.y += world.wake[f.i] > 0 ? Math.abs(Math.sin(t * 9 + f.i)) * 1.1 : 0;
@@ -261,6 +265,7 @@ function updateFluffs(dt, t) {
       m.visible = P.layer === 'in'; f.m.update(dt, world.wake[f.i] > 0 || world.drumT > 0 ? 'follow' : 'sleep');
     }
   }
+  followLine.setCount(2, k);
 }
 function bringFluffsHome() {
   const fol = fluffs.filter(f => f.state === 'follow'); if (!fol.length) return;
