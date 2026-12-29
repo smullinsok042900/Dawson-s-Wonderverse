@@ -66,7 +66,8 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
   check('B rejoins the last room with ↩️', again === 1 && await until(A, () => __DDW3.G.mp.others.size === 1, null, 20000));
   // the game reloads itself when a new build is published: it goes straight back into the room
   await B.reload({ timeout: 600000 }); await B.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await B.locator('#playBtn').tap();
-  check('after the page reloads (e.g. an update), B is back in the same room by itself', await until(B, r => __DDW3.G.mp.room === r, room, 30000) && await until(A, () => __DDW3.G.mp.others.size === 1, null, 30000));
+  { const inB = await until(B, r => __DDW3.G.mp.room === r, room, 30000), seenA = inB && await until(A, () => __DDW3.G.mp.others.size === 1, null, 30000);
+    check('after the page reloads (e.g. an update), B is back in the same room by itself', inB && seenA, JSON.stringify({ inB, seenA, roomB: await B.evaluate(() => __DDW3.G.mp.room), othersA: await A.evaluate(() => __DDW3.G.mp.others.size) })); }
   // saves: multiplayer never writes into the saved game
   const save1 = await B.evaluate(() => { const w = JSON.parse(localStorage.getItem('world') || '{}'); return JSON.stringify(w).includes('mp') || JSON.stringify(w).includes(document.querySelector('#mpPanel') ? 'room' : 'x'); });
   check('the saved game has nothing from multiplayer in it', !(await B.evaluate(r => (localStorage.getItem('world') || '').includes(r), room)));
