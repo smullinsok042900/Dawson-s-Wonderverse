@@ -64,6 +64,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
 
   // ---- 2. she taps it (a real touch on the screen) ----
   // she steps back so she does not stand in front of it on the screen
+  await ev(() => { const a = __rec.who.agent; a.state = 'idle'; a.timer = 30; a.cool = 30; }); // (it stays where it is: a curious bunny would follow her and she would stand in front of it again)
   await walkUntil('ArrowLeft', () => __DDW3.player.x < __rec.who.agent.x - 2.2); await sleep(900);
   const spot = await ev(() => { const a = __rec.who.agent; return __DDW3.toScreen(a.x, a.baseY + .9, a.z); });
   await recStart(); await page.touchscreen.tap(spot.x, spot.y);
