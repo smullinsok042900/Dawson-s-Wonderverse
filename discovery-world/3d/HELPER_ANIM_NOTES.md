@@ -1,7 +1,7 @@
 # Animation pass (branch helper/anim, on 24de5d0): notes for the main session
 
-Looks only: no physics, speed, jump height or collision value is changed. Nothing in this pass has been seen in a
-browser yet (no browser or `tests/*.cjs` was run by the helper). Checked only with `node --check`, `node build.mjs`
+Looks only: no physics, speed, jump height or collision value is changed. (2026-12-22) Now seen and checked in the
+browser (desktop, software rendering), see "Browser check" at the end. Checked only with `node --check`, `node build.mjs`
 (builds) and `node --test tests/*.test.mjs` (136 pass, 6 fail: the known space-lifecycle / story-friends failures of
 this base). `index.html` / `version.json` are not committed and `GAME_BUILD` is unchanged: rebuild before testing.
 
@@ -40,3 +40,16 @@ Player friend only: about 20 `Math.exp`, 10 bone channels (a compare and two wri
 slow frames (> 34 ms) each spring does up to 8 sub-steps (4 springs). No allocations per frame added (the channel
 objects are made once in `makeCreature`; the pre-existing idle-action list literal still allocates once per idle act).
 Pets / agents: a few `Math.exp` each instead of `Math.min`. Expected well under 0.05 ms per frame; not measured.
+
+## Browser check (2026-12-22, rebased on build 285)
+- `tests/animation-smooth.cjs` (&norender): 27/27 after one fix. The double-jump spin never started: JUMP runs in the
+  key handler, so two taps between two frames (always at 1-2 fps, sometimes on a phone) took `jumps` 0 -> 2 with no
+  frame at 1. Now `jump()` counts her own second JUMP in `P.djN` and the creature spins when that count changes
+  (bounce pads still do not spin her).
+- Frame-stepped screenshots (the page clock moves 1/30 s per frame and is held while each picture is taken; script
+  `scratchpad/h-anim/shots-anim.cjs`): walk start, full walk, turn-around, stop, blink, jump (stretch 1.13, apex tuck
+  0.93, landing squash 0.885, one bounce 1.03), double jump with the spin, gentle movement (no spin, lean <= .06),
+  Jelly / Zuzu / Cosmo walking, turning and double-jumping, the kart and the train (sitting: legs stay inside the car;
+  `SIT_LEGS = .45` kept). Nothing looked broken, jittery or overdone; Jelly stretches most (to 1.39 tall rising),
+  which suits a jelly.
+- Pets (life.js): per-frame heading change of the home dog at most 0.25 rad (0.35 on the base build).

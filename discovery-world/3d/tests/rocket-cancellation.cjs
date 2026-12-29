@@ -41,7 +41,7 @@ const TIMEOUT = 180000;
           await page.evaluate(() => __DDW3.G.openRocket());
           await page.waitForFunction(() => __DDW3.player.ride?.phase === 'in', null, { timeout: TIMEOUT });
           await page.locator('#rocketPanel .rkT[data-id="moon"]').tap();
-          await page.locator('#blastBtn').tap();
+          await page.locator('#blastBtn').tap({ force: true }) /* (build 296: the big red button pulses, so it is never "stable") */;
           await page.waitForFunction(() => __DDW3.player.ride?.phase === 'prepare' && __rocketTest.calls > 0, null, { timeout: TIMEOUT });
         } else {
           await page.evaluate(() => {

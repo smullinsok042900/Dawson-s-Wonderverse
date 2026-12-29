@@ -120,6 +120,8 @@ export const CLOTHES = [
   ['slippers', 'feet', '🐾', [['feet', '#ff9fd2'], ['toe', '#ffffff']], 'feet'],
   ['socks', 'feet', '🧦', [['boots', '#ffffff', 'stripes', '#ff4f6a']], 'feet'],
   ['sandals', 'feet', '🩴', [['sole', '#a86a32'], ['toe', '#ffd23f']], 'feet'],
+  ['glitter', 'feet', '🪩', [['feet', '#b58cff', 'sparkle', '#ffffff'], ['sole', '#ffd23f']], 'feet'], // (fourth slice: two more shoes)
+  ['candy', 'feet', '🍭', [['boots', '#ff6fae', 'stripes', '#ffffff'], ['sole', '#ff4f6a']], 'feet'],
 ];
 export const CLOTHES_SLOTS = ['top', 'skirt', 'feet'];
 export const clothesItem = id => CLOTHES.find(q => q[0] === id) || null;

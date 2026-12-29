@@ -25,8 +25,8 @@ import { makeBatch, shinyMat, glowMat } from './spacekit.js';
 import { buildMoonCoaster } from './moon-coaster.js';
 import { jupiterSkyArea2, jupiterSkyArea3, halfPipe, glass as seeThrough, painted } from './jupiter-world.js';
 import { mercuryFunhouse, mercuryMazePlus, mercuryRotatingWalls, mercuryMirrorSparkles, mercuryBumperCars } from './mercury-funhouse.js';
-import { neptuneBungee2, neptuneSkyDive, marsClimbPark, starField, marsCanyonTramp, marsBounceRace, marsZipWall, marsCanyonRocks } from './control-rides.js';
-import { plutoInflatablePark, uranusIcePalace, uranusRinkFun, plutoMatchGame, uranusPalaceUpstairs, plutoRainbowTower, uranusIceTrail, uranusIceTunnels, plutoSquishMaze } from './big-parks.js';
+import { neptuneBungee2, neptuneSkyDive, marsClimbParkSteps, starField, marsCanyonTramp, marsBounceRace, marsZipWall, marsCanyonRocks, rockMounds } from './control-rides.js';
+import { plutoInflatableParkSteps, uranusIcePalace, uranusRinkFun, plutoMatchGame, uranusPalaceUpstairs, plutoRainbowTower, uranusIceTrail, uranusIceTunnels, plutoSquishMaze } from './big-parks.js';
 
 // (build 69) the giant Moon roller coaster lives in moon-coaster.js (its course in coaster-course.js)
 
@@ -125,6 +125,8 @@ function moonHome(k, X, dome, door, wins) {
 }
 
 // ---------- 🌕 THE MOON: crater valley and the explorer station; moon mountains and the hidden cave ----------
+const VENUS_MOUND = { light: '#ffe6b8', dark: '#6a3a20' }; // (gfx) Venus's sandstone colours for rockMounds
+const MOON_MOUND = { light: '#f4f4fa', dark: '#4a4a58' }; // (gfx) the Moon's colours for rockMounds
 const MOON_ROCK = { top: '#e4e4ee', cap: '#8e8e9c', lip: '#eeeef6' }; // (gfx) the Moon's colours for the shared layered-rock blocks
 const moon = {
   all: [k => buildMoonCoaster(k), k => { // (build 69) THE GIANT ROLLER COASTER: built with the Moon itself, so you see it from anywhere on it (mobile review: the coaster and the rest are two parts, made on different slices)
@@ -139,7 +141,7 @@ const moon = {
     // ----- area 2: CRATER VALLEY and the EXPLORER STATION -----
     k => { const X = k.s0;
       // a giant crater: climb its rim, hop down inside, and land on the bouncy middle
-      const cx = X + 20; k.sball(cx, -.2, -2.5, 9, .9, 4, '#b8b8c4', { r: .95 }); k.sball(cx, .05, -2.5, 6.5, .2, 3, '#8f8f9c', { r: 1 });
+      const cx = X + 20; rockMounds(k, [[cx, -.2, -2.5, 9, .9, 4, '#b8b8c4'], [cx, .05, -2.5, 6.5, .2, 3, '#8f8f9c']], MOON_MOUND); // (gfx: the crater's rim and floor, one matte shaded mesh; they were 2 glossy balls)
       marsCanyonRocks(k, [], [-1, 1].map(s => [cx + s * 7.5, 2.2, 1.2, -2.05, 2, '#c9c9d4']), MOON_ROCK); // (gfx: the two grey blocks, at the same size, are one shaded mesh of layered moon rock with a pale dusty top)
       for (const s of [-1, 1]) { k.plat(cx + s * 7.5 - 1.1, cx + s * 7.5 + 1.1, 1.2, { step: true, stepMax: 1.3, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
       const pad = k.sball(cx, .02, -1.2, 1.3, .12, 1.3, '#ffd23f', { em: '#ffb000', ei: .5 }); let cool = 0;
@@ -189,12 +191,12 @@ const moon = {
     k => { const X = k.s0;
       // a moon mountain to climb (big steps; a star waits at the top)
       const steps = [[X + 12, 1.4], [X + 15, 2.8], [X + 18, 4.2], [X + 21, 5.6], [X + 24, 7]] /* (no gaps between steps) */; marsCanyonRocks(k, [], steps.map(([x, h]) => [x, 3, h, -2.3, 2.4, '#b4b4c0']), MOON_ROCK); /* (gfx: the five grey steps, at the same size, are one shaded mesh of layered moon rock with pale dusty tops; they were 5 plain boxes) */ for (const [x, h] of steps) { k.plat(x - 1.5, x + 1.5, h, { step: true, stepMax: 1.5, z: -1.9 }); } /* (build 126: just behind her path, she steps back onto them) */
-      k.sball(X + 20, -2, -8, 12, 11, 6, '#a4a4b2', { r: .95 });
+      rockMounds(k, [[X + 20, -2, -8, 12, 11, 6, '#a4a4b2'], [X + 44, -.5, -4.6, 6, 4.6, 3.2, '#9a9aa8']], MOON_MOUND); // (gfx: the moon mountain and the cave hill, one matte shaded mesh; they were 2 glossy balls)
       const star = k.sball(X + 24, 8, -1.6, .45, .45, .15, '#ffd23f', { em: '#ffd23f', ei: .8 }); let won = false;
       k.U.push((dt, t) => { star.rotation.y += dt * 2; star.position.y = 8 + Math.sin(t * 2) * .1; const P = k.P; if (!won && P.layer === 'space' && P.y > 6.8 && Math.abs(P.x - (X + 24)) < 1.6) { won = true; k.Sound.chime(); k.api.burst && k.api.burst(X + 24, 8, -1.6, ['#ffd23f', '#ffffff'], 18, 3); k.fact('⛰️ You climbed a moon mountain! What a view!', 'moonpeak'); } });
       k.G.interact.push({ x: X + 12, y: 0, layer: 'space', disc: 'moonpeak', run: () => k.say('⛰️ Climb the big steps all the way to the star at the top!', true), hintY: 2.4 });
       // the hidden cave: walk in front of the dark opening and the crystals inside light up and sing
-      const cvX = X + 44; k.sball(cvX, -.5, -4.6, 6, 4.6, 3.2, '#9a9aa8', { r: .95 }); const mouth = k.sball(cvX, 0, -2.2, 2.2, 2.2, .6, '#16162a', { r: 1 });
+      const cvX = X + 44; const mouth = k.sball(cvX, 0, -2.2, 2.2, 2.2, .6, '#16162a', { r: 1 });
       const cr = [0, 1, 2, 3, 4].map(i => { const c = new THREE.Mesh(new THREE.OctahedronGeometry(.32), toy(['#9fe6ff', '#c9a8ff', '#ff9fd2', '#9fe6ff', '#fff3a6'][i], { em: ['#9fe6ff', '#c9a8ff', '#ff9fd2', '#9fe6ff', '#fff3a6'][i], ei: .1 })); c.position.set(cvX - 1.3 + i * .65, .6 + (i % 2) * .5, -1.8); c.scale.y = 1.6; k.add(c);
         k.tapIt(c, () => { c.userData.lit = 1; k.Sound.bell([523, 587, 659, 784, 880][i], .05); k.disc('mooncave'); }); return c; }); let found = false;
       k.U.push((dt, t) => { const near = k.P.layer === 'space' && Math.abs(k.P.x - cvX) < 3; if (near && !found) { found = true; k.Sound.twinkle(); k.fact('💎 A hidden moon cave, full of glowing crystals! Tap them to make them sing. (The crystals are pretend.)', 'mooncave'); }
@@ -243,7 +245,7 @@ const mars = {
         k.tapIt(r, () => { r.userData.hop = .5; seen = Math.min(5, seen + 1); k.Sound.tone(420 + i * 90, .15, 'triangle', .05, 1.2); k.say(`🔍 ${msg}`, true); k.disc('marsrocks', '🔍 Tap the rocks to find out about them!'); }, i === 0 ? X + 44 : null, i === 0 ? 'marsrocks' : null);
         k.U.push(dt => { r.userData.hop = Math.max(0, (r.userData.hop || 0) - dt); r.position.y = .3 + Math.sin(r.userData.hop * Math.PI * 2) * r.userData.hop * .8; }); });
       // the ice cave
-      const cvX = X + 66; k.sball(cvX, -.5, -4.8, 5.5, 4.4, 3, '#a8442a', { r: .95 }); k.sball(cvX, 0, -2.4, 2, 2.1, .6, '#2a1410', { r: 1 });
+      const cvX = X + 66; rockMounds(k, [[cvX, -.5, -4.8, 5.5, 4.4, 3, '#a8442a'], [cvX, 0, -2.4, 2, 2.1, .6, '#2a1410', { flat: true }]], { light: '#ffd0a0', dark: '#4a1a10' }); // (gfx: the cave hill and its mouth, one matte shaded mesh; they were 2 glossy balls)
       const ice = [0, 1, 2].map(i => { const b = new THREE.Mesh(new THREE.BoxGeometry(.7, .7, .7), toy('#cfefff', { r: .2, cc: .9, em: '#9fe6ff', ei: .2 })); b.position.set(cvX - .9 + i * .9, .45 + (i === 1 ? .4 : 0), -2); b.rotation.y = i * .6; k.add(b); return b; });
       k.tapIt(ice[1], () => { for (const b of ice) b.userData.glow = 1.5; k.Sound.twinkle(); k.fact('🧊 Ice in a Mars cave! Real Mars has lots of ice hiding under the ground and at its poles.', 'marsice'); }, cvX, 'marsice'); for (const b of [ice[0], ice[2]]) k.tapIt(b, () => ice[1].userData.tap && ice[1].userData.tap());
       k.U.push((dt, t) => { for (const b of ice) { b.userData.glow = Math.max(0, (b.userData.glow || 0) - dt); b.material.emissiveIntensity = .2 + b.userData.glow * .8 + Math.sin(t * 2 + b.position.x) * .05; } });
@@ -254,7 +256,7 @@ const mars = {
       const red = new THREE.Color('#b8794a'), blue = new THREE.Color('#5f7fb8'), tmp = new THREE.Color();
       k.U.push(dt => { if (dusk <= 0) return; dusk = Math.max(0, dusk - dt); const a = Math.min(1, Math.min(dusk, 6 - dusk) / 1.2); tmp.copy(red).lerp(blue, a); k.setSkyColor(tmp); sun.position.y = 9 - a * 3; });
       k.placeAlien(X + 26, -2, 3); k.placeAlien(X + 76, -2.4, 4); populate(k, [['pebbleturtle', 128, -3.4], ['drummer', 178, -3], ['emberbug', 205, -2.6]]); // (build 108: planet-relative)
-    }, k => { marsClimbPark(k, k.s0); // (build 71: the climbing wall you climb yourself, and the trampoline park; was marsClimbWall) (mobile review: its own part, made on the next frame)
+    }, k => { k.climbPark = marsClimbParkSteps(k, k.s0); k.climbPark.next(); }, ...Array(3).fill(k => k.climbPark.next()), k => { while (!k.climbPark.next().done); // (build 71: the climbing wall you climb yourself, and the trampoline park; was marsClimbWall) (mobile review: in five parts, one per frame)
       k.rocketSign(k.s0 + 4);
     }],
     // ----- area 3: THE EXPLORER STATION (pretend) -----
@@ -327,7 +329,7 @@ const pluto = {
     // ----- area 3: the icy plains beyond (sparkling ice spires, and the way back to the rocket) -----
     [k => { const X = k.s0;
       for (let i = 0; i < 7; i++) { const x = X + 14 + i * 13 + (i % 2) * 3, hh = 2.5 + (i * 7 % 5); k.sball(x, hh * .45, -6 - (i % 3) * 3, .7, hh, .7, i % 2 ? '#dcecff' : '#bcd4f2', { r: .2, cc: .8 }); } },
-      k => { plutoInflatablePark(k); /* (build 71) the giant inflatable park */ k.rocketSign(k.s0 + 4); }],
+      k => { k.inflPark = plutoInflatableParkSteps(k); k.inflPark.next(); }, ...Array(4).fill(k => k.inflPark.next()), k => { while (!k.inflPark.next().done); /* (build 71) the giant inflatable park (mobile review: in six parts, one per frame) */ k.rocketSign(k.s0 + 4); }],
   ],
 };
 
@@ -731,7 +733,7 @@ function* venusLogRideSteps(k, X) {
   yield; // (mobile review: the ride is made in seven parts, one per frame; see venus.sections)
   // the splash pool with a rocky rim, and the station with a striped roof
   const pc = path.getPointAt(.965); const pool = k.sball(pc.x, -.25, pc.z - 1, 6.5, .35, 4.2, '#3f9fe8', { r: .1, cc: .8 });
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; k.sball(pc.x + Math.cos(a) * 6.6, .1, pc.z - 1 + Math.sin(a) * 4.3, .7, .45, .6, '#d8a060', { r: .9 }); }
+  rockMounds(k, Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return [pc.x + Math.cos(a) * 6.6, .1, pc.z - 1 + Math.sin(a) * 4.3, .7, .45, .6, '#d8a060']; }), VENUS_MOUND); // (gfx: the pool's 14 rim rocks, one matte shaded mesh; they were 14 glossy balls)
   k.sbox(st, 0, -2.6, 4, .5, 2.2, '#e8c89a', { r: .5 }); for (const dx of [-1.8, 1.8]) k.sbox(st + dx, .5, -3.4, .14, 2.5, .14, '#ffffff', { r: .4 });
   for (let i = 0; i < 5; i++) k.sbox(st - 1.7 + i * .85, 3, -2.9, .85, .16, 1.6, i % 2 ? '#ffffff' : '#ff9a2e', { r: .4 });
   // (build 71) the mountain the flume tunnels through (with glowing crystals inside), jungle plants along the rapids
@@ -890,7 +892,7 @@ const venus = {
   all(k) { populate(k, [['mistlamb', 14, -2.8], ['nimbus', 28, -2.6], ['airfish', 44, -2.8], ['coral', 58, -3.4], ['dewdrop', 74, -2.8], ['puffo', 88, -2.8], ['puffbird', 102, -3], ['cloudkit', 250, -3], ['sunsetfly', 290, -3]]); }, // (build 110) Venus friends and pets (planet-life.js)
   sections: [
     [k => { k.logRide = venusLogRideSteps(k, k.s0); k.logRide.next(); }, ...Array(5).fill(k => k.logRide.next()), k => { while (!k.logRide.next().done); k.rocketSign(k.s0 + 4); }],   // area 2: the giant log ride (mobile review: in seven parts, one per frame)
-    k => { const X = k.s0; for (let i = 0; i < 6; i++) k.sball(X + 14 + i * 15, .4, -7 - (i % 3) * 2, 2 + (i % 2), 1.2, 1.6, '#d8a060', { r: .9 }); venusVolcanoGarden(k, X - 220); k.rocketSign(X + 100); },   // area 3: (build 280) the Volcano Garden
+    k => { const X = k.s0; rockMounds(k, Array.from({ length: 6 }, (_, i) => [X + 14 + i * 15, .4, -7 - (i % 3) * 2, 2 + (i % 2), 1.2, 1.6, '#d8a060']), VENUS_MOUND); /* (gfx: 6 glossy balls -> 1 matte shaded mesh) */ venusVolcanoGarden(k, X - 220); k.rocketSign(X + 100); },   // area 3: (build 280) the Volcano Garden
   ],
 };
 

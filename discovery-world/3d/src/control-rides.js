@@ -12,7 +12,7 @@
 // The JUMP button reaches a ride through ride.onJump (main.js); the joystick through api.stick().
 // ===================================================================
 import * as THREE from 'three';
-import { makeBatch, shinyMat, glowMat, paintMat, shadeFn } from './spacekit.js';
+import { makeBatch, shinyMat, glowMat, paintMat, shadeFn, noise2, sstep } from './spacekit.js';
 import { toy } from './creatures.js';
 
 const RB = ['#ff4f6a', '#ff9a2e', '#ffd23f', '#7fe0a0', '#5aa8ff', '#9b6cff', '#ff6fae'];
@@ -142,6 +142,7 @@ function camBtn(k, R) {
   camEl._ride = R; camEl.textContent = '📷'; camEl.style.display = R ? 'flex' : 'none';
 }
 // =================== NEPTUNE: THE BIG SKY DIVE ===================
+const SKY_STEER = 4;   // (sky-dive steering fix) how quickly she answers the joystick in the dive, per second (it was 2)
 export function neptuneSkyDive(k, X) {
   k.U.push(() => { if (camEl && camEl._ride && (camEl._ride.over || k.P.ride !== camEl._ride)) camBtn(k, null); });   /* (build 96: hide the 📷 button if the dive ended another way) */
   const P = k.P, G0 = GEO(), bx = X + 74, TOP = 70, tx = X + 84;   // the balloon at bx, the landing target at tx
@@ -171,16 +172,23 @@ export function neptuneSkyDive(k, X) {
         if (R.go) { ph = 'fall'; vy = 0; k.Sound.whoosh(); k.say('🪂 Wheee! Steer with the joystick through the hoops! Press JUMP to open your parachute!', true); } return false; }
       if (ph === 'rest') { const sr = stick(k); P.x = Math.max(rest.x - rest.r + .5, Math.min(rest.x + rest.r - .5, P.x + sr.x * 3 * dt)); P.z = Math.max(rest.z - rest.r + .5, Math.min(rest.z + rest.r - .5, P.z - sr.y * 2 * dt)); P.y = rest.y + Math.sin(R.t * 3) * .04; R.roll = 0; P.facing = sr.x >= 0 ? 1 : -1; chute.visible = false;
         if (R.go2) { R.go2 = false; ph = 'fall'; vy = 4; R.open = false; R.left = rest; R.leftT = R.t; k.Sound.whoosh(); } return false; }
-      const st = stick(k), chuteOn = ph === 'chute', sp = chuteOn ? 3 : 7, starOn = ph === 'fall' && R.starT > 0; if (R.starT > 0) R.starT -= dt; // (build 233) 🐾: the star shape
+      const st = stick(k), starOn = ph === 'fall' && R.starT > 0; if (R.starT > 0) R.starT -= dt; // (build 233) 🐾: the star shape
       if (starOn && Math.random() < dt * 8) k.api.burst(P.x, P.y + .3, P.z, ['#ffffff', '#cfe3ff'], 2, .9);
-      vx += (st.x * sp - vx) * Math.min(1, dt * 2); vz += (-st.y * sp * .7 - vz) * Math.min(1, dt * 2);
-      { const gu = gusts.find(g => Math.abs(P.y - g.y) < 2); if (gu) { vx += gu.d * 10 * dt; if (R.inG !== gu) { R.inG = gu; R.gusts = (R.gusts || 0) + 1; R.gustDx = 0; k.Sound.whoosh(); k.say('💨 A gust of wind! Steer against it!', false); } R.gustDx += vx * dt; } else R.inG = null; }
-      vy += ((chuteOn ? (R.flare ? -.9 : -3) : starOn ? -4.5 : -13) - vy) * Math.min(1, dt * (chuteOn ? 2.5 : starOn ? 3 : .9));                    // gentle air resistance: a steady fall, then slow under the parachute
-      P.x = Math.max(X + 20, Math.min(X + 108, P.x + vx * dt)); P.z = Math.max(-7, Math.min(4, P.z + vz * dt)); P.y += vy * dt;
-      R.roll = chuteOn ? 0 : Math.PI / 2 * .9 + st.x * .25 + (starOn ? Math.sin(R.t * 7) * .3 : 0); P.facing = vx >= 0 ? 1 : -1;
-      for (const [i, [hx, hy, hz]] of hoopPts.entries()) if (!hit[i] && Math.abs(P.y + .6 - hy) < 1.2 && Math.hypot(P.x - hx, P.z - hz) < 2.8) { hit[i] = true; hoopsGot++; k.Sound.tone(520 + hoopsGot * 80, .2, 'sine', .07, 1.5); k.api.burst(hx, hy, hz, RB, 16, 2.4); if (hoopsGot === hoopPts.length) k.say('🎉 Through every hoop!', true); }
-      for (const isl of islands) if (!(isl === R.left && R.t - R.leftT < 2) && vy < 0 && P.y - vy * dt >= isl.y - .1 && P.y <= isl.y + .1 && Math.hypot(P.x - isl.x, P.z - isl.z) < isl.r) /* (her height before and after this step) */ { ph = 'rest'; rest = isl; P.y = isl.y; vy = 0; vx = vz = 0; R.rests = (R.rests || 0) + 1; k.Sound.boing(); k.api.burst(P.x, P.y, P.z, ['#ffffff'], 12, 1.6); k.say('☁️ A cloud island! Walk about, then press JUMP to dive again!', true); return false; }
-      if (ph === 'fall' && (R.open || P.y < 18)) { ph = 'chute'; chute.visible = true; k.Sound.boing(); k.say('🪂 Parachute open! Steer to the red target!', true); }
+      // (sky-dive steering fix) THE SAME DIVE AT EVERY FRAME RATE, AND QUICKER STEERING. The fall is worked out in pieces of at most 1/60 s
+      //  with exact easing, so a slow phone and a fast one fall and steer the same way (it used to drift up to a metre in
+      //  three seconds between 10 and 60 frames a second). She also answers the joystick twice as quickly (SKY_STEER 4, it
+      //  was 2): turning round in the air used to take most of two seconds, too slow to reach a hoop on the other side.
+      for (let rem = dt; rem > 1e-6;) { const h = Math.min(rem, 1 / 60), chuteOn = ph === 'chute', sp = chuteOn ? 3 : 7, es = 1 - Math.exp(-h * SKY_STEER); rem -= h;
+        vx += (st.x * sp - vx) * es; vz += (-st.y * sp * .7 - vz) * es;
+        { let gu = null; for (let i = 0; i < gusts.length; i++) if (Math.abs(P.y - gusts[i].y) < 2) { gu = gusts[i]; break; }
+          if (gu) { vx += gu.d * 10 * h; if (R.inG !== gu) { R.inG = gu; R.gusts = (R.gusts || 0) + 1; R.gustDx = 0; k.Sound.whoosh(); k.say('💨 A gust of wind! Steer against it!', false); } R.gustDx += vx * h; } else R.inG = null; }
+        vy += ((chuteOn ? (R.flare ? -.9 : -3) : starOn ? -4.5 : -13) - vy) * (1 - Math.exp(-h * (chuteOn ? 2.5 : starOn ? 3 : .9)));                    // gentle air resistance: a steady fall, then slow under the parachute
+        P.x = Math.max(X + 20, Math.min(X + 108, P.x + vx * h)); P.z = Math.max(-7, Math.min(4, P.z + vz * h)); P.y += vy * h;
+        for (let i = 0; i < hoopPts.length; i++) { const hp = hoopPts[i]; if (!hit[i] && Math.abs(P.y + .6 - hp[1]) < 1.2 && Math.hypot(P.x - hp[0], P.z - hp[2]) < 2.8) { hit[i] = true; hoopsGot++; k.Sound.tone(520 + hoopsGot * 80, .2, 'sine', .07, 1.5); k.api.burst(hp[0], hp[1], hp[2], RB, 16, 2.4); if (hoopsGot === hoopPts.length) k.say('🎉 Through every hoop!', true); } }
+        for (let i = 0; i < islands.length; i++) { const isl = islands[i]; if (!(isl === R.left && R.t - R.leftT < 2) && vy < 0 && P.y - vy * h >= isl.y - .1 && P.y <= isl.y + .1 && Math.hypot(P.x - isl.x, P.z - isl.z) < isl.r) /* (her height before and after this step) */ { ph = 'rest'; rest = isl; P.y = isl.y; vy = 0; vx = vz = 0; R.rests = (R.rests || 0) + 1; k.Sound.boing(); k.api.burst(P.x, P.y, P.z, ['#ffffff'], 12, 1.6); k.say('☁️ A cloud island! Walk about, then press JUMP to dive again!', true); return false; } }
+        if (ph === 'fall' && (R.open || P.y < 18)) { ph = 'chute'; chute.visible = true; k.Sound.boing(); k.say('🪂 Parachute open! Steer to the red target!', true); }
+        if (P.y <= 0) break; }
+      const chuteOn = ph === 'chute'; R.roll = chuteOn ? 0 : Math.PI / 2 * .9 + st.x * .25 + (starOn ? Math.sin(R.t * 7) * .3 : 0); P.facing = vx >= 0 ? 1 : -1;
       if (chute.visible) chute.position.set(P.x, P.y + .6, P.z);
       // (build 249) THE FLARE: nearly down under the parachute, the voice says "press JUMP now!"; JUMP pulls the cords, the
       //  parachute tips up and catches more air, and she floats down feather-soft (pressed too high: "not yet!")
@@ -207,7 +215,7 @@ export function neptuneSkyDive(k, X) {
 }
 
 // =================== MARS: THE GIANT CLIMBING WALL YOU CLIMB YOURSELF, AND THE TRAMPOLINE PARK ===================
-export function marsClimbPark(k, X) {
+export function* marsClimbParkSteps(k, X) {
   const P = k.P, G0 = GEO(), wx = X + 92.5, W = 5, H = 30, b = makeBatch(), HC = ['#ff4f6a', '#ffd23f', '#3cc46e', '#2fa8ff', '#9b6cff', '#ff9a2e'];
   b.put(G0.box, wx, H / 2, -2.2, '#b8573a', [2 * W, H, 3.6]); b.put(G0.box, wx, H + .15, -2.2, '#d06a44', [2 * W + .4, .3, 3.8]);
   for (let i = 0; i < 16; i++) b.put(G0.box, wx - W + 1 + (i * 3.7) % (2 * W - 2), 1.5 + i * 1.8, -.42, '#8f3f28', [1.6, 1.2, .4], [0, 0, i * .7]); // rocky lumps
@@ -220,6 +228,7 @@ export function marsClimbPark(k, X) {
   const CX = wx + 3.9; b.put(G0.box, CX, H / 2 + .3, -.37, '#3a1a12', [.55, H - 1.4, .06]); for (let y = 2; y < H - 1; y += 2.4) b.put(G0.box, CX + (y % 4.8 ? .18 : -.18), y, -.33, '#f4eee6', [.16, .08, .04]); // (chalk marks)
   const FX = wx - 2; b.put(G0.cyl, FX, H + .3 + 2.1, -2.2, '#ffffff', [.06, 4.2, .06]); b.put(G0.ball, FX, H + .3 + 4.25, -2.2, '#ffd23f', .14); // (build 234) the summit flag pole
   const cliff = b.mesh(shinyMat()); cliff.castShadow = true; k.add(cliff);
+  yield; // (mobile review: the park is made in five parts, one per frame; see mars.sections in planets.js)
   // (build 234) RAISE THE FLAG at the top: each 🐾 by the pole hoists the flag higher; at the top it waves and the Olympus Mons fact
   const fb = makeBatch(); fb.put(G0.box, .7, 0, 0, '#ff4f6a', [1.3, .8, .04]); fb.put(G0.oct, .7, 0, .03, '#ffd23f', [.22, .26, .05]); const flag = fb.mesh(shinyMat()); flag.position.set(FX, H + .3 + .7, -2.2); flag.userData.dynamic = true; k.add(flag);
   const FLAG = { up: 0, max: 4, flap: 0, x: FX, top: H + .3 }; const hoist = () => { if (P.layer !== 'space' || P.ride || P.y < H - 1) return; if (FLAG.up < FLAG.max) { FLAG.up++; k.Sound.tone(330 + FLAG.up * 90, .16, 'triangle', .06, 1.4); k.api.burst(FX, H + .3 + .7 + FLAG.up * .85, -2, ['#ffffff', '#ff4f6a'], 6, 1.2);
@@ -233,6 +242,7 @@ export function marsClimbPark(k, X) {
   const crystal = new THREE.Mesh(G0.oct, toy('#9fe6ff', { em: '#9fe6ff', ei: .8 })); crystal.scale.set(.3, .45, .3); crystal.position.set(wx - W - .3, 10.8, -2.2); k.add(crystal);
   k.tapIt(crystal, () => { k.Sound.twinkle(); k.api.burst(crystal.position.x, 11, -2, ['#9fe6ff', '#ffffff'], 16, 1.6); k.fact('💎 A secret crystal in the little cave!', 'marscave'); });
   const gems = starField(k, [[wx - 3, 5, -.1], [wx + 3, 8, -.1], [wx - 1, 13, -.1], [wx + 4, 17, -.1], [wx - 4, 22, -.1], [wx + 1, 26, -.1]], () => { k.Sound.chime(); k.say('💎 All six climbing gems!', true); k.disc('marsclimbgems'); });
+  yield;
   // ---- climbing: joystick up/down/left/right; JUMP lets go; if you stop she holds on and waits (build 267) ----
   const climb = () => { if (P.layer !== 'space' || P.ride || P.x < wx - W - 3 || P.x > wx + W + 3 || P.y > H - 1) return;
     k.say('🧗 Climb! Push the joystick up, down, left and right. Press JUMP to let go.', true); k.disc('marsclimbgo2');
@@ -268,6 +278,7 @@ export function marsClimbPark(k, X) {
   // letting go away from a ledge: float down gently (never a hard fall)
   k.U.push(dt => { if (!P.floatDown) return; if (P.ride || P.grounded) { P.floatDown = false; return; } P.vy = Math.max(P.vy, -3); });
   k.tapIt(cliff, climb, wx, 'marsclimbgo');
+  yield;
   // ---- THE TRAMPOLINE PARK: ground, middle and high trampolines; hold ▲ / JUMP on landing to bounce higher; hoops ----
   const g = 24 * 3.71 / 9.81, hb = makeBatch(), tb = makeBatch(), rings = [];
   // (build 92) THE GENTLE / HIGH PICTURE SWITCH beside the ground trampoline: tap it to flip between a FEATHER (soft little
@@ -304,6 +315,7 @@ export function marsClimbPark(k, X) {
   tramp(wx + 6, wx + 16.5, 1, 14, '#2fa8ff', { land: mul => { if (!TK.dropping) return mul; TK.dropping = false; TK.seat++; k.Sound.tone(220, .2, 'square', .05, 1); k.api.burst(P.x, 1.4, -1, ['#ffd23f', '#ff4f6a', '#ffffff'], 14, 2.2); k.say('🍑 SEAT DROP! BOING!', false); trickDone(); return Math.max(mul, 1.25); } });        // the big one on the ground (hold ▲: up to the middle one)
   tramp(wx + 5.3, wx + 14.2, 20, 10, '#ff6fae');      // the middle one, right of the cliff (hold ▲: back up to the cliff top!)
   tramp(wx + 14.6, wx + 17.4, 10, 11, '#ffd23f');    // the small high one
+  yield;
   // (build 235) THE BOUNCE METER beside the big ground trampoline: a red ball slides up the pole to her highest bounce; hold ▲
   //  as you land and she reaches the golden bell at the top (18 m): DING, and the Mars-gravity fact
   const MX = wx + 18, MZ = -3.6, MB = 18; tb.put(G0.cyl, MX, (MB + .4) / 2, MZ, '#ffffff', [.09, MB + .4, .09]); for (let h = 4; h < MB; h += 4) tb.put(G0.box, MX, h, MZ, '#ffd23f', [.55, .07, .07]);
@@ -333,6 +345,24 @@ export function marsCanyonRocks(k, mesas, steps, pal = { top: '#e0a072', cap: '#
   for (const [x, w, h, z, d, c] of mesas) rock(x, w, h, z, d, c, .4);
   for (const [x, w, h, z, d, c] of steps) rock(x, w, h, z, d, c, .1);
   const m = b.mesh(paintMat()); m.receiveShadow = false; k.add(m); return m;
+}
+
+// (gfx) BIG ROCK MOUNDS on the planets (the Moon's mountain, crater rim and cave hill, Mars's cave hill): they were each a
+// separate smooth ball in the glossy toy material (clearcoat and a grain map, worked out per pixel over a big part of the
+// screen). Now the mounds of one area are ONE mesh in the planet's own matte painted material (the ground's: no new
+// shader), at exactly the same sizes, with their light and shade painted in: a darker foot, paler sunlit tops, and
+// patchy dark crater spots. [x, y, z, rx, ry, rz, colour] like k.sball; `flat: true` = one plain colour (a cave mouth).
+const MOUND = new THREE.SphereGeometry(1, 36, 22); MOUND.userData.shared = true;
+export function rockMounds(k, list, { light = '#ffffff', dark = '#3a3a48', spots = .35 } = {}) {
+  const b = makeBatch(), L = new THREE.Color(light), D = new THREE.Color(dark);
+  for (const [x, y, z, rx, ry, rz, c, o = {}] of list) {
+    const base = new THREE.Color(c), y0 = Math.max(0, y - ry);
+    b.put(MOUND, x, y, z, o.flat ? c : (px, py, pz, nx, ny, nz, out) => {
+      const foot = sstep(y0, y0 + Math.max(.4, (y + ry - y0) * .55), py), n = noise2(px * .45 + pz * .3, py * .45 - pz * .2), m = noise2(px * 1.3 + 7, py * 1.3 + pz * .9);
+      out.copy(D).lerp(base, .45 + .55 * foot).lerp(L, Math.max(0, ny) * .22);
+      out.multiplyScalar((.86 + .28 * m) * (1 - spots * sstep(.62, .78, n))); }, [rx, ry, rz]);
+  }
+  return k.add(b.mesh(paintMat())); // (shadow settings as the old balls had them)
 }
 
 // =================== (build 86) MARS: THE CANYON TRAMPOLINE ===================

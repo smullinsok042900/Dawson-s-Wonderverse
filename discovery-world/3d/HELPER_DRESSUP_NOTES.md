@@ -1,5 +1,27 @@
 # Helper notes: dress-up expansion (branch helper/dressup)
 
+# Fourth slice: in-game pictures, more colours and patterns, hats and shoes, headphones that fit
+- **In-game screenshots** (desktop, software rendering, HUD hidden, a helper script outside the repo) of the third-slice
+  outfits and the new things, front, side, back and three-quarter views.
+  - They showed one real fault: the headphones' cups were hidden inside Pip's head (Pip is the first friend).
+  - The headphones (`hug` in their options) are now widened to each friend's head. The width is measured once per
+    friend from her own body where the cups sit, and the widening is at most 1.9 times. The first time they are worn it
+    takes about 1-12 ms; after that, nothing.
+  - Correct refusals seen in the run: Zuzu (a star) gets no top; Bloop and Puffle get no shoes (no feet).
+- **Six more paint pots**, 20 in all: red, peach, deep green, deep blue, brown and night.
+- **Four more patterns**, each with its own round picture: zigzag, checks, flowers and moons.
+  - Checks are squares seen from the front and sides; a 3D checker looked like blotches.
+  - All are painted into the body's colours, so there is no new draw call or shader.
+- **Three more hats:** strawberry 🍓, frog hat 🐸 (with a smile) and a pirate hat 🏴‍☠️ with a white star.
+  Their real shelf pictures come from tools/make-accessory-pictures.cjs.
+- **Two more pairs of shoes:** glitter 🪩 and candy boots 🍭.
+- **Play Together:** the look code still fits (the longest is still 54 letters). An older game simply drops a pattern
+  or shoes it does not know.
+- **Tests:** tests/dress-more.test.mjs (3).
+  - The new things are listed once and shelved, with one picture each.
+  - Each new pattern differs from every other one.
+  - The headphones' cups sit outside every friend's head, and other hats are not widened.
+
 # Third slice: Play Together friends see her whole look (commit a47c197c), plus four outfits and two accessories
 - **The field.** There is a new optional player field `d`: one text, `body.pattern.second.eyes.top.skirt.feet`. Colours
   are 6 hex digits; the other parts are known ids. Empty parts stay empty, and empty parts at the end are dropped.

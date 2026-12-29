@@ -462,7 +462,7 @@ function coasterRide(dt, R) {
   if (R.skip) { endCoaster(R); return; }
   R.t += dt;
   const gentle = world.comfort?.calm ? .62 : 1, j = Math.max(0, Math.min(N - 1, Math.floor(R.i))), f = C.flag[j], v = C.v[j] * gentle * (R.kick || 1); /* (build 254) a rocket boost (the Moon coaster's JUMP) adds speed that fades */ if (R.kick > 1) R.kick = Math.max(1, R.kick - dt * .1);
-  R.i += v * dt / C.STEP;
+  R.i += v * dt / C.STEP; R.av = v; /* (animation pass 2: her lean as the car speeds up and slows down) */
   if (R.i >= N - 1) { endCoaster(R); return; }
   if (f === 'L' && (R.clack -= dt) < 0) { R.clack = .2; Sound.tone(240, .035, 'square', .02, 1); }
   const SAYS = C.says || COASTER_SAYS; if (f && f !== R.said && f !== 'S' && SAYS[f]) { R.said = f; toast(SAYS[f]); if (f === 'K' || f === 'B' || f === 'V' || f === 'W') Sound.whoosh(); }
@@ -667,7 +667,7 @@ function climbOut(r) {
   launching = false;
   const P = player; G.playerHidden = false; hideBlast(); if (rocketPanel) rocketPanel.classList.remove('show');
   const R0 = seated(), seatN = R0 ? R0.seat | 0 : 0; if (R0 && mpL()) { const L = mpL(), fk = R0.padF || padKey(R0.key), f = L.get(fk); rkLeaveSeat(R0); if (f && f.host === L.me() && f.st === 'go') setTimeout(() => { const g2 = L.get(fk); if (g2 && g2.n === f.n) L.set(fk, null); }, 15000); }
-  if (r) { showFace(r, false); r.flame.visible = false; r.g.position.y = r.baseY; P.x = r.x + 2.5 + seatN * 1.3; P.y = r.layer === 'space' ? 0 : groundUnder(P.x, r.baseY + 1); if (mpL()) rkFaces(Object.keys(G.rockets).find(k => G.rockets[k] === r)); }
+  if (r) { showFace(r, false); r.flame.visible = false; r.g.position.y = r.baseY; rkRest(r.g); P.x = r.x + 2.5 + seatN * 1.3; P.y = r.layer === 'space' ? 0 : groundUnder(P.x, r.baseY + 1); if (mpL()) rkFaces(Object.keys(G.rockets).find(k => G.rockets[k] === r)); }
   P.ride = null; P.z = 0; P.vx = P.vy = 0; P.grounded = true; P.jumps = 0; P.facing = 1; G.camLift = 0;
 }
 function cancelFlight() {
@@ -696,12 +696,15 @@ function blastOff() {
   Sound.click(); Sound.tone(180, .5, 'square', .03, .9); voice.speak('Three... two... one... blast off!'); toast('🚀 3');
   discover('blastoff', 'Press the big red button to blast off!');
 }
+// (animation pass 2) the rocket's own height scale, and putting its tremble / sway / squash back when it stands on the pad
+const rkSy = g => (g.userData.sy0 ??= g.scale.y), rkRest = g => { g.rotation.z = 0; g.scale.y = rkSy(g); };
 function rocketRide(dt, R) {
   const P = player, r = G.rockets[R.key]; if (!r || !inScene(r.g)) { launching = false; climbOut(null); return; }
   const g = r.g, t = rkNow() - R.t0, gz = g.position.z;
   if (G.rkLog) { G.rkLog.phases.add(R.phase); G.rkLog.top = Math.max(G.rkLog.top, g.position.y - r.baseY); } // (test record: every phase really run, the highest point)
   if (R.phase === 'board') { // walk up to the door and hop in
     const k = Math.min(1, t / RK.board); P.x = R.x0 + (r.x - R.x0) * k; P.z = R.z0 + (gz + 1.05 - R.z0) * k; P.y = R.y0 + (r.baseY + .2 - R.y0) * k + Math.sin(k * Math.PI) * .8; P.facing = r.x >= R.x0 ? 1 : -1;
+    P.vx = (r.x - R.x0) / RK.board; P.vy = Math.cos(k * Math.PI) * .8 * Math.PI / RK.board; P.grounded = k < .12 || k >= 1; // (animation pass 2: only for her friend's walk and hop)
     if (k >= 1) { R.phase = 'in'; G.playerHidden = true; showFace(r, true); Sound.chime(); burst(r.x, r.baseY + 3.6, gz + 1, ['#fff3a6', '#ffffff', '#9fe6ff'], 10, 1.6);
       const L = mpL(); if (L) { rkClaimSeat(R); rkFaces(R.key); const f = L.get(padKey(R.key)); if (f && f.st === 'board' && f.host !== L.me() && f.d) { rkLive(padKey(R.key), f); return; } } /* (build 100: a friend already picked the planet) */
       if (R.wantDest) { const d = R.wantDest; R.wantDest = null; launchTo(d, true); } else showPicker(); }
@@ -712,6 +715,7 @@ function rocketRide(dt, R) {
   if (R.phase === 'count') { // rumble and smoke on the pad, louder each second
     const n = 3 - Math.floor(t / (RK.count / 3)); if (n < R.n && n > 0) { R.n = n; toast('🚀 ' + n); Sound.tone(180 + (3 - n) * 60, .4, 'square', .03, .9); }
     G.shake = Math.max(G.shake || 0, .25 + t / RK.count * .6);
+    g.rotation.z = Math.sin(t * 47) * .006 * Math.min(1, t / RK.count + .2); g.scale.y = rkSy(g) * (1 - .02 * Math.min(1, t / RK.count)); // (animation pass 2: the rocket trembles and sinks a little on its legs before it goes)
     if (Math.random() < dt * 14) burst(r.x + (Math.random() - .5) * 2.6, r.baseY + .3, gz + .8, ['#ffffff', '#e4e4ee', '#c9c9d6'], 3, 2.2);
     r.flame.visible = t > RK.count * .66; if (r.flame.visible) r.flame.scale.set(.5, .35 + Math.random() * .15, .5);
     if (t >= RK.count) { R.phase = 'lift'; R.t0 = rkNow(); R.v = 0; R.lt = rkNow(); toast('🚀 Blast off!'); Sound.whoosh(); Sound.tone(110, 1.6, 'sawtooth', .05, 2.2); burst(r.x, r.baseY + .4, gz + .8, ['#ffd23f', '#ff9a2e', '#ffffff'], 26, 4); }
@@ -720,6 +724,7 @@ function rocketRide(dt, R) {
   if (R.phase === 'lift') { // up off the pad on a long flame, faster and faster; the camera rides along
     const now = rkNow(), st = Math.min(.1, now - R.lt); R.lt = now; R.v += (3 + t * 14) * st; g.position.y += R.v * st;
     r.flame.visible = true; r.flame.scale.set(1, 1 + Math.random() * .35 + Math.min(1, t), 1);
+    g.rotation.z = Math.sin(t * 6) * .03 * Math.exp(-t * 1.2); g.scale.y = rkSy(g) * (1 + .03 * Math.sin(Math.min(1, t * 4) * Math.PI) * Math.exp(-t * 2)); // (animation pass 2: a wobble off the pad that steadies, a little stretch as it leaps)
     G.camLift = g.position.y - r.baseY; G.shake = Math.max(G.shake || 0, .9 - t * .2);
     if (Math.random() < dt * 20) burst(r.x + (Math.random() - .5) * .6, g.position.y - 1, gz + .8, ['#ffd23f', '#ff9a2e', '#ffffff', '#ff5a3c'], 3, 2.5);
     if (Math.random() < dt * 10) burst(r.x + (Math.random() - .5) * 3, r.baseY + .3, gz + .8, ['#ffffff', '#e4e4ee'], 3, 2.6);
@@ -728,6 +733,7 @@ function rocketRide(dt, R) {
   }
   if (R.phase === 'land') { // down onto the new pad, slowing to a gentle touchdown
     const k = Math.min(1, t / RK.land), h = 26 * (1 - k) * (1 - k); g.position.y = r.baseY + h; G.camLift = h;
+    g.rotation.z = Math.sin(t * 3.4) * .025 * (1 - k); g.scale.y = rkSy(g) * (1 - .04 * Math.max(0, (k - .9) / .1)); // (animation pass 2: a gentle sway down, and it settles onto its legs)
     r.flame.visible = true; r.flame.scale.set(.8, .6 + Math.random() * .3 + (1 - k) * .4, .8);
     if (h < 3 && Math.random() < dt * 14) burst(r.x + (Math.random() - .5) * 3, r.baseY + .3, gz + .8, ['#ffffff', '#e4e4ee', '#c9c9d6'], 3, 2.2);
     if (k >= 1) { G.shake = .5; Sound.boing(); burst(r.x, r.baseY + .3, gz + .8, ['#ffffff', '#e4e4ee', '#ffd23f'], 18, 3); climbOut(r); }
@@ -737,13 +743,13 @@ async function arrive(R, r) {
   R.phase = 'prepare';
   const dest = R.dest;
   if (dest === 'deep') { // (build 126) up into open space: she flies the rocket herself from here
-    r.g.position.y = r.baseY; r.flame.visible = false; showFace(r, false); G.camLift = 0; launching = false; player.ride = null;
+    r.g.position.y = r.baseY; rkRest(r.g); r.flame.visible = false; showFace(r, false); G.camLift = 0; launching = false; player.ride = null;
     if (player.layer === 'space') space.hideAll(); await deep.enter(R.key); return; }
   try { if (dest !== 'earth') await space.prepare(dest); }
   catch (error) { if (player.ride === R) climbOut(r); if (error.name !== 'AbortError') console.error(error); return; }
   if (player.ride !== R) return;
   { const L = mpL(); if (R.go && L && R.tLand) { const wait = R.tLand - L.now(); if (wait > 0) await new Promise(res => setTimeout(res, Math.min(wait, 8000))); if (player.ride !== R) return; } } /* (build 100: everyone lands at the same moment) */
-  r.g.position.y = r.baseY; r.flame.visible = false; showFace(r, false); G.camLift = 0; launching = false; G.playerHidden = false;
+  r.g.position.y = r.baseY; rkRest(r.g); r.flame.visible = false; showFace(r, false); G.camLift = 0; launching = false; G.playerHidden = false;
   player.ride = null; if (dest === 'earth') space.goHome(); else if (!await space.goTo(space.places.findIndex(p => p[0] === dest))) return; saveSoon();
   const r2 = G.rockets[dest]; if (!r2 || !inScene(r2.g)) return; // (lands beside the pad without the ride if the rocket isn't there)
   const P = player; P.ride = { type: 'rocket', key: dest, phase: 'land', t0: rkNow(), seat: R.seat | 0, go: R.go, padF: R.padF }; G.playerHidden = true; showFace(r2, true); if (mpL() && R.go) { rkSetSeat(P.ride, { rd: 1 }); rkFaces(dest); } /* (build 100: the same seats in the rocket that lands) */
@@ -1585,7 +1591,7 @@ function drawFrame() {
   if (handG.children.length) { const f = P.facing || 1; handG.visible = creature.root.visible; handG.position.set(ix + f * .42, iy + .62, iz + .32); handG.rotation.y = f > 0 ? 0 : Math.PI; } // (build 144) what she holds (a fishing rod, a snowball...)
   { const gy = P.ride ? P.y : groundUnder(P.x, P.y), hgt = Math.max(0, P.y - gy), k = Math.max(.25, 1 - hgt / 4); blob.visible = !(P.ride && (P.ride.type === 'slide' || P.ride.type === 'coaster')) && !P.swim && !G.playerHidden; blob.position.set(P.x, gy + .015, P.z); blob.scale.setScalar(k); shadowMat.opacity = k; }
   { const sliding = P.ride && (P.ride.type === 'slide' || P.ride.type === 'kart' || P.ride.type === 'train' || P.ride.type === 'whale'), k = Math.min(1, dt * 10), sm = (P.layer === 'space' && P.sizeMul) || 1, sy = (P.crawl ? .6 : sliding ? .62 : 1) * sm, sx = (P.crawl ? 1.15 : sliding ? .62 : 1) * sm; /* (build 71: P.sizeMul, the Mercury giant-and-tiny room) */ creature.root.scale.set(lerp(creature.root.scale.x, sx, k), lerp(creature.root.scale.y, sy, k), lerp(creature.root.scale.z, sx, k)); } G.playerBody = creature.root; // (build 48: the crown and wand sit on her as she is drawn: smaller on a ride)
-  creature.update(dt, { vx: P.vx, vy: P.vy, grounded: P.grounded || !!P.ride, seated: !!P.ride && P.ride.type !== 'slide' && !(P.ride.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0 }); if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
+  { const R = P.ride, hop = R && R.type === 'rocket' && R.phase === 'board'; /* (animation pass 2: she walks and hops into the rocket, she does not glide in sitting) */ creature.update(dt, { vx: P.vx, vy: P.vy, grounded: hop ? P.grounded : P.grounded || !!R, seated: !!R && !hop && R.type !== 'slide' && !(R.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0, swim: !R && !!P.swim, rideV: R ? (R.av ?? Math.abs(P.vx || 0)) : 0 }); } if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
   G.bubbles.update(dt); /* (build 106: after the friend's own animation, so the bubble's sway and the tumble show) */
   creature.root.rotation.z = P.ride && P.ride.roll != null ? P.ride.roll : 0; // (build 65: tilt with the coaster car) (build 68: any ride can tilt you: bungee, skydiving)
   if (G.mp) G.mp.update(dt); // (build 52: the other players in your room)
@@ -1943,7 +1949,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '302'; G.build = GAME_BUILD;
+const GAME_BUILD = '303'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this

@@ -13,7 +13,7 @@ import { ON_SIMPLIFIED } from './sculpt.js';
 import { paintClothes } from './dress-clothes.js'; // (second slice: her clothes are painted over the pattern, into the same colours)
 
 // [id, needs the second colour]
-export const PATTERNS = [['spots', true], ['stripes', true], ['stars', true], ['hearts', true], ['sparkles', true], ['rainbow', false], ['fade', true], ['tips', true], ['paws', true]];
+export const PATTERNS = [['spots', true], ['stripes', true], ['stars', true], ['hearts', true], ['sparkles', true], ['rainbow', false], ['fade', true], ['tips', true], ['paws', true], ['zigzag', true], ['checks', true], ['flowers', true], ['moons', true]]; // (fourth slice: four more)
 export const PATTERN_IDS = PATTERNS.map(p => p[0]);
 export const isPattern = id => PATTERN_IDS.includes(id);
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -82,6 +82,11 @@ export function paintPattern(out, geo, boneNames, body, pat, col2) {
       case 'fade': f = smooth(.15, .85, 1 - (y - minY) / H) * .95; break; // her colour at the top, the second colour lower down
       case 'tips': f = smooth(.35, .7, tipW ? tipW(i) : 0); break;
       case 'paws': f = smooth(.35, .7, pawW ? pawW(i) : 0); break;
+      // (fourth slice) zigzag bands round the body; a checkerboard; little five-petal flowers; little crescent moons
+      case 'zigzag': { const a = Math.atan2(x, z) / (Math.PI * 2) * 10, zz = Math.abs(fract(a) - .5) * .12; f = smooth(.15, .45, Math.sin((y - minY + zz) / .17 * Math.PI * 2)); break; }
+      case 'checks': { const s = .2, ax = Math.abs(nx), az = Math.abs(nz), u = az >= ax ? x : z; f = (Math.floor(u / s) + Math.floor((y - minY) / s)) & 1 ? .9 : 0; break; } // (squares seen from the front and the sides)
+      case 'flowers': f = motif(x, y, z, nx, ny, nz, .3, (u, v) => { const r = Math.hypot(u, v), t = Math.atan2(v, u); return 1 - smooth(-.02, .02, r - (.22 + .17 * Math.abs(Math.cos(t * 2.5)))); }); break;
+      case 'moons': f = motif(x, y, z, nx, ny, nz, .3, (u, v) => (1 - smooth(-.02, .02, Math.hypot(u, v) - .4)) * smooth(-.02, .02, Math.hypot(u - .2, v - .12) - .3)); break;
     }
     f *= m; if (f <= 0) continue;
     out[i * 3] = r + (col.r - r) * f; out[i * 3 + 1] = g + (col.g - g) * f; out[i * 3 + 2] = bl + (col.b - bl) * f;

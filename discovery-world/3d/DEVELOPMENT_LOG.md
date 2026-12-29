@@ -6,6 +6,59 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 303 — SWIMMING, A LIVING ROCKET, A SKY DIVE THAT LISTENS, MORE DRESS-UP
+- Five finished slices (four made as builds 296 to 299, never published, and the sky-dive fix) on top of build 302, together so that they need one full test run.
+
+### SWIMMING STROKES, LEANING BOATS AND A LIVING ROCKET (animation helper's work) (made as 296)
+- Rides, the boat, the rocket and swimming move more like the real thing. In the water her friend now swims instead of
+  hanging in a jumping pose: she lies into the way she swims, kicks her feet, every swim-up is one stroke of her arms,
+  and floating still she treads water and bobs gently.
+- On the train, the karts and the coasters she is pushed back into her seat as the ride speeds up and tips forward as it
+  slows down.
+- The sailboat leans softly into a turn and comes back up (it used to tip the instant ◀ ▶ was touched), lifts its bow as
+  it picks up speed, and she rocks with it.
+- The rocket: she walks and hops in, it trembles on the pad during the countdown, wobbles a little as it leaves the pad
+  and steadies, sways gently coming down and settles onto its legs.
+- `tests/rocket-cancellation.cjs` taps the pulsing 🚀 button with `force: true` (like `animation-rides.cjs`): it had
+  failed 3 of 4 cases since the button started pulsing, the same before this build, because Playwright waits for a
+  "stable" element that never stops moving. The checks themselves are unchanged.
+
+### MORE COLOURS, PATTERNS, HATS AND SHOES; HEADPHONES THAT FIT (dress-up helper's work) (made as 297)
+- Dress-up grew again: six more paint pots (20 in all: red, peach, deep green, deep blue, brown and night are new), four
+  new patterns (zigzag, checks, little flowers and little moons, each with its own round picture), three new hats (a
+  strawberry, a frog hat with a smile and a pirate hat with a white star, no skull) and two new pairs of shoes (sparkly
+  glitter shoes and stripy candy boots). Each new hat has a real 3D shelf picture.
+- Pictures taken inside the game (`screenshots/dressup-new-things-ingame.png`, five friends from five sides) showed the
+  headphones' cups hidden inside Pip's big head. Headphones now measure each friend's head once, the first time they are
+  worn, and sit just outside it (other hats are not widened).
+- Play Together: the longest look code is still 54 letters; an older game drops an unknown pattern or pair of shoes and
+  shows the rest. Nothing new runs per frame; no new material, shader or draw call.
+
+### MARS'S CLIMBING PARK AND PLUTO'S INFLATABLE PARK WITHOUT A HITCH (iPhone helper's work) (made as 298)
+- Walking up to Mars's climbing park or Pluto's inflatable park no longer gives a small hitch: both are now built a part
+  per frame (Mars 5 parts: cliff; flag and gems; climbing and cave tunnel; trampolines; bounce meter and the rest. Pluto 6
+  parts: song pads; obstacle course and tower; slide; bounce pit; tunnel and hide-and-seek; merge). The same objects are
+  made in the same order, the area appears only when complete, and it is finished at once if she lands inside it.
+- Node timing of the longest walking frame (desktop JavaScript only, not iPhone; median of 5, twice): Mars 10.0 / 12.9 →
+  8.5 / 6.5 ms, Pluto 10.0 / 12.3 → 6.9 / 5.3 ms.
+
+### MATTE ROCK INSTEAD OF SHINY BALLS ON THE MOON, MARS AND VENUS (graphics helper's work) (made as 299)
+- The big round rocks on the Moon, Mars and Venus (the Moon's crater rim and floor, its mountain and cave hill, Mars's
+  cave hill, Venus's 14 splash-pool rim rocks and 6 sandstone mounds) were shiny plastic balls (each its own
+  clearcoat material). They are now matte rock with darker feet, paler tops and patchy crater spots, painted in vertex
+  colours into the planet ground's existing material (`rockMounds()` in `control-rides.js`), and drawn together: 26
+  separate balls became 5 meshes. The Moon cave's tappable mouth stays its own mesh.
+
+### The sky dive answers her at once
+- Turning round in the air took most of two seconds, and the path depended on how fast the device was (0.8 m sideways and
+  0.9 m in height between 60 and 10 frames a second). Now the fall is worked out in steps of at most 1/60 s and she
+  answers the joystick twice as quickly: the same turn moves her about 5 m instead of 2.7 m, and the path is the same at
+  60, 30, 20 and 10 frames a second. The speed of the fall, the hoops and the parachute are unchanged.
+  `tests/skydive-steer.test.mjs` is new (no browser needed).
+
+### Tests of the final build 303
+- Tests: RESULTS303
+
 ## Checkpoint: build 302 — BUILT-LOOKING SCENERY, WHOLE OUTFITS FOR FRIENDS, SMOOTHER ARRIVALS
 - Three finished slices (made as builds 292, 293 and 295, never published) on top of build 301, together so that they need one full test run.
 

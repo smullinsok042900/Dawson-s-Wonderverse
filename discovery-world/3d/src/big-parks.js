@@ -20,7 +20,7 @@ const GEO = () => ({ box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.Cylinde
 const near = (P, x, y, dx = 5, dy = 2) => P.layer === 'space' && !P.ride && Math.abs(P.x - x) < dx && Math.abs(P.y - y) < dy;
 
 // =================== PLUTO: THE GIANT INFLATABLE PARK ===================
-export function plutoInflatablePark(k) {
+export function* plutoInflatableParkSteps(k) {
   const P = k.P, G = k.G, X0 = k.s0, G0 = GEO(), S = k.Sound, x = v => X0 + v, b = makeBatch(), gb = makeBatch();
   const puff = (px, py, pz, c, sx, sy, sz) => b.put(G0.ball, px, py, pz, c, [sx, sy, sz]);       // a soft, inflated shape
   // ---- musical bounce pads (8–20): each sings a note and bounces you up ----
@@ -39,6 +39,7 @@ export function plutoInflatablePark(k) {
   G.plutoSong = SG;
   notes.forEach((f, i) => { const px = x(9 + i * 2); b.put(G0.cyl, px, .2, -1.2, RB[i], [.85, .4, .85]); puff(px, .42, -1.2, '#ffffff', .6, .12, .6);
     launcher(k, px - .8, px + .8, 0, 3.6, 0, () => { S.tone(f, .25, 'triangle', .07, 1); k.disc('plutomusicpads', '🎵 Musical bounce pads! Each one sings a note.'); songHit(i); }); });
+  yield; // (mobile review: the park is made in six parts, one per frame; see pluto.sections in planets.js)
   // ---- the inflatable obstacle course (22–40): soft pillars to hop along, and arches to go through ----
   [[23, .8], [25, 1.6], [27, 2.4], [29, 3.2], [31, 2.4], [33, 1.6], [35, .8]].forEach(([px, h], i) => { b.put(G0.cyl, x(px), h / 2, -1.85, RB[i % 7], [.85, h, .85]); puff(x(px), h, -1.85, '#ffffff', .75, .15, .75); k.plat(x(px - .85), x(px + .85), h, { z: -1.85, /* (build 126: just behind her path; she steps back onto them) */ step: true, stepMax: 1 }); });
   for (const ax of [21, 37.5, 40]) b.put(G0.torus, x(ax), 2.2, -1.2, RB[ax % 7], [2.2, 2.2, 1.3]);
@@ -56,16 +57,19 @@ export function plutoInflatablePark(k) {
   k.tapIt(wall, () => { if (!near(P, x(57.2), 0, 4, 1.5)) return; k.say('🧗 Climb the soft wall! Push the joystick up.', true); k.disc('plutoclimb');
     const R = rideTo(k, 'plutoclimb', (R, dt) => { const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 }; P.y = Math.max(0, Math.min(14, P.y + (Math.abs(st.y) > .2 ? st.y * 2.2 : R.t > 3 ? .7 : 0) * dt)); P.x = x(57.2) + st.x * .9; P.z = -1; R.roll = Math.sin(R.t * 5) * .12; return P.y >= 14 || (P.y <= 0 && st.y < -.2 && R.t > 1); },
       () => { if (P.y >= 14) { P.x = x(55); P.y = 14; k.say('🎈 The top! Take the giant slide down!', true); } P.z = 0; P.grounded = true; }); }, x(57.2), 'plutoclimbwall');
+  yield;
   // ---- the GIANT INFLATABLE SLIDE from the top deck down into the bounce pit (60–90) ----
   const path = new THREE.CatmullRomCurve3([[55.4, 14.5, -1.2], [58, 14, -2.5], [62, 12, -6], [66, 9.5, -8], [70, 8, -5.5], [72, 6.5, -2.5], [76, 4, -2], [79, 2, -3], [82, .9, -2], [84, .8, -1.2]].map(([a, y, z]) => V3(x(a), y, z)), false, 'catmullrom', .35);
   slideTube(k, path, { segs: 150, r: 1.2, cols: ['#ff6fae', '#ffd23f', '#5aa8ff', '#7fe0a0'], bands: 16, postEvery: .1 });
   let cool = 0; k.U.push(dt => { cool = Math.max(0, cool - dt); if (!cool && P.layer === 'space' && !P.ride && P.grounded && Math.abs(P.y - 14) < .2 && P.x > x(55.2) && P.vx > .3) { cool = 2; G.startSlide(path, { vmax: 9, acc: 4 }); k.say('🎈 Wheee! Down the giant inflatable slide!', true); k.disc('plutoslide'); } });
   G.interact.push({ x: x(53), y: 14, layer: 'space', disc: 'plutoslidego', run: () => { if (Math.abs(P.y - 14) < 1) { P.x = x(55.4); G.startSlide(path, { vmax: 9, acc: 4 }); k.disc('plutoslide'); } }, hintY: 2.4 });
+  yield;
   // ---- the BOUNCE PIT (82–92) with three hoops above it ----
   b.put(G0.box, x(87), .25, -2.0, '#ff4f6a', [10, .5, 3.2]); puff(x(87), .7, -3.7, '#ffd23f', 5.2, .5, .5); puff(x(87), .62, -.62, '#ffd23f', 5.2, .36, .3); /* (build 126: the big trampoline stands back; its front roll no longer hides her feet) */
   launcher(k, x(82.2), x(91.8), .5, 5.5, 0, () => S.boing());
   const hoops = [[84, 9], [87, 10.5], [90, 9]].map(([hx, hy], i) => { gb.put(G0.ring, x(hx), hy, -1.2, RB[i * 2], 1.1); return { x: x(hx), y: hy, hit: 0 }; });
   k.U.push(dt => { for (const h of hoops) { h.hit = Math.max(0, h.hit - dt); if (!h.hit && P.layer === 'space' && Math.abs(P.x - h.x) < 1 && Math.abs(P.y + .6 - h.y) < .8) { h.hit = 1.5; S.tone(700, .2, 'sine', .07, 1.5); k.api.burst(h.x, h.y, -1.2, RB, 14, 2); k.disc('plutohoops', '🎈 Bounce up through the hoops!'); } } });
+  yield;
   // ---- the PUFFY TUNNEL (94–106) with a hidden star, and the SURPRISE ROOM at its end ----
   for (let i = 0; i < 7; i++) b.put(G0.torus, x(94 + i * 2), 1.6, -1.2, RB[i % 7], [2.4, 2.4, 1.6], [0, Math.PI / 2, 0]);
   const dome = new THREE.Mesh(G0.ball, toy('#c9a6ff', { r: .7 })); dome.position.set(x(107), 0, -3.4); dome.scale.set(2.4, 2.8, 2.2); k.add(dome); let surprise = 0;
@@ -90,6 +94,7 @@ export function plutoInflatablePark(k) {
     else friend.position.set(x(107), surprise > 0 ? 1 + Math.abs(Math.sin(t * 4)) * 2 : -1, -1.4); });
   G.plutoHide = HS; G.plutoHideSpots = HIDE;
   starField(k, [[x(13), 4.5, -1.2], [x(29), 5, -1.2], [x(51), 16.5, -1.2], [x(70), 10, -1.2], [x(100), 1.3, -1.2], [x(87), 12.5, -1.2]], () => { S.chime(); k.say('⭐ All the bouncy park stars!', true); k.disc('plutostars'); });
+  yield;
   const park = b.mesh(shinyMat()); park.castShadow = true; k.add(park); k.add(gb.mesh(glowMat()));
   k.tapIt(park, () => k.fact('🎈 The giant inflatable park! On Pluto you bounce super high and float down slowly.', 'plutopark'), x(10), 'plutopark');
 }
