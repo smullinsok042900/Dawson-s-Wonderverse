@@ -6,7 +6,7 @@
 // No timers, no losing, no reading needed. Works offline (one HTML file).
 // ===================================================================
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
-import { makeSure } from './sure-tap.js';
+import { holdButtons } from './hold-sure.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -2007,19 +2007,15 @@ const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, 
   btn.addEventListener('pointerup', () => { clearTimeout(holdT); if (!opened && performance.now() - downAt < 700) { hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 2200); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
   pan.addEventListener('pointerdown', e => e.stopPropagation());
-  const wipeSure = makeSure(), backSure = new WeakMap(); // (one question for each button)
+  // (hold-sure.js: the first tap only asks, then the button must be held for 3 seconds. No number of taps ever erases her game)
+  const wipe = async b => { if (b.dataset.busy) return; b.dataset.busy = '1'; save(); await Promise.race([saveCopies.keepBefore('erased', rawSave()), new Promise(r => setTimeout(r, 3000))]); // (it can be put back)
+    G.erasing = true; try { localStorage.removeItem(SAVE_KEY); } catch (err) { } location.reload(); };
+  const WIPE = { ask: '⚠️ Hold for 3 seconds to erase everything', full: '⚠️ Now let go to erase everything', go: wipe };
+  const BACK = { ask: '⚠️ Hold for 3 seconds to put this copy back', full: '⚠️ Now let go to put it back', go: async b => { const t = await saveCopies.get(b.dataset.a.slice(5)); if (t) putBack(t); else copyTip.textContent = 'That copy could not be read, so nothing was changed.'; } };
+  const sure = holdButtons(pan, b => b.dataset.a === 'wipe' ? WIPE : /^back:/.test(b.dataset.a) ? BACK : null);
   pan.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-    if (a === 'close') pan.classList.remove('show');
-    if (a === 'wipe') { // two taps, so it can't happen by accident
-      // (sure-tap.js: quick taps, however many, and a phone that is busy for a moment never erase anything)
-      if (!wipeSure(e.timeStamp, () => { b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to erase everything'; return () => { b.dataset.armed = ''; b.textContent = '🗑️ Start over (erase all progress)'; }; })) return;
-      if (b.dataset.busy) return; b.dataset.busy = '1'; save(); await Promise.race([saveCopies.keepBefore('erased', rawSave()), new Promise(r => setTimeout(r, 3000))]); // (it can be put back)
-      G.erasing = true; try { localStorage.removeItem(SAVE_KEY); } catch (err) { } location.reload(); return; }
-    if (a.startsWith('back:')) { // two taps, like Start over
-      if (!backSure.has(b)) backSure.set(b, makeSure());
-      if (!backSure.get(b)(e.timeStamp, () => { const was = b.textContent; b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to put this copy back'; return () => { b.dataset.armed = ''; b.textContent = was; }; })) return;
-      const t = await saveCopies.get(a.slice(5)); if (t) putBack(t); else copyTip.textContent = 'That copy could not be read, so nothing was changed.'; return; }
+    if (a === 'close') { sure.back(); pan.classList.remove('show'); }
     if (a === 'openfile') { fileIn.click(); return; }
     if (a === 'keepfile') { save(); const t = validSave(rawSave()); if (!t) { copyTip.textContent = 'There is no saved game yet.'; return; }
       const name = `discovery-world-copy-${dayKey(new Date())}.json`, file = typeof File === 'function' ? new File([t], name, { type: 'application/json' }) : null;
