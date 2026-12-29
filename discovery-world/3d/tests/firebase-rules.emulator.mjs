@@ -40,4 +40,16 @@ await ok('a paint batch of 24 lines is allowed (unchanged limit)', assertSucceed
 await ok('a paint batch of 25 lines is refused', assertFails(set(ref(db('u1'), `${R}/objects/s2`), { t: 's', segs: Array(25).fill(seg), by: 'u1', at: serverTimestamp() })));
 await ok('a wave is allowed', assertSucceeds(set(ref(db('u1'), `${R}/events/e1`), { t: 'wave', by: 'u1', at: serverTimestamp() })));
 await ok('text in an event is refused', assertFails(set(ref(db('u1'), `${R}/events/e2`), { t: 'hello there', by: 'u1', at: serverTimestamp() })));
+// (helper/mp) what ?mpcheck does with the full rules: the look field, the private list, and cleaning up one by one
+await ok('(build 302) the look field d is allowed', assertSucceeds(set(ref(db('u1'), `${R}/players/u1`), { ...player, d: 'ff6f91.stars' })));
+await ok('(build 302) …but no other letters in it', assertFails(set(ref(db('u1'), `${R}/players/u1`), { ...player, d: 'Hello there' })));
+await ok('the whole list of rooms is private (read dw3 refused)', assertFails(get(ref(db('u1'), 'dw3'))));
+await ok('the whole room can NOT be removed (the old ?mpcheck clean up)', assertFails(remove(ref(db('u1'), R))));
+await ok('u1 turns talking on again', assertSucceeds(set(ref(db('u1'), `${R}/voice/u1`), true)));
+await ok('u2 sends u1 a call message', assertSucceeds(push(ref(db('u2'), `${R}/sig/u1`), msg('u2'))));
+await ok('clean up: u1 removes its voice switch', assertSucceeds(remove(ref(db('u1'), `${R}/voice/u1`))));
+await ok('clean up: u1 removes its whole inbox', assertSucceeds(remove(ref(db('u1'), `${R}/sig/u1`))));
+await ok('clean up: u1 removes a block', assertSucceeds(remove(ref(db('u1'), `${R}/objects/b1`))));
+await ok('clean up: u1 removes its player', assertSucceeds(remove(ref(db('u1'), `${R}/players/u1`))));
+await ok('…but not someone else\'s player', assertFails(remove(ref(db('u1'), `${R}/players/u2`))));
 await env.cleanup(); console.log(`${pass}/${pass + fail} rules checks`); process.exit(fail ? 1 : 0);

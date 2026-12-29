@@ -752,17 +752,25 @@ async function runMpCheck() {
     let uid = '';
     try { const cred = await A.signInAnonymously(auth); uid = cred.user.uid; show('sign-in: OK (' + uid.slice(0, 6) + '…)'); }
     catch (e) { show('sign-in: FAILED — ' + (e.code || short(e.message))); }
-    const attempt = async (label, fn) => { try { await fn(); show(label + ': allowed'); } catch (e) { show(label + ': ' + (e.code || 'error') + ' — ' + short(e.message)); } };
-    await attempt('read dw3', () => D.get(D.ref(db, 'dw3')));
+    const attempt = async (label, fn) => { try { await fn(); show(label + ': allowed'); return true; } catch (e) { show(label + ': ' + (e.code || 'error') + ' — ' + short(e.message)); return false; } };
+    // (helper/mp) the whole list of rooms must stay private: the full rules refuse this read, which is RIGHT (it used to be
+    //  shown as an error and looked like a fault). Only if it is allowed is there something to fix.
+    try { await D.get(D.ref(db, 'dw3')); show('read dw3 (the whole list of rooms): ALLOWED — warning: anyone signed in could list every room; publish firebase-rules.json'); }
+    catch (e) { show(/permission/i.test((e.code || '') + ' ' + (e.message || '')) ? 'read dw3 (the whole list of rooms): private — good' : 'read dw3: ' + (e.code || 'error') + ' — ' + short(e.message)); }
     await attempt('read room players', () => D.get(D.ref(db, 'dw3/rooms/AAAA/players')));
     if (uid) {
-      const me = `dw3/rooms/AAAA/players/${uid}`;
-      await attempt('write player', () => D.set(D.ref(db, me), { x: 5, y: 0, z: 0, t: D.serverTimestamp(), f: 1, g: true, r: false, l: '', h: false, c: 'pip', k: 0, ps: '' }));
-      await attempt('write block', () => D.set(D.ref(db, 'dw3/rooms/AAAA/objects/b0'), { t: 'b', i: 0, v: 2, by: uid, at: D.serverTimestamp() }));
+      const base = 'dw3/rooms/AAAA', me = `${base}/players/${uid}`, player = { x: 5, y: 0, z: 0, t: D.serverTimestamp(), f: 1, g: true, r: false, l: '', h: false, c: 'pip', k: 0, ps: '' };
+      await attempt('write player', () => D.set(D.ref(db, me), player));
+      await attempt('write outfit (build 302 rules)', () => D.set(D.ref(db, me), { ...player, d: 'ff6f91.stars' })); /* (the Play Together look, field d) */
+      await attempt('write block', () => D.set(D.ref(db, `${base}/objects/b0`), { t: 'b', i: 0, v: 2, by: uid, at: D.serverTimestamp() }));
       // (build 62) talking needs the new rules: the voice switch and a call message to myself
-      await attempt('write talking (build 62 rules)', () => D.set(D.ref(db, `dw3/rooms/AAAA/voice/${uid}`), true));
-      await attempt('write call message (build 62 rules)', () => D.push(D.ref(db, `dw3/rooms/AAAA/sig/${uid}`), { f: uid, d: '{"t":"h"}', at: D.serverTimestamp() }));
-      await attempt('clean up', () => D.remove(D.ref(db, 'dw3/rooms/AAAA')));
+      await attempt('write talking (build 62 rules)', () => D.set(D.ref(db, `${base}/voice/${uid}`), true));
+      await attempt('write call message (build 62 rules)', () => D.push(D.ref(db, `${base}/sig/${uid}`), { f: uid, d: '{"t":"h"}', at: D.serverTimestamp() }));
+      // (helper/mp) clean up exactly what this check wrote, one by one, each by its owner (the full rules rightly refuse
+      //  removing the whole room). The whole inbox goes, so call messages left by earlier checks of this device go too;
+      //  the player, the voice switch and the block are one each, so an earlier check's are the same ones.
+      const gone = []; for (const [what, path] of [['talking', `${base}/voice/${uid}`], ['call messages', `${base}/sig/${uid}`], ['block', `${base}/objects/b0`], ['player', me]]) { try { await D.remove(D.ref(db, path)); } catch (e) { gone.push(what + ' (' + (e.code || 'error') + ')'); } }
+      show(gone.length ? 'clean up: could not remove ' + gone.join(', ') : 'clean up: allowed (everything this check wrote is removed again)');
     }
   } catch (e) { show('check failed: ' + (e.code || short(e.message))); }
   show('done — a grown-up can read these lines to the developer');
