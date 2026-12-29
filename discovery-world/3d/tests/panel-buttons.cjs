@@ -51,6 +51,11 @@ async function run(b, size) {
   await tap('#dressBtn'); await sleep(900);
   const tabs = await p.evaluate(() => [...document.querySelectorAll('#dressPanel .dTab')].map(t => t.getAttribute('aria-label')));
   for (const t of tabs) { await p.evaluate(t => { const e = document.querySelector(`#dressPanel .dTab[aria-label="${t}"]`); e.scrollIntoView({ inline: 'center', block: 'nearest' }); }, t); await sleep(150); await tap(`#dressPanel .dTab[aria-label="${t}"]`); await sleep(350); await look('dress-up ' + t, '#dressPanel'); }
+  // the round 🎲, 🪞 and ✔ beside the menu: big, on the screen, and none covers another or the menu's own buttons, also with a notch on either side
+  for (const inset of ['0px', '47px']) { const F = await p.evaluate(inset => { const d = document.documentElement.style; d.setProperty('--sal', inset); d.setProperty('--sar', inset); const P = document.getElementById('dressPanel'), done = document.getElementById('dressDone'), was = [P.style.cssText, done.style.cssText]; P.style.transition = 'none'; if (inset !== '0px') { P.style.left = `max(8px,${inset})`; done.style.right = `max(14px,${inset})`; }
+      const box = q => { const r = q.getBoundingClientRect(); return { n: q.className + (q.id ? '#' + q.id : ''), l: r.left, t: r.top, r: r.right, b: r.bottom }; }, menu = box(P), rounds = [...P.querySelectorAll('.dDice, .dMirror'), done].map(box), all = [menu, ...rounds], hit = [], small = rounds.filter(q => Math.min(q.r - q.l, q.b - q.t) < 70), off = rounds.filter(q => q.l < 0 || q.t < 0 || q.r > innerWidth - parseFloat(inset) + 1 || q.b > innerHeight);
+      all.forEach((a, i) => { for (const c of all.slice(i + 1)) if (a.l < c.r && c.l < a.r && a.t < c.b && c.t < a.b) hit.push([a.n, c.n]); }); [P.style.cssText, done.style.cssText] = was; d.removeProperty('--sal'); d.removeProperty('--sar'); return { n: rounds.length, hit, small, off }; }, inset);
+    check(F.n === 3 && !F.hit.length && !F.small.length && !F.off.length, `${name} dress-up: the round 🎲, 🪞 and ✔ are at least 70 px, on the screen and clear of the menu and each other (${inset === '0px' ? 'no notch' : 'a notch'})`, F); }
   await tap('#dressDone'); await sleep(700); await closeAll();
   // a pet tile: a tap sends the pet home / brings it along once; a finger that slides on it scrolls and changes nothing
   const petTaps = async () => {
