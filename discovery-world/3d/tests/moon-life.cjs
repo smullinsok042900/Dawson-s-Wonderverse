@@ -44,7 +44,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the 🐾 friends show Moonpup\'s picture (coming along), and the pets still to find as silhouettes', panel.pup && panel.shadow, JSON.stringify(panel));
   await page.locator('#petsPanel .mpX').tap(); await sleep(300);
   // reload: still her friend, and not waiting on the Moon a second time
-  await ev(() => __DDW3.save()); await page.reload(); await start();
+  await ev(() => __DDW3.save()); await page.reload({ timeout: 180000 }); await start();
   const kept = await ev(() => ({ pal: __DDW3.G.expansion.isPal('moonpup'), follows: __DDW3.G.expansion._followers().includes('moonpup') }));
   await toMoon(); await sleep(1500); const k2 = await kinds();
   check('after a reload Moonpup is still her friend and follows; on the Moon there is no second Moonpup', kept.pal && kept.follows && !k2.moonpup, JSON.stringify({ kept, onMoon: k2.moonpup || 0 }));

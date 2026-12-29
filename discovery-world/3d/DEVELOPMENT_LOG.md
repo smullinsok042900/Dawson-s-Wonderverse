@@ -57,7 +57,14 @@ are in `PERFORMANCE_LOG.md`.
   `tests/skydive-steer.test.mjs` is new (no browser needed).
 
 ### Tests of the final build 303
-- Tests: RESULTS303
+- Tests (desktop, software rendering): full smoke test alone 350/350; node tests 221/221; all 32 feature tests passed. Two of
+  them first failed beside other jobs. `rocket-together` (landings 2.3 s apart, limit 2 s) missed its limit twice, then passed
+  3 of 3 on this build and 3 of 3 on build 302: each phone lands when its own planet is ready, so a busy test machine
+  spreads the landings. `moon-life` ran into Playwright's 30 s limit for reloading the page, on build 302 as well; it now
+  has the 180 s limit the other tests use, and passes.
+- `multiplayer.cjs` alone 20/20. Speed: see PERFORMANCE_LOG.md. Nothing here was tried on an iPhone.
+- Known, not fixed here: "Start over" (build 302) is safe from double taps and quick rows of taps, but a double tap, a pause
+  of 1 to 5 seconds and one more tap still erases. The next build asks for a 3-second hold instead.
 
 ## Checkpoint: build 302 — BUILT-LOOKING SCENERY, WHOLE OUTFITS FOR FRIENDS, SMOOTHER ARRIVALS
 - Three finished slices (made as builds 292, 293 and 295, never published) on top of build 301, together so that they need one full test run.
