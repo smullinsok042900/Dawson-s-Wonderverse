@@ -25,7 +25,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     const tick = () => { const now = performance.now(), dt = (now - __rec.last) / 1000; __rec.last = now;
       if (__rec.on && __rec.who) { const w = __rec.who, P = D.player;
         if (w.agent) { const a = w.agent, h = a.B && (a.B.head || a.B.neck);
-          __rec.s.push({ dt, lift: a.root.position.y - a.baseY, sy: a.root.scale.y, arm: a.who && a.who.parts && a.who.parts.arm ? a.who.parts.arm.rotation.z : 0, head: h ? h.rotation.y : 0, happy: a.happy, tapped: a.tapped, state: a.state, dx: P.x - a.x }); }
+          __rec.s.push({ dt, lift: a.root.position.y - a.baseY, sy: a.root.scale.y, arm: a.who && a.who.parts && a.who.parts.arm ? a.who.parts.arm.rotation.z * (a.who.parts.armS || 1) /* (the free hand waves: the right arm turns the other way) */ : 0, head: h ? h.rotation.y : 0, happy: a.happy, tapped: a.tapped, state: a.state, dx: P.x - a.x }); }
         else { const c = w.c, g = c.g, body = g.userData.body;
           __rec.s.push({ dt, lift: body.position.y, sy: body.scale.y, yaw: g.rotation.y, hap: c.hap || 0, act: c.act, twirl: c.twirl || 0, moving: Math.hypot(c.tx - c.x, c.tz - c.z) > .15, dx: P.x - c.x }); } }
       requestAnimationFrame(tick); };
@@ -57,8 +57,8 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // ---- 1b. (animation pass 4) the hello wave: the arm swings up, waves, and comes back down by itself while she still stands there ----
   { const up = r.filter(s => s.arm > 1.2).length, first = r.findIndex(s => s.arm > .25), jump = rate(r, 'arm');
     check('the Painter Bunny waves hello: the arm swings up (it does not jump up in one frame)', up > 2 && first > 0 && jump < 16, `${up} frames with the arm up, fastest ${fx(jump)} rad/s`);
-    const down = await until(() => { const a = __rec.who.agent; return Math.abs(__DDW3.player.x - a.x) < 3 && a.who.parts.arm.rotation.z < .3; }, null, 12000);
-    check('...and the wave ends by itself while she still stands near', down, JSON.stringify(await ev(() => { const a = __rec.who.agent; return { arm: +a.who.parts.arm.rotation.z.toFixed(2), dx: +(__DDW3.player.x - a.x).toFixed(2) }; }))); }
+    const down = await until(() => { const a = __rec.who.agent; return Math.abs(__DDW3.player.x - a.x) < 3 && a.who.parts.arm.rotation.z * (a.who.parts.armS || 1) < .3; }, null, 12000);
+    check('...and the wave ends by itself while she still stands near', down, JSON.stringify(await ev(() => { const a = __rec.who.agent; return { arm: +(a.who.parts.arm.rotation.z * (a.who.parts.armS || 1)).toFixed(2), dx: +(__DDW3.player.x - a.x).toFixed(2) }; }))); }
 
   check('...and her own friend waves back when she stops beside it', wavedBack);
 
