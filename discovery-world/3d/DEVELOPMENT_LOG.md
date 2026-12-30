@@ -16,7 +16,14 @@ Put together from five slices on build 304, each written by its own helper; the 
 - **Tests:** `tests/dressup.cjs` runs in four parts (`--parts`), with every check kept; it took over 30 minutes because its no-drawing switch never reached the page.
 
 ### Tests of the final build 305
-- Tests: RESULTS305
+- Tests (desktop, software rendering): full smoke test alone 350/350; `multiplayer.cjs` alone 21/21; `rocket-together` alone passed;
+  node tests 260/260; all 42 feature tests passed. The first full smoke run had 347/350: the bigger paint colours lay over
+  the picture; fixed, then run again from the start. The last two changes (the sky dome's triangles, where the colours
+  sit) came after most feature tests, the speed runs and `multiplayer.cjs`; the five tests they could touch (panel-buttons,
+  touch-controls at both sizes, devices, animation-friends) ran again on the final file. `multiverse` failed once: she had walked past the line, but the test compared a rounded position
+  with it; it compares the exact one now, with the same line. Speed: see PERFORMANCE_LOG.md. Nothing here was tried on an iPhone.
+- A cheaper sky dome (32 x 24 parts in place of 48 x 40) was tried and taken back: the glow and the rainbow vanished and
+  the clouds became spikes. No test saw it, the before and after pictures did.
 
 ## Checkpoint: build 304 — FRIENDS SIDE BY SIDE, AN EASIER DRESS-UP MENU, A START OVER NO TAPS CAN SET OFF
 - Three finished slices on top of build 303, together so that they need one full test run.
