@@ -34,7 +34,7 @@ function sim(kind, fps, steps) {
     c.update(dt, { vx: 0, vy: 0, grounded: true, seated: false, facing: 1, happy: 0, calm: false, dj: 0, swim: false, rideV: 0, ...s });
     c.root.rotation.y = 0; c.root.updateMatrixWorld(true); // (looked at from the side, facing the way she runs: local z is the way forward)
     const fz = f => f ? f.getWorldPosition(V).z : 0, fy = f => f ? f.getWorldPosition(V).y : 0;
-    out.push({ t, dt, x, v: s.vx || 0, bodyY: c.parts.body.position.y, sy: c.parts.body.scale.y, lz: fz(footL), rz: fz(footR), ly: fy(footL), ry: fy(footR), legL: B.legL ? B.legL.rotation.x : 0, duty: c.anim.duty, fly: c.anim.flyY, amp: c.anim.amp, ph: c.anim.phase }); }
+    out.push({ t, dt, x, v: s.vx || 0, bodyY: c.parts.body.position.y, sy: c.parts.body.scale.y, lz: fz(footL), rz: fz(footR), ly: fy(footL), ry: fy(footR), legL: B.legL ? B.legL.rotation.x : 0, armL: B.armL ? B.armL.rotation.z : 0, headY: B.head ? B.head.rotation.y : 0, whee: c.anim.whee, duty: c.anim.duty, fly: c.anim.flyY, amp: c.anim.amp, ph: c.anim.phase }); }
   return out;
 }
 const finite = r => r.every(s => Object.values(s).every(Number.isFinite));
@@ -68,5 +68,19 @@ test('a slow walk keeps even steps (no leap), and a trot has only small, short l
 });
 test('gentle movement (calm) keeps the leap small', () => {
   const r = sim('pip', 60, [[3, { vx: 5.8, calm: true }]]); assert.ok(Math.max(...r.map(s => s.fly)) < .05);
+});
+
+for (const fps of [60, 10]) test(`on a ride at ${fps} fps she is not a statue: she looks about, and on a drop her arms go up and come down again, smoothly`, () => {
+  const seat = { seated: true, thrill: true, rideV: 4, y: 5 }; let y = 5;
+  const c = [[6, seat]]; const r = sim('pip', fps, c); assert.ok(finite(r));
+  const heads = r.filter(s => s.t > 1).map(s => s.headY); assert.ok(Math.max(...heads) - Math.min(...heads) > .25, 'her head turns to look about: ' + (Math.max(...heads) - Math.min(...heads)).toFixed(2));
+  assert.ok(r.every(s => s.whee < .01), 'no arms up on a slow, level ride');
+  // a drop: the seat falls 6 m/s for 1.2 s, then levels out
+  const cr = makeCreature('pip'), dt = 1 / fps, out = []; let top = 0, worst = 0, prev = null;
+  for (let i = 0, n = Math.round(5 * fps); i < n; i++) { const t = i * dt, drop = t > 1 && t < 2.2; if (drop) y -= 6 * dt; cr.update(dt, { vx: 0, vy: 0, grounded: true, seated: true, thrill: true, rideV: drop ? 9 : 4, y, facing: 1 }); const a = cr.parts.B.armL.rotation.z; if (prev != null) worst = Math.max(worst, Math.abs(a - prev) / dt); prev = a; top = Math.max(top, a); out.push(a); }
+  assert.ok(top > 1.2, 'arms up on the drop: ' + top.toFixed(2)); assert.ok(out[out.length - 1] < .45, 'and down again after: ' + out[out.length - 1].toFixed(2));
+  assert.ok(worst < (fps === 10 ? 12 : 14), 'the arms swing, they do not jump: ' + worst.toFixed(1) + ' rad/s');
+  const calmC = makeCreature('pip'); let topC = 0; y = 5; for (let i = 0; i < 3 * fps; i++) { y -= 6 * dt; calmC.update(dt, { grounded: true, seated: true, thrill: true, calm: true, rideV: 12, y, facing: 1 }); topC = Math.max(topC, calmC.parts.B.armL.rotation.z); }
+  assert.ok(topC < .6, 'with gentle movement on, the arms stay down: ' + topC.toFixed(2));
 });
 if (process.env.RUN_DUMP) { const r = sim(process.env.RUN_DUMP, 60, [[2, { vx: +(process.env.RUN_V || 5.8) }]]).slice(-34); for (const s of r) console.log(s.t.toFixed(3), 'fly', s.fly.toFixed(3), 'duty', s.duty.toFixed(2), 'L z', s.lz.toFixed(3), 'y', s.ly.toFixed(3), 'R z', s.rz.toFixed(3), 'y', s.ry.toFixed(3), 'leg', s.legL.toFixed(2), 'bodyY', s.bodyY.toFixed(3)); }

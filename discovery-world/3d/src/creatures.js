@@ -153,7 +153,7 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, prevSwim: false, swim: 0, kick: 0, strokeT: 9, pitch: 0, rv: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0, duty: .5, gaitPh: 0, flyY: 0, flyH: 0, flyK: 0, fly: 0, runStep: 0, swUp: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, prevSwim: false, swim: 0, kick: 0, strokeT: 9, pitch: 0, rv: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0, duty: .5, gaitPh: 0, flyY: 0, flyH: 0, flyK: 0, fly: 0, runStep: 0, swUp: 0, prevY: NaN, rvy: 0, whee: 0, rl: 0, rlTo: 0, rlT: 1, rfast: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
   // (animation pass 6) THE RUN HAS AIR IN IT. Her legs are short and she is quick (5.8 m/s): with one even swing per
   //  step her feet covered a quarter of the ground she did, so they slid along it. Now each step is a quick push (the
@@ -248,12 +248,21 @@ export function makeCreature(kind, style = {}) {
     const vF = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8); A.vS += (vF - A.vS) * ease(dt, 5);
     // (animation pass 2) on a ride she is pushed back as it speeds up and tips forward as it slows down, then settles
     A.rv += ((s.seated ? s.rideV || 0 : 0) - A.rv) * ease(dt, 2.5);
+    // (animation pass 6) ON A RIDE SHE IS ALIVE (she used to sit like a statue): she looks about at what goes by, bobs with
+    //  the bumps, her ears and tail blow back in the wind, and when it goes fast or drops she throws her arms up with a
+    //  big open smile. Looks only, eased in and out with the sitting pose; gentle movement keeps it small.
+    { const rvN = s.seated ? s.rideV || 0 : 0; A.rfast += (clamp((rvN - 2) / 6, 0, 1) - A.rfast) * ease(dt, 4);
+      const y = s.y, vyR = s.seated && y === y && A.prevY === A.prevY && dtReal > 0 ? clamp((y - A.prevY) / dtReal, -20, 20) : 0; A.prevY = s.seated ? y : NaN; A.rvy += (vyR - A.rvy) * ease(dt, 6);
+      const wh = s.seated && s.thrill && calm === 1 && (A.rvy < -3.5 || rvN > 11) ? 1 : 0; A.whee += (wh - A.whee) * ease(dt, wh ? 7 : 2.5); if (A.whee < .003) A.whee = 0;
+      if (s.seated) { A.rlT -= dt; if (A.rlT < 0) { A.rlT = 1.6 + Math.random() * 2.4; A.rlTo = A.rlTo ? 0 : Math.random() < .5 ? -.5 : .45; } const f = A.rfast * A.sit * calm * dt; A.earS.v -= 40 * f; A.tailS.v -= 30 * f; } else { A.rlTo = 0; A.rlT = .8; }
+      A.rl += (A.rlTo - A.rl) * ease(dt, 5); }
     A.lean += ((s.seated ? clamp(((s.rideV || 0) - A.rv) * -.03, -.13, .13) * calm : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04 + A.fly * .06 * calm) - A.lean) * ease(dt, 12);
     A.bank += ((spinning ? 0 : clamp(-T.v * .03, -.14, .14) * calm) - A.bank) * ease(dt, 14);
     const fl = A.flip > 0 ? 1 - A.flip : 0; P.body.rotation.y = A.flip > 0 ? fl * fl * (3 - 2 * fl) * TAU * (s.facing || 1) : 0;
-    P.body.position.y = hopY + actHop + A.flyY + (s.grounded && sq > 0 ? sq * .06 * calm : 0) + (A.swim ? Math.sin(A.t * 2.1) * .05 * A.swim * (1 - clamp(speed / 3, 0, 1)) : 0); P.body.rotation.x = A.lean + A.pitch; P.body.rotation.z = -Math.sin(A.gaitPh) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp);
+    P.body.position.y = hopY + actHop + A.flyY + (A.sit ? Math.sin(A.t * 11) * .012 * A.rfast * A.sit * calm : 0) + (s.grounded && sq > 0 ? sq * .06 * calm : 0) + (A.swim ? Math.sin(A.t * 2.1) * .05 * A.swim * (1 - clamp(speed / 3, 0, 1)) : 0); P.body.rotation.x = A.lean + A.pitch; P.body.rotation.z = -Math.sin(A.gaitPh) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp) + (A.sit ? Math.sin(A.t * 1.7) * .03 * A.sit * (1 - A.rfast) * calm : 0);
     for (let i = 0; i < CL.length; i++) chPre(CL[i]);
     animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.gaitPh, sq, r, act, ak, air: !s.grounded && !s.swim });
+    if (A.whee > .3 && P.mouth) P.mouth.scale.setScalar(Math.max(P.mouth.scale.x, A.whee * .9)); // (wheee!)
     if (LEG0) { const upL = (.03 + .05 * A.fly) * A.amp * (A.sit ? 1 - A.sit : 1); PB.legL.position.y = LEG0[0] + Math.max(0, A.swUp) * upL; PB.legR.position.y = LEG0[1] + Math.max(0, -A.swUp) * upL; }
     { const k = A.poseT < .22 ? ease(dt, 20) : 1, leg = A.air * (up * .3 + fall * .22 - apex * .25) * calm - A.sit * SIT_LEGS, arm = A.air * ((apex + fall) * .25 - up * .3) * calm;
       // (animation pass 2) the swimming layer: a flutter kick, and the arm stroke (reach up and forward, pull down past the
@@ -263,8 +272,8 @@ export function makeCreature(kind, style = {}) {
         kick = Math.sin(A.kick) * (.22 + .2 * mv) * W; armX = -St * 1.5 * W; armOut = (St * .45 + Math.sin(A.t * 3) * .14 * (1 - mv)) * W; headSw = -A.pitch * .5; }
       // the head goes first: it turns toward where she is about to face, looks up as she rises, down as she falls, and nods on a landing
       A.headLead += ((spinning || act === 'look' ? 0 : clamp((target - T.x) * .3, -.4, .4) * calm) - A.headLead) * ease(dt, 18);
-      chPost(C.headY, A.headLead - A.shift * .06 * (1 - A.amp), 1); chPost(C.headX, (A.air * (fall * .12 - up * .1) + clamp(-sq, 0, 1.2) * .1) * calm + headSw, 1);
-      chPost(C.legLx, leg + kick + W * .15, k); chPost(C.legRx, leg - kick + W * .15, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, W * .3, k); chPost(C.footR, W * .3, k); chPost(C.armLz, arm + armOut, k); chPost(C.armRz, -arm - armOut, k); chPost(C.armLx, armX, k); chPost(C.armRx, armX, k); }
+      chPost(C.headY, A.headLead - A.shift * .06 * (1 - A.amp) + A.rl * A.sit * (1 - A.whee), 1); chPost(C.headX, (A.air * (fall * .12 - up * .1) + clamp(-sq, 0, 1.2) * .1) * calm + headSw - A.sit * (A.whee * .12 + A.rfast * .05), 1);
+      chPost(C.legLx, leg + kick + W * .15, k); chPost(C.legRx, leg - kick + W * .15, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, W * .3, k); chPost(C.footR, W * .3, k); const wheeArm = A.whee * A.sit * (1.45 + Math.sin(A.t * 10) * .12); chPost(C.armLz, arm + armOut + wheeArm, k); chPost(C.armRz, -arm - armOut - wheeArm, k); chPost(C.armLx, armX, k); chPost(C.armRx, armX, k); }
     A.react = Math.max(0, A.react - dt * 1.1);
   }
   return {
