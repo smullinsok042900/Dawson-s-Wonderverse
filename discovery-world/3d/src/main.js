@@ -1634,6 +1634,7 @@ function renderPortraits(kinds = Object.keys(CREATURES).filter(k => !CREATURES[k
   }
   return out;
 }
+G.drawFriends = renderPortraits; // (tools/friend-pictures.cjs)
 document.querySelectorAll('.creatureChoice').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; setCreature(b.dataset.c); Sound.giggle(); save(); }));
 // (build 143, the family's request) EVERY friend can be picked on the start screen, not just the first four
 { const crew = document.querySelector('.previewCrew'); if (crew) for (const k of Object.keys(CREATURES)) if (!crew.querySelector(`.introPick[data-c="${k}"]`)) { const b = document.createElement('button'); b.className = 'introPick'; b.dataset.c = k; b.innerHTML = '<img alt=""><b></b>'; b.querySelector('b').textContent = CREATURES[k].name; crew.appendChild(b); }
@@ -1829,10 +1830,9 @@ function drawFrame() {
   if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
   caveLayers(deepCave); if (caveLayerOn && (G.caveTick = (G.caveTick || 0) + 1) % 30 === 0 && G.me) G.me().root.traverse(o => o.layers.enable(CAVE_LAYER)); /* (her look can change down there) */
   renderer.shadowMap.needsUpdate = !deepCave && (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
-  if (rehearsal.length && bootFrames > 2) pumpRehearsal(raw * 1000); // (start-up: what is still to be prepared; before the picture is drawn, so nothing is seen unprepared)
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
-  if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen && !(rehearsal.length ? warmRest = 3 : warmRest && warmRest--) /* (start-up: a picture with a rehearsal piece in it, or just after one, says nothing about the device's speed) */) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
+  if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
   if (bootFrames < 3) BOOT('frame' + ++bootFrames); // (start-up marks: when the first three pictures were drawn)
   else if (bootStep === 1 && Math.abs(player.x - bootX) > .05) { bootStep = 2; BOOT('step'); bootNote(); } // (and her first step after the Play tap)
   requestAnimationFrame(frame);
@@ -1849,7 +1849,7 @@ friends.restored(); meadow.restored(); karts.rebuildPreview(); expansion.restore
 updateCounters(); snapCamera(); updateBits(0);
 // (build 9: arrow buttons are back, so there is no drag hint)
 if (saved) $('playBtn').textContent = 'KEEP PLAYING ▶';
-$('playBtn').addEventListener('click', () => { finishRehearsal(true); if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
+$('playBtn').addEventListener('click', () => { if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { lastFrameAt = 0; /* (build 39: time spent in the background, e.g. while copying the test results, is not a 10-second 'freeze') */ if (document.hidden) { save(); /* (build 36: iPhone may not send 'blur' when the app is switched away: let go of every button, so nothing is stuck when she comes back) */ if (stick) stickEnd(); keys.left = keys.right = keys.up = keys.down = false; padPointer = null; document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); } else requestResize(); });
 // (build 24) the lamps of the house and the underground: a FIXED pool of 3 point lights that is always in the scene.
 // Switching lights on and off (build 22) changed the number of lights, which forces every material in the game to
@@ -1978,9 +1978,8 @@ function applyTextureQuality() {
 // to the graphics chip, and then the merge replaced those shapes with new ones and the sharpness setting marked every
 // picture as changed, so all of it was sent a second time: the near part in the first picture of the game (the long
 // wait at the end of loading) and the rest whenever she first walked up to a slice. The scene ends up exactly the same.
-// (`?latescenery`, for measuring: the old order, after the rehearsal)
-let sceneryReady = false; const LATE_SCENERY = /[?&]latescenery/.test(location.search);
-function prepScenery(late) { if (sceneryReady || LATE_SCENERY && !late) return; sceneryReady = true;
+let sceneryReady = false;
+function prepScenery(late) { if (sceneryReady) return; sceneryReady = true;
   try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { }
   // (the sharpness is given to the same pictures as before: those of the slices near where she starts. Then every slice is
   //  hung in the scene again for the rehearsal, which must draw them all; begin() takes the far ones off)
@@ -2170,70 +2169,6 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
   renderer.shadowMap.autoUpdate = shadowAuto; renderer.shadowMap.needsUpdate = true;
   renderer.setRenderTarget(null); if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld();
 }
-// (start-up) NOT IN USE, ONLY WITH `?pieces`: THE REHEARSAL IN SMALL PIECES, BEHIND THE START SCREEN. Play works about 4 s sooner with it, but a tap
-// the moment it works leads to walking no sooner, and her first minute was clearly less smooth: so the game does the whole rehearsal before Play.
-// How it works: warmAreas() above is nearly all waiting for the graphics
-// driver, which finishes each kind of shader the first time it draws with it: about 80 kinds, one after another, 5 seconds
-// (desktop, software rendering) in which nothing could be tapped. Only the kinds in view from where she starts are needed
-// for the start screen, and its own first picture makes those. The rest follow here, one kind per picture, while the start screen
-// shows and Play already works. If she taps Play before they are done (she is five: she will), the tap does the ones she can meet
-// near the start (30 m) at once; the others follow one at a time, spaced out by what they cost, nearest first, and always BEFORE she
-// can see them: a piece that is about to come into view is done at once (a door, the map, the train), and a trip to space does all that are left.
-// A piece is a list of things that bring one new kind (shader, corner layout, blending) or shapes and pictures not sent yet.
-const BIG_WARM = !/[?&]pieces/.test(location.search); let rehearsal = [], warmRest = 0;
-const topOf = o => { while (o.parent) o = o.parent; return o; };
-function planRehearsal() {
-  if (NORENDER || !post.enabled) return;
-  const roots = [scene, ...slices.filter(g => !g.parent)]; if (G.life) for (const a of G.life.agents) if (a.detached && !a.root.parent) roots.push(a.root);
-  const found = [], at = new THREE.Vector3(), x0 = camT.x;
-  for (const r of roots) r.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry || o.layers.mask === 2 /* (shadow-only copies: warmAllShadows) */ || o.isMesh && !o.geometry.attributes.position) return;
-    let s = o; while (s && !s.userData.slice) s = s.parent; found.push({ o, x: s ? s.userData.x : at.setFromMatrixPosition(o.matrixWorld).x }); });
-  found.sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
-  const kinds = new Set(), shapes = new Set(), paints = new Set(), layouts = new Map(); let piece = [], xs = [], verts = 0, fresh = false; const close = () => { if (piece.length) rehearsal.push({ list: piece, xs }); piece = []; xs = []; verts = 0; fresh = false; };
-  const layout = g => { let k = layouts.get(g); if (!k) { k = (g.index ? g.index.array.constructor.name : '') + Object.entries(g.attributes).map(([n, a]) => n + a.itemSize + (a.array || a.data.array).constructor.name + (a.normalized ? 'n' : '')).join(); layouts.set(g, k); } return k; };
-  for (const { o, x } of found) { let isNew = false, send = o.isInstancedMesh || o.isSkinnedMesh || !shapes.has(o.geometry);
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue; const q = renderer.properties.get(m), prog = q.programs && q.programs.size === 1 && q.currentProgram ? q.currentProgram.id : m.uuid;
-      const k = [prog, layout(o.geometry), o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '', o.isSkinnedMesh, o.isPoints || o.isLine || o.isSprite, o.receiveShadow, m.side, m.transparent, m.blending, m.depthWrite, m.depthTest, m.colorWrite, m.polygonOffset, m.wireframe, m.stencilWrite, o.matrixWorld.determinant() < 0].join();
-      if (!kinds.has(k)) { kinds.add(k); isNew = true; } if (!paints.has(m)) { paints.add(m); send = true; } }
-    if (!isNew && !send) continue; shapes.add(o.geometry); if (isNew && fresh) close(); fresh = fresh || isNew; piece.push(o); xs.push(x); verts += o.isSprite ? 4 : o.geometry.attributes.position.count; if (verts >= UPLOAD_VERTS) close(); }
-  close(); G.rehearsal = { pieces: rehearsal.length, kinds: kinds.size, left: rehearsal.length };
-}
-function rehearse(piece) {
-  const hung = [], shown = [], keep = []; let n = 0;
-  for (const o of piece.list) { const top = topOf(o); if (top === scene) continue; const a = !top.userData.slice && G.life && G.life.agents.find(q => q.root === top && q.detached), host = top.userData.slice ? scene : a && a.detached; if (host) { host.add(top); hung.push([host, top]); } } // (far slices and far friends are off the scene: hung in for this draw)
-  for (const o of piece.list) { if (topOf(o) !== scene) continue; /* (gone in the meantime, e.g. she picked another friend) */ n++; keep.push([o, o.layers.mask, o.frustumCulled]); o.layers.enable(WARM_LAYER); o.frustumCulled = false; for (let a = o; a && a !== scene; a = a.parent) if (!a.visible) { a.visible = true; shown.push(a); } }
-  const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
-  if (n) try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { G.warmErr = String(e); }
-  renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
-  for (const [o, mask, cull] of keep) { o.layers.mask = mask; o.frustumCulled = cull; } for (const a of shown) a.visible = false; for (const [h, t] of hung) h.remove(t);
-}
-// every shadow shader and every shape that casts one: a single shadow picture stretched over the whole world (before Play)
-function warmAllShadows(extra) { if (NORENDER || !post.enabled || !renderer.shadowMap.enabled) return;
-  const sc = sun.shadow.camera, keep = [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far], auto = renderer.shadowMap.autoUpdate, culled = [], shown = [], back = [], hung = [], prev = renderer.getRenderTarget();
-  for (const g of slices) if (!g.parent) { scene.add(g); hung.push(g); } if (G.life) for (const a of G.life.agents) if (a.detached && !a.root.parent) { a.detached.add(a.root); back.push(a); }
-  const kinds = new Set(); for (const it of LOD) if (!it.o.visible) { let k = ''; it.o.traverse(q => { if (q.isMesh) k += q.material.uuid + (q.isInstancedMesh ? 'i' : ''); }); if (kinds.has(k)) continue; kinds.add(k); it.o.visible = true; shown.push(it.o); } // (one of each kind of far tree or bush, as in warmAreas)
-  extra.traverse(o => { if (o.isMesh && o.castShadow) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
-  Object.assign(sc, { left: -4000, right: 4000, top: 4000, bottom: -4000, near: -4000, far: 4000 }); sc.updateProjectionMatrix(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
-  try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { G.warmErr = String(e); }
-  renderer.setRenderTarget(prev); [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far] = keep; sc.updateProjectionMatrix(); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = true;
-  for (const [o, f] of culled) o.frustumCulled = f; for (const o of shown) o.visible = false; for (const a of back) a.detached.remove(a.root); for (const g of hung) scene.remove(g);
-}
-const nearPiece = p => p.xs.some(x => Math.abs(x - camT.x) < 30);
-// a piece she is about to see: something of it is in the camera's view, or within 6 m of its edge, and its slice is shown (updateSlices)
-const seeF = new THREE.Frustum(), seeM = new THREE.Matrix4(), seeS = new THREE.Sphere();
-function soonSeen() { camera.updateMatrixWorld(); seeF.setFromProjectionMatrix(seeM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  return rehearsal.filter(p => p.list.some((o, i) => { if (Math.abs(p.xs[i] - camT.x) > 400) return false; const top = topOf(o); if (top.userData.slice && Math.abs(top.userData.x - camT.x) >= 52) return false; const b = o.boundingSphere || o.geometry.boundingSphere; if (!b) return Math.abs(p.xs[i] - camT.x) < 60; seeS.copy(b).applyMatrix4(o.matrixWorld); seeS.radius += 6; return seeF.intersectsSphere(seeS); })); }
-const rehearsed = () => { G.rehearsal.left = rehearsal.length; if (!rehearsal.length) BOOT('rehearsed'); };
-let nextPiece = 0;
-// after every picture: behind the start screen one piece (three on a device so slow that single ones would take very long); in play what is
-// near her at once, else one when its turn has come (never more than about a sixth of the time)
-function pumpRehearsal(ms) {
-  if (!started) for (let n = ms > 80 ? 3 : 1; n > 0 && rehearsal.length; n--) rehearse(rehearsal.shift());
-  else { const now = performance.now(), near = soonSeen(); if (near.length) { rehearseAll(near); G.rehearsal.forced = (G.rehearsal.forced || 0) + near.length; } else if (now >= nextPiece) rehearse(rehearsal.shift()); else return; nextPiece = performance.now() + Math.max(150, ms * 5); }
-  rehearsed(); }
-function rehearseAll(list) { rehearsal = rehearsal.filter(p => !list.includes(p)); for (const p of list) rehearse(p); }
-function finishRehearsal(near) { if (!rehearsal.length) return; const list = near ? rehearsal.filter(nearPiece) : rehearsal; G.rehearsal[near ? 'atPlay' : 'atTrip'] = list.length; rehearseAll(list); rehearsed(); }
-G.finishRehearsal = () => finishRehearsal(); // (space.js, before a trip)
 BOOT('world');
 Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTimeout(r, 6000))])
   .then(() => { BOOT('assets'); chunkInstanced(); return compileAll(); })
@@ -2241,8 +2176,7 @@ Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTi
     BOOT('shaders1'); clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
     await compileAll(); BOOT('shaders');
-    prepScenery(); if (!BIG_WARM) { const warmSign = expansion.pictureSign ? expansion.pictureSign('🏠', 1) : null; if (warmSign) planetWarmup.add(warmSign); /* (a picture sprite, build 44) */
-      warmAllShadows(planetWarmup); BOOT('shadows'); fresh.length = 0; updateSlices(); planRehearsal(); warmPrograms(); planetWarmup.visible = false; BOOT('plan'); return begin(); }
+    prepScenery();
     sparse(() => { warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup); });
     warmPrograms(); planetWarmup.visible = false; BOOT('warmObjects'); begin();
   }).catch(begin);
@@ -2520,11 +2454,3 @@ G.nursery=initNursery({world,G,Sound,voice,save});
  G.refreshAdventureWorld(); G.updateAdventureWorld();
 }
 BOOT('mainEnd');
-// (start-up) ASK FOR THE FIRST VIEW'S SHADERS NOW. The world is built, the model files are still to be unpacked, and the graphics driver, which
-// works beside the page, has nothing to do meanwhile. So everything is compiled at once, and as soon as that is ready one triangle of each thing in
-// the first view is drawn into a tiny unseen picture: the driver finishes those shaders while the page goes on, instead of
-// all together after everything else, with the start screen waiting for it. (Only with the rehearsal in
-// pieces, `?pieces`: with the whole rehearsal before Play it was measured about 1.3 s SLOWER. `?lateview`: pieces without it)
-if (!NORENDER && !BIG_WARM && !/[?&]lateview/.test(location.search)) { clearTimeout(compileTimer); const wait = fresh.splice(0);
-  compilePending = Promise.resolve(compileAll()).then(() => { fresh.push(...wait); if (begun) return; const prev = renderer.getRenderTarget();
-    try { updateSlices(); renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, camera)); } catch (e) { G.warmErr = String(e); } renderer.setRenderTarget(prev); renderer.getContext().flush(); BOOT('view'); }, () => { }); }
