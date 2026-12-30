@@ -2176,8 +2176,8 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
 // (desktop, software rendering) in which nothing could be tapped. Only the kinds in view from where she starts are needed
 // for the start screen, and its own first picture makes those. The rest follow here, one kind per picture, while the start screen
 // shows and Play already works. If she taps Play before they are done (she is five: she will), the tap does the ones she can meet
-// near the start at once; the others follow one at a time, spaced out by what they cost, nearest first, and always BEFORE she
-// can see them: a piece within 70 m of her is done at once (a door, the map, the train), and a trip to space does all that are left.
+// near the start (30 m) at once; the others follow one at a time, spaced out by what they cost, nearest first, and always BEFORE she
+// can see them: a piece that is about to come into view is done at once (a door, the map, the train), and a trip to space does all that are left.
 // A piece is a list of things that bring one new kind (shader, corner layout, blending) or shapes and pictures not sent yet.
 // `?bigwarm`, for measuring: the rehearsal before Play, as before.
 const BIG_WARM = /[?&]bigwarm/.test(location.search); let rehearsal = [], warmRest = 0;
@@ -2218,13 +2218,18 @@ function warmAllShadows(extra) { if (NORENDER || !post.enabled || !renderer.shad
   renderer.setRenderTarget(prev); [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far] = keep; sc.updateProjectionMatrix(); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = true;
   for (const [o, f] of culled) o.frustumCulled = f; for (const o of shown) o.visible = false; for (const a of back) a.detached.remove(a.root); for (const g of hung) scene.remove(g);
 }
-const nearPiece = p => p.xs.some(x => Math.abs(x - camT.x) < 70), rehearsed = () => { G.rehearsal.left = rehearsal.length; if (!rehearsal.length) BOOT('rehearsed'); };
+const nearPiece = p => p.xs.some(x => Math.abs(x - camT.x) < 30);
+// a piece she is about to see: something of it is in the camera's view, or within 6 m of its edge, and its slice is shown (updateSlices)
+const seeF = new THREE.Frustum(), seeM = new THREE.Matrix4(), seeS = new THREE.Sphere();
+function soonSeen() { camera.updateMatrixWorld(); seeF.setFromProjectionMatrix(seeM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  return rehearsal.filter(p => p.list.some((o, i) => { if (Math.abs(p.xs[i] - camT.x) > 400) return false; const top = topOf(o); if (top.userData.slice && Math.abs(top.userData.x - camT.x) >= 52) return false; const b = o.boundingSphere || o.geometry.boundingSphere; if (!b) return Math.abs(p.xs[i] - camT.x) < 60; seeS.copy(b).applyMatrix4(o.matrixWorld); seeS.radius += 6; return seeF.intersectsSphere(seeS); })); }
+const rehearsed = () => { G.rehearsal.left = rehearsal.length; if (!rehearsal.length) BOOT('rehearsed'); };
 let nextPiece = 0;
 // after every picture: behind the start screen one piece (three on a device so slow that single ones would take very long); in play what is
 // near her at once, else one when its turn has come (never more than about a sixth of the time)
 function pumpRehearsal(ms) {
   if (!started) for (let n = ms > 80 ? 3 : 1; n > 0 && rehearsal.length; n--) rehearse(rehearsal.shift());
-  else { const now = performance.now(), near = rehearsal.filter(nearPiece); if (near.length) { rehearseAll(near); G.rehearsal.forced = (G.rehearsal.forced || 0) + near.length; } else if (now >= nextPiece) rehearse(rehearsal.shift()); else return; nextPiece = performance.now() + Math.max(150, ms * 5); }
+  else { const now = performance.now(), near = soonSeen(); if (near.length) { rehearseAll(near); G.rehearsal.forced = (G.rehearsal.forced || 0) + near.length; } else if (now >= nextPiece) rehearse(rehearsal.shift()); else return; nextPiece = performance.now() + Math.max(150, ms * 5); }
   rehearsed(); }
 function rehearseAll(list) { rehearsal = rehearsal.filter(p => !list.includes(p)); for (const p of list) rehearse(p); }
 function finishRehearsal(near) { if (!rehearsal.length) return; const list = near ? rehearsal.filter(nearPiece) : rehearsal; G.rehearsal[near ? 'atPlay' : 'atTrip'] = list.length; rehearseAll(list); rehearsed(); }
