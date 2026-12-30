@@ -22,7 +22,8 @@ What was built on that (all in `main.js` unless named):
 
 Tried and dropped (the code is on the branch `helper/fable-perf-306keep`):
 - **The rehearsal in small pieces** after the start screen. Play works 4 to 5 s sooner on a repeat visit, but a tap the moment it works leads to
-  walking hardly sooner (the waiting moves behind the tap), and the first minute was far less smooth (middle picture 183 to 333 ms against 83 to 133).
+  walking hardly sooner (the waiting moves behind the tap), and the first minute was far less smooth (middle picture 183 to 333 ms against 83 to 133;
+  one run each, with the lamps change below also in it: which of the two did it was not separated).
 - **Asking for the first view's shaders while the world is built**: helps only together with the pieces; with the whole rehearsal before Play it
   was about 1.3 s slower, in both orders.
 - **The lamps written once** (a loop in the lighting shader that skips a lamp that is off, instead of three's three written-out
