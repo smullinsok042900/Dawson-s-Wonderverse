@@ -11,7 +11,8 @@ sending shapes and pictures is about 1 s; triangles hardly matter (drawing one t
 A kind is made at the first draw, not when the shader is compiled: `compileAsync` does not remove this wait.
 
 What was built on that (all in `main.js` unless named):
-- **The rehearsal in small pieces** (`planRehearsal`, `rehearse`, `pumpRehearsal`). Before Play only one shadow picture over the
+- **The rehearsal in small pieces**, ONLY WITH `?pieces`, not in use: Play works sooner, but walking after an immediate tap comes no
+  sooner than with everything before Play, and the first minute was much less smooth (`planRehearsal`, `rehearse`, `pumpRehearsal`). Before Play only one shadow picture over the
   whole world (`warmAllShadows`) and the first picture itself. Then one piece per picture behind the start screen. An early Play
   tap does the pieces within 30 m at once; the others follow spaced out (at most about a sixth of the time), nearest first, and any piece about to
   come into view (`soonSeen`) before that picture is drawn. A trip to space does all that are left (`G.finishRehearsal`).
@@ -26,7 +27,7 @@ copies). The picture was the same to the last value at ten places, but it was no
 (three runs each, alternated, no overlap), frames were the same in the woods and on the volcano, and slower underground.
 (Desktop, software rendering; a real graphics chip may differ, but nothing here speaks for it.)
 
-Measuring switches: `?bigwarm` (rehearsal before Play), `?fullwarm` (whole shapes in it), `?drawfriends`, `?plainload`, `?netfirst`, `?latescenery`.
+Measuring switches: `?pieces` (rehearsal in pieces after the start screen), `?lateview` (with it: first view's shaders not asked for early), `?fullwarm` (whole shapes in it), `?drawfriends`, `?plainload`, `?netfirst`, `?latescenery`.
 Checks: `tests/perf/startup.cjs` (its main number: WALKING AFTER OPENING), `tests/perf/after-play.cjs` (what is still made after Play),
 `tests/sw-update.cjs`.
 

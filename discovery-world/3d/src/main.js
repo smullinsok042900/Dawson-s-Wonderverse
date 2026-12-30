@@ -2170,7 +2170,9 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
   renderer.shadowMap.autoUpdate = shadowAuto; renderer.shadowMap.needsUpdate = true;
   renderer.setRenderTarget(null); if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld();
 }
-// (start-up) THE REHEARSAL IN SMALL PIECES, BEHIND THE START SCREEN. warmAreas() above is nearly all waiting for the graphics
+// (start-up) NOT IN USE, ONLY WITH `?pieces`: THE REHEARSAL IN SMALL PIECES, BEHIND THE START SCREEN. Play works about 4 s sooner with it, but a tap
+// the moment it works leads to walking no sooner, and her first minute was clearly less smooth: so the game does the whole rehearsal before Play.
+// How it works: warmAreas() above is nearly all waiting for the graphics
 // driver, which finishes each kind of shader the first time it draws with it: about 80 kinds, one after another, 5 seconds
 // (desktop, software rendering) in which nothing could be tapped. Only the kinds in view from where she starts are needed
 // for the start screen, and its own first picture makes those. The rest follow here, one kind per picture, while the start screen
@@ -2178,8 +2180,7 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
 // near the start (30 m) at once; the others follow one at a time, spaced out by what they cost, nearest first, and always BEFORE she
 // can see them: a piece that is about to come into view is done at once (a door, the map, the train), and a trip to space does all that are left.
 // A piece is a list of things that bring one new kind (shader, corner layout, blending) or shapes and pictures not sent yet.
-// `?bigwarm`, for measuring: the rehearsal before Play, as before.
-const BIG_WARM = /[?&]bigwarm/.test(location.search); let rehearsal = [], warmRest = 0;
+const BIG_WARM = !/[?&]pieces/.test(location.search); let rehearsal = [], warmRest = 0;
 const topOf = o => { while (o.parent) o = o.parent; return o; };
 function planRehearsal() {
   if (NORENDER || !post.enabled) return;
@@ -2522,7 +2523,8 @@ BOOT('mainEnd');
 // (start-up) ASK FOR THE FIRST VIEW'S SHADERS NOW. The world is built, the model files are still to be unpacked, and the graphics driver, which
 // works beside the page, has nothing to do meanwhile. So everything is compiled at once, and as soon as that is ready one triangle of each thing in
 // the first view is drawn into a tiny unseen picture: the driver finishes those shaders while the page goes on, instead of
-// all together after everything else, with the start screen waiting for it. (`?lateview`, for measuring: as it was)
-if (!NORENDER && !/[?&]lateview/.test(location.search)) { clearTimeout(compileTimer); const wait = fresh.splice(0);
+// all together after everything else, with the start screen waiting for it. (Only with the rehearsal in
+// pieces, `?pieces`: with the whole rehearsal before Play it was measured about 1.3 s SLOWER. `?lateview`: pieces without it)
+if (!NORENDER && !BIG_WARM && !/[?&]lateview/.test(location.search)) { clearTimeout(compileTimer); const wait = fresh.splice(0);
   compilePending = Promise.resolve(compileAll()).then(() => { fresh.push(...wait); if (begun) return; const prev = renderer.getRenderTarget();
     try { updateSlices(); renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, camera)); } catch (e) { G.warmErr = String(e); } renderer.setRenderTarget(prev); renderer.getContext().flush(); BOOT('view'); }, () => { }); }
