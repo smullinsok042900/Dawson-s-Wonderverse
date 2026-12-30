@@ -3,6 +3,31 @@
 All numbers here are **desktop, software rendering, throttled** (`tests/perf/startup.cjs`: 9 Mbit/s and 85 ms per answer,
 processor slowed 4x). They are not iPhone numbers. Nothing here was tried on an iPhone.
 
+## 30 Dec, second part: what the long wait was, and the start that came out of it
+**The 5 seconds between the first and the second picture** (repeat visit) are the rehearsal's own work, still queued at the
+graphics process; the first real picture costs 0.23 s. Measured call by call (`diag.cjs` in the scratch folder: every graphics call followed by a
+1x1 read-back): about 90 % of it is the driver finishing each KIND of shader at its first draw (77 kinds, about 0.12 to 0.16 s each);
+sending shapes and pictures is about 1 s; triangles hardly matter (drawing one triangle of each thing saved only 0.5 to 1 s).
+A kind is made at the first draw, not when the shader is compiled: `compileAsync` does not remove this wait.
+
+What was built on that (all in `main.js` unless named):
+- **The rehearsal in small pieces** (`planRehearsal`, `rehearse`, `pumpRehearsal`). Before Play only one shadow picture over the
+  whole world (`warmAllShadows`) and the first picture itself. Then one piece per picture behind the start screen. An early Play
+  tap does the pieces within 30 m at once; the others follow spaced out (at most about a sixth of the time), nearest first, and any piece about to
+  come into view (`soonSeen`) before that picture is drawn. A trip to space does all that are left (`G.finishRehearsal`).
+- **`sparse()`**: rehearsals draw one triangle of each thing.
+- **`warmTarget()`**: rehearsals use the kind of buffer the game draws into NOW (4x or lite); on lite graphics they used the wrong kind.
+- **The friends' pictures come with the page** (`src/friend-pictures.json`, 31 KB, made by `tools/friend-pictures.cjs`). RUN THAT TOOL AGAIN
+  when a friend's looks change or a friend is added; a friend without a picture there is drawn on the device, as before.
+- **Sculpting in half the time** (`sculpt.js`), the same to the last bit (`tests/sculpt-same.test.mjs`).
+- **The lamps written once** (`src/lean-lights.js`): a lamp that is off is skipped instead of worked out for every point.
+
+Measuring switches: `?bigwarm` (rehearsal before Play), `?fullwarm` (whole shapes in it), `?fatlights`, `?drawfriends`, `?plainload`, `?netfirst`, `?latescenery`.
+Checks: `tests/perf/startup.cjs` (its main number: WALKING AFTER OPENING), `tests/perf/after-play.cjs` (what is still made after Play),
+`tests/lean-lights-game.cjs`, `tests/lean-lights-picture.cjs`, `tests/sw-update.cjs`.
+
+The older list below is from before this.
+
 ## What start-up is made of (repeat visit, build 304 with the start-up marks, about 19.7 s to a working Play)
 The marks are in `window.__ddwBoot` and in the Performance Test report ("Start-up parts"), so the family's phone can send the real split.
 
