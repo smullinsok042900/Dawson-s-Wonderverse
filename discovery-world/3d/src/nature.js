@@ -95,6 +95,20 @@ export function lawnTextures() {
   g.globalAlpha = 1; g.lineCap = 'round';
   for (let i = 0; i < 9000; i++) { const x = rnd() * N, y = rnd() * N, l = 3 + rnd() * 7, a = -Math.PI / 2 + (rnd() - .5) * .9; g.strokeStyle = pick(['#4d8a48', '#5f9b55', '#8ec275', '#a3cf86', '#457d43', '#6eaa5f']); g.lineWidth = 1 + rnd() * 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
   for (let i = 0; i < 40; i++) { g.fillStyle = pick(['#ffffff', '#fff3a6', '#ffd1ec']); g.beginPath(); g.arc(rnd() * N, rnd() * N, 1.6, 0, 7); g.fill(); }
+  // (ground) MEADOW FLOWERS painted into the same tile: daisies, buttercups, pink blossoms and little blue ones, each with a
+  //  soft shadow, so every lawn is a flowery meadow up close. The same picture size and material: nothing more per pixel.
+  //  (Its own little random sequence, so nothing else that uses rnd() moves.)
+  { let sd = 987654321; const r = () => ((sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const petals = (x, y, n, pr, pl, col, rot) => { g.fillStyle = col; for (let i = 0; i < n; i++) { const a = rot + i / n * Math.PI * 2; g.beginPath(); g.ellipse(x + Math.cos(a) * pl * .55, y + Math.sin(a) * pl * .55, pl * .55, pr, a, 0, 7); g.fill(); } };
+    const dot = (x, y, rad, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
+    const flower = (x, y, kind, k, rot) => {
+      g.globalAlpha = .28; dot(x + 2 * k, y + 2.5 * k, 7.5 * k, '#2f6a35'); g.globalAlpha = 1; // a soft shadow under it
+      if (kind === 0) { petals(x, y, 9, 2.3 * k, 8 * k, '#ffffff', rot); dot(x, y, 3 * k, '#ffd23f'); dot(x - .7 * k, y - .7 * k, 1.3 * k, '#fff0a0'); } // daisy
+      else if (kind === 1) { petals(x, y, 5, 3.4 * k, 6 * k, '#ffe14d', rot); dot(x, y, 2.2 * k, '#ff9f1c'); } // buttercup
+      else if (kind === 2) { petals(x, y, 5, 3.6 * k, 6.5 * k, '#ff9fcf', rot); dot(x, y, 2.4 * k, '#fff6c9'); } // pink blossom
+      else { for (let j = 0; j < 3; j++) { const a = rot + j * 2.1, fx = x + Math.cos(a) * 5 * k, fy = y + Math.sin(a) * 5 * k; petals(fx, fy, 5, 1.8 * k, 3.2 * k, '#8fc5ff', a); dot(fx, fy, 1.1 * k, '#fff7b0'); } } }; // three little blue ones
+    for (let i = 0; i < 30; i++) { const x = r() * N, y = r() * N, kind = [0, 0, 0, 1, 1, 2, 2, 3][Math.floor(r() * 8)], k = .8 + r() * .5, rot = r() * 6.3, m = 14;
+      for (const ox of [0, N, -N]) for (const oy of [0, N, -N]) { if ((ox > 0 && x > m) || (ox < 0 && x < N - m) || (oy > 0 && y > m) || (oy < 0 && y < N - m)) continue; flower(x + ox, y + oy, kind, k, rot); } } }
   lawnCache = { map: tex(c), normal: tex(normalFromCanvas(c, 3.5), false) };
   return lawnCache;
 }
