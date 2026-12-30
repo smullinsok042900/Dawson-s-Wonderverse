@@ -12,6 +12,13 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 308: the game opens much faster the first time
+
+- **The first opening takes about half as long** (28 to 29 seconds instead of 49 to 56 on a slowed-down test computer; not measured on an iPhone). It also downloads about half as much. Opening it again is only a little quicker; that work goes on.
+- **A friendlier loading screen:** four friends and a rainbow bar instead of one star, and all twelve friends have their picture at once.
+- **No long freeze after Play:** the longest one went from about 1.5 seconds to under half a second.
+- **Updates never interrupt play:** the saved copy opens at once, a new build loads behind it and appears on the start screen.
+
 ## 3D build 307: high fives, a giant beach ball, gift boxes on the planets, and animals that really walk
 
 - **High five!** In Play Together, stand right next to a friend and tap them: both creatures raise a paw, a clap, sparkles, on both phones. A friend on the Ferris wheel sits in one of its cars.
