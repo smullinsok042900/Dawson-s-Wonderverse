@@ -14,6 +14,7 @@
 // prepared when the game starts (shinyMat, glowMat, a see-through shinyMat, toy colours). Per-frame work is a few
 // distance checks. Built only when she walks near (planets.js areas), freed when she flies away.
 // ===================================================================
+import { quitter } from './getoff.js';
 import * as THREE from 'three';
 import { makeBatch, shinyMat, glowMat, col } from './spacekit.js';
 import { toy } from './creatures.js';
@@ -40,8 +41,8 @@ export function launcher(k, a, b, y, vy, vx, onGo) {
     cool = .4; P.y = y + .05; P.vy = vy; P.grounded = false; P.jumps = 1; if (vx) { P.vx = vx; P.driftT = 1.1; P.drift = vx; P.hopX = 0; } onGo && onGo(); });
 }
 export function rideTo(k, type, step, done, o) { // (the same as planets.js jupiterRide: the planet drives the ride, walking pauses)
-  const P = k.P, R = { type, t: 0, noExit: o?.noExit ?? true }; P.ride = R; P.vx = P.vy = 0;
-  k.U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; return; } R.t += dt; if (step(R, dt)) { R.over = true; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(); } });
+  const P = k.P, R = quitter({ type, t: 0, noExit: o?.noExit ?? true }); P.ride = R; P.vx = P.vy = 0;
+  k.U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; return; } R.t += dt; if (R.quit || step(R, dt)) { R.over = true; if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(R); } });
 }
 // a slide tube along a path: see-through rainbow (or a solid tube with light rings), with posts down to the clouds
 // (build 70 speed: an open, solid HALF-PIPE: the bottom of the tube only, painted inside and out. It is opaque (much cheaper

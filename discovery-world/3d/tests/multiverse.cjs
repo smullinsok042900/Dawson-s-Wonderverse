@@ -141,8 +141,8 @@ let fail = 0, ok = 0; const check = (name, good, info = '') => { console.log(`${
     await p.keyboard.down('ArrowUp'); await sleep(4000); await p.keyboard.up('ArrowUp'); const y1 = await p.evaluate(() => __DDW3.player.y);
     check('the bubble blower puts her inside a giant bubble, and ▲ floats it up', inB === 'bubble' && y1 > y0 + 2, JSON.stringify({ inB, y0, y1 }));
     await p.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'bubble-ride.jpg'), type: 'jpeg', quality: 85 });
-    await p.locator('#jumpBtn').tap();
-    check('JUMP pops the bubble and she drifts gently down to the foam', await until(() => !__DDW3.player.ride && __DDW3.player.grounded && __DDW3.player.y < .3, null, 30000));
+    const off = await require('./getoff-helper.cjs')(p); check('JUMP leaves her in the bubble, and the big 🏁 is there', off.ok, JSON.stringify(off));
+    check('🏁 pops the bubble and she drifts gently down to the foam', await until(() => !__DDW3.player.ride && __DDW3.player.grounded && __DDW3.player.y < .3, null, 30000));
     await p.evaluate(X => { const P = __DDW3.player; P.ride = null; P.x = X + 86 + 5; P.y = 0; P.vx = 0; P.vy = 0; P.grounded = true; P.facing = 1; }, BX);
     await p.keyboard.down('ArrowRight'); const f1 = await until(() => Math.abs(__DDW3.player.y - 3.6) < .05 && __DDW3.player.grounded, null, 20000); await p.keyboard.up('ArrowRight');
     await p.keyboard.down('ArrowLeft'); const f2 = f1 && await until(() => Math.abs(__DDW3.player.y - 7.2) < .05 && __DDW3.player.grounded, null, 30000); await p.keyboard.up('ArrowLeft');

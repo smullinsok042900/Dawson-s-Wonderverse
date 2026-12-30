@@ -51,6 +51,10 @@ export function movers(defs, cx, cy, cz, radius, glow = []) {
       shown[i] = sx !== 0 || sy !== 0 || sz !== 0; dirtyP = true;
     },
     hide(i) { if (!shown[i]) return; const [a, b] = R[i]; for (let q = a * 3; q < b * 3; q++) pos[q] = 0; shown[i] = false; dirtyP = true; },
+    /** (for a piece that turns, like a rolling ball: its light stays on top) paint piece i's light from its normals turned by rz */
+    shade(i, rz, base = .62, up = .48) { const [a, b] = R[i], cZ = Math.cos(rz), sZ = Math.sin(rz);
+      for (let q = a * 3; q < b * 3; q += 3) { const nx = nor[q] * cZ - nor[q + 1] * sZ, ny = nor[q] * sZ + nor[q + 1] * cZ, l = base + up * Math.max(0, ny) + .14 * Math.max(0, nor[q + 2]) + .05 * nx;
+        col[q] = Math.min(1, C0[q] * l); col[q + 1] = Math.min(1, C0[q + 1] * l); col[q + 2] = Math.min(1, C0[q + 2] * l); } dirtyC = true; },
     tint(i, r, g, bl, k) { const [a, b] = R[i]; for (let q = a * 3; q < b * 3; q += 3) { col[q] = Math.min(1, C0[q] * (1 + (r - 1) * k)); col[q + 1] = Math.min(1, C0[q + 1] * (1 + (g - 1) * k)); col[q + 2] = Math.min(1, C0[q + 2] * (1 + (bl - 1) * k)); } dirtyC = true; },
     flush() { if (dirtyP) { pA.needsUpdate = true; dirtyP = false; mesh.visible = shown.some(Boolean); } if (dirtyC) { cA.needsUpdate = true; dirtyC = false; } },
   };
@@ -477,4 +481,115 @@ export function jellyDrums(k, b) {
     for (const d of D) if (d.amp > 0) { any = true; d.t += dt; d.amp = Math.max(0, d.amp - dt * 1.1); }
     place(); if (!any) active = false; });
   HOOKS.jellyDrums = k.G.jellyDrums = { D, x0, stand: x0 - STAND, play, get next() { return next; }, get tune() { return tune; }, get rounds() { return rounds; }, get bonks() { return bonks; }, mesh: M.mesh };
+}
+
+// =================================================================================================================
+// 🏐 TREASURE COVE: THE GIANT BEACH BALL (area 3's start, x +183 to +242: after the parrot's last treasure the sand was
+// empty up to the tide-pool stepping stones). A giant beach ball rests on the sand. No button to begin: she walks or runs
+// into it and it rolls ahead of her with a soft bounce (her own running is the control; the faster she runs, the faster
+// it rolls). Shells and starfish it rolls over stick to it, and two little crabs' party hats hop onto it: her decorated
+// ball. At the far end it rolls up the little boardwalk and down the ramp, SPLASH into the tide water with a coloured spray
+// (it floats: it is full of air), the sea washes the shells back to the beach, and the big crab in the sun hat throws it
+// all the way back to the start. The 🐾 by the ball gives it a big kick. It never blocks her (she walks through its soft
+// edge or jumps over it; it never moves her), it can't leave the stretch (a sand bank stops it at the start, the crab
+// brings it back from the water), and it pushes and rolls the same both ways. The boardwalk in the area's batch; the ball,
+// its shadow, the shells, the crabs and the big crab: one mesh. Nothing runs while she is more than 45 m away.
+// =================================================================================================================
+export function beachBall(k, b) {
+  const P = k.P, S = k.Sound, s = k.s0, R = 1.2, ZB = -1.5, ZW = -3.4, START = s - 34, LSTOP = START - 2.6, DS = 1.6; // (DS: the decorations, scaled along with the ball)
+  const B0 = s + 8, B1 = s + 11, B2 = s + 15, B3 = s + 17.8, WX = s + 19.6, SX = s + 21, HB = .5, MID = (START + SX) / 2;
+  const h = x => x < B0 ? 0 : x < B1 ? (x - B0) / (B1 - B0) * HB : x < B2 ? HB : x < WX ? HB * (1 - (x - B2) / (WX - B2)) : 0; // (the surface under the ball)
+  const slope = x => x < B0 || x >= WX ? 0 : x < B1 ? HB / (B1 - B0) : x < B2 ? 0 : -HB / (WX - B2);
+  const zAt = x => x < B3 ? ZB : ZB + (ZW - ZB) * Math.min(1, (x - B3) / (SX - B3)); // (it turns back into the water only past the beach umbrella)
+  // (low-poly local shapes: the moving mesh about 1,600 triangles, the still parts about 300)
+  const C5 = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), C8 = new THREE.CylinderGeometry(1, 1, 1, 8), D8 = new THREE.CylinderGeometry(1, 1, 1, 10), S6 = new THREE.SphereGeometry(1, 6, 4), S8 = new THREE.SphereGeometry(1, 8, 5);
+  // the still boardwalk (up, along the top, down to the water) and the sand bank at the start, in the area's batch
+  const WOOD = ['#d9a86a', '#c8955a'], plank = (x0, y0, z0, x1, y1, z1, c) => { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dz), yaw = Math.atan2(-dz, dx), pitch = Math.atan2(dy, L);
+    b.put(BOX, (x0 + x1) / 2, (y0 + y1) / 2 - .05, (z0 + z1) / 2, c, [Math.hypot(L, dy), .1, 2.3], [0, yaw, pitch]);
+    for (const e of [-1.15, 1.15]) b.put(BOX, (x0 + x1) / 2 - Math.sin(yaw) * e, (y0 + y1) / 2 + .02, (z0 + z1) / 2 + Math.cos(yaw) * e, '#ffffff', [Math.hypot(L, dy), .12, .08], [0, yaw, pitch]); };
+  plank(B0, 0, ZB, B1, HB, ZB, WOOD[0]); plank(B1, HB, ZB, B2, HB, ZB, WOOD[1]); plank(B2, HB, ZB, B3, h(B3), ZB, WOOD[0]); plank(B3, h(B3), ZB, WX, 0, zAt(WX), WOOD[0]);
+  for (const x of [B1 + .4, B2 - .4]) for (const e of [-1, 1]) b.put(BOX, x, HB / 2, ZB + e, '#a87a48', [.1, HB, .1]);
+  b.put(S6, LSTOP - 1.1, .05, ZB, '#e0c890', [1.4, .7, 1.7]); b.put(S6, LSTOP - .8, .04, ZB + 1.1, '#e8d4a0', [.9, .4, .8]); // (clear of the parrot's last treasure at x +180) // (the sand bank that stops it at the start)
+  // the moving pieces
+  const GORE = ['#ff2e55', '#ffffff', '#ffe11a', '#ffffff', '#1e9bff', '#ffffff']; // (bright and clear)
+  const KINDS = [['shell', '#ffb4c8', .55], ['star', '#ff8a3a', .3], ['hat', '#9a5ad8', .2], ['shell', '#d8b4ff', .7], ['star', '#ffc21c', .45], ['hat', '#3fc8a0', .2], ['shell', '#fff1dc', .4]];
+  const PX = [s - 31, s - 27, s - 23, s - 18, s - 13, s - 9, s - 5];
+  const crabDef = (sc, hat) => big(b2 => { b2.put(hat ? S8 : S6, 0, 0, 0, '#ff5a3a', [.32, .14, .24]); for (const e of [-.08, .08]) { b2.put(C5, e, .14, .12, '#ff5a3a', [.02, .14, .02]); b2.put(S6, e, .22, .12, '#ffffff', .045); b2.put(OCT, e, .22, .158, '#1a1a2a', .022); }
+    for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) b2.put(C5, sd * (.24 + i * .03), -.06, -.06 + i * .14, '#e84a2a', [.022, .2, .022], [0, 0, sd * 1.1]);
+    if (hat) { b2.put(D8, 0, .17, -.02, '#f2d27a', [.3, .015, .26]); b2.put(C8, 0, .22, -.02, '#f2d27a', [.14, .1, .12]); b2.put(C8, 0, .2, -.02, '#ff7aa8', [.145, .03, .125]); } }, sc);
+  const clawDef = (sd, sc) => big(b2 => { b2.put(C5, 0, .06, 0, '#ff5a3a', [.03, .14, .03], [0, 0, -sd * .6]); b2.put(S6, sd * .06, .16, 0, '#ff6a4a', [.09, .07, .06]); b2.put(S6, sd * .12, .19, 0, '#ff8a6a', [.06, .03, .04], [0, 0, sd * .5]); }, sc);
+  const defs = [
+    b2 => { for (let j = 0; j < 6; j++) { const g = new THREE.SphereGeometry(R, 2, 7, j * Math.PI / 3, Math.PI / 3); b2.put(g, 0, 0, 0, GORE[j], 1, [Math.PI / 2, 0, 0]); g.dispose(); }
+      for (const e of [-1, 1]) b2.put(OCT, 0, 0, e * R * .97, '#ff2e55', [.24, .24, .06]); }, // 0: the ball (gores round the axis that faces the camera)
+    b2 => b2.put(D8, 0, 0, 0, '#c9b07a', [1, .01, 1]), // 1: its soft shadow on the sand
+    ...KINDS.map(([kind, c]) => big(b2 => { // 2..8: what sticks to it (each built lying on the sand, its top pointing out)
+      if (kind === 'shell') { b2.put(S6, 0, .04, 0, c, [.2, .08, .16]); for (let i = -1; i <= 1; i++) b2.put(BOX, i * .07, .1, 0, '#ffffff', [.018, .02, .15], [0, i * .3, 0]); }
+      else if (kind === 'star') for (let a = 0; a < 5; a++) { const r = a * 1.2566; b2.put(BOX, Math.cos(r) * .13, .035, -Math.sin(r) * .13, c, [.28, .06, .09], [0, r, 0]); }
+      else { b2.put(CONE, 0, .2, 0, c, [.13, .4, .13]); b2.put(C8, 0, .14, 0, '#ffd23f', [.105, .05, .105]); b2.put(S6, 0, .42, 0, '#ffffff', .055); } }, 1)),
+    crabDef(1.6), crabDef(1.6), // 9, 10: the little crabs who wear the party hats
+    crabDef(3.8, true), clawDef(-1, 3.8), clawDef(1, 3.8), // 11, 12, 13: the big crab in its sun hat, and its claws
+  ];
+  const M = movers(defs, MID, 5, -1.5, 36, [0]); k.add(M.mesh); for (const g of [C5, C8, D8, S6, S8]) g.dispose();
+  const HAT = [2, 5], CRAB = { 2: 9, 5: 10 };
+  const st = { bx: START, vx: 0, hy: 0, hv: 0, roll: 0, ph: 'roll', t: 0, splashes: 0, kicks: 0, pushes: 0 };
+  const picks = KINDS.map(([kind, , zo], i) => ({ i, kind, x: PX[i], z: ZB + zo, on: false, th: 0, hop: -1, crabZ: ZB }));
+  let said = false, saidShell = false, saidHat = false, decorated = false, active = true, crabT = -1, from = 0, tx = START, now = 0;
+  const ballY = () => h(st.bx) + R + st.hy;
+  const tap = hitBox(k, START, R, ZB, 2.4, 2.4, 2.4, () => { if (Math.abs(P.x - st.bx) < 6) kick(); });
+  const kick = () => { if (st.ph !== 'roll' || P.layer !== 'space') return; let dir = Math.sign(st.bx - P.x); if (Math.abs(st.bx - P.x) < .2 || !dir) dir = P.facing || 1;
+    st.vx = dir * 10; st.hv = Math.max(st.hv, 4.2); st.kicks++; active = true; S.boing(); S.tone(240, .12, 'sine', .07, .5);
+    k.api.burst(st.bx - dir * R, .3, ZB + .3, ['#fff1dc', '#e8d4a0'], 8, 1.4); if (st.kicks === 1) k.say('🏐 A BIG kick! Look at it go!', true); };
+  // (the 🐾 spot is the side of the ball she touches: the kick is offered while she pushes it, and from up to 3.2 m short of it)
+  k.G.interact.push({ get x() { return st.bx - (st.bx >= P.x ? 1 : -1) * (R + .3); }, y: 0, layer: 'space', icon: '🏐', action: 'Kick the ball', ownRing: true, hintY: 2.2, need: () => st.ph === 'roll' && st.bx < B0, run: kick });
+  const sticker = (q, cx, cy, cz) => { const a = q.th + st.roll, r = R + .02, zo = q.z - ZB, rr = Math.sqrt(Math.max(.05, r * r - zo * zo));
+    M.set(2 + q.i, cx - Math.sin(a) * rr, cy + Math.cos(a) * rr, cz + zo, 1.5 * DS, 1.5 * DS, 1.5 * DS, 0, a); }; // (half as big again on the ball, so they read from the camera)
+  const placeAll = () => { const x = st.bx, y = ballY(), z = zAt(x);
+    M.set(0, x, y, z, 1, 1, 1, 0, st.roll); M.shade(0, st.roll, .8, .3);
+    const gy = st.ph === 'roll' ? h(x) : st.ph === 'fly' ? 0 : -9, up = Math.max(0, y - R - gy); if (gy > -1) M.set(1, x, gy + .02, z, R * .95 / (1 + up * .35), 1, R * .8 / (1 + up * .35)); else M.hide(1);
+    for (const q of picks) { if (q.on) sticker(q, x, y, z);
+      else if (q.hop >= 0) { const u = Math.min(1, q.hop / .35), ey = y + R + .02; const sc = DS * (1 + .5 * u); M.set(2 + q.i, q.x + (x - q.x) * u, .5 + (ey - .5) * u + Math.sin(u * Math.PI) * 1.2, q.crabZ + (z + q.z - ZB - q.crabZ) * u, sc, sc, sc, 0, 0); }
+      else if (q.kind === 'hat') M.set(2 + q.i, q.x, .5, q.crabZ + .02, DS, DS, DS, 0, -.15);
+      else M.set(2 + q.i, q.x, 0, q.z, DS, DS, DS, 0, 0); }
+    for (const i of HAT) { const q = picks[i], cz = q.crabZ, wave = q.crabZ < ZB - .5 ? Math.sin(now * 9 + i) * .25 : 0; M.set(CRAB[i], q.x, .12 + Math.abs(wave) * .2, cz, 1, 1, 1, 0, wave * .3); } };
+  const resetPicks = () => { for (const q of picks) { q.on = false; q.hop = -1; q.crabZ = ZB; } decorated = false; };
+  placeAll(); M.flush();
+  const stuck = q => { S.tone(700 + picks.filter(p => p.on).length * 90, .1, 'triangle', .05, 1.6); k.api.burst(q.on && q.kind === 'hat' ? st.bx : q.x, q.kind === 'hat' ? ballY() + R : .3, q.z, ['#ffffff', '#ffd23f'], 6, 1);
+    if (!saidShell && q.kind !== 'hat') { saidShell = true; k.say(q.kind === 'shell' ? '🐚 A shell stuck to your ball!' : '⭐ A starfish stuck to your ball!', true); }
+    else if (!saidHat && q.kind === 'hat') { saidHat = true; k.say('🎉 The little crab gave your ball its party hat!', true); }
+    if (picks.every(p => p.on) && !decorated) { decorated = true; S.chime(); k.say('🎉 Your ball is all decorated! Shells, starfish and party hats! Push it all the way to the water!', true); k.disc('beachball_decorated'); } };
+  const splash = () => { st.ph = 'splash'; st.t = 0; st.splashes++; st.vx = 0; S.noise(.9, 250, 2600, .08); S.tone(160, .4, 'sine', .07, .5);
+    for (let j = 0; j < 4; j++) k.api.burst(SX + (j - 1.5) * .4, .4 + j * .2, ZW, [['#ff4a5a', '#ffd23f'], ['#3fa8ff', '#ffffff'], ['#5fd0e8', '#ff7aa8'], ['#9fe6ff', '#3fc8a0']][j], 14, 3.2);
+    for (const q of picks) { if (q.on) { const a = q.th + st.roll; k.api.burst(SX - Math.sin(a) * R, R * .5 + Math.cos(a) * R, ZW, ['#ffffff', '#bff4ff'], 3, 1.2); } q.on = false; q.hop = -1; } // (the sea washes them back to the beach)
+    k.say('💦 SPLASH! Your beach ball floats on the water: it is full of air, and air is lighter than water!', true); k.disc('beachball_splash'); };
+  k.U.push((dt, t) => { if (!near(P, MID, 45)) return; dt = Math.min(dt, .05); now = t;
+    if (!said && Math.abs(P.x - st.bx) < 7) { said = true; k.say('🏐 A giant beach ball! Walk into it and push it along the sand!', true); }
+    const d = st.bx - P.x, dir = Math.sign(d) || 1, touch = st.ph === 'roll' && !P.ride && Math.abs(d) < R + .3 && P.y < h(st.bx) + R * 1.05 && (P.grounded || P.y < h(st.bx) + .4); // (above its middle she goes over its soft top, and a jump passes softly over it: it never pushes while she is in the air)
+    if (!active && !touch && st.ph === 'roll') return; // (resting, and she is not touching it: nothing to do)
+    let moved = false;
+    if (st.ph === 'roll') {
+      if (touch) { const vt = Math.abs(P.vx) * 1.25 + .6, toward = P.vx * dir > .3;
+        if (toward && st.vx * dir < vt) { const imp = vt - st.vx * dir; st.vx = dir * vt; st.hv = Math.max(st.hv, Math.min(2.6, imp * .45)); st.pushes++; if (imp > 1.2) S.tone(200 + imp * 20, .14, 'sine', .06, .55); }
+        else if (!toward && st.vx * dir < -.2) { st.vx = -st.vx * .35; S.tone(180, .08, 'sine', .04, .6); } // (it rolls into her: a soft bump back, she is never moved)
+        if (toward) st.bx = P.x + dir * (R + .3); }
+      const prev = st.bx; st.vx += -9.8 * slope(st.bx) * .71 * dt; st.vx *= Math.exp(-dt * (h(st.bx) > 0 ? .3 : .9)); st.bx += st.vx * dt;
+      if (st.bx < LSTOP) { st.bx = LSTOP; st.vx = Math.abs(st.vx) * .3; if (st.vx > .3) S.tone(150, .1, 'sine', .04, .6); }
+      st.roll -= (st.bx - prev) / R;
+      for (const q of picks) if (!q.on && q.hop === -1) { if (q.kind === 'hat') { if (Math.abs(st.bx - q.x) < 3.6) { q.hop = 0; S.tone(1200, .06, 'square', .03, .6); } } // (the crab sees it coming: its hat hops on, it scuttles aside)
+        else if ((prev - q.x) * (st.bx - q.x) <= 0 && prev !== st.bx) { q.on = true; q.th = Math.PI - st.roll; stuck(q); } } // (it sticks where the ball touches it)
+      if (st.bx >= WX - .1) splash(); moved = true; }
+    for (const q of picks) if (q.hop >= 0) { q.hop += dt; q.crabZ = Math.max(ZB - 1.9, q.crabZ - dt * 8); if (q.hop >= .35) { q.hop = -1; q.on = true; q.th = -st.roll; stuck(q); } moved = true; }
+    if (st.ph === 'roll') { st.hv -= 14 * dt; st.hy += st.hv * dt; if (st.hy <= 0) { if (st.hv < -2) S.tone(170, .1, 'sine', .05, .6); st.hy = 0; st.hv = st.hv < -1.2 ? -st.hv * .42 : 0; } }
+    if (st.ph === 'splash') { st.t += dt; const u = Math.min(1, st.t / .5); st.bx = WX + (SX - WX) * u; st.hy = -R * .55 * u + Math.sin(st.t * 3) * .05; st.hv = 0; st.roll -= dt * .6;
+      if (st.t > 1.3) { st.ph = 'crab'; st.t = 0; S.tone(1300, .07, 'square', .03, .5); } moved = true; }
+    else if (st.ph === 'crab') { st.t += dt; st.hv = 0; const lift = Math.max(0, Math.min(1, (st.t - .7) / .7)); st.hy = -R * .55 + lift * 1.9;
+      if (st.t >= 1.5) { st.ph = 'fly'; st.t = 0; from = SX; tx = Math.abs(P.x - START) < 1.8 ? START - 1.9 : START; S.whoosh(); k.say('🦀 The big crab throws your ball back! Push it again!', true); } moved = true; }
+    else if (st.ph === 'fly') { st.t += dt; const u = Math.min(1, st.t / 2.4); st.bx = from + (tx - from) * u; st.hy = (1 - u) * (1.9 - R * .55) + 32 * u * (1 - u); st.hv = 0; st.roll += dt * 9;
+      if (u >= 1) { st.ph = 'roll'; st.hy = 0; st.hv = 3.4; st.vx = -.6; resetPicks(); S.boing(); k.api.burst(st.bx, .2, ZB, ['#fff1dc', '#e8d4a0'], 10, 1.6); } moved = true; }
+    if (crabT >= 0 || st.ph === 'crab' || st.ph === 'fly') { if (st.ph === 'crab' && crabT < 0) crabT = 0; crabT += dt; const T = crabT, up = Math.min(1, T / .6) * (st.ph === 'fly' ? Math.max(0, 1 - st.t / .8) : st.ph === 'roll' ? 0 : 1), cy = -.9 + up * 1.05, cx = SX + 2.1, cz = ZW - .3, lift = st.ph === 'crab' ? Math.max(0, Math.min(1, (st.t - .7) / .7)) : st.ph === 'fly' ? Math.max(0, 1 - st.t * 3) : 0, wave = st.ph === 'fly' ? Math.sin(T * 10) * .3 : 0;
+      if (up <= 0 && st.ph === 'roll') { crabT = -1; for (const i of [11, 12, 13]) M.hide(i); }
+      else { M.set(11, cx, cy, cz, 1, 1, 1, 0, Math.sin(T * 8) * .05); M.set(12, cx - 1.14, cy + .34, cz + .76, 1, 1 + lift * .8, 1, 0, .4 + lift * 1.4 + wave); M.set(13, cx + 1.14, cy + .34, cz + .76, 1, 1 + lift * .8, 1, 0, -.4 - lift * 1.4 - wave); } moved = true; }
+    if (moved) { placeAll(); tap.position.set(st.bx, ballY(), zAt(st.bx)); M.flush(); }
+    active = st.ph !== 'roll' || Math.abs(st.vx) > .02 || st.hy > 0 || st.hv !== 0 || picks.some(q => q.hop >= 0) || crabT >= 0;
+    if (!active) st.vx = 0; });
+  HOOKS.beachBall = k.G.beachBall = { st, picks: () => picks.map(q => ({ kind: q.kind, x: q.x, on: q.on })), START, LSTOP, B0, WX, SX, PX, kick, get y() { return ballY(); }, get z() { return zAt(st.bx); }, mesh: M.mesh, R };
 }

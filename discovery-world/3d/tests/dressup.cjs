@@ -5,7 +5,7 @@
 //     takes it off; a thing in the same place swaps the one worn there; things in different places are worn together;
 //   • the hat sits above the eyes, glasses at the eyes, necklaces below them; nothing is huge;
 //   • the red button takes everything off; outfits are saved for each friend (after a reload too);
-//   • surprises show greyed with a 🎁 and cannot be worn until found on their planet;
+//   • surprises show as a gift box with their place's picture and cannot be worn until found there;
 //   • the layout on an iPhone, a small Android phone and an iPad (landscape): the panel fits, big buttons, nothing covers
 //     her friend (the camera puts it close up on the free side), the ✔ is clear of everything.
 // Saves a picture of each friend dressed (screenshots/dress-<friend>.jpg) and of the menu (screenshots/dress-menu-*.jpg).
@@ -41,9 +41,9 @@ console.log('PART: ' + (FRIENDS.length === KINDS.length && REST ? 'all' : [FRIEN
   await page.locator('#dressPanel .dTab[aria-label="hats"]').tap(); await sleep(300);
   const helmet = page.locator('#dressPanel .dItem[aria-label="helmet"]'); const lockedCls = await helmet.evaluate(el => el.className);
   await helmet.tap(); await sleep(300); const helmetOn = await ev(() => !!(__DDW3.G.me().parts.worn || {}).head);
-  check('a surprise not found yet shows its picture greyed with a 🎁, and tapping it does not put it on', /locked/.test(lockedCls) && !helmetOn, lockedCls);
+  check('a surprise not found yet shows as a gift box with its planet\'s picture, and tapping it does not put it on', /locked/.test(lockedCls) && !helmetOn, lockedCls);
   }
-  await ev(() => { for (const pl of ['moon', 'saturn', 'pluto', 'neptune', 'mars', 'jupiter', 'venus', 'uranus']) __DDW3.G.dress.find(pl); __DDW3.G.dress.render(); });
+  await ev(() => { for (const pl of ['moon', 'saturn', 'pluto', 'neptune', 'mars', 'jupiter', 'venus', 'uranus']) __DDW3.G.dress.find(pl); for (const id of __DDW3.G.dress.surprises()) __DDW3.world.wearFound[id] = true; /* (and the gift boxes' things: tests/dress-gifts.cjs opens the boxes themselves) */ __DDW3.G.dress.render(); });
   const outfits = [{ hats: 'crown', glasses: 'heartglasses', necklaces: 'necklace', wings: 'wings' }, { bows: 'bow', glasses: 'sunglasses', necklaces: 'scarf', wings: 'cape' }];
   for (const kind of FRIENDS) { const n = KINDS.indexOf(kind); // (the same outfit for each friend however the run is split)
     await page.locator(`#dressPanel .dKid[aria-label="${kind}"]`).tap(); await sleep(700);
@@ -139,8 +139,8 @@ console.log('PART: ' + (FRIENDS.length === KINDS.length && REST ? 'all' : [FRIEN
   await page.setViewportSize({ width: 844, height: 390 });
   // reload: outfits kept for each friend
   await ev(() => __DDW3.save()); await page.reload(); await page.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await page.locator('#playBtn').tap(); await sleep(2500);
-  const kept = await ev(() => { const P = __DDW3.G.me().parts; return { kind: __DDW3.player.creature, worn: Object.keys(P.worn || {}).filter(k => P.worn[k]).length, cosmo: JSON.stringify((__DDW3.world.wear || {}).cosmo || {}), found: Object.keys(__DDW3.world.wearFound || {}).length }; });
-  check('after a reload, Pip is still dressed, Cosmo stays as she left it (nothing on), and the surprises stay found', kept.kind === 'pip' && kept.worn === 4 && kept.cosmo === '{}' && kept.found === 8, JSON.stringify(kept));
+  const kept = await ev(() => { const P = __DDW3.G.me().parts; return { kind: __DDW3.player.creature, worn: Object.keys(P.worn || {}).filter(k => P.worn[k]).length, cosmo: JSON.stringify((__DDW3.world.wear || {}).cosmo || {}), found: Object.keys(__DDW3.world.wearFound || {}).length, all: __DDW3.G.dress.surprises().length }; });
+  check('after a reload, Pip is still dressed, Cosmo stays as she left it (nothing on), and the surprises stay found', kept.kind === 'pip' && kept.worn === 4 && kept.cosmo === '{}' && kept.found === kept.all, JSON.stringify(kept));
   await page.locator('#dressBtn').tap(); await sleep(600); await page.locator('#dressDone').tap(); await sleep(600);
   check('the ✔ closes the menu and the game goes on', !(await page.locator('#dressPanel.show').count()) && await ev(() => !document.body.classList.contains('dressing') && !__DDW3.G.dressOpen));
   }

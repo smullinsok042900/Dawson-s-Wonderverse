@@ -2,6 +2,7 @@
 // walk about and ▼ helps at the bunk (sleep), the air machine (pump it full) and the little garden (water it to a strawberry).
 // usage: NODE_PATH=$(npm root -g) node tests/moon-home.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), drawn = !/norender/.test(process.env.DDW_FLAGS || '');
@@ -31,8 +32,8 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('▼ three times waters it until a strawberry grows', await until(() => __DDW3.world.disc.has('moonhomeplant') && __DDW3.G.moonHome.berry.visible, null, 15000));
   check('all three done: the cheer', await until(() => __DDW3.world.disc.has('moonhomeall'), null, 15000));
   if (drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'moon-home.jpg'), type: 'jpeg', quality: 85 });
-  await page.keyboard.press(' ');
-  check('JUMP goes back out of the door (the dome closes)', await until(() => !__DDW3.player.ride && !__DDW3.G.moonHome.on && Math.abs(__DDW3.player.z) < .01, null, 10000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); }
+  check('🏁 goes back out of the door (the dome closes)', await until(() => !__DDW3.player.ride && !__DDW3.G.moonHome.on && Math.abs(__DDW3.player.z) < .01, null, 10000));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('going inside makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

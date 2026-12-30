@@ -113,3 +113,9 @@ test('older database rules: the look is dropped first, the outfit only if the ru
   // no look chosen: nothing to drop
   f = {}; const plain = { ...st, d: null }; assert.deepEqual(await writeState(f, rules([...base, 'a', 'b', 'dk']), plain), plain); assert.deepEqual(f, {});
 });
+
+test('a high five rides in the wave the rules accept ("h5:<id>"), and nothing else does', async () => {
+  const { sanitizeEvent } = await import('../src/shared.js');
+  const e = sanitizeEvent({ t: 'wave', to: 'h5:abc-12', by: 'x', at: 1 }); assert.ok(e && e.h5 && e.to === 'h5:abc-12');
+  assert.ok(!sanitizeEvent({ t: 'wave', to: 'h5:<b>' }).h5); assert.ok(!sanitizeEvent({ t: 'wave', to: 'hi:abc' }).h5);
+});

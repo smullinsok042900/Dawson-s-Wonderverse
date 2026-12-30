@@ -3,6 +3,7 @@
 // itself home.
 // usage: NODE_PATH=$(npm root -g) node tests/mars-rover.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -33,7 +34,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   }
   check('🐾 beside each shiny rock scoops it up; all four: "You found all the Mars rocks!"', !said0 && await until(() => __DDW3.world.disc.has('roverrocks'), null, 15000));
   if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'mars-rover.jpg'), type: 'jpeg', quality: 85 });
-  await page.keyboard.press(' '); check('JUMP hops off onto the ground', await until(() => !__DDW3.player.ride && __DDW3.player.y < .5, null, 8000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('🏁 hops off onto the ground', await until(() => !__DDW3.player.ride && __DDW3.player.y < .5, null, 8000));
   await ev(x => { __DDW3.player.x = x; }, X + 150);
   check('left far away, the rover drives itself home', await until(x => Math.abs(__DDW3.G.interact.find(i => i.disc === 'rover').x - x) < .2, x0, 90000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

@@ -2,6 +2,7 @@
 // ◀ ▶ walk round a step, JUMP hops up, ▼ hops down; a star on each of the five steps; the top: "You climbed the six-sided storm!".
 // usage: NODE_PATH=$(npm root -g) node tests/saturn-hexclimb.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -27,8 +28,8 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the top: she stands on the dark eye of the storm', await until(() => __DDW3.player.ride && __DDW3.player.ride.top && __DDW3.world.disc.has('saturnhextop'), null, 10000));
   if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'saturn-hexclimb.jpg'), type: 'jpeg', quality: 85 });
   await page.keyboard.down('ArrowDown'); await sleep(400); await page.keyboard.up('ArrowDown'); check('▼ hops back down a step', await until(() => __DDW3.player.ride && !__DDW3.player.ride.top && __DDW3.player.ride.k === 4, null, 10000));
-  await sleep(800); await page.keyboard.press(' '); await sleep(900); await page.keyboard.press(' ');
-  check('JUMP from the top hops her back onto the path', await until(() => !__DDW3.player.ride && __DDW3.player.z === 0 && __DDW3.player.y < .3, null, 10000));
+  await sleep(800); await page.keyboard.press(' '); await until(() => __DDW3.player.ride && __DDW3.player.ride.top && __DDW3.player.ride.hop <= 0, null, 20000); { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); }
+  check('🏁 on the top hops her back onto the path', await until(() => !__DDW3.player.ride && __DDW3.player.z === 0 && __DDW3.player.y < .3, null, 10000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

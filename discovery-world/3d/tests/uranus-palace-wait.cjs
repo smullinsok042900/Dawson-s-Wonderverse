@@ -3,6 +3,7 @@
 // keeps the ones she already rang and the next crystal glows to show her.
 // usage: NODE_PATH=$(npm root -g) node tests/uranus-palace-wait.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -16,13 +17,13 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await put(TX); await sleep(3000);
   check('the Ice Palace is there', await until(() => !!__DDW3.G.icePalace, null, 60000));
   const sit = () => ev(() => __DDW3.G.interact.find(i => i.disc === 'uranusthrone').run());
-  // 1) the throne waits: still sitting after 6 seconds, then the real JUMP (space) hops her down
+  // 1) the throne waits: still sitting after 6 seconds, then the real 🏁 hops her down
   await put(TX); await sleep(500); await sit();
   check('tapping the throne sits her on it', await until(() => __DDW3.player.ride && __DDW3.player.ride.type === 'throne', null, 5000));
   await sleep(6000);
   check('she is still on the throne after 6 seconds (it waits for her)', await ev(() => !!(__DDW3.player.ride && __DDW3.player.ride.type === 'throne' && __DDW3.player.ride.hinted)));
-  await page.keyboard.press(' ');
-  check('the real JUMP hops her down', await until(() => !__DDW3.player.ride && __DDW3.player.y < .3, null, 5000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); }
+  check('the real 🏁 hops her down', await until(() => !__DDW3.player.ride && __DDW3.player.y < .3, null, 5000));
   // 2) the real ◀ ▶ also hops her down
   await put(TX); await sleep(500); await sit(); await until(() => __DDW3.player.ride && __DDW3.player.ride.type === 'throne', null, 5000); await sleep(1500);
   await page.keyboard.down('ArrowRight'); const off = await until(() => !__DDW3.player.ride, null, 5000); await page.keyboard.up('ArrowRight');

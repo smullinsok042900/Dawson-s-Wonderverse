@@ -17,6 +17,7 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
   const goPlace = (p, id) => p.evaluate(id => __DDW3.G.space.goTo(__DDW3.G.space.places.findIndex(q => q[0] === id)), id);
   const onPlace = (p, id) => until(p, id => __DDW3.player.layer === 'space' && __DDW3.G.space.here() === id, id, 180000);
   const friend = (p, id) => p.evaluate(id => { const o = __DDW3.G.mp.others.get(id); if (!o || !o.model) return null; const st = o.interp.at(performance.now()); const R = o.model.root; return { vis: R.visible, x: R.position.x, z: R.position.z, st: st && { x: st.x, z: st.z, l: st.l }, boat: !!(o.boat && o.boat.visible), pets: o.petModels.map(q => q.root.visible) }; }, id);
+  const stand = (p, x) => p.evaluate(x => { const P = __DDW3.player; P.ride = null; P.x = x; P.y = 0; P.z = 0; P.vx = 0; P.grounded = true; }, x);
   const relayState = id => { for (const r of relay.rooms.values()) { const me = r.get(id); if (me) return me.state; } return null; };
   try {
     const A = await open(), B = await open();
@@ -69,10 +70,27 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     check('…tapping it flies A to the friend\'s planet, and A sees B there', await onPlace(A, 'mercury') && await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible; }, idB, 60000));
 
     // ---- tickle: A taps B's creature: B gets the tickle (hearts and a giggle), A's own creature is not the one tickled
+    const bxM = await B.evaluate(() => __DDW3.player.x); await stand(A, bxM - 4); /* (a tap from further away than a high five) */ await until(A, ([id, x]) => { const o = __DDW3.G.mp.others.get(id), st = o && o.interp.at(performance.now()); return st && Math.abs(st.x - x) < .3 && Math.abs(__DDW3.player.x - x) > 3; }, [idB, bxM], 20000);
     await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); o.model.root.userData.tap({ point: o.model.root.position }); }, idB);
     check('A taps B: B is tickled (on B\'s screen)', await until(B, () => /tickles you/.test(document.getElementById('toast').textContent), null, 20000));
     check('a friend\'s creature is tappable and is not taken for my own creature', await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id); let mine = false; o.model.root.traverse(q => { if (q.userData.creature) mine = true; }); return !mine && __DDW3.G.taps.includes(o.model.root); }, idB));
 
+    // ---- HIGH FIVE: A walks right up to B (▶), then taps B on the screen: both raise a paw, a clap and sparkles, on both phones
+    await stand(A, bxM - 3); await A.keyboard.down('ArrowRight'); await until(A, x => __DDW3.player.x > x - 1.3, bxM, 20000); await A.keyboard.up('ArrowRight');
+    await until(A, () => Math.abs(__DDW3.player.vx) < .05, null, 10000); await A.evaluate(() => { document.getElementById('toast').textContent = ''; }); await B.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    const close = await until(A, id => { const o = __DDW3.G.mp.others.get(id), st = o && o.interp.at(performance.now()); return st && o.model.root.visible && Math.abs(st.x - __DDW3.player.x) < 1.6; }, idB, 20000);
+    await new Promise(r => setTimeout(r, 1300)); /* (the tickle above: one tap game per 1.2 s) */
+    const onScreen = id => { const o = __DDW3.G.mp.others.get(id), c = __DDW3.camera, v = o.model.root.getWorldPosition(new __DDW3.THREE.Vector3()); v.y += .9; c.updateMatrixWorld(); v.project(c); return Math.abs(v.x) < .8 && Math.abs(v.y) < .8 && v.z < 1; };
+    await until(A, onScreen, idB, 20000); /* (the camera can still be settling after the flight to this planet) */
+    const pt = await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id), c = __DDW3.camera, w = o.model.root.getWorldPosition(new __DDW3.THREE.Vector3()), v = w.clone(); v.y += .9; c.updateMatrixWorld(); v.project(c); const r = __DDW3.renderer.domElement.getBoundingClientRect(); const k = q => Math.round(q * 100) / 100; return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, w: [k(w.x), k(w.y), k(w.z)], cam: [k(c.position.x), k(c.position.y), k(c.position.z)], me: [k(__DDW3.player.x), k(__DDW3.player.y), k(__DDW3.player.z)], fov: c.fov, aspect: k(c.aspect), view: [r.width, r.height] }; }, idB);
+    await A.touchscreen.tap(pt.x, pt.y);
+    check('A walks right up to B and taps B on the screen: a high five (✋, B raises a paw) on A\'s phone, not a tickle', close && await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.fives === 1 && /High five/.test(document.getElementById('toast').textContent) && o.model.anim.act === 'wave'; }, idB, 20000), JSON.stringify({ close, pt, f: await friend(A, idB), ax: await A.evaluate(() => __DDW3.player.x) }));
+    check('…and on B\'s phone: B sees A raise a paw and gets the high five too (✋, B\'s own paw up), no tickle', await until(B, id => { const o = __DDW3.G.mp.others.get(id); return o && o.fives === 1 && /High five/.test(document.getElementById('toast').textContent) && __DDW3.G.anim.act === 'wave'; }, idA, 20000) && !(await B.evaluate(() => /tickles/.test(document.getElementById('toast').textContent))));
+    // …and standing right on top of B (the finger meets both creatures): still a high five, not a tickle of A's own creature
+    await stand(A, bxM + .05); await sleep(1300); await until(A, onScreen, idB, 20000); const f0 = await A.evaluate(id => __DDW3.G.mp.others.get(id).fives || 0, idB); await A.evaluate(() => { document.getElementById('toast').textContent = ''; });
+    const pt2 = await A.evaluate(id => { const o = __DDW3.G.mp.others.get(id), c = __DDW3.camera, v = o.model.root.getWorldPosition(new __DDW3.THREE.Vector3()); v.y += .9; c.updateMatrixWorld(); v.project(c); const r = __DDW3.renderer.domElement.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, idB);
+    await A.touchscreen.tap(pt2.x, pt2.y);
+    check('…standing right on top of B, a tap on B is a high five too (not a tickle of A\'s own creature)', await until(A, ([id, f0]) => { const o = __DDW3.G.mp.others.get(id); return o && (o.fives || 0) === f0 + 1 && /High five/.test(document.getElementById('toast').textContent); }, [idB, f0], 20000) && !(await A.evaluate(() => /tickles/i.test(document.getElementById('toast').textContent))), JSON.stringify({ pt2, ax: await A.evaluate(() => __DDW3.player.x), bx: bxM }));
     // ---- SHARED MOMENTS: on Venus, A wakes a volcano in the Volcano Garden: B, 6 m away, sees it (and a 👋 over A); not
     //      when B is 60 m away; and B gets no discovery from A's volcano (only pictures and sounds)
     for (const p of [A, B]) await goPlace(p, 'venus'); await onPlace(A, 'venus'); await onPlace(B, 'venus');
@@ -99,6 +117,10 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     await B.keyboard.press('e'); const onC = await until(B, () => __DDW3.player.ride && __DDW3.player.ride.type === 'carousel', null, 20000);
     const hi = onC ? await B.evaluate(() => __DDW3.player.ride.i) : -1;
     check('B rides the carousel (🐾): A sees B sitting on that same horse of A\'s carousel', onC && await until(A, ([id, i]) => { const o = __DDW3.G.mp.others.get(id); if (!o || !o.model || !o.model.root.visible) return false; const V = new o.model.root.position.constructor(); __DDW3.G.carousel.mounts[i].seat.getWorldPosition(V); return V.distanceTo(o.model.root.position) < .3; }, [idB, hi], 30000), JSON.stringify({ onC, hi, f: await friend(A, idB) }));
+    await tp(A, 150); await tp(B, 160); await until(B, () => !!__DDW3.G.interact.find(i => i.disc === 'wheel' || Math.abs(i.x - 160) < .5), null, 60000);
+    await B.keyboard.press('e'); const onF = await until(B, () => __DDW3.player.ride && __DDW3.player.ride.type === 'wheel' && __DDW3.player.ride.phase === 'ride', null, 60000);
+    const fi = onF ? await B.evaluate(() => __DDW3.player.ride.i) : -1;
+    check('B rides the Ferris wheel (🐾): A sees B sitting in that car of A\'s own wheel', onF && await until(A, ([id, i]) => { const o = __DDW3.G.mp.others.get(id); if (!o || !o.model || !o.model.root.visible) return false; const V = new o.model.root.position.constructor(); __DDW3.G.wheelSeat(i, V); return V.distanceTo(o.model.root.position) < .3; }, [idB, fi], 30000), JSON.stringify({ onF, fi, f: await friend(A, idB) }));
     const kx = await B.evaluate(() => { const k = __DDW3.G.interact.find(i => i.disc === 'kart'); return k ? k.x : null; });
     await tp(A, kx - 4); await tp(B, kx); await B.keyboard.press('e'); const inK = await until(B, () => __DDW3.player.ride && __DDW3.player.ride.type === 'kart', null, 20000);
     check('B drives a kart (🐾): A sees B in a kart of B\'s own design, under B as B goes', inK && await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && o.rideM && o.rideM.visible && /^!k/.test(o.rideKey) && Math.hypot(o.rideM.position.x - o.model.root.position.x, o.rideM.position.z - o.model.root.position.z) < .5 && Math.abs(o.rideM.position.y - (o.model.root.position.y - .5)) < .3; }, idB, 30000), JSON.stringify({ inK, f: await friend(A, idB) }));

@@ -8,6 +8,8 @@
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
 import { holdButtons } from './hold-sure.js';
 import { BOING, BOING_T, boingY } from './boing.js';
+import { cueOf, cueShows, firstThing, SPEAK } from './ridecue.js';
+import { canGetOff, pawDoes, pawPicture } from './getoff.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -49,7 +51,7 @@ import { initBubbles } from './bubbles.js';
 import { freeObject, freeLater } from './dispose.js'; // (build 107) free creatures that are put away
 import { creatureMesh as lifeMesh, PET_KINDS as LIFE_PETS } from './planet-life.js'; // (build 107) for the pet pictures and tests // (build 106) magic bubbles in Play Together
 import { cleanPattern } from './dress-patterns.js'; // (dress-up expansion: patterns on her colour)
-import { cleanClothes } from './dress-clothes.js'; // (dress-up, second slice: clothes)
+import { cleanClothes, clothesItem } from './dress-clothes.js'; // (dress-up, second slice: clothes)
 import { EYE_COLOURS, wearClothes, knownMeasure, lookStyle, savedLook, wear, tickWorn, initDressUp, FOUND as WEAR_FOUND, ITEMS as WEAR_ITEMS, accessoryMesh, CATS as WEAR_CATS } from './accessories.js'; // (build 101) dress-up
 import { initMultiplayer } from './multiplayer.js';
 import { windTime, assetsReady, landmarksReady } from './assets.js';
@@ -187,7 +189,9 @@ function speak(msg) {
   const text = msg.replace(/\(.*?\)/g, '');
   if (performance.now() - lastSpeak < 900) return; lastSpeak = performance.now();
   if (G.learning && G.learning.isOpen()) return; // (the learning games do their own talking)
-  voice.speak(text);
+  // (one thing at a time: ridecue.js) a ride's first words come just before or after she sits down, so look once this
+  // step is done: is she on a ride whose button will glow and be named by itself?
+  queueMicrotask(() => { const R = player.ride, fresh = R && (R !== offRide || performance.now() - offSince < 1500), t = fresh && canCue(R) ? firstThing(text) : text; if (t) voice.speak(t); });
 }
 function discover(id, msg) { if (id === 'fluffkin') adventures?.event({type:'activity',id:'fluff_found'}); if (id === 'fluffhome') adventures?.event({type:'activity',id:'fluff_home'}); if (world.disc.has(id)) return false; world.disc.add(id); if (msg) toast('✨ ' + msg); Sound.chime(); player.happy = 1.4; if (creature) creature.cheer(); burst(player.x, player.y + 2.2, player.z, undefined, 18); save(); return true; }
 function updateCounters() {
@@ -299,7 +303,7 @@ const meadow = buildMeadow(G, { scene, world, Sound, burst: (x, y, z, c, n, sp) 
 G.startKart = () => {
   const P = player; if (P.ride || P.layer !== '' || P.x < KART.garage - 5 || P.x > KART.flag + 5 || P.y > .5) { Sound.click(); return; }
   P.ride = { type: 'kart', u: 0, v: 2, lap: 0, hop: 0, hopV: 0 }; P.vx = P.vy = 0; Sound.whoosh(); Sound.tone(220, .5, 'sawtooth', .03, 2.2);
-  discover('kart', 'Vroom! Hold ▶ to go faster, ◀ to slow down. JUMP hops, PAW parks.');
+  discover('kart', 'Vroom! Hold ▶ to go faster, ◀ to slow down. JUMP hops, the flag parks.');
 };
 function parkKart() { const P = player; if (!P.ride || P.ride.type !== 'kart') return; karts.honk(); P.ride = null; P.y = 0; P.vy = 0; P.vx = 0; P.grounded = true; P.groundZ = 0; burst(P.x, .5, P.z, ['#fff', '#ffd23f'], 10, 2); }
 const karts = initKarts(G, { scene, world, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), saveSoon: () => saveSoon(), startKart: () => G.startKart(), tap: (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.taps.push(obj); } });
@@ -439,7 +443,7 @@ G.rideWheel = () => {
   W.gondolas.forEach((g, i) => { const r = (TAU - ((W.angle + i / 10 * TAU) % TAU + TAU) % TAU) % TAU; if (r < rem) { rem = r; best = i; } });
   const R = P.ride = { type: 'wheel', i: best, phase: 'wait', rem, turned: 0, t: 0 }; P.vx = P.vy = 0;
   // JUMP: before boarding, changes her mind; in a car near the ground, steps out; higher up, the wheel hurries her car down
-  R.onJump = () => { if (R.phase === 'wait') { P.ride = null; P.grounded = true; } else if (R.phase === 'ride') { if (P.y < 2.5) { R.phase = 'off'; R.t = 0; } else R.hurry = true; } }; Sound.chime(); discover('wheel', 'Up, up, up on the Ferris wheel!');
+  R.getOff = () => { if (R.phase === 'wait') { P.ride = null; P.grounded = true; } else if (R.phase === 'board') R.away = true; /* (hopping in: straight out again) */ else if (R.phase === 'ride') { if (P.y < 2.5) { R.phase = 'off'; R.t = 0; } else R.hurry = true; } }; Sound.chime(); discover('wheel', 'Up, up, up on the Ferris wheel!');
 };
 // where a car's floor spot is right now (from the wheel's angle, so it is exact in the same frame)
 G.wheelSeat = (i, out) => { const W = G.wheel, a = W.angle + i / 10 * Math.PI * 2, f = W.group.position; return out.set(f.x + Math.sin(a) * W.r, f.y - Math.cos(a) * W.r - 1.86, f.z + W.carZ + .1); };
@@ -463,8 +467,8 @@ function replayButton(show, C) { // (build 164) 🔁 RIDE AGAIN: shown for a whi
   replayC = show ? C : null; replayT = show ? 10 : 0; replayBtn.classList.toggle('show', !!show); if (show) G.besidePaw(replayBtn); }
 G.replayTick = dt => { if (replayT > 0 && (replayT -= dt) <= 0) replayButton(false); };
 function coasterButton(show) {
-  if (!coasterBtn) { coasterBtn = document.createElement('button'); coasterBtn.id = 'coasterSkip'; coasterBtn.className = 'pill'; coasterBtn.setAttribute('aria-label', 'get off the roller coaster'); coasterBtn.textContent = '🏁';
-    coasterBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const R = player.ride; if (R && R.type === 'coaster') { R.skip = true; Sound.click(); } }); document.body.appendChild(coasterBtn); }
+  if (!coasterBtn) { coasterBtn = document.createElement('button'); coasterBtn.id = 'coasterSkip'; coasterBtn.className = 'pill'; coasterBtn.setAttribute('aria-label', 'get off the ride'); coasterBtn.textContent = '🏁';
+    coasterBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound.unlocked = true; getOff(); }); document.body.appendChild(coasterBtn); }
   coasterBtn.classList.toggle('show', !!show); if (show) G.besidePaw(coasterBtn);
 }
 G.startCoaster = (C, o = {}) => { const P = player; if (P.ride) return; P.ride = { type: 'coaster', C, i: o.i ?? (C.homeI || 0), seat: o.seat || 0, /* (build 100: riding together: start where a friend's train is, in your own seat) */ clack: 0, said: '', cam: null, look: null, maxY: 0, maxV: 0, t: 0 }; P.vx = P.vy = 0; Sound.chime(); G.coasterRides = (G.coasterRides || 0) + 1; coasterButton(true); if (C.fp) G.playerHidden = true; /* (build 164) first person: she is the rider, the camera is her eyes */ replayButton(false); };
@@ -535,7 +539,7 @@ function updateRide(dt) {
     // (moved by kart.js / train.js)
   } else if (R.type === 'whale') {
     // (build 43) STEER THE SKY WHALE anywhere over the world: ◀ ▶ (or slide sideways) fly left and right, ▲ ▼ (or slide up
-    // and down) fly higher and lower. JUMP hops off and you float gently down. Neighbourhoods load ahead as you fly, like
+    // and down) fly higher and lower. 🏁 hops off and you float gently down. Neighbourhoods load ahead as you fly, like
     // on the train. With no input the whale just hovers and bobs.
     const W = G.whale, g = W.g.position, sd = stick && stick.active ? stick : null;
     const ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, sd.dx / 55)) : 0), iy = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, -sd.dy / 55)) : 0);
@@ -576,7 +580,7 @@ function updateRide(dt) {
       const k = Math.min(1, R.t / .9), e = k * k * (3 - 2 * k), seat = G.wheelSeat(R.i, V);
       const [ax, ay, az] = R.phase === 'board' ? R.from : [seat.x, seat.y, seat.z], [bx, by, bz] = R.phase === 'board' ? [seat.x, seat.y, seat.z] : [160 + 1.9, 0, 0];
       P.x = ax + (bx - ax) * e; P.y = ay + (by - ay) * e + Math.sin(k * Math.PI) * .45; P.z = az + (bz - az) * e; P.facing = R.phase === 'board' ? 1 : 1;
-      if (k >= 1) { if (R.phase === 'board') { R.phase = 'ride'; R.t = 0; Sound.chime(); } else { P.y = 0; P.z = 0; P.ride = null; P.grounded = true; P.jumps = 0; burst(P.x, .4, P.z, ['#fff', '#ffd84a', '#ff9fd0'], 10, 2); return; } }
+      if (k >= 1) { if (R.phase === 'board') { R.phase = R.away ? 'off' : 'ride'; R.t = 0; Sound.chime(); } else { P.y = 0; P.z = 0; P.ride = null; P.grounded = true; P.jumps = 0; burst(P.x, .4, P.z, ['#fff', '#ffd84a', '#ff9fd0'], 10, 2); return; } }
     } else { // once round, all the way to the top and back to the ground
       const st = Math.min(TAU - R.turned, (R.hurry ? 2.4 : .55) * dt); W.angle += st; R.turned += st;
       G.wheelSeat(R.i, V); P.x = V.x; P.y = V.y; P.z = V.z;
@@ -902,7 +906,7 @@ function launchTo(id, go) {
 G.launchTo = id => launchTo(id, true); // (tests: pick and press the button in one go)
 // (build 43) through the rainbow gate at the top of the stairs at either end of the world: into the Sky Kingdom
 G.toSky = () => { const P = player; world.flash = 1; P.layer = ''; P.x = 42; P.y = SKY.y + .05; P.z = SKY.z; P.vx = P.vy = 0; P.grounded = true; P.jumps = 0; P.facing = 1; snapCamera(); Sound.whoosh(); Sound.chime(); toast('🌈 Welcome to the Sky Kingdom!'); discover('skygate', 'The rainbow stairs lead up to the Sky Kingdom!'); saveSoon(); };
-G.tapWhale = () => { const W = G.whale, P = player; if (!P.ride && P.layer === '' && P.y > SKY.y - .6 && Math.abs(P.x - W.g.position.x) < 10) { P.ride = { type: 'whale', u: 0 }; P.vx = P.vy = 0; Sound.whoosh(); discover('whaleride', 'You are riding the sky whale! JUMP to hop off.'); } W.spout = 2.4; Sound.withMusic(() => [0, 4, 7, 4, 2, 0].forEach((n, i) => Sound.bell(NOTES[n % 8] / 2, .05, i * .22))); discover('whale', 'The sky whale sings you a song!'); };
+G.tapWhale = () => { const W = G.whale, P = player; if (!P.ride && P.layer === '' && P.y > SKY.y - .6 && Math.abs(P.x - W.g.position.x) < 10) { P.ride = { type: 'whale', u: 0 }; P.vx = P.vy = 0; Sound.whoosh(); discover('whaleride', 'You are riding the sky whale! Tap the flag to hop off.'); } W.spout = 2.4; Sound.withMusic(() => [0, 4, 7, 4, 2, 0].forEach((n, i) => Sound.bell(NOTES[n % 8] / 2, .05, i * .22))); discover('whale', 'The sky whale sings you a song!'); };
 G.bounceUp = () => { const P = player; if (P.ride || Math.abs(P.x - (UG.shaft[0] + UG.shaft[1]) / 2) > 2.5 || P.y > UG.floor + 1.5) return; P.x = (UG.shaft[0] + UG.shaft[1]) / 2; P.y = UG.floor + 1; P.vy = 13.5; P.grounded = false; Sound.boing(); discover('mushroomup', 'Boing! Back up into the ball pit. Swim to the top!'); };
 G.singCrystal = k => { k.lit = 1; k.cd = 1; Sound.withMusic(() => { Sound.bell(NOTES[k.i % 8] / 2, .06); Sound.bell(NOTES[(k.i + 2) % 8], .025, .08); }); burst(k.x, UG.floor + 1.5, -1.4, [k.c, '#fff'], 10, 2); discover('crystal', 'Singing crystals! Tap them or walk past them.'); };
 G.tapGem = k => { k.spin = 1.5; Sound.twinkle(); Sound.bell(NOTES[(k.i * 2) % 8], .04); burst(k.x, k.y + .5, -.6, [RAINBOW[k.i], '#fff'], 14, 2.5); discover('gem', 'Sparkly gems!'); };
@@ -955,7 +959,7 @@ function stickMove(e) {
 function stickEnd() { keys.left = keys.right = false; keys.scale = 1; stickUI(false); $('knob').style.transform = ''; stick = null; }
 function upAction() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
-  if (P.ride && (P.ride.type === 'whale' || P.ride.stick)) return; // (build 43: on the whale, ▲ flies higher; only JUMP hops off) (build 118: a ride steered with the arrows, e.g. the zip line: ▲ steers, it does not jump)
+  if (P.ride && (P.ride.type === 'whale' || P.ride.stick)) return; // (build 43: on the whale, ▲ flies higher; only 🏁 hops off) (build 118: a ride steered with the arrows, e.g. the zip line: ▲ steers, it does not jump)
   const d = nearDoor(); if (d && d.kind !== 'down') { d.go(); return; } // up at a door goes in/out; at the bottom of stairs or the lift goes up
   if (G.onRinkIce && P.layer === 'space') return; // (build 231) on Uranus's rink ice, ▲ glides away across the ice (it used to jump too, and a high jump let go of the ice)
   jump();
@@ -1072,26 +1076,78 @@ addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null
   }, { capture: true, passive: true });
 }
 
+// GETTING OFF (getoff.js has the rules): the 🏁 button beside 🐾, on every ride that can be left. JUMP never ends a ride.
+let offRide = null, offSince = 0, offShown = null, offCheers = 0;
+function getOff() {
+  const P = player, R = P.ride; if (!started || G.activityOpen || P.stair || !canGetOff(R)) return false;
+  Sound.click(); buzz(10);
+  if (R.type === 'coaster') R.skip = true;
+  else if (R.type === 'kart') parkKart();
+  else if (R.type === 'train') train.hopOff();
+  else if (R.type === 'rocket') { climbOut(G.rockets[R.key]); Sound.jump(1); }
+  else if (R.type === 'climb' || R.type === 'slide') { P.ride = null; P.z = 0; P.vx = P.vy = 0; P.grounded = false; P.floaty = true; }
+  else if (R.getOff) R.getOff();
+  else { const wasWhale = R.type === 'whale'; P.y = Math.max(P.y, 0); const z = P.z; endRide(R.type === 'carousel' ? 3 * P.facing : 0, 7); P.z = wasWhale ? 0 : z; if (wasWhale) { P.floaty = true; toast('🪂 Floating down gently!'); } Sound.jump(1); }
+  return true;
+}
+G.getOff = getOff;
+// once a frame: a new ride shows (or hides) the 🏁 button; a ride left early, high up, floats her down
+function syncGetOff() {
+  const P = player, R = P.ride || null;
+  if (R !== offRide) { if (offRide && offRide.quit && !R) { P.grounded = false; P.floaty = true; } offRide = R; offSince = performance.now(); offCheers = 0; offShown = null; if (R && replayT > 0) replayButton(false); }
+  const show = canGetOff(R); if (show !== offShown) { offShown = show; coasterButton(show); }
+}
+// JUMP (or 🐾) on a ride with no jump of its own: a giggle and sparkles, never the end of the ride. Pressed again: the
+// voice says how to get off, and 🏁 wiggles.
+function rideCheer() {
+  const P = player; Sound.giggle(); burst(P.x, P.y + 1.6, P.z, ['#ff8fc8', '#ffd84a', '#9fe6ff'], 8, 1.8);
+  if (canGetOff(P.ride) && ++offCheers === 2) { toast('🏁 Tap the flag to get off!'); coasterBtn.classList.remove('wiggle'); void coasterBtn.offsetWidth; coasterBtn.classList.add('wiggle'); }
+}
+// WHAT TO TOUCH NOW on a ride (ridecue.js has the rules): the button glows, a hand taps it, the voice names it.
+const CUE_EL = { jump: 'jumpBtn', paw: 'pawBtn', up: 'upBtn', down: 'downBtn', left: 'leftBtn', right: 'rightBtn' };
+let cueBtn = null, cueHand = null, cueRide = null, cueSaid = 0, cueIdle = 0, cueUsed = false, cuePressed = false;
+const canCue = R => !!R && (!!R.cue || !!cueOf(R));
+function showCue(btn) {
+  if (btn === cueBtn) return; if (cueBtn) $(CUE_EL[cueBtn]).classList.remove('cueGlow'); cueBtn = btn;
+  if (!cueHand) { cueHand = document.createElement('div'); cueHand.id = 'cueHand'; cueHand.textContent = '👆'; cueHand.setAttribute('aria-hidden', 'true'); document.body.appendChild(cueHand); }
+  cueHand.classList.toggle('show', !!btn); if (!btn) return;
+  const el = $(CUE_EL[btn]); el.classList.add('cueGlow'); const r = el.getBoundingClientRect(); // (measured once, when it appears)
+  cueHand.style.left = Math.round(r.left + r.width / 2 - 20) + 'px'; cueHand.style.top = Math.round(Math.min(r.top + r.height * .55, innerHeight - 58)) + 'px';
+}
+function syncCue(dt) {
+  const R = player.ride || null; if (R !== cueRide) { cueRide = R; cueSaid = 0; cueIdle = 0; cueUsed = false; cuePressed = false; }
+  if (!R) { if (cueBtn) showCue(null); return; }
+  const cue = cueOf(R), touched = cuePressed || keys.up || keys.down || keys.left || keys.right; cuePressed = false;
+  if (touched) { cueIdle = 0; cueUsed = true; } else cueIdle += dt;
+  const show = cueShows(cue, { idle: cueIdle, used: cueUsed }) && !G.activityOpen; const was = cueBtn; showCue(show ? cue.btn : null);
+  if (show && !was && cueSaid < SPEAK && !voice.speaking() && performance.now() - lastSpeak > 1500) { cueSaid++; speak(cue.say); }
+}
 function jump() {
+  cuePressed = true;
   const P = player; if (!started || G.activityOpen || P.stair) return;
-  if (P.ride && P.ride.type === 'rocket') { if (P.ride.phase === 'in') { climbOut(G.rockets[P.ride.key]); Sound.jump(1); } return; } // (build 48: JUMP climbs out before take-off)
+  if (P.ride && P.ride.type === 'rocket') { rideCheer(); return; } // (🏁 climbs out before take-off)
   if (P.ride && P.ride.type === 'climb') { P.ride.boost = .25; return; }
   if (P.ride && P.ride.type === 'coaster' && P.ride.C.onPaw) { P.ride.C.onPaw(P.ride); return; } // (build 164: JUMP grabs a star too)
   if (P.ride && P.ride.onJump) { P.ride.onJump(); return; } // (build 71: a planet ride can use the JUMP button: bungee jump, parachute, launch...)
   if (P.ride && P.ride.type === 'train') { train.whistle(); return; }
   if (P.ride && P.ride.type === 'kart') { if (P.ride.hop === 0) { P.ride.hopV = 7.5; Sound.boing(); discover('kartjump', 'Kart jump!'); } return; }
-  if (P.ride) { if (P.ride.type === 'slide' || P.ride.type === 'coaster' || P.ride.noExit) return; /* (build 65: no hopping out of the roller coaster mid-air) */ const wasWhale = P.ride.type === 'whale'; P.y = Math.max(P.y, 0); const z = P.z; endRide(P.ride.type === 'carousel' ? 3 * P.facing : 0, 7); P.z = wasWhale ? 0 : z; if (wasWhale) { P.floaty = true; toast('🪂 Floating down gently!'); } Sound.jump(1); return; }
+  if (P.ride) { rideCheer(); return; }
   if (P.swim) { P.vy = 5.6; Sound.tone(420 + Math.random() * 120, .12, 'sine', .05, 1.6); burst(P.x, P.y + .3, P.z, ['#65dcec', '#ffda68', '#ff67ab', '#fff'], 6, 1.5); discover('swim', 'Swim, swim! Tap JUMP to swim up.'); return; }
   if (P.jumps < 2) { const J = CREATURES[P.creature].jump; P.vy = J[P.jumps] * (world.comfort?.relaxed ? 1.08 : 1) * (P.layer === 'space' && G.gravSign === -1 ? -1 : 1); P.jumps++; if (P.jumps === 2) P.djN = (P.djN || 0) + 1; /* (animation pass: her own second JUMP, for the spin) */ P.grounded = false; Sound.jump(P.jumps); burst(P.x, P.y + .1, P.z, ['#ffec83', '#fff', '#a9efff'], 8, 1.5); if (P.jumps === 2) discover('doublejump', 'Double jump! Reach the high places.'); }
 }
 function doAction() {
+  cuePressed = true;
   const P = player; if (!started || G.activityOpen || P.stair) return;
   if (P.ride && P.ride.type === 'coaster' && P.ride.C.onPaw) { P.ride.C.onPaw(P.ride); return; } // (build 164) a coaster's own 🐾: grab the star
   if (P.ride && P.ride.type === 'rocket') { if (P.ride.phase === 'in') { if (P.ride.dest) blastOff(); else showPicker(); } return; } // (build 48: PAW in the rocket: the planets, or the red button once one is picked)
-  if (P.ride && P.ride.type === 'kart') { parkKart(); return; }
-  if (P.ride && P.ride.type === 'train') { train.hopOff(); return; }
-  if (P.ride && P.ride.onPaw) { P.ride.onPaw(); return; } // (build 166) a ride's own 🐾 (the Mars rover's scoop)
-  if (P.ride) { jump(); return; }
+  if (P.ride) { // (the picture on 🐾 says which of these it is: getoff.js)
+    const does = pawDoes(P.ride);
+    if (does === 'own') P.ride.onPaw(); // (build 166) a ride's own 🐾 (the Mars rover's scoop)
+    else if (does === 'jump') jump();
+    else if (does === 'off') { if (performance.now() - offSince > 600) getOff(); } // (a second quick 🐾 tap, meant for getting on, does not throw her off again)
+    else rideCheer();
+    return;
+  }
   const d = nearDoor(); if (d) { d.go(); return; }
   const best = actionTarget();
   if (best) { best.run(); return; }
@@ -1106,9 +1162,11 @@ function actionTarget() {
 }
 let pawPrompt='';
 function updateActionPrompt(){
+ syncGetOff();
  const d=nearDoor(),it=G.actionTarget,ride=!!player.ride;
- const icon=ride?'⏏️':d?'🚪':it?.icon||(it?.disc?.startsWith('corner_')?'📖':it?.disc?.includes('pet')?'💖':it?.disc==='paint'?'🎨':'🐾');
- const label=ride?'Hop off':d?'Enter or use doorway':it?.action||it?.label||(it?.disc?.startsWith('corner_')?'Play a learning game':'Play with the nearby toy');
+ const pic=ride?pawPicture(player.ride):null;
+ const icon=ride?pic.icon:d?'🚪':it?.icon||(it?.disc?.startsWith('corner_')?'📖':it?.disc?.includes('pet')?'💖':it?.disc==='paint'?'🎨':'🐾');
+ const label=ride?pic.label:d?'Enter or use doorway':it?.action||it?.label||(it?.disc?.startsWith('corner_')?'Play a learning game':'Play with the nearby toy');
  if(pawPrompt!==label+icon){pawPrompt=label+icon;$('pawBtn').setAttribute('aria-label',label);$('pawLabel').textContent=icon;}
  G.actionTarget=it;
 }
@@ -1166,14 +1224,17 @@ function tapFind(cx, cy, ring) {
 }
 function tapAt(cx, cy) { // exactly under the finger
   tapPt.clientX = cx; tapPt.clientY = cy; pointerRay(tapPt);
-  const hits = ray.intersectObjects(tapTargets, true); let me = false, sprite = false, first = null;
+  const hits = ray.intersectObjects(tapTargets, true); let me = false, sprite = false, first = null, friend = null;
   for (const h of hits) {
     if (!isVisibleTarget(h.object, scene)) continue;
     if (h.object.userData.creature) me = true; if (h.object.isSprite) sprite = true;
+    if (!friend) { let q = h.object; while (q && !q.userData.five) q = q.parent; friend = q; }
     if (first) continue;
     let o = h.object; while (o && !o.userData.tap && !o.userData.creature) o = o.parent;
     if (o) { first = h; tapObj = o; }
   }
+  // (Play Together) standing right on a friend, the finger meets both creatures: a high five, not a tickle of her own
+  if (friend && friend.userData.five()) return true;
   // tapping your creature always tickles it, even when it stands behind balls or bubbles
   if ((me && !sprite) || (first && tapObj.userData.creature)) { tickleTap(); return true; }
   if (!first) return false;
@@ -1273,6 +1334,7 @@ const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFri
   setLook: ({ colour, pattern, clothes, eye } = {}) => { const k = player.creature; if (eye !== undefined) { world.eyes = world.eyes || {}; if (EYE_COLOURS.includes(eye)) world.eyes[k] = eye; else delete world.eyes[k]; } if (colour) { world.styles = world.styles || {}; world.styles[k] = colour; } if (clothes !== undefined) { world.clothes = world.clothes || {}; const c = cleanClothes(clothes); if (c) world.clothes[k] = c; else delete world.clothes[k]; } if (pattern !== undefined) { world.patterns = world.patterns || {}; const p = cleanPattern(pattern); if (p) world.patterns[k] = p; else delete world.patterns[k]; } setCreature(k); creature.cheer(); discover('pattern', 'Spots and stripes!'); saveSoon(); },
   rewear: () => { wear(creature.parts, player.creature, (world.wear || {})[player.creature]); creature.cheer(); G.mp && G.mp._outfitChanged && G.mp._outfitChanged(); },
   Sound, speak: t => voice.speak(t), spin: dx => { G.dressTurn = null; G.dressSpin = dx == null ? null : (G.dressSpin ?? creature.root.rotation.y) + dx * .015; },
+  placeColours: id => { const p = space.places.find(q => q[0] === id); return p ? p[1] : null; }, /* (dress-up surprises: the shelf's gift-box cards show the place's own colours) */
   turn: () => { G.dressTurn = { a0: G.dressSpin ?? creature.root.rotation.y, t: 0 }; }, /* (dress-up for a 5-year-old: the 🪞 mirror: her friend turns once all the way round, slowly) */
   opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = kk === 'scale' ? 1 : false; /* (build 287: keys.scale stays 1, or the keyboard arrows walked at speed 0 after dress-up) */ player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
   cheer: slot => { const m = creature.parts && creature.parts.worn && creature.parts.worn[slot]; if (!m) return; m.updateWorldMatrix(true, false); const p = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld); burst(p.x, p.y, p.z, ['#fff', '#ffe36e', '#ff9fd8', '#9fd8ff'], 14, 2.2); } });
@@ -1280,6 +1342,13 @@ G.bubbles = initBubbles({ scene, P: player, keys, creature: () => creature, burs
 G.toast = toast; /* (build 195: the cave stairs hint) */ G.dress = dress; G.me = () => creature; G.wearMesh = accessoryMesh; G.lifeMesh = lifeMesh; G.lifePets = LIFE_PETS; G.wearCats = WEAR_CATS; G.wearItems = WEAR_ITEMS; G.wearPics = WEAR_PICS; /* (tests: her character) */
 { const b = document.createElement('button'); b.className = 'pill'; b.id = 'dressBtn'; b.setAttribute('aria-label', 'dress up'); b.textContent = '👗'; $('styleBtn').after(b);
   b.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; if (dress.isOpen) dress.close(); else dress.open(); discover('dressup', '👗 Dress up your friend!'); }); }
+// (dress-up surprises on the planets) a gift box opened (dress-gifts.js, built with its place by space.js): a little party, and
+//  the new thing goes on her friend at once (or, if it does not fit this friend, onto the dress-up shelf for later)
+G.dressHas = id => dress.has(id);
+G.dressGift = (id, x, y, z) => { const on = dress.gift(id), it = WEAR_ITEMS.find(q => q[0] === id) || clothesItem(id);
+  burst(x, y, z, ['#ffd23f', '#ff6fae', '#5aa8ff', '#7be08a', '#ffffff'], 34, 3.6); burst(player.x, player.y + 1.4, player.z || 0, ['#ffd23f', '#ffffff', '#ff9fd8'], 18, 2.4);
+  Sound.chime(); Sound.twinkle && Sound.twinkle(); Sound.giggle && Sound.giggle(); creature.cheer && creature.cheer();
+  toast(`🎁 ${it ? it[2] : ''} ✨`); voice.speak(on ? 'A present! Look, you are wearing it!' : 'A present! It is on your dress-up shelf!'); discover('wear_' + id); saveSoon(); };
 let wearHere = null; // planet surprises: landing on some planets finds a new thing to wear
 function wearFind() { const h = player.layer === 'space' ? space.here() : null; if (h === wearHere) return; wearHere = h; if (!h || !WEAR_FOUND[h]) return; const id = dress.find(h); if (!id) return;
   const it = WEAR_ITEMS.find(q => q[0] === id); toast(`🎁 ${it ? it[2] : ''} A surprise to wear! Tap 👗`); Sound.chime(); discover('wear_' + id); }
@@ -1521,7 +1590,7 @@ function restore(d) {
   if (d.eyes && typeof d.eyes === 'object') { world.eyes = {}; for (const k of Object.keys(CREATURES)) if (EYE_COLOURS.includes(d.eyes[k])) world.eyes[k] = d.eyes[k]; } /* (second slice; older saves: her own eyes) */
   world.sparkle = d.sparkle === true;
   if (d.wear && typeof d.wear === 'object') { world.wear = {}; for (const k of Object.keys(CREATURES)) { const o = d.wear[k]; if (!o || typeof o !== 'object') continue; const c = {}; for (const [slot, id] of Object.entries(o)) if (typeof id === 'string' && WEAR_ITEMS.some(q => q[0] === id && q[1] === slot)) c[slot] = id; world.wear[k] = c; } } /* (build 101) */
-  if (d.wearFound && typeof d.wearFound === 'object') { world.wearFound = {}; for (const [id, v] of Object.entries(d.wearFound)) if (v === true && WEAR_ITEMS.some(q => q[0] === id)) world.wearFound[id] = true; }
+  if (d.wearFound && typeof d.wearFound === 'object') { world.wearFound = {}; for (const [id, v] of Object.entries(d.wearFound)) if (v === true && (WEAR_ITEMS.some(q => q[0] === id) || clothesItem(id))) world.wearFound[id] = true; } /* (dress-up surprises: shoes found in a gift box too) */
   if (d.kart && [['col', KART_COLS.length], ['shape', 3], ['wheels', 3]].every(([k, n]) => Number.isInteger(d.kart[k]) && d.kart[k] >= 0 && d.kart[k] < n)) world.kart = { col: d.kart.col, shape: d.kart.shape, wheels: d.kart.wheels };
   if (d.crown === true) world.crown = true;
   if (d.wand === true) world.wand = true; // (build 33)
@@ -1727,7 +1796,7 @@ function drawFrame() {
   let n = 0; while (acc >= 1 / 60 && n < 15) { step(1 / 60); acc -= 1 / 60; n++; }
   if (n === 15) acc = 0; // (a physics step costs ~0.2-0.4 ms, so catching up keeps the game at real speed even when frames drop)
   const dt = Math.max(1 / 60, n / 60);
-  if (started) updateBits(T); updateHint(T); updateActionPrompt();
+  if (started) updateBits(T); updateHint(T); updateActionPrompt(); syncCue(dt);
   if (started) adventures?.update();
   const P = player;
   // build 17: draw the creature between the last two physics steps (smooth on 60/90/120 Hz screens), and move the camera every frame
@@ -1737,7 +1806,7 @@ function drawFrame() {
   creature.root.position.set(ix, iy, iz); creature.root.visible = !G.playerHidden;
   if (handG.children.length) { const f = P.facing || 1; handG.visible = creature.root.visible; handG.position.set(ix + f * .42, iy + .62, iz + .32); handG.rotation.y = f > 0 ? 0 : Math.PI; } // (build 144) what she holds (a fishing rod, a snowball...)
   { const gy = P.ride ? P.y : groundUnder(P.x, P.y), hgt = Math.max(0, P.y - gy), k = Math.max(.25, 1 - hgt / 4); blob.visible = !(P.ride && (P.ride.type === 'slide' || P.ride.type === 'coaster')) && !P.swim && !G.playerHidden; blob.position.set(P.x, gy + .015, P.z); blob.scale.setScalar(k); shadowMat.opacity = k; }
-  { const sliding = P.ride && (P.ride.type === 'slide' || P.ride.type === 'kart' || P.ride.type === 'train' || P.ride.type === 'whale'), k = Math.min(1, dt * 10), sm = (P.layer === 'space' && P.sizeMul) || 1, sy = (P.crawl ? .6 : sliding ? .62 : 1) * sm, sx = (P.crawl ? 1.15 : sliding ? .62 : 1) * sm; /* (build 71: P.sizeMul, the Mercury giant-and-tiny room) */ creature.root.scale.set(lerp(creature.root.scale.x, sx, k), lerp(creature.root.scale.y, sy, k), lerp(creature.root.scale.z, sx, k)); } G.playerBody = creature.root; // (build 48: the crown and wand sit on her as she is drawn: smaller on a ride)
+  { const sliding = P.ride && (P.ride.type === 'slide' || P.ride.type === 'kart' || P.ride.type === 'train' || P.ride.type === 'whale'), k = Math.min(1, dt * 10), sm = (P.layer === 'space' && P.sizeMul) || 1, inCar = !!P.ride && P.ride.type === 'wheel' && (P.ride.phase === 'board' || P.ride.phase === 'ride') /* (animation pass 6: a little smaller in the wheel's car, so long ears and hats stay under its roof) */, sy = (P.crawl ? .6 : sliding ? .62 : inCar ? .78 : 1) * sm, sx = (P.crawl ? 1.15 : sliding ? .62 : inCar ? .78 : 1) * sm; /* (build 71: P.sizeMul, the Mercury giant-and-tiny room) */ creature.root.scale.set(lerp(creature.root.scale.x, sx, k), lerp(creature.root.scale.y, sy, k), lerp(creature.root.scale.z, sx, k)); } G.playerBody = creature.root; // (build 48: the crown and wand sit on her as she is drawn: smaller on a ride)
   if (helloT > 0) { helloT -= dt; if (helloT < 2 && !P.ride && P.grounded && Math.abs(P.vx) < .5 && creature.hello && creature.hello()) helloT = 0; /* (it waits until her legs have really come to rest: the wave used to be lost when she had only just stopped) */ } // (animation pass 4) she waves back half a second after a friend's hello, as soon as she stands still (never while she walks on)
   { const R = P.ride, hop = R && R.type === 'rocket' && R.phase === 'board'; /* (animation pass 2: she walks and hops into the rocket, she does not glide in sitting) */ creature.update(Math.max(.001, raw) /* (animation pass 6: the time this picture really took. dt is never less than 1/60 s, so on a fast or uneven screen, where some pictures have no physics step, her legs ran faster than the ground) */, { vx: P.vx, vy: P.vy, grounded: hop ? P.grounded : P.grounded || !!R, seated: !!R && !hop && R.type !== 'slide' && !(R.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0, swim: !R && !!P.swim, rideV: R ? (R.av ?? Math.abs(P.vx || 0)) : 0, y: P.y, thrill: !!R && (R.type === 'coaster' || R.type === 'kart' || R.type === 'train' || R.type === 'whale' || R.type === 'wheel' || R.type === 'carousel') /* (animation pass 6: arms up on a drop or at speed, only on rides in the open air) */ }); } if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressTurn) { const q = G.dressTurn, k = Math.min(1, (q.t += dt) / 4); G.dressSpin = q.a0 + Math.PI * 2 * k * k * (3 - 2 * k); if (k >= 1) G.dressTurn = null; } if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
   G.bubbles.update(dt); /* (build 106: after the friend's own animation, so the bubble's sway and the tumble show) */
@@ -2118,7 +2187,7 @@ function bootNote() {
   } catch (e) { }
 }
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '306'; G.build = GAME_BUILD;
+const GAME_BUILD = '307'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
@@ -2290,7 +2359,7 @@ BOOT('panels');
 const mp = initMultiplayer(G, { rocketMesh: () => deepRocketMesh(), scene, player, world, makeCreature, CREATURES, toy, Sound, voice, toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), compile: g => compileGroup(g),
   applyBlock: (i, t) => meadow.setBuildCell(i, t), applyPaint: segs => { for (const s of segs) paintRemote(s); }, applyClear: () => clearPaintRemote(),
   /* (helper/mp) go to a friend (the map's trip on Earth, the rocket to a planet), and giggle when a friend tickles you */
-  travelTo: x => travel(['👫', 'your friend', x]), flyTo: id => launchTo(id, true), tickleMe: () => creature && creature.tickle() });
+  travelTo: x => travel(['👫', 'your friend', x]), flyTo: id => launchTo(id, true), tickleMe: () => creature && creature.tickle(), highFiveMe: () => { if (creature) { creature.cheer(); creature.anim.act = 'wave'; creature.anim.actT = 0; creature.anim.idle = 0; } } });
 G.mp = mp;
 SHARE.block = (i, t) => mp.block(i, t);
 SHARE.paint = seg => mp.paint(seg);

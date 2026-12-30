@@ -122,6 +122,7 @@ export const CLOTHES = [
   ['sandals', 'feet', '🩴', [['sole', '#a86a32'], ['toe', '#ffd23f']], 'feet'],
   ['glitter', 'feet', '🪩', [['feet', '#b58cff', 'sparkle', '#ffffff'], ['sole', '#ffd23f']], 'feet'], // (fourth slice: two more shoes)
   ['candy', 'feet', '🍭', [['boots', '#ff6fae', 'stripes', '#ffffff'], ['sole', '#ff4f6a']], 'feet'],
+  ['lavaboots', 'feet', '🌋', [['boots', '#ff5a1f', 'dots', '#ffd23f'], ['sole', '#3a2a30']], 'feet'], // (dress-up surprises: found in Volcano Island's gift box)
 ];
 export const CLOTHES_SLOTS = ['top', 'skirt', 'feet'];
 export const clothesItem = id => CLOTHES.find(q => q[0] === id) || null;

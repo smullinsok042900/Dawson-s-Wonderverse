@@ -6,6 +6,28 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 307 — HIGH FIVES, A GIANT BEACH BALL, GIFT BOXES ON THE PLANETS, ANIMALS THAT WALK
+
+- **High five** (`src/multiplayer.js`, `src/shared.js`, `src/main.js`): next to a friend a tap is a high five on both phones, further away it is still a tickle. It goes as an ordinary wave event to `h5:<id>`: no database rule change, older games ignore it. Standing right on top of a friend, the tap used to reach her own creature; the friend goes first now.
+- **Ferris wheel, together:** a friend on it sits in a car of your own wheel (token `!f<0-9>` in the pets field; older games ignore it).
+- **The giant beach ball** (`src/expansion-next.js`, Treasure Cove +184 to +241): her own walking pushes it, no button to learn. The ball, decorations and crabs are one small unlit mesh; nothing runs when she is away.
+- **Gift boxes on four places** (`src/dress-gifts.js`): each gives one new thing for good; until then the shelf shows a gift box with a picture of the place where it hides.
+- **Toy animals and following friends take steps** (`src/palwalk.js`): they slid and flipped before. Friends more than 48 m away cost no work.
+- **In the Ferris wheel's car** she is 78 % of her size, so ears and hats stay under the roof.
+
+- **Rides for a five-year-old who cannot read** (`src/getoff.js`, `src/ridecue.js`, `src/ridehelp.js`): one flag button in one fixed place gets her off every ride (JUMP used to throw her off by accident); the button that matters glows with a tapping hand and is the only one the voice names; while she steers, the ride lines up the other direction with the nearest star or hoop, never against her and never with hands off; an early JUMP is used at the right moment; the hot-air balloon stays up when she lets go; the sky dive lands softly by itself. Block squares are 46 px (were 34 x 30), sliding lays a row. A tap on a planet flies there. The tests that got off with JUMP now press JUMP (she must stay on) and then tap the flag.
+
+- **The closed dress-up menu** left a third of its round dice and mirror buttons on the screen; it slides all the way out now (`tests/dress-closed.cjs`).
+
+### Tests of the final build 307
+- Tests (desktop, software rendering): full smoke test alone 352/352; `multiplayer.cjs` alone 21/21; `rocket-together` alone passed;
+  node tests 305/305; all 55 feature tests passed. On the first round: `cove-beachball` (drawn) found that the 1.6 times bigger ball rolled
+  away before the 🐾 offered its kick, and that a late jump pushed it; both fixed in the game. `trail-zip` missed one
+  exactly timed jump while the machine was very busy and passed twice afterwards, unchanged. `dress-saves` was started without
+  its old build; started rightly it passed: a save of build 306 opens unchanged. The speed runs at the cove and the farm and
+  most feature tests ran before the last small changes (the ball's kick and jump, the closed dress-up menu); the tests
+  those touch ran again on the final file. Speed: see PERFORMANCE_LOG.md. Nothing here was tried on an iPhone.
+
 ## Checkpoint: build 306 — A REAL RUN, ARMS UP ON RIDES, DROP TOWERS, A TIDIER EARTH
 
 - **Her run and her rides** (`src/creatures.js`, `src/characters.js`, two values more in `src/main.js`): the foot on the ground now moves back with the ground and each step has a small leap (the feet used to cover a quarter of the ground she did, so they skated). On rides she looks about, sways, bobs with speed, and cheers with both arms when an open ride gets fast or drops. Only the picture of her body: her speed, her jump and the buttons are unchanged. `tests/animation-run.test.mjs` measures the feet.

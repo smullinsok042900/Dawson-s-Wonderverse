@@ -3,6 +3,7 @@
 // Sun). The lamp moves when the shadow lamp is tapped, so the panel must follow it. JUMP steps away. Real keys throughout.
 // usage: NODE_PATH=$(npm root -g) node tests/sun-panel.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), drawn = !/norender/.test(process.env.DDW_FLAGS || '');
@@ -27,13 +28,13 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const lit1 = await turn(); const s1 = await ev(() => ({ ...__DDW3.G.sunPanel }));
   check('turning it with the real ◀ ▶ to face the sun lamp: more power, and straight on the bulb lights (the panels fact)', p0 < .9 && lit1 && s1.lit >= 1 && (await until(() => __DDW3.world.disc.has('sunpanelaim'), null, 10000)), p0.toFixed(2) + ' -> ' + s1.power.toFixed(3) + ' lit ' + s1.lit);
   if (drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'sun-panel.jpg'), type: 'jpeg', quality: 85 });
-  await page.keyboard.press(' '); check('the real JUMP steps away from the panel (and the fan keeps going)', await until(() => !__DDW3.player.ride, null, 15000) && (await ev(() => __DDW3.G.sunPanel.power)) > .97);
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('the real 🏁 steps away from the panel (and the fan keeps going)', await until(() => !__DDW3.player.ride, null, 15000) && (await ev(() => __DDW3.G.sunPanel.power)) > .97);
   // the shadow lamp moves the sun lamp: the panel is no longer facing it
   await stand(sx); await sleep(800); await page.keyboard.press('e'); await sleep(2500); const p2 = await ev(() => __DDW3.G.sunPanel.power);
   check('tapping the shadow lamp with the real 🐾 moves the sun lamp: the bulb goes out (the panel must follow the light)', p2 < .97, p2.toFixed(3));
   await stand(px); await sleep(800); await page.keyboard.press('e'); await until(() => __DDW3.player.ride && __DDW3.player.ride.type === 'sunpanel', null, 20000);
   const lit2 = await turn(); check('turned again with the real ◀ ▶, it lights again', lit2 && (await ev(() => __DDW3.G.sunPanel.lit)) >= 2, JSON.stringify(await ev(() => ({ ...__DDW3.G.sunPanel }))));
-  await page.keyboard.press(' '); await until(() => !__DDW3.player.ride, null, 15000);
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } await until(() => !__DDW3.player.ride, null, 15000);
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the turning panel and bulb make no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

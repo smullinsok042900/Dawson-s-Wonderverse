@@ -9,6 +9,8 @@
 // kit (from space.js): { X, s0 (where this area starts), add, sball, sbox, tapIt, fact, say, disc, Sound, U,
 //   P, G, api, placeAlien, plat, rocketSign, setSkyColor }
 // ===================================================================
+import { makeMemory } from './ridehelp.js'; // (an early press is remembered)
+import { quitter } from './getoff.js';
 import { upside } from './upside.js';
 import { toyworld } from './toy.js';
 import { bubbleworld } from './bubble.js';
@@ -56,7 +58,7 @@ function marsClimbWall(k, X) {
   const go = () => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - wx) > 6 || P.y > 2) return; k.say('🧗 Climb up the giant rock wall! Hold ▲ to climb faster!', true);
     jupiterRide(k, 'rockclimb', (R, dt) => { const fast = k.api.keysUp && k.api.keysUp(); const y0 = P.y; P.y = Math.min(H + .3, P.y + dt * (fast ? 2.6 : 1.2)); P.x = wx + Math.sin(P.y * 1.1) * .6; P.z = -.05; R.roll = Math.sin(P.y * 2.2) * .15; P.facing = Math.sin(P.y * 1.1 + 1.5) > 0 ? 1 : -1;
       if (Math.floor(P.y / 1.2) !== Math.floor(y0 / 1.2)) k.Sound.tone(300 + P.y * 25, .06, 'triangle', .03, 1); R.maxY = Math.max(R.maxY || 0, P.y); return P.y >= H + .3; },
-      () => { P.y = H + .3; P.x = wx + .5; P.z = 0; P.vy = 0; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime && k.Sound.chime(); k.say('🏔️ You made it to the top! Now walk off the edge onto the giant trampoline!', true); k.disc('marsclimbtop'); }, { noExit: true }); };
+      R => { if (R.quit) { P.z = 0; return; } P.y = H + .3; P.x = wx + .5; P.z = 0; P.vy = 0; P.grounded = true; k.api.burst(P.x, H + 1.5, -1, ['#ffd23f', '#ffffff', '#ff4f6a'], 24, 2.6); k.Sound.chime && k.Sound.chime(); k.say('🏔️ You made it to the top! Now walk off the edge onto the giant trampoline!', true); k.disc('marsclimbtop'); }, { noExit: true }); };
   k.tapIt(cliff, go, wx, 'marsclimbgo');
   k.tapIt(mat, () => k.fact('🤸 The giant trampoline! Climb the rock wall and jump off the top onto it!', 'marstrampoline'), tc, 'marstrampoline');
 }
@@ -105,7 +107,7 @@ function moonHome(k, X, dome, door, wins) {
   const goIn = () => { if (H.on || P.ride || P.layer !== 'space' || Math.abs(P.x - cx) > 8) return; k.disc('moonhome');
     if (H.done.size === 3) { H.done.clear(); H.air = 0; H.g = 0; berry.visible = false; H.cheer = 0; } // (all done last time: a fresh day in the station)
     const R = { type: 'moonhome', noExit: true, stick: true, was: k.G.downTaps || 0 }; H.on = R; P.ride = R; P.vx = P.vy = 0; P.x = cx; P.y = 0; P.z = ZIN; P.facing = 1; inside(true);
-    R.onJump = () => { leave(); k.say('🏠 Tap the moon station to go back in!', true); }; R.onPaw = () => job();
+    R.pawIcon = '👩‍🚀'; R.getOff = () => { leave(); k.say('🏠 Tap the moon station to go back in!', true); }; R.onPaw = () => job();
     k.Sound.tone(300, .2, 'sine', .04, 1.6); k.Sound.tone(500, .2, 'sine', .04, 1.6, .2);
     k.say('🏠 Pssh! Inside the moon station! ◀ ▶ walk about. Press ▼ to help at the bed, the air machine and the little garden.', true); };
   k.tapIt(dome, goIn, cx, 'moonhome'); k.tapIt(door, goIn);
@@ -160,7 +162,7 @@ const moon = {
       const point = () => { dir.set(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)); aim.lookAt(DP.x + dir.x, DP.y + dir.y, DP.z + dir.z); }; point();
       const stopAim = () => { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } R = null; };
       const callEarth = () => { if (R || call || P.ride || P.layer !== 'space') return; k.disc('moonradio'); yaw = Y0; pit = T0; point();
-        R = { type: 'moondish', noExit: true, stick: true, hold: 0, tick: 0, done: 0 }; P.ride = R; P.vx = P.vy = 0; R.onJump = () => { stopAim(); k.say('📡 Tap the dish to call Earth again!', true); };
+        R = { type: 'moondish', noExit: true, stick: true, hold: 0, tick: 0, done: 0 }; P.ride = R; P.vx = P.vy = 0; R.getOff = () => { stopAim(); k.say('📡 Tap the dish to call Earth again!', true); };
         k.say('📡 Point the dish at the little blue Earth in the sky! ◀ ▶ turn it, ▲ ▼ tilt it. Listen: the beeps get faster when you are close!', true); };
       k.tapIt(dishG, callEarth, X + 46, 'moonradio');
       k.U.push(dt => { if (call) { call += dt; dish.rotation.z = Math.sin(call * 6) * .25; if (call > 2.5) { call = 0; dish.rotation.z = 0; } }
@@ -338,8 +340,8 @@ const pluto = {
 // and higher, a merry-go-round, a seesaw with a teddy, a rocket spring-rider; and a 30 m tower with a glass lift up to a
 // see-through rainbow slide that spirals three times round the tower, then drops, corkscrews and wiggles down to the path.
 function jupiterRide(k, type, step, done, o = {}) { // a ride the planet drives itself (main.js just pauses walking while P.ride is set)
-  const P = k.P, R = { type, t: 0, noExit: o.noExit ?? type === 'jlift' }; P.ride = R; P.vx = P.vy = 0;
-  const f = dt => { if (P.ride !== R) return true; R.t += dt; if (step(R, dt)) { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(); return true; } };
+  const P = k.P, R = quitter({ type, t: 0, noExit: o.noExit ?? type === 'jlift' }); P.ride = R; P.vx = P.vy = 0;
+  const f = dt => { if (P.ride !== R) return true; R.t += dt; if (R.quit || step(R, dt)) { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = true; } done && done(R); return true; } };
   k.U.push((dt) => { if (R.over) return; if (f(dt)) R.over = true; });
 }
 function jupiterPlayground(k, X) {
@@ -578,13 +580,14 @@ function neptuneWindSwings(k, X) {
             if (WS.got === SA.length) { WS.done++; k.Sound.chime(); k.fact('⭐ You caught all three wind stars! Neptune has the fastest winds of all: faster than a jet plane, and far faster than any storm on Earth!', 'neptuneswingstars'); } } }); }
         P.x = piv.position.x + Math.sin(a) * (L - .05); P.y = H - Math.cos(a) * (L - .05) - .35; P.z = -3; P.facing = Math.cos(th) >= 0 ? 1 : -1; R.maxA = Math.max(R.maxA || 0, Math.abs(a));
         if (Math.random() < .08) k.api.burst(P.x - 1, P.y + .8, P.z, ['#ffffff', '#cfefff'], 2, 1.5);
-        if (R.letGo) { flew = true; return true; }
+        if (R.letGo || (R.soon && R.soon())) { flew = true; return true; }
         // (build 269) SHE decides when to get off: ▼ hops off. Sitting still just lets the swing slow down (it used to
         //  put her off by itself after 8 s); once, after a while, the voice tells her how to hop off.
         if (!hinted && idleT > 8) { hinted = true; R.hinted = true; k.say('🌬️ Press ▼ to hop off the swing.', true); }
         return hopOff(k, R, taps0); },
         () => { piv.rotation.z = 0; P.z = 0; wsG.visible = false; if (flew) { const fv = Math.max(3, Math.min(5, 3 + (amp - 1.1) * 10)); /* (build 255: higher swing, farther flight; the wind carries her in a glide) */ glide(fv); P.grounded = false; k.Sound.whoosh(); k.say(TG.lands ? '🌬️ WHEEE! Lean ◀ ▶ to land on a ring!' : '🌬️ WHEEE! You let go and flew! Lean ◀ ▶ to land on a ring!', true); k.disc('neptuneswingfly'); } else P.y = 0; });
-      P.ride.onJump = () => { const R = P.ride; idleT = 0; if (amp > 1.1 && (R.maxA || 0) > 1.05 && Math.cos(th) > 0 && Math.abs(Math.sin(th)) > .8 && Math.sin(th) > 0) { R.letGo = true; return; } /* (only once it has really swung that high) */ amp = Math.min(1.3, amp + .14); k.Sound.tone(300 + amp * 300, .08, 'triangle', .05, 1.5); if (amp > 1.1) k.say('🌬️ So high! Press JUMP at the top to let go and fly!', false); };
+      const soon = makeMemory(3.4); P.ride.soon = () => amp > 1.1 && Math.cos(th) > 0 && Math.sin(th) > .97 && soon.use(P.ride.t); // (the very top, so the highest star is hers first)
+      P.ride.onJump = () => { const R = P.ride; idleT = 0; if (amp > 1.1 && (R.maxA || 0) > 1.05 && Math.cos(th) > 0 && Math.abs(Math.sin(th)) > .8 && Math.sin(th) > 0) { R.letGo = true; return; } /* (only once it has really swung that high) */ if (amp > 1.1 && (R.maxA || 0) > 1.05) soon.press(R.t); /* (high enough, pressed too early: she lets go at the top of the next forward swing) */ amp = Math.min(1.3, amp + .14); k.Sound.tone(300 + amp * 300, .08, 'triangle', .05, 1.5); if (amp > 1.1) k.say('🌬️ So high! Press JUMP at the top to let go and fly!', false); };
       k.say('🌬️ Press JUMP, or lean ▶ forward and ◀ back, to swing higher and catch the stars!', true); };
     k.tapIt(piv, go, sx + dx, i === 1 ? 'neptuneswing' : null); });
   k.tapIt(sock, () => k.fact('🌬️ A windsock shows which way the wind blows. On Neptune the wind is super fast!', 'neptunewindsock'), X + 12, 'neptunewindsock');
@@ -636,7 +639,7 @@ function neptuneBungee(k, X) {
         P.y = y; P.x = A.x; P.z = A.z; R.roll = y < T - .5 ? Math.PI : 0; if (R.t - R.t0 > 9) { ph = 'down'; R.roll = Math.PI; } }
       if (ph === 'down') { y = Math.max(0, y - dt * 3); P.y = y; if (y <= .5) R.roll = 0; if (y <= 0) { cord.visible = false; lift.position.y = .1; return true; } }
       Bv.set(P.x, P.y + (R.roll ? .2 : 1.2), P.z); cord.position.copy(A).add(Bv).multiplyScalar(.5); const d = Bv.clone().sub(A); cord.scale.set(1, d.length(), 1); cord.quaternion.setFromUnitVectors(up, d.normalize());
-      return false; }, () => { P.x = bx + 3.6; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say('🪢 What a jump! Tap the tower to go again!', true); }, { noExit: true });
+      return false; }, () => { cord.visible = false; lift.position.y = .1; P.x = bx + 3.6; P.y = 0; P.z = 0; k.api.burst(P.x, 1, 0, ['#ffffff', '#ff4f9a', '#ffd23f'], 16, 2.4); k.say('🪢 What a jump! Tap the tower to go again!', true); }, { noExit: true });
   };
   const tw = new THREE.Group(); tw.position.set(bx, 0, -4); k.add(tw); k.tapIt(lift, go, bx, 'neptunebungeego'); k.tapIt(tw, go);
 }
@@ -820,10 +823,10 @@ function* venusLogRideSteps(k, X) {
       if (!splashed && u > .93 && p.y < 1 && v > 6) { splashed = true; R.splashed = true; for (let i = 0; i < 4; i++) k.api.burst(p.x + (Math.random() - .5) * 2, .6 + i * .5, p.z, ['#ffffff', '#cfefff', '#4fb8ff'], 30, 5); k.Sound.whoosh && k.Sound.whoosh(); k.say('💦 SPLAAASH!', true); }
       if (!R.whee && u > .6 && v > 10) { R.whee = 1; k.Sound.whoosh && k.Sound.whoosh(); }
       P.x = p.x; P.y = p.y + .25; P.z = p.z; P.facing = tg.x >= 0 ? 1 : -1; R.roll = Math.max(-.6, Math.min(.6, Math.asin(Math.max(-1, Math.min(1, tg.y))) * (tg.x >= 0 ? 1 : -1)));
-      { const tp = k.G.downTaps || 0, st2 = k.api.stick ? k.api.stick() : { y: 0 }; if (tp !== taps0 || st2.y < -.5) { R.duckT = .9; taps0 = tp; } R.duckT = Math.max(0, (R.duckT || 0) - dt); if (R.duckT > 0) R.roll = 1.05 * (tg.x >= 0 ? 1 : -1); /* (build 237) ▼: lean right back */
+      { const tp = k.G.downTaps || 0, st2 = k.api.stick ? k.api.stick() : { y: 0 }; if (tp !== taps0 || st2.y < -.5) { R.duckT = .9; taps0 = tp; } R.duckT = Math.max(0, (R.duckT || 0) - dt); if (R.duckT > 0 || branches.some(br => !br.done && br.u - u < v * .5 / len && br.u >= u)) /* (she leans back by herself just before a branch; ▼ in time makes it a star duck) */ R.roll = 1.05 * (tg.x >= 0 ? 1 : -1); /* (build 237) ▼: lean right back */
         for (const br of branches) if (!br.done && (R.pu ?? 0) <= br.u && u >= br.u) { br.done = true; if (R.duckT > 0) { ducks++; R.ducks = ducks; k.Sound.tone(600 + ducks * 90, .15, 'triangle', .06, 1.4); k.api.burst(p.x, p.y + 1.7, p.z, ['#7fe0a0', '#ffffff'], 8, 1.4);
             if (ducks === branches.length) { k.Sound.chime(); k.fact('🌿 You ducked under every branch! Venus is the hottest planet of all, hotter than an oven, even though Mercury is closer to the Sun!', 'venusduck'); } else if (ducks === 1) k.say('🌿 Duck! Great ducking!', false); }
-          else { bonks++; R.bonks = bonks; k.Sound.boing(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + 1.7, p.z, ['#3cc46e', '#7fe0a0', '#6a4024'], 12, 1.8); if (bonks === 1) k.say('🌿 BONK! Leaves everywhere! Press ▼ to duck under the branches!', true); } } }
+          else { bonks++; R.bonks = bonks; k.Sound.boing(); k.Sound.giggle && k.Sound.giggle(); k.api.burst(p.x, p.y + 1.7, p.z, ['#3cc46e', '#7fe0a0', '#6a4024'], 12, 1.8); if (bonks === 1) k.say('🌿 Under the branch! Leaves everywhere! Press ▼ to duck!', true); } } }
       return u >= 1; }, () => { P.x = st + 66; P.y = 0; P.z = 0; place(0); k.say('🪵 What a ride! Tap the log to ride again!', true); }, { noExit: true });
     if (P.ride) P.ride.onJump = () => { k.api.burst(P.x, P.y + .6, P.z, ['#ffffff', '#cfefff', '#4fb8ff'], 18, 3); k.Sound.pop && k.Sound.pop(); P.ride.splashes = (P.ride.splashes || 0) + 1;
       if (P.ride.brink != null && !P.ride.overEdge) { P.ride.push = true; return; } /* (build 253) at the brink JUMP is the big push */
@@ -927,7 +930,7 @@ function saturnStarBlaster(k, X) {
       const a = -rig.rotation.y; P.x = cx + Math.cos(a) * 3.2; P.z = cz + Math.sin(a) * 3.2; P.y = y + .3; P.facing = Math.sin(a) > 0 ? -1 : 1; R.roll = Math.min(.5, w * .07);
       if (w > 4 && Math.random() < .15) k.api.burst(P.x, P.y + .5, P.z, ['#ffffff', '#ffd23f', '#c9a6ff'], 2, 1.5); return false;
     }, () => { if (k.G.camOverride && k.G.camOverride.blaster) k.G.camOverride = null; P.x = cx + 4.6; P.y = 0; P.z = 0; k.say('🌀 Wow! Tap the Star Blaster to go again!', true); }, { noExit: true });
-    const RP = P.ride; if (RP) RP.onJump = () => { if (ph === 'hang') { RP.dropNow = true; return; } if (ph === 'drop') { if (y > 3) { RP.brake = 1; RP.puffs = (RP.puffs || 0) + 1; k.Sound.tone(220, .15, 'sine', .05, 1.5); k.api.burst(P.x, P.y + 1.2, P.z, ['#ffffff', '#e8e8f0'], 8, 1.6); } return; } if (ph === 'spin') { wMax = Math.min(capW, wMax + 1.2); w = Math.min(wMax, w + .8); k.Sound.tone(300 + wMax * 40, .1, 'triangle', .05, 2); k.api.burst(P.x, P.y + .5, P.z, ['#ffd23f', '#c9a6ff'], 6, 1.4); } }; };
+    const RP = P.ride; if (RP) RP.cue = () => ph === 'hang' || (ph === 'spin' && wMax < capW) ? 'jump' : null; if (RP) RP.onJump = () => { if (ph === 'hang') { RP.dropNow = true; return; } if (ph === 'drop') { if (y > 3) { RP.brake = 1; RP.puffs = (RP.puffs || 0) + 1; k.Sound.tone(220, .15, 'sine', .05, 1.5); k.api.burst(P.x, P.y + 1.2, P.z, ['#ffffff', '#e8e8f0'], 8, 1.6); } return; } if (ph === 'spin') { wMax = Math.min(capW, wMax + 1.2); w = Math.min(wMax, w + .8); k.Sound.tone(300 + wMax * 40, .1, 'triangle', .05, 2); k.api.burst(P.x, P.y + .5, P.z, ['#ffd23f', '#c9a6ff'], 6, 1.4); } }; };
   // (build 91) GENTLE or WILD: two picture pads beside the ride (a snail and a rocket)
   const gpad = k.sball(cx - 6.5, .1, -1, 1.4, .2, 1.2, '#7fe0a0', { em: '#7fe0a0', ei: .3 }), snail = k.sball(cx - 6.5, .8, -1, .45, .35, .3, '#ffd23f', { r: .4 });
   const wpad = k.sball(cx + 6.5, .1, -1, 1.4, .2, 1.2, '#ff4f6a', { em: '#ff4f6a', ei: .3 }), rkt = k.sball(cx + 6.5, 1, -1, .25, .7, .25, '#ffffff', { r: .3 });
@@ -1063,7 +1066,7 @@ function saturnRingRace(k, X) {
   const go = (mode = 'race') => { if (P.layer !== 'space' || P.ride || Math.abs(P.x - pad) > 9) return; if (mode === 'free') k.fact('⭐ Free drive! No racing: drive round Saturn\'s rings as long as you like. JUMP hops over the ice. Press the paw when you want to stop.', 'saturnfreedrive'); else k.fact('🏁 The Ring Raceway! YOU drive: ► to go faster, ◄ to slow down, ▲ ▼ to change lanes, JUMP to hop over the ice. Drive over the blue pads to BOOST, catch the stars and pass the racers! Press the paw when you want to stop.', 'saturnrace');
     let ph = 'up', a = 0, laps = 0, v = 0; const free = mode === 'free'; const start = kart.position.clone(), top = on(0, .4);
     jupiterRide(k, 'ringrace', (R, dt) => {
-      if (ph === 'up') { if (R.t < .05) { lane = 0; boost = 0; outer = 0; onOuter = false; pn = 0; R.hopped = 0; R.bumps = 0; R.onJump = () => { if (ph === 'race' && !hop && loopT < 0) { hop = .001; hv = 6.5; R.hops = (R.hops || 0) + 1; k.Sound.boing(); } }; R.onPaw = () => { R.stop = true; }; /* (build 272: the paw stops the race too, not only a free drive: she is never held in for three laps) */ for (const s of stars) { s.got = false; s.m.visible = true; } R.passed = new Set(); for (const o of rivals) { o.was = undefined; if (free) continue; o.a = o.l > 0 ? -.05 : -.025; /* (build 245: both start a little ahead, so there is someone to pass) */ o.m.visible = true; } } const q = Math.min(1, R.t / 3.5), e = q * q * (3 - 2 * q); kart.position.lerpVectors(start, top, e); kart.position.y += Math.sin(q * Math.PI) * 10; if (q >= 1) { ph = 'race'; k.say('🏁 Three, two, one... GO!', true); k.Sound.chime && k.Sound.chime(); } }
+      if (ph === 'up') { if (R.t < .05) { lane = 0; boost = 0; outer = 0; onOuter = false; pn = 0; R.hopped = 0; R.bumps = 0; R.onJump = () => { if (ph === 'race' && !hop && loopT < 0) { hop = .001; hv = 6.5; R.hops = (R.hops || 0) + 1; k.Sound.boing(); } }; R.getOff = R.onPaw = () => { R.stop = true; }; /* (build 272: the paw stops the race too, not only a free drive: she is never held in for three laps) */ for (const s of stars) { s.got = false; s.m.visible = true; } R.passed = new Set(); for (const o of rivals) { o.was = undefined; if (free) continue; o.a = o.l > 0 ? -.05 : -.025; /* (build 245: both start a little ahead, so there is someone to pass) */ o.m.visible = true; } } const q = Math.min(1, R.t / 3.5), e = q * q * (3 - 2 * q); kart.position.lerpVectors(start, top, e); kart.position.y += Math.sin(q * Math.PI) * 10; if (q >= 1) { ph = 'race'; k.say('🏁 Three, two, one... GO!', true); k.Sound.chime && k.Sound.chime(); } }
       else if (ph === 'race') { // (build 71) YOU DRIVE: ► faster, ◄ brake (no input: a gentle cruise), ▲ ▼ change lane; boost pads and stars
         const st = k.api.stick ? k.api.stick() : { x: 0, y: 0 }, want = st.x > .2 ? 32 : st.x < -.2 ? 4 : 13; v += (want + boost - v) * Math.min(1, dt * (st.x < -.2 ? 2.5 : 1.2)); boost = Math.max(0, boost - dt * 6);
         lane = Math.max(-2, Math.min(2, lane + st.y * dt * 3)); const da = v / (RR + lane) * dt; a -= da; R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane)); const nn = norm(-a), stepA = norm(nn - pn), crossed = x => { const d = norm(x - pn); return stepA < 1 && d > 0 && d <= stepA; }; // (build 228: passing a thing is found even if a slow frame jumps right over it) R.maxV = Math.max(R.maxV || 0, v); R.lanes = Math.max(R.lanes || 0, Math.abs(lane));

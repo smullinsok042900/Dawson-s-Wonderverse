@@ -3,6 +3,7 @@
 // JUMP stops looking (the camera comes back).
 // usage: NODE_PATH=$(npm root -g) node tests/volcano-scope.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), drawn = !/norender/.test(process.env.DDW_FLAGS || '');
@@ -41,11 +42,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     check(`aiming at the ${id} and holding still finds it`, ok && await until(id => __DDW3.world.disc.has('scope' + id), id, 15000)); }
   check('all three found: the telescope fact', await ev(() => __DDW3.world.disc.has('scopeall')));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('looking round the island makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
-  await page.keyboard.press(' ');
-  check('JUMP stops looking: the camera, its zoom and the screen are back to normal (the hidden things hidden again)', await until(() => !__DDW3.player.ride && !__DDW3.G.camOverride && !__DDW3.G.scope.on && document.getElementById('scopeRing').style.display === 'none' && __DDW3.camera.fov > 30 && !__DDW3.G.scope.mesh.visible, null, 10000), 'fov ' + (await ev(() => __DDW3.camera.fov)));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); }
+  check('🏁 stops looking: the camera, its zoom and the screen are back to normal (the hidden things hidden again)', await until(() => !__DDW3.player.ride && !__DDW3.G.camOverride && !__DDW3.G.scope.on && document.getElementById('scopeRing').style.display === 'none' && __DDW3.camera.fov > 30 && !__DDW3.G.scope.mesh.visible, null, 10000), 'fov ' + (await ev(() => __DDW3.camera.fov)));
   await page.keyboard.press('e');
   check('looking again: all three are hidden again to find', await until(() => !!__DDW3.G.scope.on, null, 10000) && await ev(() => __DDW3.G.scope.things.every(t => !t.got)));
-  await page.keyboard.press(' '); await until(() => !__DDW3.player.ride, null, 10000);
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } await until(() => !__DDW3.player.ride, null, 10000);
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);
 })();

@@ -28,7 +28,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('copying four moves with the real ◀ ▶ and JUMP keys: the snow dance fact', ok && await until(() => __DDW3.world.disc.has('uranussnowdance'), null, 10000), [...kinds].join(' '));
   if (drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'uranus-snowdance.jpg'), type: 'jpeg', quality: 85 });
   check('after the dance she stops by herself', await until(() => !__DDW3.player.ride && !__DDW3.G.snowDance.arrow.visible, null, 15000));
-  await page.keyboard.press('e'); await until(() => !!__DDW3.G.snowDance.SD.on, null, 10000); await sleep(500); await page.keyboard.press('e');
+  await page.keyboard.press('e'); await until(() => !!__DDW3.G.snowDance.SD.on, null, 10000); await sleep(1000); /* (a second 🐾 within 0.6 s is taken as part of getting on, and never throws her off) */ await page.keyboard.press('e');
   check('🐾 stops dancing', await until(() => !__DDW3.player.ride && !__DDW3.G.snowDance.SD.on, null, 10000));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('dancing makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

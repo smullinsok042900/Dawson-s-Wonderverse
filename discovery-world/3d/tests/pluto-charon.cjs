@@ -2,6 +2,7 @@
 // them round the star, face to face (she goes round a small circle, Charon a big one). Three times round: the dance fact.
 // usage: NODE_PATH=$(npm root -g) node tests/pluto-charon.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html')), drawn = !/norender/.test(process.env.DDW_FLAGS || '');
@@ -26,8 +27,8 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('◀ dances three times round: the dance fact', three && await until(() => __DDW3.world.disc.has('charondance'), null, 10000));
   if (drawn) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'pluto-charon.jpg'), type: 'jpeg', quality: 85 });
   check('after the dance she stops by herself and Charon floats away', await until(() => !__DDW3.player.ride && !__DDW3.G.charonDance.miniC.visible && Math.abs(__DDW3.player.z) < .01, null, 15000));
-  await page.keyboard.press('e'); await until(() => !!__DDW3.G.charonDance.dnc.on, null, 10000); await page.keyboard.press(' ');
-  check('JUMP stops dancing', await until(() => !__DDW3.player.ride && !__DDW3.G.charonDance.dnc.on, null, 10000));
+  await page.keyboard.press('e'); await until(() => !!__DDW3.G.charonDance.dnc.on, null, 10000); { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); }
+  check('🏁 stops dancing', await until(() => !__DDW3.player.ride && !__DDW3.G.charonDance.dnc.on, null, 10000));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('dancing makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

@@ -62,25 +62,35 @@ export function brickHouse(k, x0, zf = -1) {
   // ---------- the building screen ----------
   let panel = null, tool = 1;
   function openBuilder() {
-    if (inside) return; G.activityOpen = true; k.Sound.chime(); k.say('🧱 Build your house! Pick a colour, then tap the squares. Put the door 🚪 on the bottom. Tap ✅ when you are done!', true);
+    if (inside) return; G.activityOpen = true; k.Sound.chime(); k.say('🧱 Build your house! Pick a colour, then tap the wall!', true);
     if (!panel) {
       panel = document.createElement('div'); panel.id = 'brickPanel';
       Object.assign(panel.style, { position: 'fixed', inset: '0', zIndex: 90, background: 'rgba(255,248,232,.96)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px', touchAction: 'none' });
-      const gridEl = document.createElement('div'); gridEl.id = 'brickGrid'; Object.assign(gridEl.style, { display: 'grid', gridTemplateColumns: `repeat(${COLS}, 34px)`, gridTemplateRows: `repeat(${ROWS}, 30px)`, gap: '3px', padding: '8px', background: '#c8a070', borderRadius: '14px' });
+      const gridEl = document.createElement('div'); gridEl.id = 'brickGrid'; // (touch controls) the squares are as big as the screen allows: about 46 px on an iPhone 12 held sideways, 64 at most
+      panel.style.setProperty('--bc', `min(64px, calc((100vw - var(--sal, 0px) - var(--sar, 0px) - ${124 + 14 + 16 + (COLS - 1) * 3 + 8}px) / ${COLS}), calc((100vh - var(--sab, 0px) - ${16 + (ROWS - 1) * 3 + 8}px) / ${ROWS}))`);
+      Object.assign(panel.style, { boxSizing: 'border-box', paddingLeft: 'var(--sal, 0px)', paddingRight: 'var(--sar, 0px)', paddingBottom: 'var(--sab, 0px)' });
+      Object.assign(gridEl.style, { display: 'grid', gridTemplateColumns: `repeat(${COLS}, var(--bc))`, gridTemplateRows: `repeat(${ROWS}, var(--bc))`, gap: '3px', padding: '8px', background: '#c8a070', borderRadius: '14px' });
       for (let r = ROWS - 1; r >= 0; r--) for (let c = 0; c < COLS; c++) { const b = document.createElement('button'); b.className = 'brickCell'; b.dataset.r = r; b.dataset.c = c; b.setAttribute('aria-label', `square ${c + 1}, ${r + 1}`);
-        Object.assign(b.style, { width: '34px', height: '30px', border: '2px solid rgba(0,0,0,.15)', borderRadius: '6px', padding: 0 });
-        b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); paint(r, c); }); gridEl.appendChild(b); }
+        Object.assign(b.style, { width: 'var(--bc)', height: 'var(--bc)', border: '2px solid rgba(0,0,0,.15)', borderRadius: '6px', padding: 0, fontSize: 'calc(var(--bc) * .55)', lineHeight: 1 });
+        gridEl.appendChild(b); }
+      // One finger on the whole wall: a touch between two squares (or on the rim) counts for the nearest one, and sliding lays
+      // a row of bricks. A slide never takes the door away and never moves it; only a tap does.
+      let hand = null, last = -1;
+      const cellAt = e => { const a = gridEl.firstChild.getBoundingClientRect(), z = gridEl.lastChild.getBoundingClientRect(), n = (v, lo, hi, m) => Math.max(0, Math.min(m - 1, Math.floor((v - lo) / (hi - lo) * m))); return [ROWS - 1 - n(e.clientY, a.top - 1.5, z.bottom + 1.5, ROWS), n(e.clientX, a.left - 1.5, z.right + 1.5, COLS)]; };
+      gridEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hand = e.pointerId; /* (the newest finger draws; nothing can get stuck) */ const [r, c] = cellAt(e); last = r * COLS + c; try { gridEl.setPointerCapture(hand); } catch (err) { } paint(r, c); });
+      gridEl.addEventListener('pointermove', e => { if (e.pointerId !== hand || tool === DOOR) return; const [r, c] = cellAt(e), i = r * COLS + c; if (i === last) return; last = i; if (grid[i] !== DOOR && grid[i] !== tool) paint(r, c); });
+      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) gridEl.addEventListener(n, e => { if (e.pointerId === hand) hand = null; });
       const tools = document.createElement('div'); Object.assign(tools.style, { display: 'grid', gridTemplateColumns: 'repeat(2, 58px)', gap: '8px' });
-      const tb = (id, label, fill, fn) => { const b = document.createElement('button'); b.className = 'brickTool'; b.dataset.tool = id; b.setAttribute('aria-label', label); b.textContent = fill.startsWith('#') ? '' : fill; Object.assign(b.style, { width: '58px', height: '50px', borderRadius: '14px', border: '4px solid #fff', fontSize: '28px', background: fill.startsWith('#') ? fill : '#ffffff', boxShadow: '0 2px 6px rgba(0,0,0,.2)' }); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); }); tools.appendChild(b); return b; };
+      const tb = (id, label, fill, fn) => { const b = document.createElement('button'); b.className = 'brickTool'; b.dataset.tool = id; b.setAttribute('aria-label', label); b.textContent = fill.startsWith('#') ? '' : fill; Object.assign(b.style, { width: '58px', height: '56px', borderRadius: '14px', border: '4px solid #fff', fontSize: '28px', background: fill.startsWith('#') ? fill : '#ffffff', boxShadow: '0 2px 6px rgba(0,0,0,.2)' }); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); }); tools.appendChild(b); return b; };
       COLORS.forEach((col, i) => tb(String(i + 1), 'brick colour ' + (i + 1), col, () => pick(i + 1)));
       tb('7', 'window', '🪟', () => pick(WIN)); tb('8', 'door', '🚪', () => pick(DOOR)); tb('0', 'eraser', '🧽', () => pick(0)); tb('done', 'done', '✅', closeBuilder);
       panel.append(gridEl, tools); document.body.appendChild(panel);
     }
     panel.style.display = 'flex'; pick(tool); show();
   }
-  function pick(t) { tool = t; for (const b of panel.querySelectorAll('.brickTool')) b.style.borderColor = b.dataset.tool === String(t) ? '#2a2333' : '#fff'; k.Sound.click && k.Sound.click(); if (t === DOOR) k.say('🚪 Tap a square on the bottom row for the door!', true); }
+  function pick(t) { tool = t; for (const b of panel.querySelectorAll('.brickTool')) b.style.borderColor = b.dataset.tool === String(t) ? '#2a2333' : '#fff'; k.Sound.click && k.Sound.click(); if (t === DOOR) k.say('🚪 Tap where you want the door!', true); }
   function paint(r, c) {
-    if (tool === DOOR) { if (r > 1) { k.say('🚪 The door goes on the bottom!', true); return; } for (let i = 0; i < grid.length; i++) if (grid[i] === DOOR) grid[i] = 0; grid[c] = DOOR; grid[COLS + c] = DOOR; k.Sound.chime(); }
+    if (tool === DOOR) { /* (a tap anywhere in a column puts the door at the bottom of it) */ for (let i = 0; i < grid.length; i++) if (grid[i] === DOOR) grid[i] = 0; grid[c] = DOOR; grid[COLS + c] = DOOR; k.Sound.chime(); }
     else { const i = r * COLS + c; if (grid[i] === DOOR) { grid[c] = grid[COLS + c] = 0; } grid[i] = tool; k.Sound.tone ? k.Sound.tone(392 + r * 50, .08, 'square', .04, 1.2) : k.Sound.click(); }
     keep(grid); show(); rebuild();
   }

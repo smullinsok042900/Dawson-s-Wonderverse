@@ -3,6 +3,7 @@
 // and the tractor goes back home.
 // usage: NODE_PATH=$(npm root -g) node tests/farm-tractor.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -20,7 +21,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await drive('ArrowRight', -508.5);
   check('▶ back across the field: all four pumpkins in the trailer, "You harvested all the pumpkins!"', await until(() => __DDW3.world.disc.has('pumpkins'), null, 10000) && await ev(() => __DDW3.player.ride.n === 4));
   if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', 'farm-tractor.jpg'), type: 'jpeg', quality: 85 });
-  await page.keyboard.press(' '); check('JUMP hops off', await until(() => !__DDW3.player.ride, null, 5000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('🏁 hops off', await until(() => !__DDW3.player.ride, null, 5000));
   check('the tractor goes back home, and the pumpkins grow back', await until(() => { let ok = 0; __DDW3.scene.traverse(o => { if (o.isMesh && o.visible && Math.abs(o.position.z + 5.4) < .01 && o.position.y === 0 && o.position.x < -505 && o.position.x > -530) ok++; }); return ok >= 4; }, null, 15000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);

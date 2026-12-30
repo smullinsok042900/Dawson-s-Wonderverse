@@ -88,7 +88,7 @@ const { chromium } = require('playwright'); const path = require('node:path'); c
   await keys({ up: true }); const ct = await ev(() => new Promise(res => { const P = __DDW3.player, t0 = performance.now(); const f = () => { if (!P.ride || performance.now() - t0 > 90000) return res({ y: P.y, ride: !!P.ride }); requestAnimationFrame(f); }; f(); })); await keys({ up: false });
   check('climbing: climb all the way to the 30 m cliff top and stand on it', ct.y > 30, JSON.stringify(ct));
   await put(wx - 3); await sleep(500); await run('marsclimbgo'); await keys({ up: true }); await page.waitForFunction(() => __DDW3.player.y > 10.6, null, { timeout: 60000 }).catch(() => {}); await keys({ up: false, left: true }); await sleep(1500); await keys({ left: false });
-  await ev(() => __DDW3.player.ride && __DDW3.player.ride.onJump()); await sleep(2500); const ledge = await ev(() => [__DDW3.player.y, __DDW3.player.grounded]);
+  check('climbing: the big flag button is there, and letting go is not on JUMP', await ev(() => { const b = document.getElementById('coasterSkip'); return !!b && b.classList.contains('show') && !__DDW3.player.ride.onJump; })); await ev(() => __DDW3.G.getOff()); await sleep(2500); const ledge = await ev(() => [__DDW3.player.y, __DDW3.player.grounded]);
   check('climbing: let go near the ledge and you rest on it', Math.abs(ledge[0] - 10.25) < .3, JSON.stringify(ledge));
   await put(wx - 6, 10.25); await sleep(500); await run('marscavetunnelgo'); await page.waitForFunction(() => __DDW3.player.ride, null, { timeout: 5000 }).catch(() => {});
   await page.waitForFunction(() => !__DDW3.player.ride, null, { timeout: 60000 }).catch(() => {}); const tun = await ev(() => [__DDW3.player.x, __DDW3.player.y]);

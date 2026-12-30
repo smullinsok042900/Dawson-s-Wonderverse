@@ -3,6 +3,7 @@
 // rainbow across the sky; JUMP hops off and she floats down gently.
 // usage: NODE_PATH=$(npm root -g) node tests/art-balloon.cjs [index.html]   (desktop, software rendering)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -26,10 +27,10 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const end = await ev(() => ({ ride: !!__DDW3.player.ride, x: +__DDW3.player.x.toFixed(1), y: +__DDW3.player.y.toFixed(2), rainbow: __DDW3.world.disc.has('paintrainbow') }));
   check('at the far end of the plaza she comes down softly', !end.ride && end.x > 896 && end.y < .6, JSON.stringify(end));
   check('she caught all six paint drops, and a rainbow is painted across the sky', end.rainbow, JSON.stringify(end));
-  // again, and hop off with JUMP: she floats down gently
-  await ride(); await until(() => __DDW3.player.ride && __DDW3.player.ride.y > 5, null, 20000); await sleep(1500); await page.keyboard.press(' '); const off = await until(() => !__DDW3.player.ride, null, 5000);
+  // again, and hop off with 🏁: she floats down gently
+  await ride(); await until(() => __DDW3.player.ride && __DDW3.player.ride.y > 5, null, 20000); await sleep(1500); { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } const off = await until(() => !__DDW3.player.ride, null, 5000);
   let minVy = 0; for (let i = 0; i < 20; i++) { const v = await ev(() => __DDW3.player.grounded ? 0 : __DDW3.player.vy); minVy = Math.min(minVy, v); await sleep(100); }
-  check('JUMP hops off, and she floats down gently', off && minVy > -3.1, 'fastest fall ' + minVy.toFixed(2));
+  check('🏁 hops off, and she floats down gently', off && minVy > -3.1, 'fastest fall ' + minVy.toFixed(2));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

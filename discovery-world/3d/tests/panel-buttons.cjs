@@ -90,6 +90,12 @@ async function run(b, size) {
   await p.evaluate(() => __DDW3.teleport(208.4 + 6)); // (the block wall: meadow.js BUILD.x0 + half its width)
   await p.waitForFunction(() => document.getElementById('buildTools').classList.contains('show'), null, { timeout: 30000 }).catch(() => {}); await sleep(600);
   await look('building blocks', '#buildTools', '.blk, button');
+  // (build 307) while she stands at the middle of the wall the blocks cover none of its 50 squares, nor her, nor the controls
+  await sleep(2500); { const r = await p.evaluate(() => { const D = __DDW3, P = D.player, a = document.getElementById('buildTools').getBoundingClientRect(), bad = [], pts = [['her feet', P.x, P.y + .15, P.z], ['her head', P.x, P.y + 1.5, P.z]];
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) pts.push([`square ${r + 1} up, ${c + 1} along`, 208.4 + (c + .5) * 1.2, r + .5, -1]); let seen = 0;
+      for (const [n, x, y, z] of pts) { const s = D.toScreen(x, y, z); if (s.x < 0 || s.x > innerWidth || s.y < 0 || s.y > innerHeight) continue; seen++; if (s.x > a.left && s.x < a.right && s.y > a.top && s.y < a.bottom) bad.push(n); }
+      for (const q of ['.dpad', '#jumpBtn', '#pawBtn', '#upperRight']) { const b = document.querySelector(q).getBoundingClientRect(); if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) bad.push('on ' + q); } return { bad, seen }; });
+    check(!r.bad.length && r.seen >= 40, `${name} block wall: the blocks cover neither the wall, nor her, nor the controls`, r); }
   // ten learning games (every third one)
   const acts = await p.evaluate(() => (__DDW3.G.learning.activities || []).map(a => a.id));
   for (const id of acts.filter((_, i) => i % 3 === 0).slice(0, 10)) {

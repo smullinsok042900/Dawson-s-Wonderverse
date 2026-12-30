@@ -13,6 +13,7 @@
 //            and the SKY PLAYGROUND (bouncy clouds on the sky land: bounce DOWN and fall back up)
 // Each area is a few batched meshes; everything uses the shared materials. Nothing here runs when she is elsewhere.
 // ===================================================================
+import { quitter } from './getoff.js';
 import * as THREE from 'three';
 import * as K from './spacekit.js';
 import { toy } from './creatures.js';
@@ -138,10 +139,10 @@ export const tubeAlong = (b, pts, r, col, z = 0) => { const curve = new THREE.Ca
 /** a ride along a 2D path: she moves along it, seated; flipK turns her over where the path is upside down */
 export function pathRide(k, pts, { z = -1.2, speed = 7, flipAt = null, done }) {
   const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, z))), L = curve.getLength(), P = k.P, G = k.G, v = new THREE.Vector3();
-  const R = { type: 'upride', t: 0, noExit: true, stick: true, flipK: 0 }; P.ride = R; P.vx = P.vy = 0; let u = 0;
+  const R = { type: 'upride', t: 0, noExit: true, stick: true, flipK: 0 }; if (L > 45) quitter(R); /* (a long ride can be left with 🏁; a short hop is over at once) */ P.ride = R; P.vx = P.vy = 0; let u = 0;
   k.U.push(dt => { if (R.over) return; if (P.ride !== R) { R.over = true; R.flipK = null; return; }
     u = Math.min(1, u + dt * speed / L); curve.getPointAt(u, v); P.x = v.x; P.y = v.y; P.z = z; P.facing = 1; R.flipK = flipAt ? flipAt(u, v.y) : 0;
-    if (u >= 1) { R.over = true; P.ride = null; P.vy = 0; P.grounded = false; done && done(); } });
+    if (u >= 1 || R.quit) { R.over = true; R.flipK = null; P.ride = null; P.vy = 0; P.grounded = false; done && done(); } });
   return R;
 }
 

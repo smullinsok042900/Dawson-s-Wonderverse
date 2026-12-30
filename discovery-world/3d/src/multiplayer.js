@@ -337,7 +337,7 @@ export function initMultiplayer(G, api) {
     const u = unpackPos(s); /* (helper/mp: a friend in a dimension or on an island is sent 8000 m nearer, marked '^') */
     const dkText = rk != null ? rk : typeof s.dk === 'string' ? s.dk : null, dk = dkText != null && dkText.length < 60 ? dkText.split(',').map(Number) : null, dkOk = dk && dk.length === 4 && dk.every(Number.isFinite) && u.l === 'deep'; /* (build 127) a friend's rocket in open space: exactly 4 numbers, or nothing */
     o.interp.push(now, { x: dkOk ? dk[0] + u.x * 2 : u.x, y: dkOk ? dk[1] + u.y * 2 : u.y, z: dkOk ? dk[2] + u.z * 2 : u.z, dk: dkOk ? dk : 0, f: s.f === -1 ? -1 : 1, g: !!s.g, r: !!s.r, l: u.l, h: !!s.h, c: kind, b: s.b === 1 ? 1 : 0 });
-    o.rideTok = rk == null && typeof s.ps === 'string' ? (s.ps.split(',').find(q => /^!(k[0-6][0-2][0-2]|w|c[0-5])$/.test(q)) || '') : ''; /* (helper/mp) which ride they are on: their kart, the sky whale, a carousel horse */
+    o.rideTok = rk == null && typeof s.ps === 'string' ? (s.ps.split(',').find(q => /^!(k[0-6][0-2][0-2]|w|c[0-5]|f[0-9])$/.test(q)) || '') : ''; /* (helper/mp) which ride they are on: their kart, the sky whale, a carousel horse */
     const body = rk == null && typeof s.ps === 'string' ? (s.ps.split(',').find(q => /^#[0-9a-f]{6}$/.test(q)) || '') : o.body || ''; /* (helper/mp: the colour the friend chose; kept while they fly in open space) */
     if (o.kind !== kind || (o.body || '') !== body) { o.body = body; buildModel(o, kind); }
     if (o.model && o.model.parts && o.wornCode !== o.outfit + '|' + kind) { o.wornCode = o.outfit + '|' + kind; wear(o.model.parts, kind, outfitFrom(o.outfit)); wearClothes(o.model.parts, kind, o.lookClothes); } /* (build 101: dressed as they dressed themselves) */
@@ -349,7 +349,7 @@ export function initMultiplayer(G, api) {
     untap(o);
     const look = lookFrom(o.look); o.lookHave = o.look; o.lookClothes = look && look.clothes; /* (Play Together look) */
     o.kind = kind; o.model = makeCreature(kind, look ? lookStyle(kind, look.body || !o.body ? look : { ...look, body: o.body }, 'f' + o.slot) : o.body ? { body: o.body } : {}); /* (helper/mp: an older game sends only the colour, in the pets text) */ o.wornCode = ''; o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; q.userData.creature = false; /* (helper/mp: a friend is not MY creature: a tap tickles them, not me) */ }); scene.add(o.model.root);
-    o.model.root.userData.tap = () => tickleFriend(o); if (G.taps) G.taps.push(o.model.root); /* (helper/mp: tap a friend to tickle them) */
+    o.model.root.userData.tap = () => tapFriend(o); o.model.root.userData.five = () => { if (!closeTo(o)) return false; highFive(o); return true; }; if (G.taps) G.taps.push(o.model.root); /* (helper/mp: tap a friend to tickle them) */
     if (!o.ring) { const col = COLOURS[o.colour % 4];
       o.ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .08, 8, 32), toy(col, { em: col, ei: .5 })); o.ring.rotation.x = Math.PI / 2; o.ring.userData = { dynamic: true, c: o.colour }; scene.add(o.ring);
       o.mark = new THREE.Mesh(new THREE.OctahedronGeometry(.22), toy(col, { em: col, ei: .7 })); o.mark.userData.dynamic = true; scene.add(o.mark);
@@ -378,6 +378,7 @@ export function initMultiplayer(G, api) {
     const tok = st ? o.rideTok || '' : '', kind = tok[1] || '';
     if (o.rideM && o.rideKey !== tok) { scene.remove(o.rideM); if (o.rideKey && o.rideKey[1] === 'k') freePet(o.rideM); /* (its shapes only: its paint may use the shared plush pictures) */ o.rideM = null; o.rideKey = ''; }
     if (!st || !kind) return;
+    if (kind === 'f') { if (G.wheelSeat) { const w = G.wheelSeat(+tok[2], V3); if (w && Math.hypot(V3.x - st.x, V3.y - st.y) < 30) { st.x = V3.x; st.y = V3.y; st.z = V3.z; } } return; } /* (the Ferris wheel: in that car of MY wheel) */
     if (kind === 'c') { const C = G.carousel, m = C && C.mounts && C.mounts[+tok[2]]; if (m && m.seat) { m.seat.getWorldPosition(V3); if (Math.hypot(V3.x - st.x, V3.z - st.z) < 8) { st.x = V3.x; st.y = V3.y; st.z = V3.z; } } return; }
     if (!o.rideM) {
       if (kind === 'k') { o.rideM = buildKart({ col: +tok[2], shape: +tok[3], wheels: +tok[4] }); }
@@ -447,6 +448,31 @@ export function initMultiplayer(G, api) {
     const now = performance.now(); if (!room || !T || !o.model || now - tickledAt < 1200) return; tickledAt = now;
     if (o.model.tickle) o.model.tickle(); Sound.giggle && Sound.giggle(); const R = o.model.root.position; hearts(R.x, R.y, R.z);
     if (T.sendEvent) T.sendEvent({ t: 'wave', to: 'hi:' + o.id });
+  }
+  // (helper/mp) HIGH FIVE: standing right next to a friend (same place, both on their feet), a tap on them is a high five,
+  //  not a tickle: both raise a paw, a clap, and sparkles between them, on both phones (and a third friend's, if near).
+  const H5 = { dx: 1.6, dz: 1.6, dy: .8 };
+  function closeTo(o) { const st = o.interp.at(performance.now()); return !!(st && o.model && o.model.root.visible && !P.ride && !st.r && !st.h && st.l === (P.layer || '') && Math.abs(st.x - P.x) < H5.dx && Math.abs(st.z - (P.z || 0)) < H5.dz && Math.abs(st.y - P.y) < H5.dy); }
+  function tapFriend(o) { if (closeTo(o)) highFive(o); else tickleFriend(o); }
+  let fivedAt = -1e9; const fiveSeen = new Map();
+  const pawUp = m => { if (!m) return; if (m.cheer) m.cheer(); if (m.anim) { m.anim.act = 'wave'; m.anim.actT = 0; m.anim.idle = 0; } };
+  function fiveFx(ax, ay, az, bx, by, bz) {
+    const x = (ax + bx) / 2, y = Math.max(ay, by) + (G.headTop || 1.8) * .8, z = (az + bz) / 2;
+    Sound.noise(.07, 1800, 6000, .1, .12); Sound.tone(880, .12, 'triangle', .05, 1.3, .14); Sound.tone(1320, .18, 'sine', .035, 1.2, .2);
+    api.burst && api.burst(x, y, z, ['#ffd84a', '#ffffff', '#ff9fd8', '#7fe0ff'], 22, 2.8);
+  }
+  function highFive(o) {
+    const now = performance.now(); if (!room || !T || now - fivedAt < 1200) return; fivedAt = now;
+    const R = o.model.root.position; pawUp(o.model); if (api.highFiveMe) try { api.highFiveMe(); } catch (err) { }
+    fiveFx(P.x, P.y, P.z || 0, R.x, R.y, R.z); o.fives = (o.fives || 0) + 1; say('✋ High five!', true);
+    if (T.sendEvent) T.sendEvent({ t: 'wave', to: 'h5:' + o.id });
+  }
+  function seenFive(e) {
+    const now = performance.now(); if (now - (fiveSeen.get(e.by) || -1e9) < 800) return; fiveSeen.set(e.by, now);
+    const to = e.to.slice(3), from = others.get(e.by); if (!from || !from.model || !from.model.root.visible) return; /* (only a friend you can see) */
+    const A = from.model.root.position; pawUp(from.model); from.fives = (from.fives || 0) + 1;
+    if (T && to === T.id) { if (api.highFiveMe) try { api.highFiveMe(); } catch (err) { } fiveFx(A.x, A.y, A.z, P.x, P.y, P.z || 0); say('✋ High five!', true); return; }
+    const t = others.get(to); if (t && t.model && t.model.root.visible) { pawUp(t.model); const B = t.model.root.position; fiveFx(A.x, A.y, A.z, B.x, B.y, B.z); }
   }
   function seenTickle(e) {
     const now = performance.now(); if (now - (tickleSeen.get(e.by) || -1e9) < 800) return; tickleSeen.set(e.by, now);
@@ -522,6 +548,7 @@ export function initMultiplayer(G, api) {
     if (e.at && (T && T.serverNow ? T.serverNow() : Date.now()) - e.at > 20000) return; /* (helper/mp: on the room's clock, so a phone with a wrong clock still sees waves) */ // (an old one from before you joined)
     if (e.t === 'bubble') { seenBubble(e); return; }
     if (e.fx) { seenFx(e); return; } /* (helper/mp: a shared moment at an attraction) */
+    if (e.h5) { seenFive(e); return; } /* (helper/mp: a high five) */
     if (e.t === 'wave' && e.to) { seenTickle(e); return; } /* (helper/mp) */
     showWave(e.by);
   }
@@ -661,7 +688,7 @@ export function initMultiplayer(G, api) {
   // (helper/mp) RIDING: which ride she is on, as one more short token in the pets text (older games skip it): her own kart
   //  (colour, shape, wheels), the sky whale, or carousel horse i. Friends draw the kart or the whale under her, or sit her on
   //  that horse of THEIR carousel.
-  function myRide() { const R = P.ride; if (!R) return []; if (R.type === 'whale') return ['!w']; if (R.type === 'carousel') return ['!c' + ((R.i | 0) % 6)];
+  function myRide() { const R = P.ride; if (!R) return []; if (R.type === 'whale') return ['!w']; if (R.type === 'wheel') return R.phase === 'ride' ? ['!f' + ((R.i | 0) % 10)] : []; if (R.type === 'carousel') return ['!c' + ((R.i | 0) % 6)];
     if (R.type === 'kart') { const k = world.kart || {}; return ['!k' + ((k.col | 0) % 7) + ((k.shape | 0) % 3) + ((k.wheels | 0) % 3)]; } return []; }
   function myColour2() { const c = (world.styles || {})[P.creature || 'pip']; return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? [c.toLowerCase()] : []; }
   // (Play Together look) her colour, pattern, eyes and clothes as one short text (accessories.js lookCode), or nothing.

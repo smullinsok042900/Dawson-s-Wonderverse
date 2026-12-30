@@ -10,6 +10,8 @@
 //           and the SOLAR LIGHT LAB (rainbow prism, long and short shadows, a solar panel fan, ice that melts).
 // Everything is pictures, sounds and the voice. Each area is a handful of meshes (batched), freed when she flies away.
 // ===================================================================
+import { makePull } from './ridehelp.js'; // (a gentle lean towards the nearest star while she steers)
+import { quitter } from './getoff.js';
 import * as THREE from 'three';
 import { makeBatch, shinyMat, glowMat } from './spacekit.js';
 import { toy } from './creatures.js';
@@ -21,8 +23,8 @@ const GOLD = '#ffc83a', GOLD2 = '#ffb020', SPOT = '#7a2c10', RIM = '#ff8a2a';
 
 /** a ride the place drives itself (main.js pauses walking while P.ride is set) */
 function sunRide(k, type, step, done, o = {}) {
-  const P = k.P, R = { type, t: 0, noExit: o.noExit ?? true, stick: true }; P.ride = R; P.vx = P.vy = 0;
-  const f = dt => { if (P.ride !== R) return true; R.t += dt; if (step(R, dt)) { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = false; } done && done(); return true; } };
+  const P = k.P, R = quitter({ type, t: 0, noExit: o.noExit ?? true, stick: true }); P.ride = R; P.vx = P.vy = 0;
+  const f = dt => { if (P.ride !== R) return true; R.t += dt; if (R.quit || step(R, dt)) { if (P.ride === R) { P.ride = null; P.vy = 0; P.grounded = false; } done && done(R); return true; } };
   k.U.push(dt => { if (R.over) return; if (f(dt)) R.over = true; });
   return R;
 }
@@ -152,7 +154,7 @@ function windSurf(k, X0) {
       for (const s of stars) if (s.visible && Math.abs(s.position.x - x) < .9 && Math.abs(s.position.y - (y + .4)) < 1) { s.visible = false; n++; k.Sound.tone(600 + n * 50, .12, 'sine', .06, 1.5); }
       for (const r of rings) if (!r.userData.done && Math.abs(r.position.x - x) < .7) { r.userData.done = true; if (Math.abs(r.position.y - (y + .4)) < 1.2) { rn++; k.Sound.chime(); k.api.burst(x, y + .4, -1.6, ['#ffffff', '#ffd23f', '#ff6fd8'], 10, 2); } }
       if (Math.random() < dt * 10) k.api.burst(x - .8, y - .1, -1.6, ['#fff3a6', '#ffffff'], 1, .5);
-      return x >= Z; }, () => { for (const r of rings) r.userData.done = false; P.x = Z + 1.5; P.y = 0; P.z = 0; home();
+      return x >= Z; }, R => { for (const r of rings) r.userData.done = false; if (!R.quit) { P.x = Z + 1.5; P.y = 0; } P.z = 0; home();
       k.say(n >= stars.length - 1 ? `🌟 Amazing surfing! You caught ${n} stars!` : `🏄 Wheee! You caught ${n} star${n === 1 ? '' : 's'}! Surf again for more!`, true); });
   };
   k.tapIt(board, go, A - 2, 'sunsurf'); k.tapIt(dock, go);
@@ -240,7 +242,7 @@ function lightLab(k, X0) {
   //  rainbow needs sunshine AND rain), then it floats to a new spot to aim at. JUMP or 🐾 lets go (build 271: no more letting go by itself after ten seconds).
   // (build 271) the lab waits for her: ten seconds without touching it used to let go by itself; now she stays, the voice
   //  says once how to let go, and JUMP or 🐾 lets go when SHE wants
-  const labWait = (k, R, idle) => { if (idle > 10 && !R.hinted) { R.hinted = true; k.say('🔬 Press JUMP when you want to let go.', true); } return false; };
+  const labWait = (k, R, idle) => { if (idle > 10 && !R.hinted) { R.hinted = true; k.say('🔬 Tap the flag when you want to let go.', true); } return false; };
   const PR = { ang: 0, hits: 0, spot: 0 }; k.G.sunPrism = PR;
   const CA = [.25, .75, 1.2], CR = 2.9, cloudAt = n => [LX - 5 + Math.cos(CA[n]) * CR, 1.1 + Math.sin(CA[n]) * CR];
   const cloud = k.sball(cloudAt(0)[0], cloudAt(0)[1], -2.6, .42, .3, .3, '#f4f8ff', { em: '#ffd6f2', ei: .05 }); cloud.userData.dynamic = true; let glow = 0;
@@ -253,7 +255,7 @@ function lightLab(k, X0) {
       if (on && glow <= 0) { PR.hits++; glow = 2.2; k.Sound.chime(); k.api.burst && k.api.burst(cloud.position.x, cloud.position.y, cloud.position.z, ['#ff3b3b', '#ffd23f', '#4fd46a', '#3d9bff', '#7a4bff'], 16, 1.8);
         if (PR.hits === 1) k.fact('☁️🌈 The rainbow lights up the cloud! Real rainbows need sunshine AND rain: every raindrop is a tiny prism that splits the sunlight into colours!', 'sunprismaim'); else k.say(PR.hits % 3 === 0 ? '🌈 Rainbow after rainbow! You are a rainbow maker!' : '🌈 You found the cloud again!', true); }
       return labWait(k, R, idle); }, () => { P.vy = 0; P.grounded = true; });
-    R.onJump = R.onPaw = () => { R.off = true; }; };
+    R.getOff = R.onPaw = () => { R.off = true; }; };
   const shade = () => { lampA = (lampA + 1) % 3; k.Sound.click(); k.fact(['🌞 The Sun is high: the shadow is short!', '🌅 The Sun is low: the shadow is long!', '🌞 Shadows point away from the Sun!'][lampA], 'sunshadow'); };
   const PS = { ang: 0, power: 0, lit: 0 }; k.G.sunPanel = PS; let pRide = null;
   const panelPower = () => { const dx = lamp.position.x - pPiv.position.x, dy = lamp.position.y - pPiv.position.y, d = Math.hypot(dx, dy) || 1; return Math.max(0, -Math.sin(PS.ang) * dx / d + Math.cos(PS.ang) * dy / d); };
@@ -265,14 +267,14 @@ function lightLab(k, X0) {
       pPiv.rotation.z = PS.ang; PS.power = panelPower(); R.power = PS.power; const on = PS.power > .97;
       if (on && !was) { PS.lit++; k.Sound.chime(); k.api.burst && k.api.burst(LX + 4.7, 1.3, -3, ['#fff06a', '#ffffff'], 14, 1.6); if (PS.lit === 1) k.fact('💡 The panel faces the sun straight on: the most electricity, so the light bulb comes on! That is why solar panels are tipped toward the Sun.', 'sunpanelaim'); else k.say('💡 The bulb is on!', false); }
       was = on; return labWait(k, R, idle); }, () => { pRide = null; P.vy = 0; P.grounded = true; });
-    pRide.onJump = pRide.onPaw = () => { pRide.off = true; }; };
+    pRide.getOff = pRide.onPaw = () => { pRide.off = true; }; };
   const melty = () => { k.Sound.tone(800, .4, 'sine', .04, .5);
     k.fact('🧊 Slide the magnifying glass with ◀ ▶! It gathers the Sun\'s light into one bright spot: put the spot on the ice!', 'sunice'); if (P.ride || P.layer !== 'space') return;
     let idle = 0; P.x = LX + 6.4; P.y = 0; P.facing = -1; const x0 = P.x;
     const R = sunRide(k, 'sunglass', (R, dt) => { if (R.off || Math.abs(P.x - x0) > 3) return true; const st = stick(k); dt = Math.min(dt, .1);
       if (Math.abs(st.x) > .2) { idle = 0; GL.gx = Math.max(LX + 4.3, Math.min(LX + 6.9, GL.gx + st.x * 1.2 * dt)); } else idle += dt;
       return labWait(k, R, idle); }, () => { P.vy = 0; P.grounded = true; });
-    R.onJump = R.onPaw = () => { R.off = true; }; };
+    R.getOff = R.onPaw = () => { R.off = true; }; };
   k.tapIt(lab, () => k.fact('🔬 The Solar Light Lab! Try the rainbow prism, the lamp, the solar panel and the ice!', 'sunlab'), LX, 'sunlab');
   k.G.interact.push({ x: LX - 5, y: 0, layer: 'space', disc: 'sunprism', run: prism, hintY: 1.8 }, { x: LX - 1.5, y: 0, layer: 'space', disc: 'sunshadow', run: shade, hintY: 2 }, { x: LX + 2.6, y: 0, layer: 'space', disc: 'sunpanel', run: panel, hintY: 2 }, { x: LX + 5.6, y: 0, layer: 'space', disc: 'sunice', run: melty, hintY: 2 });
   for (const [o, f] of [[fan, prism], [lamp, shade], [blades, panel], [ice, melty], [glass, melty]]) k.tapIt(o, f);
@@ -416,14 +418,15 @@ function solarSail(k, DX, DY) {
   const go = () => { if (P.ride || P.layer !== 'space') return; rides++; caught = 0; k.Sound.whoosh && k.Sound.whoosh(); k.disc('sunsail');
     k.say('⛵ The SOLAR SAIL! Sunlight pushes it along, like wind! Hold ▲ to fly up, ▼ to fly down, and catch the sun sparkles!', true);
     sms.forEach(m => { m.visible = true; m.userData.got = false; }); let x = DX, y = DY, vy = 0;
+    const pull = makePull({ farX: 9, farY: 5, speed: 2, dir: 1 }), spot = (m, p) => { if (m.userData.got || !m.visible) return false; p.x = m.position.x; p.y = m.position.y - .7; };
     on = sunRide(k, 'sunsail', (R, dt) => { dt = Math.min(dt, .1); const st = stick(k);
       x += SPEED * Math.min(1, .25 + R.t * .5) * dt;
-      if (x < DOWN) { const want = R.t < 1.6 ? 3 : st.y * 6; vy += (want - vy) * Math.min(1, dt * 4); y = Math.min(HI, Math.max(R.t < 1.6 ? DY : LO, y + vy * dt)); }
+      if (x < DOWN) { const want = R.t < 1.6 ? 3 : st.y * 6 + pull(sms, spot, x, y, 0, st.y, dt).y; vy += (want - vy) * Math.min(1, dt * 4); y = Math.min(HI, Math.max(R.t < 1.6 ? DY : LO, y + vy * dt)); }
       else { const u = Math.min(1, (x - DOWN) / (END - DOWN)); y = Math.max(0, y + (0 - y) * Math.min(1, dt * (1.2 + u * 3))); if (u >= 1) y = Math.max(0, y - 6 * dt); }
       P.x = x; P.y = y; P.z = 0; P.vx = P.vy = 0; P.facing = 1; sail.position.set(x, y, 0); sail.rotation.z = -vy * .04;
-      for (const [i, m] of sms.entries()) { if (m.userData.got || !m.visible) continue; const [sx, sy] = SP[i]; if (Math.abs(x - sx) < 1.3 && Math.abs(y + .7 - sy) < 1.6) { m.userData.got = true; m.visible = false; caught++; k.Sound.chime(); k.api.burst && k.api.burst(sx, sy, 0, ['#ffd23f', '#ffffff', '#ff9a2e'], 14, 2); k.say(`✨ A sun sparkle! ${caught} of ${SP.length}!`, true); } }
+      for (const [i, m] of sms.entries()) { if (m.userData.got || !m.visible) continue; const [sx, sy] = SP[i]; if (Math.abs(x - sx) < 1.4 && Math.abs(y + .7 - sy) < 1.8) { m.userData.got = true; m.visible = false; caught++; k.Sound.chime(); k.api.burst && k.api.burst(sx, sy, 0, ['#ffd23f', '#ffffff', '#ff9a2e'], 14, 2); k.say(`✨ A sun sparkle! ${caught} of ${SP.length}!`, true); } }
       return x >= END && y <= .01; },
-      () => { on = null; best = Math.max(best, caught); sms.forEach(m => { m.visible = false; }); sail.position.set(DX, DY, 0); sail.rotation.z = 0; P.y = 0; P.vy = 0; P.grounded = true;
+      R => { on = null; best = Math.max(best, caught); sms.forEach(m => { m.visible = false; }); sail.position.set(DX, DY, 0); sail.rotation.z = 0; if (!R.quit) P.y = 0; P.vy = 0; P.grounded = true;
         if (caught === SP.length) { k.Sound.giggle && k.Sound.giggle(); k.api.burst && k.api.burst(P.x, 2, 0, ['#ffd23f', '#ff9a2e', '#ffffff', '#4fb0ff'], 30, 2.6); k.say('⛵ You caught ALL the sun sparkles! You are a solar sailor!', true); k.disc('sunsail8'); }
         else k.say(`⛵ What a sail! You caught ${caught} sun sparkle${caught === 1 ? '' : 's'}. Climb the planets to sail again!`, true); }, { noExit: true });
   };

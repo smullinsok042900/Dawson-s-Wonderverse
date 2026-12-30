@@ -36,7 +36,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // 3. a landing without the flare is the normal, faster one
   check('again: up to the top', await start());
   await page.keyboard.press(' '); const c2 = await toChute(); const l2 = await land();
-  check('no flare: a normal landing, faster than the flare', c2 === 'chute' && l2.done && !l2.soft && l2.landV < -2.2 && l2.y < .3, JSON.stringify({ c2, ...l2 }));
+  check('no flare: she still lands softly by herself, a little faster than with the flare', c2 === 'chute' && l2.done && !l2.soft && l2.landV < l1.landV - .3 && l2.landV > -2.2 && l2.y < .3, JSON.stringify({ c2, ...l2 }));
   if (drawn) { const fresh = await ev(k => __DDW3.renderer.info.programs.map(p => p.cacheKey).filter(c => !k.includes(c)).map(c => c.slice(0, 60)), progs0); check('the flare makes no new shader (no freeze)', fresh.length === 0, fresh.join(' | ')); }
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

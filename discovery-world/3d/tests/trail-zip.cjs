@@ -3,6 +3,7 @@
 // stars; JUMP lets go and she floats down gently.
 // usage: NODE_PATH=$(npm root -g) node tests/trail-zip.cjs [index.html]   (desktop, software rendering)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -28,12 +29,12 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const yHi = await ev(async () => { const k = new KeyboardEvent('keydown', { key: 'ArrowUp' }); dispatchEvent(k); await new Promise(r => setTimeout(r, 1500)); const y = __DDW3.player.y - (__DDW3.player.ride ? 0 : 99); dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' })); return y; });
   const done = await until(() => !__DDW3.player.ride, null, 120000); const end = await ev(() => ({ x: +__DDW3.player.x.toFixed(1), y: +__DDW3.player.y.toFixed(2), n: __DDW3.G.disc ? null : null }));
   check('▲ steers (it does not let go), and at the end she lands on the soft mat past the chests', done && end.x > 528 && end.x < 532 && end.y < 1, JSON.stringify(end));
-  // again, and let go with JUMP: she floats down gently
+  // again, and let go with 🏁: she floats down gently
   await ev(() => { const P = __DDW3.player; P.x = 489; P.y = 4.8; P.vx = 0; P.vy = 0; P.grounded = true; }); await sleep(800); await ev(() => __DDW3.G.interact.find(i => i.disc === 'zipline').run());
-  await until(() => __DDW3.player.ride && __DDW3.player.ride.f > .3, null, 60000); await page.keyboard.press(' '); const off = await until(() => !__DDW3.player.ride, null, 5000);
+  await until(() => __DDW3.player.ride && __DDW3.player.ride.f > .3, null, 60000); { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } const off = await until(() => !__DDW3.player.ride, null, 5000);
   let minVy = 0; for (let i = 0; i < 20; i++) { const v = await ev(() => __DDW3.player.grounded ? 0 : __DDW3.player.vy); minVy = Math.min(minVy, v); await sleep(100); }
   await until(() => __DDW3.player.grounded, null, 20000);
-  check('JUMP lets go, and she floats down gently (never faster than 3.1 m/s)', off && minVy > -3.1, 'fastest fall ' + minVy.toFixed(2));
+  check('🏁 lets go, and she floats down gently (never faster than 3.1 m/s)', off && minVy > -3.1, 'fastest fall ' + minVy.toFixed(2));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

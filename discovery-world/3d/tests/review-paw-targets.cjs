@@ -5,6 +5,7 @@
 // crater while she walked out of the picture. Each check uses the real keys (🐾 = E, ◀ ▶) or a real tap.
 // usage: NODE_PATH=$(npm root -g) node tests/review-paw-targets.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const getOff = require('./getoff-helper.cjs');
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
 (async () => {
   const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
@@ -50,7 +51,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const tapped2 = await ev(X => { const o = __DDW3.G.taps.find(t => { let hit = false; t.traverse(m => { if (m.isMesh && m.userData.tap) { const w = m.getWorldPosition(new __DDW3.THREE.Vector3()); if (Math.abs(w.x - (X + 138)) < .3 && Math.abs(w.y - 8) < .3) hit = true; } }); return hit; }); if (!o) return false; let f = null; o.traverse(m => { if (m.isMesh && m.userData.tap) f = m.userData.tap; }); f(); return true; }, X);
   await sleep(1500);
   check('Volcano island: tapping the telescope from the far end of the lookout starts it and it stays on (it used to stop at once)', tapped2 && await ev(() => !!(__DDW3.G.scope && __DDW3.G.scope.on)));
-  await page.keyboard.press(' '); check('and JUMP stops looking', await until(() => !__DDW3.player.ride && !__DDW3.G.camOverride, null, 10000));
+  { const g = await getOff(page); check('JUMP leaves her on the ride, and the big flag button is there to tap', g.ok, JSON.stringify(g)); } check('and 🏁 stops looking', await until(() => !__DDW3.player.ride && !__DDW3.G.camOverride, null, 10000));
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);
 })();

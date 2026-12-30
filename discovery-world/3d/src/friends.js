@@ -333,11 +333,15 @@ export function initFriends(G, api) {
       if (f.pet && f.pet.tick) f.pet.tick(dt, t, f.trick > 0 || (f.agent && f.agent.tapped > 0));
       if (f.anim) f.anim(t, moving);
     });
-    for (const b of Object.values(buddies)) if (!b.f) { b.t += dt; if (b.parts.anim) b.parts.anim(b.t, Math.hypot(b.agent.vx, b.agent.vz) > .3); }
-    for (const p of pets) if (p.waiting && p.pet && p.pet.tick) p.pet.tick(dt, t, false);
+    // (animation pass 6) no work for friends she cannot see: farther than 48 m from the camera (where life.js stops moving them
+    //  too) a friend's blinks, ears, tail and arm are left as they are
+    const camX = G.camera.position.x, FAR = 48;
+    for (const k in buddies) { const b = buddies[k]; if (!b.f) { b.t += dt; if (b.parts.anim && Math.abs(b.agent.x - camX) < FAR) b.parts.anim(b.t, Math.hypot(b.agent.vx, b.agent.vz) > .3); } }
+    for (const p of pets) if (p.waiting && p.pet && p.pet.tick && Math.abs(p.pos.x - camX) < FAR) p.pet.tick(dt, t, false);
     for (const c of critters) {
       c.t += dt; c.act = Math.max(0, c.act - dt);
       const near = Math.abs(P.x - c.x) < 3.5 && Math.abs(P.y - c.y) < 3; c.near += ((near ? 1 : 0) - c.near) * Math.min(1, dt * 4);
+      if (c.near < .01 && c.act <= 0 && !(c.wv > 0) && !(c.ww > .01) && Math.abs(c.x - camX) > FAR) continue;
       if (near && !c.greeted) { c.greeted = true; say(c, '👋😊'); }
       const p = c.parts, a = c.act;
       if (c.kind === 'snail') { c.x += (c.dir || (c.dir = 1)) * dt * .25; if (c.x > 254 || c.x < 249.5) c.dir *= -1; c.root.position.x = c.x; c.root.scale.x = c.dir > 0 ? 1 : -1; if (p.body) p.body.scale.setScalar(a > 0 ? Math.max(.05, 1 - Math.sin(a / 1.6 * Math.PI)) : 1); c.root.position.y = c.y + Math.abs(Math.sin(c.t * 2)) * .03; }
