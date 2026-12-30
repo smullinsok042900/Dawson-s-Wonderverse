@@ -563,7 +563,7 @@ export function beachBall(k, b) {
     k.say('💦 SPLASH! Your beach ball floats on the water: it is full of air, and air is lighter than water!', true); k.disc('beachball_splash'); };
   k.U.push((dt, t) => { if (!near(P, MID, 45)) return; dt = Math.min(dt, .05); now = t;
     if (!said && Math.abs(P.x - st.bx) < 7) { said = true; k.say('🏐 A giant beach ball! Walk into it and push it along the sand!', true); }
-    const d = st.bx - P.x, dir = Math.sign(d) || 1, touch = st.ph === 'roll' && !P.ride && Math.abs(d) < R + .3 && P.y < h(st.bx) + R * 1.05; // (above its middle she goes over its soft top)
+    const d = st.bx - P.x, dir = Math.sign(d) || 1, touch = st.ph === 'roll' && !P.ride && Math.abs(d) < R + .3 && P.y < h(st.bx) + R * 1.05 && (P.grounded || P.y < h(st.bx) + .4); // (above its middle she goes over its soft top, and a jump passes softly over it: it never pushes while she is in the air)
     if (!active && !touch && st.ph === 'roll') return; // (resting, and she is not touching it: nothing to do)
     let moved = false;
     if (st.ph === 'roll') {

@@ -42,9 +42,10 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await kb.press('e'); check('the real 🐾 kicks it far ahead', await until(x => __DDW3.G.beachBall.st.bx > x + 5 && __DDW3.G.beachBall.st.kicks === 1, x1, 8000), ((await ball()).x - x1).toFixed(1) + ' m');
   await until(() => Math.abs(__DDW3.G.beachBall.st.vx) < .03, null, 20000);
   // the kick is offered while she pushes it, too (a child standing against the ball)
-  s = await ball(); await put(s.x - 4); await sleep(500); await kb.down('ArrowRight'); let offered = false;
-  for (let n = 0; n < 60 && !offered; n++) { await sleep(100); const st = await ev(() => { const B = __DDW3.G.beachBall, P = __DDW3.player; return { d: B.st.bx - P.x, R: B.R }; }); if (st.d < st.R + .35) offered = (await paw()) === '🏐'; }
-  await kb.up('ArrowRight'); check('the 🐾 offers the kick while she walks against the ball', offered);
+  s = await ball(); await put(s.x - 4); await sleep(500); const p0 = await ev(() => __DDW3.G.beachBall.st.pushes); await kb.down('ArrowRight'); let pushing = 0, offered = 0;
+  for (let n = 0; n < 40; n++) { await sleep(100); const st = await ev(() => { const B = __DDW3.G.beachBall, P = __DDW3.player; return { d: B.st.bx - P.x, R: B.R, p: B.st.pushes, ph: B.st.ph, bx: B.st.bx, B0: B.B0 }; });
+    if (st.ph !== 'roll' || st.bx > st.B0 - 3) break; if (st.p > p0 && st.d > 0 && st.d < st.R + 1.3) { pushing++; if ((await paw()) === '🏐') offered++; } } // (every moment she is pushing it, up to a metre past touching)
+  await kb.up('ArrowRight'); check('the 🐾 offers the kick all the while she walks against the ball', pushing >= 5 && offered === pushing, `${offered} of ${pushing}`);
   await until(() => Math.abs(__DDW3.G.beachBall.st.vx) < .03, null, 20000);
   // ◀: the other way, to the sand bank; she walks on past it
   s = await ball(); await put(s.x + 4); await sleep(500); await kb.down('ArrowLeft');
