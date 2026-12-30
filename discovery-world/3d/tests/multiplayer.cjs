@@ -66,14 +66,14 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
   check('B rejoins the last room with ↩️', again === 1 && await until(A, () => __DDW3.G.mp.others.size === 1, null, 20000));
   // the game reloads itself when a new build is published: it goes straight back into the room
   await B.reload({ timeout: 600000 }); await B.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await B.locator('#playBtn').tap();
-  { const inB = await until(B, r => __DDW3.G.mp.room === r, room, 30000), seenA = inB && await until(A, () => __DDW3.G.mp.others.size === 1, null, 30000);
-    check('after the page reloads (e.g. an update), B is back in the same room by itself', inB && seenA, JSON.stringify({ inB, seenA, roomB: await B.evaluate(() => __DDW3.G.mp.room), othersA: await A.evaluate(() => __DDW3.G.mp.others.size) })); }
+  { const t0 = Date.now(), inB = await until(B, r => __DDW3.G.mp.room === r, room, 30000), sec = ((Date.now() - t0) / 1000).toFixed(1), seenA = inB && await until(A, () => __DDW3.G.mp.others.size === 1, null, 30000);
+    check('after the page reloads (e.g. an update), B is back in the same room by itself', inB && seenA, JSON.stringify({ inB, seenA, rejoinedAfterPlay_s: sec, roomB: await B.evaluate(() => __DDW3.G.mp.room), othersA: await A.evaluate(() => __DDW3.G.mp.others.size) })); }
   // (helper/mp) a slow phone after an update: its first tries to reach the room are lost (the relay turns away its next
   //  three connections); it keeps trying by itself and is back in the room
   relay.refuse = 3; relay.refused = 0;
   await B.reload({ timeout: 600000 }); await B.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await B.locator('#playBtn').tap();
-  { const inB = await until(B, r => __DDW3.G.mp.room === r, room, 90000), seenA = inB && await until(A, () => __DDW3.G.mp.others.size === 1, null, 30000);
-    check('…even when its first tries to reach the room are lost, B keeps trying and is back in the room', relay.refused === 3 && inB && seenA, JSON.stringify({ refused: relay.refused, inB, seenA, roomB: await B.evaluate(() => __DDW3.G.mp.room) })); }
+  { const t0 = Date.now(), inB = await until(B, r => __DDW3.G.mp.room === r, room, 90000), sec = ((Date.now() - t0) / 1000).toFixed(1), seenA = inB && await until(A, () => __DDW3.G.mp.others.size === 1, null, 30000);
+    check('…even when its first tries to reach the room are lost, B keeps trying and is back in the room', relay.refused === 3 && inB && seenA, JSON.stringify({ refused: relay.refused, rejoinedAfterPlay_s: sec, inB, seenA, roomB: await B.evaluate(() => __DDW3.G.mp.room) })); }
   // saves: multiplayer never writes into the saved game
   const save1 = await B.evaluate(() => { const w = JSON.parse(localStorage.getItem('world') || '{}'); return JSON.stringify(w).includes('mp') || JSON.stringify(w).includes(document.querySelector('#mpPanel') ? 'room' : 'x'); });
   check('the saved game has nothing from multiplayer in it', !(await B.evaluate(r => (localStorage.getItem('world') || '').includes(r), room)));
