@@ -18,6 +18,7 @@ Play: open `index.html`. It is one self-contained file and works offline. Once m
 - **A giant beach ball in Treasure Cove:** walk into it and it rolls ahead. Shells, starfish and party hats stick to it, it splashes into the sea, and a big crab throws it back.
 - **Gift boxes on Saturn, Volcano Island and the Jelly and Bubble worlds:** each one pops open with a new thing to wear (a ring hat, lava boots, a jelly backpack, a bubble necklace), kept on the dress-up shelf for good.
 - **Animals that walk:** piglets, crabs, penguins and the friends that follow her take real steps, turn round and look at her.
+- **Rides made for small hands:** one big flag button, always in the same place, gets her off, and JUMP never ends a ride by accident. The button that matters glows with a pointing hand, and only that one is spoken. Rides lean gently towards the stars while she steers, never against her. In space she can tap a planet to fly there, and the building blocks are bigger.
 - **The Ferris wheel** no longer has ears and hats poking through its roof.
 
 ## 3D build 306: she really runs, waves her arms on rides, and drop towers in Wacky Gravity World
