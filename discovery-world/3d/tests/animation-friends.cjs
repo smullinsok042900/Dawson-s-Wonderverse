@@ -102,6 +102,12 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await page.keyboard.down('ArrowLeft'); await until(() => window.__w.done, null, 6000); await page.keyboard.up('ArrowLeft');
   { const w = await ev(() => window.__w); check('◀ in the middle of her wave back: she walks at once and the wave stops (the buttons come first)', again && w.moved > 0 && w.moved < 700 && w.stopped > 0 && w.stopped < 700, JSON.stringify({ waved: again, movedAfterMs: Math.round(w.moved), waveStoppedAfterMs: Math.round(w.stopped) })); }
 
+  // (animation pass 6) a friend she cannot see does no work, and is alive again the moment she is back
+  { const span = () => ev(() => new Promise(res => { const h = __rec.who.agent.who.parts.head; let lo = 9, hi = -9, n = 0; const f = () => { lo = Math.min(lo, h.rotation.z); hi = Math.max(hi, h.rotation.z); if (++n < 50) requestAnimationFrame(f); else res(hi - lo); }; requestAnimationFrame(f); }));
+    const x0 = await ev(() => __DDW3.player.x); const near1 = await span();
+    await ev(x => { __DDW3.teleport(x + 150); }, x0); await sleep(2500); const far = await span();
+    await ev(x => { __DDW3.teleport(x); }, x0); await sleep(1500); const near2 = await span();
+    check('a friend 150 m away is left alone (no blinks, ears or head work), and moves again when she is back', near1 > .002 && far === 0 && near2 > .002, `head sway near ${near1.toFixed(4)}, far ${far.toFixed(4)}, back ${near2.toFixed(4)} rad`); }
   if (ONLY === 'bunny') { console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0); }
   // ---- 4. a planet friend: the Pink Chalk Friend (Earth, x 827) ----
   await ev(() => { __DDW3.teleport(827 - 9); __DDW3.G.expansion.buildNow(827); }); await sleep(2500);
