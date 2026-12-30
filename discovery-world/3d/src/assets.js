@@ -12,7 +12,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import { plainShape, readLow } from './tree-shapes.js';
+import treesLow from './assets/trees_low.bin';
 import tree0 from './assets/tree_0.glb';
 import tree1 from './assets/tree_1.glb';
 import tree2 from './assets/tree_2.glb';
@@ -59,14 +60,7 @@ function prep(gltf) {
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse(o => {
     if (!o.isMesh) return;
-    const geo = new THREE.BufferGeometry(); // (compressed attributes are 16-bit integers: unpack to floats, then bake the node transform)
-    for (const [name, at] of Object.entries(o.geometry.attributes)) {
-      const n = at.itemSize, f = new Float32Array(at.count * n);
-      for (let i = 0; i < at.count; i++) for (let c = 0; c < n; c++) f[i * n + c] = at.getComponent(i, c);
-      geo.setAttribute(name, new THREE.BufferAttribute(f, n));
-    }
-    if (o.geometry.index) geo.setIndex(new THREE.BufferAttribute(new Uint32Array(o.geometry.index.array), 1));
-    geo.applyMatrix4(o.matrixWorld);
+    const geo = plainShape(o);
     if (geo.attributes.color) { // (build 20) calmer foliage: pull each leaf 35% toward the crown's average colour (keeps the baked shading, removes confetti noise)
       const c = geo.attributes.color, n = c.count, m = [0, 0, 0];
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) m[k] += c.getComponent(i, k) / n;
@@ -80,23 +74,19 @@ function prep(gltf) {
   return parts;
 }
 
-// (build 28) LOW-DETAIL copies of the trees and bushes, made while loading (meshoptimizer's simplifier, ~55 KB, no
-// extra model files). A tree is ~66,000 triangles and was drawn twice: once on screen, once again into the shadow map.
-// Shadows now come from the low-detail copy (about a fifth of the triangles; a shadow's soft outline looks the same),
-// and on phones trees further than ~22 m away are shown low-detail too. The copies share the vertex data and
+// (build 28) LOW-DETAIL copies of the trees and bushes. A tree is ~66,000 triangles and was drawn twice: once on screen, once
+// again into the shadow map. Shadows now come from the low-detail copy (about a fifth of the triangles; a shadow's soft outline
+// looks the same), and on phones trees further than ~22 m away are shown low-detail too. The copies share the vertex data and
 // differ only in their index list, so they cost little memory, and they use the same materials (no new shaders).
-function lowDetail(geo, ratio, err) {
-  if (!geo.index) return null;
-  const src = geo.index.array instanceof Uint32Array ? geo.index.array : new Uint32Array(geo.index.array), target = Math.max(3, Math.floor(src.length * ratio / 3) * 3);
-  const [idx] = MeshoptSimplifier.simplify(src, geo.attributes.position.array, 3, target, err);
-  if (!idx || idx.length < 3 || idx.length > src.length * .8) return null;
+// (start-up) The lists come with the page (tools/tree-low.mjs) instead of being worked out again at every start.
+function lowDetail(geo, idx) {
   const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
   g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = geo.boundingSphere; g.boundingBox = geo.boundingBox; return g;
 }
 export const LOWSTATS = { hi: 0, lo: 0, ms: 0 };
 async function addLowDetail(A) {
-  try { const t0 = performance.now(); await MeshoptSimplifier.ready;
-    for (const set of [...A.trees, ...A.bushes]) for (const p of set) { p.lo = lowDetail(p.geo, p.leaves ? .3 : .12, p.leaves ? .03 : .02); LOWSTATS.hi += p.geo.index.count / 3; LOWSTATS.lo += (p.lo || p.geo).index.count / 3; }
+  try { const t0 = performance.now(); await MeshoptDecoder.ready; const lists = readLow(treesLow, MeshoptDecoder); let i = 0;
+    for (const set of [...A.trees, ...A.bushes]) for (const p of set) { const l = lists[i++]; p.lo = l && l.idx && l.full === p.geo.index.count ? lowDetail(p.geo, l.idx) : null; LOWSTATS.hi += p.geo.index.count / 3; LOWSTATS.lo += (p.lo || p.geo).index.count / 3; }
     LOWSTATS.ms = Math.round(performance.now() - t0);
   } catch (e) { console.log('low-detail trees skipped', e); }
 }

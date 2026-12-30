@@ -1,7 +1,7 @@
 // Bundles src/main.js (+ Three.js) into ONE self-contained, offline index.html.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-const out = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['safari15', 'chrome100'], legalComments: 'none', loader: { '.glb': 'binary', '.jpg': 'dataurl', '.exr': 'binary' },
+const out = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, target: ['safari15', 'chrome100'], legalComments: 'none', loader: { '.glb': 'binary', '.bin': 'binary', '.jpg': 'dataurl', '.exr': 'binary' },
   banner: { js: '(globalThis.__ddwBoot||(globalThis.__ddwBoot={})).script=Math.round(performance.now());' } /* (start-up marks) the moment the game's code first runs: everything before it is download and parsing */ });
 const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // (start-up) the page names its build too (<meta name="ddw-build">), so the offline helper sw.js knows which build its saved copy is
