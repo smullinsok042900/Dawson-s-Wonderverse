@@ -72,7 +72,8 @@ Known blind spots of the detector (say so rather than trust it blindly):
    Trail and the Lab Garden, in the woods, behind the farm; `expansion.js`). On some loads one grew out of the Trail's
    cliff (`h-overlap/e2/earth_1470_x470.png`), through one of the woods' own big trees, out of a haystack or a garden
    bed, and no review picture ever showed the same one twice. They come from a fixed seed now (the same 46 trees every
-   time) and a tree that would stand in one of 20 listed things is planted beside it.
+   time; 47 since the lab garden's three small plant beds joined the list) and a tree that would stand in one of 23
+   listed things is planted beside it. Seen in the page: `h-overlap/pairs2/earth_458.jpg` (the tree is out of the cliff).
    Also on Earth: the tree at the kart garage grew through its side wall (moved 1.2 m, `world.js`); the art studio's
    workbench went through the purple paint jar she jumps on (bench moved 1.3 m left, `scenery-detail.js`; the jar and
    its platform are untouched).
@@ -81,6 +82,13 @@ Known blind spots of the detector (say so rather than trust it blindly):
    corners, a paint tray on the art plaza table, a window pane on the playhouse floor: meant. Bushes growing against
    rocks (woods -230, toy town 611, the park): natural, left. A bush behind the bubble machine's back corner (x 97.8):
    hidden, left.
+   **After a turn (slice 2).** Friends used to swap sides all at once and, when she faced left, those sent ahead of
+   her stood under the arrow pad. Now they come round one at a time (a peel budget in `follow-line.js`) and the room
+   behind her is longer when she faces left (`BACK_R`), so nobody has to stand under the pad. Measured in the page
+   (desktop, software rendering, 844x390, 15 friends, build 305 against this branch): friends under the pad 1.56 -> 0
+   on average (2.9 -> 0 while walking left), overlapping pairs per frame 0.27 -> 0.07, frames with any overlap
+   8.6 % -> 4.2 %. Still there: while she walks left about one frame in five has one pair brushing as a friend
+   passes; with a small crowd of 6 nothing changed (a friend crosses in front of her in about 4 % of frames).
 6. NOT YET LOOKED AT WITH REAL PICTURES. The remaining planet
    candidates in `tools/overlap-baseline.json`. From the software pictures and the code:
    - meant, leave: Venus's flume goes THROUGH its mountain (build 71, "the mountain the flume tunnels through"); Mars's
