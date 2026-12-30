@@ -539,7 +539,8 @@ export function beachBall(k, b) {
   const kick = () => { if (st.ph !== 'roll' || P.layer !== 'space') return; let dir = Math.sign(st.bx - P.x); if (Math.abs(st.bx - P.x) < .2 || !dir) dir = P.facing || 1;
     st.vx = dir * 10; st.hv = Math.max(st.hv, 4.2); st.kicks++; active = true; S.boing(); S.tone(240, .12, 'sine', .07, .5);
     k.api.burst(st.bx - dir * R, .3, ZB + .3, ['#fff1dc', '#e8d4a0'], 8, 1.4); if (st.kicks === 1) k.say('🏐 A BIG kick! Look at it go!', true); };
-  k.G.interact.push({ get x() { return st.bx; }, y: 0, layer: 'space', icon: '🏐', action: 'Kick the ball', ownRing: true, hintY: 2.2, need: () => st.ph === 'roll' && st.bx < B0, run: kick });
+  // (the 🐾 spot is the side of the ball she touches: the kick is offered while she pushes it, and from up to 3.2 m short of it)
+  k.G.interact.push({ get x() { return st.bx - (st.bx >= P.x ? 1 : -1) * (R + .3); }, y: 0, layer: 'space', icon: '🏐', action: 'Kick the ball', ownRing: true, hintY: 2.2, need: () => st.ph === 'roll' && st.bx < B0, run: kick });
   const sticker = (q, cx, cy, cz) => { const a = q.th + st.roll, r = R + .02, zo = q.z - ZB, rr = Math.sqrt(Math.max(.05, r * r - zo * zo));
     M.set(2 + q.i, cx - Math.sin(a) * rr, cy + Math.cos(a) * rr, cz + zo, 1.5 * DS, 1.5 * DS, 1.5 * DS, 0, a); }; // (half as big again on the ball, so they read from the camera)
   const placeAll = () => { const x = st.bx, y = ballY(), z = zAt(x);

@@ -37,9 +37,14 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the big crab throws it back to the start', await until(st => { const B = __DDW3.G.beachBall; return B.st.ph === 'roll' && Math.abs(B.st.bx - st) < 3; }, B.START, 20000), ((await ball()).x - B.START).toFixed(2));
   check('it settles there, out of the water', await until(() => { const B = __DDW3.G.beachBall; return Math.abs(B.st.vx) < .03 && B.st.hy === 0; }, null, 15000));
   // the 🐾 kick
-  s = await ball(); await put(s.x - 4); await sleep(500); await kb.down('ArrowRight'); await until(x => __DDW3.player.x > x, s.x - 2.4, 20000); await kb.up('ArrowRight'); await sleep(300); // (she stops beside the ball, short of pushing it: it pushes from R + .3)
+  s = await ball(); await put(s.x - 4); await sleep(500); await kb.down('ArrowRight'); await until(x => __DDW3.player.x > x, s.x - 3.4, 20000); await kb.up('ArrowRight'); await sleep(300); // (she stops short of the ball: it pushes from R + .3 = 1.5 m, and a slow drawn frame can carry her on another metre)
   const icon = await paw(), x1 = (await ball()).x; check('the 🐾 by the ball offers a kick (🏐)', icon === '🏐', String(icon));
   await kb.press('e'); check('the real 🐾 kicks it far ahead', await until(x => __DDW3.G.beachBall.st.bx > x + 5 && __DDW3.G.beachBall.st.kicks === 1, x1, 8000), ((await ball()).x - x1).toFixed(1) + ' m');
+  await until(() => Math.abs(__DDW3.G.beachBall.st.vx) < .03, null, 20000);
+  // the kick is offered while she pushes it, too (a child standing against the ball)
+  s = await ball(); await put(s.x - 4); await sleep(500); await kb.down('ArrowRight'); let offered = false;
+  for (let n = 0; n < 60 && !offered; n++) { await sleep(100); const st = await ev(() => { const B = __DDW3.G.beachBall, P = __DDW3.player; return { d: B.st.bx - P.x, R: B.R }; }); if (st.d < st.R + .35) offered = (await paw()) === '🏐'; }
+  await kb.up('ArrowRight'); check('the 🐾 offers the kick while she walks against the ball', offered);
   await until(() => Math.abs(__DDW3.G.beachBall.st.vx) < .03, null, 20000);
   // ◀: the other way, to the sand bank; she walks on past it
   s = await ball(); await put(s.x + 4); await sleep(500); await kb.down('ArrowLeft');
