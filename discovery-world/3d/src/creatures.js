@@ -153,7 +153,7 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, prevSwim: false, swim: 0, kick: 0, strokeT: 9, pitch: 0, rv: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0, duty: .5, gaitPh: 0, flyY: 0, flyH: 0, flyK: 0, fly: 0, runStep: 0, swUp: 0, prevY: NaN, rvy: 0, whee: 0, rl: 0, rlTo: 0, rlT: 1, rfast: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, prevSwim: false, swim: 0, kick: 0, strokeT: 9, pitch: 0, rv: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0, duty: .5, gaitPh: 0, flyY: 0, flyH: 0, flyK: 0, fly: 0, runStep: 0, swUp: 0, prevY: NaN, rvy: 0, whee: 0, rl: 0, rlTo: 0, rlT: 1, rfast: 0, rvPrev: 0, wheeT: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
   // (animation pass 6) THE RUN HAS AIR IN IT. Her legs are short and she is quick (5.8 m/s): with one even swing per
   //  step her feet covered a quarter of the ground she did, so they slid along it. Now each step is a quick push (the
@@ -253,7 +253,8 @@ export function makeCreature(kind, style = {}) {
     //  big open smile. Looks only, eased in and out with the sitting pose; gentle movement keeps it small.
     { const rvN = s.seated ? s.rideV || 0 : 0; A.rfast += (clamp((rvN - 2) / 6, 0, 1) - A.rfast) * ease(dt, 4);
       const y = s.y, vyR = s.seated && y === y && A.prevY === A.prevY && dtReal > 0 ? clamp((y - A.prevY) / dtReal, -20, 20) : 0; A.prevY = s.seated ? y : NaN; A.rvy += (vyR - A.rvy) * ease(dt, 6);
-      const wh = s.seated && s.thrill && calm === 1 && (A.rvy < -3.5 || rvN > 11) ? 1 : 0; A.whee += (wh - A.whee) * ease(dt, wh ? 7 : 2.5); if (A.whee < .003) A.whee = 0;
+      if (rvN > 8.5 && A.rvPrev <= 8.5 && s.seated) A.wheeT = 1.5; A.rvPrev = rvN; A.wheeT = Math.max(0, A.wheeT - dt); /* (a cheer as it gets up to speed: the kart at full throttle) */
+      const wh = s.seated && s.thrill && calm === 1 && (A.rvy < -3.5 || rvN > 11 || A.wheeT > 0) ? 1 : 0; A.whee += (wh - A.whee) * ease(dt, wh ? 7 : 2.5); if (A.whee < .003) A.whee = 0;
       if (s.seated) { A.rlT -= dt; if (A.rlT < 0) { A.rlT = 1.6 + Math.random() * 2.4; A.rlTo = A.rlTo ? 0 : Math.random() < .5 ? -.5 : .45; } const f = A.rfast * A.sit * calm * dt; A.earS.v -= 40 * f; A.tailS.v -= 30 * f; } else { A.rlTo = 0; A.rlT = .8; }
       A.rl += (A.rlTo - A.rl) * ease(dt, 5); }
     A.lean += ((s.seated ? clamp(((s.rideV || 0) - A.rv) * -.03, -.13, .13) * calm : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04 + A.fly * .06 * calm) - A.lean) * ease(dt, 12);
