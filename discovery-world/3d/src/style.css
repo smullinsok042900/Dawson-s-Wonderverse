@@ -686,6 +686,9 @@ button.tapped{filter:brightness(1.15)}
 @media (orientation:landscape){#paintTools{bottom:max(4px,var(--sab));gap:6px;row-gap:2px;padding:1px 10px;max-width:290px}}
 .blk{width:48px;height:48px;font-size:25px;transform:none}
 #buildTools{grid-template-columns:repeat(6,48px)}
+/* (the bigger blocks reached 36 px further over the wall she builds on: on a phone held sideways they stand four across and
+   three down, to the right of the wall, between the top buttons and JUMP) */
+@media (orientation:landscape) and (min-height:376px) and (max-height:500px){#buildTools{grid-template-columns:repeat(4,48px)}}
 .blk.selected{transform:scale(1.06)}
 #learn .lbar{height:62px}
 #learn .lbtn{width:62px;height:58px;font-size:28px}
