@@ -69,6 +69,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const SAVE_KEY = 'dawsons-discovery-world-3d-v1';
 // ?test = light mode for the automated logic tests (software WebGL in the test browser is very slow)
+// (start-up marks, build 305) WHEN EACH PART OF STARTING ENDED, in ms since the page opened, in window.__ddwBoot. They
+// change nothing: one number is noted at each point. The Performance Test report lists them ("Start-up parts") with the
+// last three visits, so the real phone can tell where the time of a first and of a repeat visit goes.
+// (index.template.html notes `html`, build.mjs notes `script`, the moment the game's code first runs)
+const BOOT = n => { (globalThis.__ddwBoot || (globalThis.__ddwBoot = {}))[n] = Math.round(performance.now()); }; BOOT('main');
 const TEST = /[?&]test/.test(location.search);
 // (build 146) TESTS ONLY: ?norender runs the whole game (physics, rides, streaming, saving, sounds) but does not draw the frames,
 //  so tests that check the game's state run at full speed on a machine without a graphics chip. The full smoke test always draws.
@@ -129,8 +134,10 @@ const world = { disc: new Set(), bits: new Set(), secret: false, bubbleColor: '#
 const SHARE = { block() { }, paint() { }, clearPaint() { } };
 let adventures = null;
 let started = false;
+BOOT('renderer');
 buildWorld(G);
 buildUnderground(G);
+BOOT('ground');
 buildSky(G); G.player = player; G.world = world; /* (build 180: places can read what she has found) */ G.skyApi = { Sound, burst, discover: (id, m) => discover(id, m), toast: m => toast(m), stick: () => readStick() }; // (build 43: the bigger Sky Kingdom's sounds, sparkles and words)
 const IN = G.inside;
 G.xylo.forEach(k => { k.key.userData.y0 = k.key.position.y; });
@@ -287,6 +294,7 @@ function paintStamp() { // the painter bunny paints a picture on the big wall
   else { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.fill(); g.fillStyle = '#3a2864'; g.beginPath(); g.arc(-24, -14, 9, 0, 7); g.arc(24, -14, 9, 0, 7); g.fill(); g.strokeStyle = '#3a2864'; g.lineWidth = 9; g.beginPath(); g.arc(0, 8, 34, .3, Math.PI - .3); g.stroke(); }
   g.restore(); G.paint.tex.needsUpdate = true; world.painted = true; saveSoon();
 }
+BOOT('sky');
 const meadow = buildMeadow(G, { scene, world, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), saveSoon: () => saveSoon(), share: SHARE, tap: (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.taps.push(obj); } });
 G.startKart = () => {
   const P = player; if (P.ride || P.layer !== '' || P.x < KART.garage - 5 || P.x > KART.flag + 5 || P.y > .5) { Sound.click(); return; }
@@ -299,10 +307,12 @@ const tapApi = (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.tap
 const train = initTrain(G, { scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), player, tap: tapApi, arrived: i => trainArrived(i) });
 G.train = train; // (build 102: Play Together rides the same train)
 const marbles = initMarbles(G, { scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), player, tap: tapApi });
+BOOT('rides');
 const friends = initFriends(G, {
   scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), player, world, UG,
   tap: (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.taps.push(obj); }, save: () => save(), saveSoon: () => saveSoon(), paintStamp,
 });
+BOOT('friends');
 const kingdom = initKingdom(G, { scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), world, player, friends, saveSoon: () => saveSoon(), startSlide: path => { if (!player.ride) startSlide(path); }, snapCamera: () => snapCamera() });
 // (build 29) the new neighbourhoods past the rainbow gate: streamed in as you come near
 const sea = initSea(G, { scene, Sound, player, toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g) }); G.deepSea = sea; // (build 43: the deep pool and the underwater world)
@@ -310,6 +320,7 @@ const sea = initSea(G, { scene, Sound, player, toast: m => toast(m), discover: (
 const ROCKET_PAD = 693; // (build 64: moved off the colour pond)
 // the arrow pad / joystick as -1…1 (build 71: planet rides; build 118: Earth rides too)
 function readStick() { const sd = stick && stick.active ? stick : null; return { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, sd.dx / 55)) : 0), y: (keys.up ? 1 : 0) - (keys.down ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, -sd.dy / 55)) : 0) }; }
+BOOT('kingdom');
 const space = initSpace(G, { registerRocket: (...a) => registerRocket(...a), scene, Sound, player, makeCreature: k => makeCreature(k, lookOf(k)), creatureKind: () => player.creature, /* (build 67: the funhouse mirrors) */ toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), keysHeld: () => keys.left || keys.right, tickle: () => creature && creature.tickle(), /* (build 247: a spin on the Uranus rink) */ keysUp: () => !!(keys.up || (stick && stick.active && stick.dy < -25)),
   stick: () => readStick(), toOcean: id => G.sail(id), /* (build 145) an island's boat sails her back out to sea */ /* (build 71: steer planet rides) */ /* (build 68: climbing) */ flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g), uploadSlices: (g, host) => uploadSlices(g, host), camX: () => camT.x, camY: () => camT.y, calm: () => world.comfort?.calm, light: L => spaceLight(L), boost: k => { hemi.intensity = (spaceLit ? spaceLit.hemi[2] : LIGHT.hemi) * (1 + k * 2.5); },
   openPicker: () => openRocket(), home: () => { const P = player; world.flash = 1; P.layer = ''; P.ride = null; P.x = ROCKET_PAD + 2.5; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; expansion.buildNow(ROCKET_PAD); snapCamera(); Sound.chime(); toast('🌍 Home to planet Earth!'); saveSoon(); } });
@@ -347,6 +358,7 @@ async function deepLand(dest) {
   P.ride = { type: 'rocket', key: dest, phase: 'land', t0: rkNow(), seat: 0 }; G.playerHidden = true; showFace(r2, true);
   P.x = r2.x; P.y = r2.baseY; P.z = r2.g.position.z + 1.05; r2.g.position.y = r2.baseY + 26; G.camLift = 26; snapCamera(); camT.y = P.y + 26;
 }
+BOOT('space');
 const expansion = initExpansion(G, { stick: () => readStick(), registerRocket: (...a) => registerRocket(...a), scene, Sound, world, player, MOBILE, toSky: () => G.toSky(), rocket: () => openRocket(), event: e => adventures?.event(e), catch: () => adventures?.catch(), gallery: () => adventures?.gallery(), getKeys: () => keys, startSlide: path => { if (!player.ride) startSlide(path); }, makeTree, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), saveSoon: () => saveSoon(), compile: g => compileGroup(g), warm: g => warmGroup(g), goHome: () => travel(TRAVEL[0]), travelTo: (x, icon, name) => travel([icon, name, x]), snap: () => snapCamera() });
 G.expansion = expansion;
 
@@ -1251,6 +1263,7 @@ function newFriendPictures() { if (picBusy) return; const miss = Object.keys(CRE
     requestAnimationFrame(() => { /* (one picture per frame; background sculpting was tried in build 102 and made each picture much slower to draw, so it is not used) */
       const t1 = performance.now(); try { Object.assign(portraits, renderPortraits([k])); /* (build 178) draw the world again straight away: the picture is drawn into a corner of the game's own canvas, and on a frame the game itself does not draw, the screen showed only that corner and the dark page behind it ("everything is dark") */ if (!NORENDER) { if (post.enabled) post.render(); else renderer.render(scene, camera); } { const img = document.querySelector(`.introPick[data-c="${k}"] img`); if (img && portraits[k]) img.src = portraits[k]; } (G.picTimes = G.picTimes || []).push({ k, drawMs: Math.round(performance.now() - t1) }); } catch (e) { console.log('friend picture later', e.message); picBusy = false; return; } if (G.dress && G.dress.isOpen) G.dress.render(); requestAnimationFrame(next); }); };
   requestAnimationFrame(next); }
+BOOT('expansion');
 const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFriendPictures(); return Object.keys(CREATURES).map(k => [k, portraits[k]]); }, kind: () => player.creature,
   setKind: k => { setCreature(k); creature.cheer(); saveSoon(); },
   colour0: () => CREATURES[player.creature].body, colour: () => (world.styles || {})[player.creature] || CREATURES[player.creature].body, /* (build 266: the colours shelf) */
@@ -1748,6 +1761,8 @@ function drawFrame() {
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
   if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
+  if (bootFrames < 3) BOOT('frame' + ++bootFrames); // (start-up marks: when the first three pictures were drawn)
+  else if (bootStep === 1 && Math.abs(player.x - bootX) > .05) { bootStep = 2; BOOT('step'); bootNote(); } // (and her first step after the Play tap)
   requestAnimationFrame(frame);
 }
 
@@ -1762,7 +1777,7 @@ friends.restored(); meadow.restored(); karts.rebuildPreview(); expansion.restore
 updateCounters(); snapCamera(); updateBits(0);
 // (build 9: arrow buttons are back, so there is no drag hint)
 if (saved) $('playBtn').textContent = 'KEEP PLAYING ▶';
-$('playBtn').addEventListener('click', () => { if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
+$('playBtn').addEventListener('click', () => { if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { lastFrameAt = 0; /* (build 39: time spent in the background, e.g. while copying the test results, is not a 10-second 'freeze') */ if (document.hidden) { save(); /* (build 36: iPhone may not send 'blur' when the app is switched away: let go of every button, so nothing is stuck when she comes back) */ if (stick) stickEnd(); keys.left = keys.right = keys.up = keys.down = false; padPointer = null; document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); } else requestResize(); });
 // (build 24) the lamps of the house and the underground: a FIXED pool of 3 point lights that is always in the scene.
 // Switching lights on and off (build 22) changed the number of lights, which forces every material in the game to
@@ -1800,6 +1815,7 @@ let lodTick = 0, poolTick = 0, poolDt = 0, shadowTick = 0;
 // Seven signposts in the park and valley (numbers, letters, colors & shapes, thinking, science, music & art,
 // feelings). Tap one (or PAW next to it) to open its learning games; the games are a light 2D layer and the
 // 3D world pauses while they're open.
+BOOT('dress');
 const learning = initLearning({ G, Sound, voice, setSound: on => { setSound(on); save(); }, world, save: () => save(), discover: id => { if (id.startsWith('learn_')) adventures?.event({type:'learn',id:id.slice(6)}); if (!world.disc.has(id)) { world.disc.add(id); saveSoon(); } }, pause: on => { G.releaseInputs?.(); G.activityOpen = on; if (!on) { timer.update(); acc = 0; } }, TEST, event: e => adventures?.event(e) });
 G.learning = learning;
 // (build 124) The learning spots that stood along the main street (a pad with a floating toy) are gone at the family's
@@ -1885,8 +1901,8 @@ function applyTextureQuality() {
   });
   G.textureQuality = { anisotropy: maxA, textures: seenT.size, materials: seenM.size };
 }
-const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { } renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
-    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); introPics(); }, 60); else introPics(); setTimeout(() => $('loading').classList.add('done'), 250); };
+const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { } BOOT('begin'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
+    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); BOOT('portraits'); introPics(); }, 60); else introPics(); setTimeout(() => { $('loading').classList.add('done'); BOOT('ready'); bootNote(); }, 250); };
 // (build 24) shaders: compile everything in the scene before play starts (the light count is now fixed, so these stay
 // valid), then compile the model files' materials as soon as they arrive (in the background where the phone supports
 // parallel compiling), so nothing compiles the first time it comes into view.
@@ -2055,14 +2071,15 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
   renderer.shadowMap.autoUpdate = shadowAuto; renderer.shadowMap.needsUpdate = true;
   renderer.setRenderTarget(null); if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld();
 }
+BOOT('world');
 Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTimeout(r, 6000))])
-  .then(() => { chunkInstanced(); return compileAll(); })
+  .then(() => { BOOT('assets'); chunkInstanced(); return compileAll(); })
   .then(async () => {
-    clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
+    BOOT('shaders1'); clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
-    await compileAll();
-    warmAreas(); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
-    warmPrograms(); planetWarmup.visible = false; begin();
+    await compileAll(); BOOT('shaders');
+    warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
+    warmPrograms(); planetWarmup.visible = false; BOOT('warmObjects'); begin();
   }).catch(begin);
 // Do not end loading before shader rehearsal; the asset wait above already has a timeout.
 
@@ -2087,6 +2104,19 @@ window.__DDW3 = { THREE, scene,
 // monitor on/off, runs the repeatable Performance Test and copies its report to the clipboard.
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
+let bootFrames = 0, bootStep = 0, bootX = 0;
+// (start-up marks) this visit's marks are kept with the two visits before it (one small entry in the browser's storage),
+// so the report can show a first visit beside a repeat visit. `page` says how the page arrived: through the offline
+// helper or not, how many bytes really came over the network (0 = from a copy on the device), and when it had arrived.
+const BOOT_KEY = 'ddw3-boot-visits'; let bootSaved = null;
+function bootNote() {
+  try {
+    const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}, list = bootSaved || (bootSaved = JSON.parse(localStorage.getItem(BOOT_KEY) || '[]').slice(-2));
+    const me = { at: new Date(Date.now() - performance.now()).toISOString().slice(0, 16), build: GAME_BUILD, marks: { ...globalThis.__ddwBoot }, progs: renderer.info.programs.length,
+      page: { helper: !!(navigator.serviceWorker && navigator.serviceWorker.controller), sent: nav.transferSize == null ? null : nav.transferSize, arrived: Math.round(nav.responseEnd || 0), kind: nav.type || '' } };
+    G.bootVisits = [...list, me]; localStorage.setItem(BOOT_KEY, JSON.stringify(G.bootVisits));
+  } catch (e) { }
+}
 G.doAction = doAction; G.soundOn = () => Sound.on;
 const GAME_BUILD = '304'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
@@ -2104,6 +2134,7 @@ function checkForUpdate() {
 }
 G.checkForUpdate = checkForUpdate; setTimeout(checkForUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); }); addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); });
+BOOT('learning');
 const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, doAction, build: GAME_BUILD }); G.perfMon = perfMon;
 {
   const btn = document.createElement('button'); btn.className = 'pill'; btn.id = 'gearBtn'; btn.setAttribute('aria-label', 'settings for grown-ups (hold)'); btn.textContent = '⚙️';
@@ -2255,6 +2286,7 @@ function trainArrived(i) {
 // (build 55) PLAY TOGETHER: private family rooms (multiplayer.js). Nothing connects until Create or Join is pressed.
 // (build 56) The room shares the WORLD too, so the game hands it the two things it can build for everyone (the Block
 // Builder wall and the big paint wall) and lets it draw what friends made.
+BOOT('panels');
 const mp = initMultiplayer(G, { rocketMesh: () => deepRocketMesh(), scene, player, world, makeCreature, CREATURES, toy, Sound, voice, toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), compile: g => compileGroup(g),
   applyBlock: (i, t) => meadow.setBuildCell(i, t), applyPaint: segs => { for (const s of segs) paintRemote(s); }, applyClear: () => clearPaintRemote(),
   /* (helper/mp) go to a friend (the map's trip on Earth, the rocket to a planet), and giggle when a friend tickles you */
@@ -2308,3 +2340,4 @@ G.nursery=initNursery({world,G,Sound,voice,save});
  const openGallery=()=>adventures.gallery();frame.userData.tap=openGallery;G.taps.push(frame);G.interact.push({x:1015.7,y:0,layer:'in',icon:'🖼️',action:'Open home gallery',run:openGallery,hintY:2.5});
  G.refreshAdventureWorld(); G.updateAdventureWorld();
 }
+BOOT('mainEnd');
