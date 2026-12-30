@@ -11,23 +11,26 @@ sending shapes and pictures is about 1 s; triangles hardly matter (drawing one t
 A kind is made at the first draw, not when the shader is compiled: `compileAsync` does not remove this wait.
 
 What was built on that (all in `main.js` unless named):
-- **The rehearsal in small pieces**, ONLY WITH `?pieces`, not in use: Play works sooner, but walking after an immediate tap comes no
-  sooner than with everything before Play, and the first minute was much less smooth (`planRehearsal`, `rehearse`, `pumpRehearsal`). Before Play only one shadow picture over the
-  whole world (`warmAllShadows`) and the first picture itself. Then one piece per picture behind the start screen. An early Play
-  tap does the pieces within 30 m at once; the others follow spaced out (at most about a sixth of the time), nearest first, and any piece about to
-  come into view (`soonSeen`) before that picture is drawn. A trip to space does all that are left (`G.finishRehearsal`).
 - **`sparse()`**: rehearsals draw one triangle of each thing.
 - **`warmTarget()`**: rehearsals use the kind of buffer the game draws into NOW (4x or lite); on lite graphics they used the wrong kind.
 - **The friends' pictures come with the page** (`src/friend-pictures.json`, 31 KB, made by `tools/friend-pictures.cjs`). RUN THAT TOOL AGAIN
   when a friend's looks change or a friend is added; a friend without a picture there is drawn on the device, as before.
 - **Sculpting in half the time** (`sculpt.js`), the same to the last bit (`tests/sculpt-same.test.mjs`).
+- **The low-detail trees come with the page** (`src/assets/trees_low.bin`, `tools/tree-low.mjs`, `src/tree-shapes.js`), corner by corner what every start worked out.
+- `build.mjs` makes both anew when what they show changed (the pictures need playwright; without it old ones are LEFT OUT and the device draws
+  them, `DDW_NO_BROWSER=1` does that on purpose). `tests/friend-pictures.test.mjs` and `tests/tree-low.test.mjs` fail on old ones.
 
-Tried and dropped: **the lamps written once** (a loop in the lighting shader that skips a lamp that is off, instead of three's three written-out
+Tried and dropped (the code is on the branch `helper/fable-perf-306keep`):
+- **The rehearsal in small pieces** after the start screen. Play works 4 to 5 s sooner on a repeat visit, but a tap the moment it works leads to
+  walking hardly sooner (the waiting moves behind the tap), and the first minute was far less smooth (middle picture 183 to 333 ms against 83 to 133).
+- **Asking for the first view's shaders while the world is built**: helps only together with the pieces; with the whole rehearsal before Play it
+  was about 1.3 s slower, in both orders.
+- **The lamps written once** (a loop in the lighting shader that skips a lamp that is off, instead of three's three written-out
 copies). The picture was the same to the last value at ten places, but it was no help: finishing the first view's shaders took 4.8 s against 4.3 s
 (three runs each, alternated, no overlap), frames were the same in the woods and on the volcano, and slower underground.
 (Desktop, software rendering; a real graphics chip may differ, but nothing here speaks for it.)
 
-Measuring switches: `?pieces` (rehearsal in pieces after the start screen), `?lateview` (with it: first view's shaders not asked for early), `?fullwarm` (whole shapes in it), `?drawfriends`, `?plainload`, `?netfirst`, `?latescenery`.
+Measuring switches: `?fullwarm` (the rehearsal draws whole shapes), `?drawfriends`, `?plainload`, `?netfirst`.
 Checks: `tests/perf/startup.cjs` (its main number: WALKING AFTER OPENING), `tests/perf/after-play.cjs` (what is still made after Play),
 `tests/sw-update.cjs`.
 
