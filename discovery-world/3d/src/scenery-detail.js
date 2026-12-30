@@ -132,14 +132,15 @@ export function buildStudioDetail({ add }) {
   }
 
   // --- paint-splattered workbench: top, legs, brush jar and palette, splats on the top and floor
-  B(wood, '#c98a52', 2.4, .16, .8, 84.6, .92, -2.35);
-  for (const lx of [83.6, 85.6]) for (const lz of [-2.65, -2.05]) B(wood, '#a96f3e', .11, .92, .11, lx, .46, lz);
-  B(wood, '#b8723f', 2.0, .1, .6, 84.6, .45, -2.35);
-  C(paint, '#9fd8ff', .12, .13, .3, 85.6, 1.14, -2.5, 12);
-  for (let i = 0; i < 4; i++) { const g = new THREE.CylinderGeometry(.02, .02, .42, 5); g.rotateZ(.1 * (i - 1.5)); g.translate(85.55 + i * .05, 1.45, -2.52 + i * .02); paint.push(tinted(g, ['#ff5f8f', '#ffd23f', '#4fa8ff', '#57c97a'][i])); g.dispose(); }
-  B(paint, '#f6e7d2', .62, .05, .42, 83.7, 1.03, -2.3);
-  for (let i = 0; i < 5; i++) { const g = new THREE.CircleGeometry(.055, 10); g.rotateX(-Math.PI / 2); g.translate(83.45 + (i % 3) * .14, 1.06, -2.42 + Math.floor(i / 3) * .12); splat.push(tinted(g, ['#ff5f8f', '#ffd23f', '#4fa8ff', '#57c97a', '#b07cff'][i])); g.dispose(); }
-  for (let i = 0; i < 9; i++) { const g = new THREE.CircleGeometry(.09 + (i % 3) * .05, 12); g.rotateX(-Math.PI / 2); g.translate(83.4 + (i % 4) * .8, .014, -2.2 + Math.floor(i / 4) * .5); splat.push(tinted(g, ['#ff5f8f', '#ffd23f', '#4fa8ff', '#57c97a', '#b07cff'][i % 5])); g.dispose(); }
+  //     (overlap pass: the whole bench stands 1.3 m further left; its top and shelf went through the purple paint jar she jumps on)
+  B(wood, '#c98a52', 2.4, .16, .8, 83.3, .92, -2.35);
+  for (const lx of [82.3, 84.3]) for (const lz of [-2.65, -2.05]) B(wood, '#a96f3e', .11, .92, .11, lx, .46, lz);
+  B(wood, '#b8723f', 2.0, .1, .6, 83.3, .45, -2.35);
+  C(paint, '#9fd8ff', .12, .13, .3, 84.3, 1.14, -2.5, 12);
+  for (let i = 0; i < 4; i++) { const g = new THREE.CylinderGeometry(.02, .02, .42, 5); g.rotateZ(.1 * (i - 1.5)); g.translate(84.25 + i * .05, 1.45, -2.52 + i * .02); paint.push(tinted(g, ['#ff5f8f', '#ffd23f', '#4fa8ff', '#57c97a'][i])); g.dispose(); }
+  B(paint, '#f6e7d2', .62, .05, .42, 82.4, 1.03, -2.3);
+  for (let i = 0; i < 5; i++) { const g = new THREE.CircleGeometry(.055, 10); g.rotateX(-Math.PI / 2); g.translate(82.15 + (i % 3) * .14, 1.06, -2.42 + Math.floor(i / 3) * .12); splat.push(tinted(g, ['#ff5f8f', '#ffd23f', '#4fa8ff', '#57c97a', '#b07cff'][i])); g.dispose(); }
+  for (let i = 0; i < 9; i++) { const g = new THREE.CircleGeometry(.09 + (i % 3) * .05, 12); g.rotateX(-Math.PI / 2); g.translate(82.1 + (i % 4) * .8, .014, -2.2 + Math.floor(i / 4) * .5); splat.push(tinted(g, ['#ff5f8f', '#ffd23f', '#4fa8ff', '#57c97a', '#b07cff'][i % 5])); g.dispose(); }
 
   const mw = new THREE.Mesh(mergeParts(wood), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .86 })); mw.castShadow = true; group.add(mw);
   const mp = new THREE.Mesh(mergeParts(paint), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: THREE.DoubleSide })); mp.castShadow = true; group.add(mp);

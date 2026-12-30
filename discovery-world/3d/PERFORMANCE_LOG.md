@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 306, a real run, rides, drop towers, tidier Earth (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 305, 2 runs per place, one in each order: wacky +1.5 %, trail +2.0 %, seaside +1.4 %, artplaza -0.5 %, moon -3.3 %. (Wacky was measured before the tree
+  rows got their new seed, which does not touch that place.)
+- The drop towers draw nothing extra while no ball is falling.
+- The back-row trees stand in the same places on every load now, so Earth's numbers no longer change from load to load
+  because of them.
+
 ## Build 305, painted sky, waving friends, touch controls (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 304, 2 runs per place, one in each order; no spot flagged slower: seaside +2.3 %, Woods +1.3 %,
   Frosty +1.2 %, Art Plaza −2.5 %, Moon 0.0 %; draw calls the same (±3).

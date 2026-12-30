@@ -25,7 +25,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     const tick = () => { const now = performance.now(), dt = (now - __rec.last) / 1000; __rec.last = now;
       if (__rec.on && __rec.who) { const w = __rec.who, P = D.player;
         if (w.agent) { const a = w.agent, h = a.B && (a.B.head || a.B.neck);
-          __rec.s.push({ dt, lift: a.root.position.y - a.baseY, sy: a.root.scale.y, arm: a.who && a.who.parts && a.who.parts.arm ? a.who.parts.arm.rotation.z * (a.who.parts.armS || 1) /* (the free hand waves: the right arm turns the other way) */ : 0, head: h ? h.rotation.y : 0, happy: a.happy, tapped: a.tapped, state: a.state, dx: P.x - a.x }); }
+          __rec.s.push({ dt, gt: a.who ? a.who.t : 0 /* (the friend's own clock) */, lift: a.root.position.y - a.baseY, sy: a.root.scale.y, arm: a.who && a.who.parts && a.who.parts.arm ? a.who.parts.arm.rotation.z * (a.who.parts.armS || 1) /* (the free hand waves: the right arm turns the other way) */ : 0, head: h ? h.rotation.y : 0, happy: a.happy, tapped: a.tapped, state: a.state, dx: P.x - a.x }); }
         else { const c = w.c, g = c.g, body = g.userData.body;
           __rec.s.push({ dt, lift: body.position.y, sy: body.scale.y, yaw: g.rotation.y, hap: c.hap || 0, act: c.act, twirl: c.twirl || 0, moving: Math.hypot(c.tx - c.x, c.tz - c.z) > .15, dx: P.x - c.x }); } }
       requestAnimationFrame(tick); };
@@ -58,7 +58,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   { const up = r.filter(s => s.arm > 1.2).length, first = r.findIndex(s => s.arm > .25);
     // the most the arm may turn in one frame of d seconds: the swing up eases at 9 a second over 2.1 rad, the wave itself turns
     // at 6 rad/s at most (so 0.33 rad in a 60 fps frame; never the whole 1.6 rad at once unless a frame lasts a quarter second)
-    let over = 0, worst = 0; for (let i = 1; i < r.length; i++) { const d = Math.min(.25, Math.max(r[i].dt, 1 / 60)), step = Math.abs(r[i].arm - r[i - 1].arm), most = 2.1 * (1 - Math.exp(-9 * d)) + 6 * d + .03; if (step > most) over++; worst = Math.max(worst, step / most); }
+    let over = 0, worst = 0; for (let i = 1; i < r.length; i++) { const d = r[i].gt - r[i - 1].gt /* (the time the friend itself moved on: whole physics steps, so a 17 ms picture can hold two of them) */, step = Math.abs(r[i].arm - r[i - 1].arm), most = 2.1 * (1 - Math.exp(-9 * d)) + 6 * d + .03; if (step > most) over++; worst = Math.max(worst, step / most); }
     check('the Painter Bunny waves hello: the arm swings up (it does not jump up in one frame)', up > 2 && first > 0 && over === 0, `${up} frames with the arm up, ${over} frames too fast, the fastest at ${fx(100 * worst, 0)}% of what the ease allows`);
     const down = await until(() => { const a = __rec.who.agent; return Math.abs(__DDW3.player.x - a.x) < 3 && a.who.parts.arm.rotation.z * (a.who.parts.armS || 1) < .3; }, null, 12000);
     check('...and the wave ends by itself while she still stands near', down, JSON.stringify(await ev(() => { const a = __rec.who.agent; return { arm: +(a.who.parts.arm.rotation.z * (a.who.parts.armS || 1)).toFixed(2), dx: +(__DDW3.player.x - a.x).toFixed(2) }; }))); }
@@ -84,11 +84,14 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // ---- 3. left alone, it looks around ----
   await walkUntil('ArrowLeft', () => Math.abs(__DDW3.player.x - __rec.who.agent.x) > 9);
   await ev(() => { const a = __rec.who.agent; a.state = 'idle'; a.timer = 30; a.cool = 30; }); await sleep(800);
-  await recStart(); await sleep(10000); r = await recStop();
+  // (16 seconds of the game's own time, not 10 on the wall clock: on a busy machine the game runs slower than the clock, and in
+  //  the 2-3 seconds that were left a friend who happens to look to the front twice shows no glance at all: 1 run in 3)
+  await recStart(); await until(() => { let t = 0; for (const s of __rec.s) t += Math.min(s.dt, .25); return t > 16; }, null, 180000); r = await recStop();
+  const gameSecs = r.reduce((t, s) => t + Math.min(s.dt, .25), 0), away = await ev(() => Math.abs(__DDW3.player.x - __rec.who.agent.x));
   { const idle = r.filter(s => s.state === 'idle'), heads = idle.map(s => s.head), range = Math.max(...heads) - Math.min(...heads);
     let still = 0; for (let i = 1; i < idle.length; i++) if (Math.abs(idle[i].head - idle[i - 1].head) / Math.max(idle[i].dt, 1 / 60) < .15) still++;
     const n = glances(idle, 'head', .2, .6);
-    check('resting, the Painter Bunny looks around: quick glances that hold', idle.length > 20 && n >= 1 && still / idle.length > .35, `${n} glances, holding ${fx(100 * still / Math.max(1, idle.length), 0)}% of frames, head range ${fx(range)}`);
+    check('resting, the Painter Bunny looks around: quick glances that hold', idle.length > 20 && n >= 1 && still / idle.length > .35, `${n} glances, holding ${fx(100 * still / Math.max(1, idle.length), 0)}% of frames, head range ${fx(range)}, ${idle.length} resting frames in ${fx(gameSecs, 0)} s of game time, she is ${fx(away, 1)} m away`);
     check('...never snapping', rate(idle, 'head') < 12, `up to ${fx(rate(idle, 'head'))} rad/s`); }
 
   // ---- 3b. (animation pass 4) her buttons come first: walking off in the middle of the wave back stops the wave at once ----

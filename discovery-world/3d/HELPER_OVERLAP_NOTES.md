@@ -56,8 +56,9 @@ Known blind spots of the detector (say so rather than trust it blindly):
    friend's own remark waits while a neighbour within 2 m is talking.
    In the page (desktop, 16 bodies): frames with friends inside each other 99.3% -> 8.1%, somebody inside her
    21.7% -> 0%, a friend covering her on the screen 67% -> 1.6%, looks with two bubbles on each other 37% -> 0%.
-   STILL TO DO: after a real turn the friends cross over (20-25% of those frames have two of them overlapping), and
-   when she faces left the friends ahead of her reach under the arrow pad (about 3 of 15).
+   Slice 2: after a real turn the friends who must change sides come round one at a time (one more for every 0.45 m
+   she walks on), and going left the room behind her is the 4.6 m that shows to her right, so fewer go ahead of her
+   towards the arrow pad.
 2. **FIXED. Upside-down land: hanging trees grew through the hanging houses and through the castle's rooms** (18
    overlaps: canopies in walls, roofs, the long table). 46 trees were scattered along the sky land, then two houses and
    the walk-in castle were put in the same strip. Trees now hang beside a house or behind the castle (`upside.js`).
@@ -67,8 +68,29 @@ Known blind spots of the detector (say so rather than trust it blindly):
    `--rock-moves`). Rocks completely hidden inside a hill were left: nobody sees them.
 4. **FIXED. Pluto: the puffy tunnel's hoops cut through the tops of the three hide-and-seek mounds** (8 overlaps). The
    mounds stand 0.6 m further back (`big-parks.js`); the friend still peeks out in front of them.
-5. NOT YET LOOKED AT WITH REAL PICTURES. Earth's scenery (`overlap-tour.cjs earth`), and the remaining planet
-   candidates in `tools/overlap-baseline.json` (about 160 lines). From the software pictures and the code:
+5. **FIXED (slice 2). Earth: the back-row trees were placed with a fresh random number on every load** (behind the
+   Trail and the Lab Garden, in the woods, behind the farm; `expansion.js`). On some loads one grew out of the Trail's
+   cliff (`h-overlap/e2/earth_1470_x470.png`), through one of the woods' own big trees, out of a haystack or a garden
+   bed, and no review picture ever showed the same one twice. They come from a fixed seed now (the same 46 trees every
+   time; 47 since the lab garden's three small plant beds joined the list) and a tree that would stand in one of 23
+   listed things is planted beside it. Seen in the page: `h-overlap/pairs2/earth_458.jpg` (the tree is out of the cliff).
+   Also on Earth: the tree at the kart garage grew through its side wall (moved 1.2 m, `world.js`); the art studio's
+   workbench went through the purple paint jar she jumps on (bench moved 1.3 m left, `scenery-detail.js`; the jar and
+   its platform are untouched).
+   Earth after "clumps" are set aside: about 180-240 candidates per walk (it varied with the random trees). Looked at,
+   biggest first among those near the path: the castle's base course and steps against its walls, the garage's wall
+   corners, a paint tray on the art plaza table, a window pane on the playhouse floor: meant. Bushes growing against
+   rocks (woods -230, toy town 611, the park): natural, left. A bush behind the bubble machine's back corner (x 97.8):
+   hidden, left.
+   **After a turn (slice 2).** Friends used to swap sides all at once and, when she faced left, those sent ahead of
+   her stood under the arrow pad. Now they come round one at a time (a peel budget in `follow-line.js`) and the room
+   behind her is longer when she faces left (`BACK_R`), so nobody has to stand under the pad. Measured in the page
+   (desktop, software rendering, 844x390, 15 friends, build 305 against this branch): friends under the pad 1.56 -> 0
+   on average (2.9 -> 0 while walking left), overlapping pairs per frame 0.27 -> 0.07, frames with any overlap
+   8.6 % -> 4.2 %. Still there: while she walks left about one frame in five has one pair brushing as a friend
+   passes; with a small crowd of 6 nothing changed (a friend crosses in front of her in about 4 % of frames).
+6. NOT YET LOOKED AT WITH REAL PICTURES. The remaining planet
+   candidates in `tools/overlap-baseline.json`. From the software pictures and the code:
    - meant, leave: Venus's flume goes THROUGH its mountain (build 71, "the mountain the flume tunnels through"); Mars's
      domes joined by a corridor, cave mouth with crates, cliff caps, climbing holds set into the wall; Pluto's bouncy
      castles (layers); posts through tables; rock piles; jungle ferns at the foot of the waterfall cliff; upside-down
@@ -77,9 +99,9 @@ Known blind spots of the detector (say so rather than trust it blindly):
      Mercury's posts through tables and mirror frames.
    - to look at next: Pluto's red ring over the stepping pads; landing-ground decorations of Bubble,
      Jelly, Uranus and Volcano World that are not made by `rocks()` and stand in area pads (8 small ones).
-6. NOT YET DONE. Things that overlap only on the screen: speech bubbles over 🐾 hints, floating signs, toasts and the
+7. NOT YET DONE. Things that overlap only on the screen: speech bubbles over 🐾 hints, floating signs, toasts and the
    top bar at 844x390, the big control pad over what stands at the left edge. Buttons belong to the touch helper.
-7. NOT YET DONE. Friends and creatures walking through props; residents' homes added side by side by different builds;
+8. NOT YET DONE. Friends and creatures walking through props; residents' homes added side by side by different builds;
    rides passing through scenery; underground, rooms, sky, sea.
 
 For the Play Together helper (not changed here): a friend's pets are placed in `multiplayer.js` 1 m behind them and

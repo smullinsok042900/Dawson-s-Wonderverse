@@ -56,7 +56,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // her steps follow the ground she covers (not the clock): radians of step cycle per metre at full speed
   await recStart(); const x1 = await ev(() => __DDW3.player.x); await until(x => __DDW3.player.x > x + 3, x1, 60000); r = await recStop();
   { const s = r.filter(q => Math.abs(q.vx) > 5 && q.g), a = s[0], z = s[s.length - 1], perM = a && z && z.x > a.x + 1 ? (z.phase - a.phase) / (z.x - a.x) : NaN;
-    check('her steps follow the ground she covers (step cycle per metre at full speed)', perM > 1.3 && perM < 2.5, `${fx(perM)} rad per metre over ${a && z ? fx(z.x - a.x, 1) : '?'} m (about 1.9 expected)`);
+    check('her steps follow the ground she covers (step cycle per metre at full speed)', perM > 1.3 && perM < 2.5, `${fx(perM)} rad per metre over ${a && z ? fx(z.x - a.x, 1) : '?'} m (about 2.3 expected)`);
     const top = Math.max(...r.map(q => Math.abs(q.vx)));
     check('the walking speed itself is unchanged (looks only)', top > 5.6 && top < 6.0, 'top speed ' + fx(top) + ' m/s'); }
 
@@ -73,11 +73,13 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     check('the lean stays small', r.every(s => Math.abs(s.lean) <= .25), 'most ' + fx(Math.max(...r.map(s => Math.abs(s.lean))), 3) + ' rad'); }
 
   // ---- 3. the walk blends out ----
-  await until(() => __DDW3.G.anim.amp > .9, null, 30000);
+  // (she is at full stride first: while the walk is still blending in, a frame drawn between "start recording" and the key coming up
+  //  rises, rightly, and that is not the fade this checks)
+  await until(() => 1 - __DDW3.G.anim.amp < 1e-6, null, 30000);
   await recStart(); await page.keyboard.up('ArrowLeft');
   const stopped = await until(() => __DDW3.G.anim.amp < .02 && Math.abs(__DDW3.player.vx) < .01, null, 60000); r = await recStop();
   { const amps = r.map(s => s.amp); let mono = true, maxDrop = 0; for (let i = 1; i < amps.length; i++) { if (amps[i] > amps[i - 1] + 1e-6) mono = false; maxDrop = Math.max(maxDrop, amps[i - 1] - amps[i]); }
-    check('letting go: the walk fades out (it never snaps off)', stopped && mono && maxDrop < .7, `${amps.length} frames, biggest drop ${fx(maxDrop)}`); }
+    check('letting go: the walk fades out (it never snaps off)', amps[0] > .9 && stopped && mono && maxDrop < .7, `${amps.length} frames, biggest drop ${fx(maxDrop)}`); }
 
   // ---- 4. a jump: stretch on the way up, squash on landing, and it recovers (real JUMP) ----
   await put(spot.x); await until(() => __DDW3.G.anim.amp === 0 && Math.abs(__DDW3.G.anim.squash.x) < .02 && __DDW3.G.anim.air === 0, null, 60000);
@@ -130,6 +132,17 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   await page.keyboard.up('ArrowRight');
   const calmAgain = await until(() => __DDW3.player.grounded && __DDW3.G.anim.amp < .02 && __DDW3.G.anim.air === 0 && Math.abs(__DDW3.G.anim.squash.x) < .03, null, 60000); sc = await scan();
   check('she settles back to standing afterwards', calmAgain && sc.bad === 0 && Math.abs(sc.sy - 1) < .03, 'body height ' + fx(sc.sy, 3));
+
+  // ---- 8. (animation pass 6) the same steps on every screen: a fast one (120 pictures a second) and one whose pictures come
+  //  unevenly (7 ms, then 26 ms: a busy phone). The page's own clock is set by hand here, so this does not depend on the machine.
+  await ev(() => { let T = performance.now(), q = [], k = 0; const raf = window.requestAnimationFrame.bind(window); window.__steps = [1000 / 120];
+    window.requestAnimationFrame = cb => { q.push(cb); return q.length; }; performance.now = () => T;
+    const pump = () => { T += __steps[k++ % __steps.length]; const c = q; q = []; for (const cb of c) { try { cb(T); } catch (e) { setTimeout(() => { throw e; }); } } raf(pump); }; raf(pump); });
+  for (const [name, steps] of [['120 pictures a second', [1000 / 120]], ['uneven pictures (7 and 26 ms)', [7, 26.33]]]) {
+    await ev(s => { window.__steps = s; }, steps); await put(spot.x - 4); await page.keyboard.down('ArrowRight'); await until(() => __DDW3.G.anim.amp > .99 && __DDW3.player.vx > 5.7, null, 60000);
+    await recStart(); const x2 = await ev(() => __DDW3.player.x); await until(x => __DDW3.player.x > x + 5, x2, 60000); r = await recStop(); await page.keyboard.up('ArrowRight');
+    const s = r.filter(q => Math.abs(q.vx) > 5 && q.g), a = s[0], z = s[s.length - 1], perM = a && z && z.x > a.x + 3 ? (z.phase - a.phase) / (z.x - a.x) : NaN;
+    check('her steps follow the ground just the same with ' + name, perM > 2.1 && perM < 2.5, `${fx(perM)} rad per metre over ${a && z ? fx(z.x - a.x, 1) : '?'} m`); }
 
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log(fails ? fails + ' FAILED' : 'all passed'); await b.close(); process.exit(fails ? 1 : 0);

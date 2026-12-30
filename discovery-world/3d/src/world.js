@@ -291,7 +291,7 @@ export function buildWorld(G) {
   const BARK = barkTextures(), barkMat = new THREE.MeshStandardMaterial({ map: BARK.map, normalMap: BARK.normal, roughness: .85 });
   const leafMats = ['#5f9f50', '#6fae5a', '#548f4b', '#80b862'].map(c => new THREE.MeshPhysicalMaterial({ color: c, map: leafDetail().map, roughness: .8, sheen: .5, sheenColor: new THREE.Color('#e4f7c0'), normalMap: leafDetail().normal, normalScale: new THREE.Vector2(.7, .7) }));
   const tree = (x, z, s = 1) => makeTree(scene, x, z, s); // build 15: real branching trees
-  [[139, -10.5], [152, -5], [170, -4.2], [178, -5.5], [201, -10.5], [223, -5.2], [238, -5.6], [249, -5], [256, -4.4], [262.5, -9], [274, -13.4], [283, -14], [292, -13.2], [300, -10.5], [270, -1.6], [312, -4.6], [319, -5.4], [345, -5], [351, -4.2], [308, -13], [338, -12]].forEach(([x, z], i) => tree(x, z, 1 + (i % 2) * .3)); // (build 64: the trees at 138 and 200 stood inside rainbow arches: moved back)
+  [[139, -10.5], [152, -5], [170, -4.2], [178, -5.5], [201, -10.5], [223, -5.2], [238, -5.6], [249, -5], [256, -4.4], [262.5, -9], [274, -13.4], [283, -14], [292, -13.2], [300, -10.5], [271.2, -1.6] /* (overlap pass: at 270 its top grew through the kart garage's side wall) */, [312, -4.6], [319, -5.4], [345, -5], [351, -4.2], [308, -13], [338, -12]].forEach(([x, z], i) => tree(x, z, 1 + (i % 2) * .3)); // (build 64: the trees at 138 and 200 stood inside rainbow arches: moved back)
   // (overhaul) extra props for the Park: wildflower drifts, sculpted boulders and lamp posts.
   if (!/[?&]nodetail/.test(location.search)) G.parkDetail = buildParkDetail({ scene, add, terrainH }); // (?nodetail = A/B measurement)
   // GRASS (build 15): real blades in clumps, swaying in the wind (in chunks so off-screen grass isn't drawn)

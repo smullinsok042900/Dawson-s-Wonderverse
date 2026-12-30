@@ -61,3 +61,16 @@ critter per frame). A boing costs a few multiplies while it lasts (0.6 s) and no
   waiting since 04:35 and no shared job of mine has had a slot. Queued and still waiting: the pictures (before and
   after), `tests/animation-friends.cjs`, and `compare.cjs moon` and `artplaza` in both orders, twice.
   Slice 1 is NOT ready to ship until those are in; `scratchpad/ready/fable-anim.md` says so.
+
+## State on 2026-12-30, 02:30 UTC
+- Slice 1 (friends that notice her, wave and wave back, tap bounces, the jelly boing, free-hand waves) is accepted and
+  seen in pictures; the earlier note above that nothing had been seen in a browser no longer holds.
+- Slice 3 (this branch, pass 6): her own friend's run has a push and a little leap in every step (the feet slid over
+  about three quarters of the ground before; 18-33% now by tests/animation-run.test.mjs), the swinging foot lifts; on
+  rides she looks about, bobs, her ears blow back and she cheers with both arms as a ride gets up to speed or drops.
+  Pictures before/after and speed numbers: scratchpad/ready/fable-anim-2.md.
+- Slice 2 (district toy animals take steps and turn round: src/palwalk.js) is written and unit-tested on branch
+  helper/fable-anim (3 commits on build 299 + slice 1), pictures taken for pigs, crabs and penguins; not yet rebased
+  onto the current build and not handed over.
+- Next in the ranking: slice 2 hand-over; Play Together check of the new run; coaster/wheel/carousel seat pictures with
+  hats; scenery that moves; camera feel.

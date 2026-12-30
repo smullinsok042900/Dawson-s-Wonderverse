@@ -64,10 +64,13 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
   await B.evaluate(() => document.getElementById('mpPanel').classList.remove('show')); await B.locator('#mpBtn').tap(); await sleep(300);
   const again = await B.locator('#mpPanel .mpAgain').count(); if (again) await B.locator('#mpPanel .mpAgain').tap();
   check('B rejoins the last room with ↩️', again === 1 && await until(A, () => __DDW3.G.mp.others.size === 1, null, 20000));
-  // the game reloads itself when a new build is published: it goes straight back into the room
+  // the game reloads itself when a new build is published: it goes straight back into the room. (Wait for B's own side of
+  //  the ↩️ join first: A can see B a moment before B has heard 'joined' and remembered the room for the tab; a reload
+  //  in that moment is no update a child would meet, and it made the check fail now and then on a busy machine.)
+  const keptB = await until(B, r => { try { return sessionStorage.getItem('ddw3-mp-room') === r; } catch (e) { return false; } }, room, 20000);
   await B.reload({ timeout: 600000 }); await B.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 }); await B.locator('#playBtn').tap();
   { const t0 = Date.now(), inB = await until(B, r => __DDW3.G.mp.room === r, room, 30000), sec = ((Date.now() - t0) / 1000).toFixed(1), seenA = inB && await until(A, () => __DDW3.G.mp.others.size === 1, null, 30000);
-    check('after the page reloads (e.g. an update), B is back in the same room by itself', inB && seenA, JSON.stringify({ inB, seenA, rejoinedAfterPlay_s: sec, tries: await B.evaluate(() => __DDW3.G.mp._rejoinTries), roomB: await B.evaluate(() => __DDW3.G.mp.room), othersA: await A.evaluate(() => __DDW3.G.mp.others.size) })); }
+    check('after the page reloads (e.g. an update), B is back in the same room by itself', inB && seenA, JSON.stringify({ inB, seenA, keptB, rejoinedAfterPlay_s: sec, tries: await B.evaluate(() => __DDW3.G.mp._rejoinTries), roomB: await B.evaluate(() => __DDW3.G.mp.room), othersA: await A.evaluate(() => __DDW3.G.mp.others.size) })); }
   // (helper/mp) a slow phone after an update: its first tries to reach the room are lost (the relay turns away its next
   //  three connections); it keeps trying by itself and is back in the room
   relay.refuse = 3; relay.refused = 0;

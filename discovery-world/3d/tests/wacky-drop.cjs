@@ -1,7 +1,7 @@
 // (helper/expand) THE WACKY GRAVITY WORLD'S GRAVITY DROP TOWERS, on the landing (x +80 to +100) after the sky slide. With
 // the real keys: walking with ▶ to each tower (Moon, Earth, Jupiter) and pressing the 🐾 drops a heavy and a light ball,
-// they land together, slowest on the Moon and fastest on Jupiter; all three is a discovery; the 🐾 again lifts and drops
-// them again; nothing blocks her lane; no page errors.
+// they land together, slowest on the Moon and fastest on Jupiter; all three is a discovery; then they sink away and the
+// balls are not drawn at all until the next drop (the speed fix); the 🐾 drops a new pair; nothing blocks her lane; no errors.
 // usage: NODE_PATH=$(npm root -g) node tests/wacky-drop.cjs [index.html]   (desktop, software rendering; DDW_FLAGS=\&norender for speed)
 const { chromium } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  — ' + info : '')); if (!ok) fails++; };
@@ -20,9 +20,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   const xs = await ev(() => __DDW3.G.wackyDrop.T.map(t => t.x));
   check('they stand in the empty meadow after the sky slide', xs.every(x => x - X > 79 && x - X < 101), xs.map(x => (x - X).toFixed(1)).join(','));
   const icons = ['🌙', '🌍', '🪐'], ids = ['moon', 'earth', 'jupiter'], fall = [];
-  await put(xs[0] - 5); await sleep(600);
+  const stands = await ev(() => __DDW3.G.wackyDrop.stands);
+  check('with no drop on, the balls are not drawn at all (the still towers are in the ground batch)', await ev(() => !__DDW3.G.wackyDrop.mesh.visible && __DDW3.G.wackyDrop.busy === 0));
+  await put(stands[0] - 5); await sleep(600);
   for (let i = 0; i < 3; i++) {
-    await page.keyboard.down('ArrowRight'); await until(x => __DDW3.player.x > x, xs[i] - .3, 60000); await page.keyboard.up('ArrowRight'); await sleep(800);
+    await page.keyboard.down('ArrowRight'); await until(x => __DDW3.player.x > x, stands[i] - .3, 60000); await page.keyboard.up('ArrowRight'); await sleep(800);
     const icon = await paw(); check(`the 🐾 by the ${ids[i]} tower offers a drop (${icons[i]})`, icon === icons[i], String(icon));
     const t0 = Date.now(); await page.keyboard.press('e');
     check(`the real 🐾 drops the balls in the ${ids[i]} tower`, await until(i => __DDW3.G.wackyDrop.st[i].ph === 'fall' || __DDW3.G.wackyDrop.st[i].ph === 'down', i, 8000));
@@ -31,9 +33,11 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     fall.push(Date.now() - t0);
   }
   check('all three towers: the Galileo fact is a discovery', await until(() => __DDW3.world.disc.has('wackydrop') && __DDW3.G.wackyDrop.sets === 1, null, 8000));
-  await sleep(1500); await page.keyboard.press('e');
-  check('the 🐾 again lifts the balls back up and drops them again', await until(() => __DDW3.G.wackyDrop.st[2].drops === 2 && __DDW3.G.wackyDrop.st[2].ph === 'down', null, 60000));
-  await put(X + 76); await sleep(800); await page.keyboard.down('ArrowRight'); const walked = await until(x => __DDW3.player.x > x, X + 104, 90000); await page.keyboard.up('ArrowRight');
+  check('then the balls sink away through the hatch, and are not drawn any more', await until(() => __DDW3.G.wackyDrop.st.every(s => s.ph === 'ready') && !__DDW3.G.wackyDrop.mesh.visible, null, 90000));
+  check('the 🐾 offers a new drop there (with its own painted ring)', (await paw()) === '🪐' && await ev(() => __DDW3.G.actionTarget && __DDW3.G.actionTarget.ownRing === true));
+  await page.keyboard.press('e');
+  check('and the 🐾 drops a new pair, which land together again', await until(() => __DDW3.G.wackyDrop.st[2].drops === 2 && __DDW3.G.wackyDrop.st[2].ph === 'down', null, 60000));
+  await put(X + 76); await sleep(800); await page.keyboard.down('ArrowRight'); const walked = await until(x => __DDW3.player.x > x, X + 106, 90000); await page.keyboard.up('ArrowRight');
   check('walking with the real ▶ past the towers (nothing in her lane)', walked);
   check('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
   console.log('(drop times, real ms, for information: ' + fall.join(', ') + ')');

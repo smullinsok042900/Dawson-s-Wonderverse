@@ -421,7 +421,7 @@ export function animateCharacter(kind, P, A, s, dt, extra) {
     B.head.rotation.y = act === 'look' ? sin(ak * 3) * .6 : swing * .06 * run;
     // legs walk; feet stay flat; tuck when jumping
     for (const [leg, foot, sgn] of [[B.legL, B.footL, 1], [B.legR, B.footR, -1]]) {
-      const ph = swing * sgn; leg.rotation.x = air ? -.55 : ph * .6 * run; foot.rotation.x = air ? .5 : -ph * .5 * run + (sgn * Math.cos(phase) > 0 ? -.3 * run : 0);
+      const ph = swing * sgn; leg.rotation.x = air ? -.55 : ph * .6 * run; foot.rotation.x = air ? .5 : -ph * .5 * run - .3 * run * Math.max(0, Math.min(1, sgn * Math.cos(phase) * 4)); // (animation pass 6: the toe flick eases in and out; it switched on and off in one frame)
     }
     // arms swing opposite the legs; wave; reach up when happy
     const wave = act === 'wave';
