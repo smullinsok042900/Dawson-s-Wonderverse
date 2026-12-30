@@ -147,6 +147,26 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   all once the drums are still.
 - **Test:** `tests/jelly-drums.cjs`. **Measure:** `compare.cjs jelly`, spot **298** (added).
 
+## 9. Treasure Cove: the Giant Beach Ball
+- **Where:** Treasure Cove, cove X + 184 to + 241: from the parrot's last treasure (X + 180) to the tide-pool stepping
+  stones (X + 242) the sand was empty. The ball starts at X + 184 (a little sand bank at X + 180.6 stops it rolling further
+  back). The boardwalk (up X + 228–231, top to + 235, down to the water at + 239.6) is at z −1, behind her lane.
+- **What:** no button to begin: she walks or runs into the ball and it rolls ahead of her with a soft bounce. The faster she
+  runs, the faster it rolls; ◀ pushes it the other way. Shells, starfish and the party hats of two little crabs stick to it
+  as it rolls over them: her decorated ball (`beachball_decorated`). At the end it rolls up the boardwalk and down into the
+  tide water: SPLASH with a coloured spray (`beachball_splash`, the fact: it floats because it is full of air). The sea
+  washes the decorations back onto the sand, and the big crab in the sun hat (a new crab) throws the ball back to the
+  start. The 🐾 by the ball (🏐) kicks it. It never moves her: she walks through its soft edge, or jumps over it.
+- **Files:** `src/expansion-next.js` `beachBall(k, b)`, plus `movers().shade()` so the rolling ball's light stays on top.
+  One call in `tidepools` in `src/islands2.js`. Test hooks `G.beachBall` and `HOOKS.beachBall` (`st, picks, START, LSTOP,
+  B0, WX, SX, PX, kick, y, z, mesh, R`).
+- **Cost:** the boardwalk and sand bank in area 3's batch (about 230 triangles). The ball, its shadow, 7 decorations, the
+  2 little crabs and the big crab are ONE unlit movers mesh (about 1,600 triangles, glowMat, no shadow pass). The 🐾 uses
+  `ownRing` (no hint rings). The per-frame function returns when she is more than 45 m away, and at once when the ball
+  is resting and she isn't touching it.
+- **Test:** `tests/cove-beachball.cjs` (real ▶, ◀, 🐾 and jump keys). Pictures: `tests/expand-shots.cjs index.html ball`.
+- **Measure:** `node tests/perf/compare.cjs cove old.html new.html`, spots **190, 215** (added) and 235.
+
 ## Browser check (all six, from a private copy under the shared browser lock)
 - **Tests (norender):** jungle-puddles 13/13, turtle-conch-wave 11/11, cove-tidepools 15/15, toy-dominoes 10/10,
   jelly-mould 13/13, wacky-drop 18/18. Older tests for the same places: cove-beach 6/6, cove-parrot 10/10,
