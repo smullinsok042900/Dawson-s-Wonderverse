@@ -17,6 +17,8 @@ are in `PERFORMANCE_LOG.md`.
 
 - **Rides for a five-year-old who cannot read** (`src/getoff.js`, `src/ridecue.js`, `src/ridehelp.js`): one flag button in one fixed place gets her off every ride (JUMP used to throw her off by accident); the button that matters glows with a tapping hand and is the only one the voice names; while she steers, the ride lines up the other direction with the nearest star or hoop, never against her and never with hands off; an early JUMP is used at the right moment; the hot-air balloon stays up when she lets go; the sky dive lands softly by itself. Block squares are 46 px (were 34 x 30), sliding lays a row. A tap on a planet flies there. The tests that got off with JUMP now press JUMP (she must stay on) and then tap the flag.
 
+- **The closed dress-up menu** left a third of its round dice and mirror buttons on the screen; it slides all the way out now (`tests/dress-closed.cjs`).
+
 ### Tests of the final build 307
 - Tests: RESULTS307
 
