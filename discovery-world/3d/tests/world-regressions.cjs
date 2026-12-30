@@ -5,7 +5,7 @@ const path = require('node:path');
 const esbuild = require('esbuild');
 function load(source, suffix = '') {
   const filename = path.resolve(__dirname, '../src', source);
-  const bundled = esbuild.buildSync({stdin: {contents: fs.readFileSync(filename, 'utf8') + suffix, resolveDir: path.dirname(filename), sourcefile: filename}, loader:{'.jpg':'dataurl','.glb':'dataurl'}, bundle:true, platform:'node', format:'cjs', write:false});
+  const bundled = esbuild.buildSync({stdin: {contents: fs.readFileSync(filename, 'utf8') + suffix, resolveDir: path.dirname(filename), sourcefile: filename}, loader:{'.jpg':'dataurl','.glb':'dataurl','.bin':'dataurl'}, bundle:true, platform:'node', format:'cjs', write:false});
   const mod = {exports:{}};
   new Function('require','module','exports',bundled.outputFiles[0].text)(require, mod, mod.exports);
   return mod.exports;

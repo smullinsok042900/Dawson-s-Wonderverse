@@ -2520,3 +2520,10 @@ G.nursery=initNursery({world,G,Sound,voice,save});
  G.refreshAdventureWorld(); G.updateAdventureWorld();
 }
 BOOT('mainEnd');
+// (start-up) ASK FOR THE FIRST VIEW'S SHADERS NOW. The world is built, the model files are still to be unpacked, and the graphics driver, which
+// works beside the page, has nothing to do meanwhile. So everything is compiled at once, and as soon as that is ready one triangle of each thing in
+// the first view is drawn into a tiny unseen picture: the driver finishes those shaders while the page goes on, instead of
+// all together after everything else, with the start screen waiting for it. (`?lateview`, for measuring: as it was)
+if (!NORENDER && !/[?&]lateview/.test(location.search)) { clearTimeout(compileTimer); const wait = fresh.splice(0);
+  compilePending = Promise.resolve(compileAll()).then(() => { fresh.push(...wait); if (begun) return; const prev = renderer.getRenderTarget();
+    try { updateSlices(); renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, camera)); } catch (e) { G.warmErr = String(e); } renderer.setRenderTarget(prev); renderer.getContext().flush(); BOOT('view'); }, () => { }); }
