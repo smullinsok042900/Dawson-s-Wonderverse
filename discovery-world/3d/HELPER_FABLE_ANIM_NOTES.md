@@ -74,3 +74,14 @@ critter per frame). A boing costs a few multiplies while it lasts (0.6 s) and no
   onto the current build and not handed over.
 - Next in the ranking: slice 2 hand-over; Play Together check of the new run; coaster/wheel/carousel seat pictures with
   hats; scenery that moves; camera feel.
+
+## State on 2026-12-30, 11:00 UTC (branch fable-anim-4, on build 306)
+- Her steps ran ahead of the ground on fast or uneven screens: her animation got at least 1/60 s for every picture, also
+  for pictures without a physics step. It now gets the real picture time (in build 306). Friends (friends.js, life.js) move
+  in the physics steps and never had this; a check of a friend's speed must use the friend's own clock (`who.t`).
+- Slice 1's cost: nothing is animated for Earth friends more than 48 m from the camera. Script time per frame is now lower
+  than before the waving slice (desktop, node numbers in the hand-over); draw calls and triangles are the same.
+- Slice 2 (row 6 above) is carried over: `src/palwalk.js`. Beside her at a run the steps are capped at about five a second.
+- The Ferris wheel's car: she is 78% of her size in it, so ears and hats stay under the roof.
+- Next: scenery that moves; camera feel; look at the coaster seat from close by and the sky whale's cushions (they hide a
+  small friend); Play Together check of the run.
