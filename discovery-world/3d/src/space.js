@@ -1308,7 +1308,7 @@ export function initSpace(G, api) {
   }
 
   // ---------- flying ----------
-  async function goTo(i) {
+  async function goTo(i) { G.finishRehearsal?.(); /* (start-up: whatever of the shader rehearsal is still left, main.js) */
     const request = ++navigation;
     try { await prepare(PLACES[i][0]); } catch (error) { if (error.name === 'AbortError') return false; throw error; }
     if (request !== navigation) return false;

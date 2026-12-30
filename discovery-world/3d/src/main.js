@@ -1829,10 +1829,10 @@ function drawFrame() {
   if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
   caveLayers(deepCave); if (caveLayerOn && (G.caveTick = (G.caveTick || 0) + 1) % 30 === 0 && G.me) G.me().root.traverse(o => o.layers.enable(CAVE_LAYER)); /* (her look can change down there) */
   renderer.shadowMap.needsUpdate = !deepCave && (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
+  if (rehearsal.length && bootFrames > 2) pumpRehearsal(raw * 1000); // (start-up: what is still to be prepared; before the picture is drawn, so nothing is seen unprepared)
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
   if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen && !(rehearsal.length ? warmRest = 3 : warmRest && warmRest--) /* (start-up: a picture with a rehearsal piece in it, or just after one, says nothing about the device's speed) */) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
-  if (rehearsal.length && bootFrames > 2) pumpRehearsal(raw * 1000); // (start-up: what is still to be prepared, behind the start screen)
   if (bootFrames < 3) BOOT('frame' + ++bootFrames); // (start-up marks: when the first three pictures were drawn)
   else if (bootStep === 1 && Math.abs(player.x - bootX) > .05) { bootStep = 2; BOOT('step'); bootNote(); } // (and her first step after the Play tap)
   requestAnimationFrame(frame);
@@ -1849,7 +1849,7 @@ friends.restored(); meadow.restored(); karts.rebuildPreview(); expansion.restore
 updateCounters(); snapCamera(); updateBits(0);
 // (build 9: arrow buttons are back, so there is no drag hint)
 if (saved) $('playBtn').textContent = 'KEEP PLAYING ▶';
-$('playBtn').addEventListener('click', () => { finishRehearsal(); if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
+$('playBtn').addEventListener('click', () => { finishRehearsal(true); if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { lastFrameAt = 0; /* (build 39: time spent in the background, e.g. while copying the test results, is not a 10-second 'freeze') */ if (document.hidden) { save(); /* (build 36: iPhone may not send 'blur' when the app is switched away: let go of every button, so nothing is stuck when she comes back) */ if (stick) stickEnd(); keys.left = keys.right = keys.up = keys.down = false; padPointer = null; document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); } else requestResize(); });
 // (build 24) the lamps of the house and the underground: a FIXED pool of 3 point lights that is always in the scene.
 // Switching lights on and off (build 22) changed the number of lights, which forces every material in the game to
@@ -2174,8 +2174,9 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
 // driver, which finishes each kind of shader the first time it draws with it: about 80 kinds, one after another, 5 seconds
 // (desktop, software rendering) in which nothing could be tapped. Only the kinds in view from where she starts are needed
 // for the start screen, and its own first picture makes those. The rest follow here, one kind per picture, while the start screen
-// shows and Play already works. NOTHING IS LEFT FOR PLAY: if she taps Play before they are done, the tap does the ones left at once
-// (no longer than loading would have taken), so her first steps and every place are as smooth as before.
+// shows and Play already works. If she taps Play before they are done (she is five: she will), the tap does the ones she can meet
+// near the start at once; the others follow one at a time, spaced out by what they cost, nearest first, and always BEFORE she
+// can see them: a piece within 70 m of her is done at once (a door, the map, the train), and a trip to space does all that are left.
 // A piece is a list of things that bring one new kind (shader, corner layout, blending) or shapes and pictures not sent yet.
 // `?bigwarm`, for measuring: the rehearsal before Play, as before.
 const BIG_WARM = /[?&]bigwarm/.test(location.search); let rehearsal = [], warmRest = 0;
@@ -2185,15 +2186,15 @@ function planRehearsal() {
   const roots = [scene, ...slices.filter(g => !g.parent)]; if (G.life) for (const a of G.life.agents) if (a.detached && !a.root.parent) roots.push(a.root);
   const found = [], at = new THREE.Vector3(), x0 = camT.x;
   for (const r of roots) r.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry || o.layers.mask === 2 /* (shadow-only copies: warmAllShadows) */ || o.isMesh && !o.geometry.attributes.position) return;
-    let s = o; while (s && !s.userData.slice) s = s.parent; found.push({ o, d: Math.abs((s ? s.userData.x : at.setFromMatrixPosition(o.matrixWorld).x) - x0) }); });
-  found.sort((a, b) => a.d - b.d);
-  const kinds = new Set(), shapes = new Set(), paints = new Set(), layouts = new Map(); let piece = [], verts = 0, fresh = false; const close = () => { if (piece.length) rehearsal.push({ list: piece, fresh }); piece = []; verts = 0; fresh = false; };
+    let s = o; while (s && !s.userData.slice) s = s.parent; found.push({ o, x: s ? s.userData.x : at.setFromMatrixPosition(o.matrixWorld).x }); });
+  found.sort((a, b) => Math.abs(a.x - x0) - Math.abs(b.x - x0));
+  const kinds = new Set(), shapes = new Set(), paints = new Set(), layouts = new Map(); let piece = [], xs = [], verts = 0, fresh = false; const close = () => { if (piece.length) rehearsal.push({ list: piece, xs }); piece = []; xs = []; verts = 0; fresh = false; };
   const layout = g => { let k = layouts.get(g); if (!k) { k = (g.index ? g.index.array.constructor.name : '') + Object.entries(g.attributes).map(([n, a]) => n + a.itemSize + (a.array || a.data.array).constructor.name + (a.normalized ? 'n' : '')).join(); layouts.set(g, k); } return k; };
-  for (const { o } of found) { let isNew = false, send = o.isInstancedMesh || o.isSkinnedMesh || !shapes.has(o.geometry);
+  for (const { o, x } of found) { let isNew = false, send = o.isInstancedMesh || o.isSkinnedMesh || !shapes.has(o.geometry);
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue; const q = renderer.properties.get(m), prog = q.programs && q.programs.size === 1 && q.currentProgram ? q.currentProgram.id : m.uuid;
       const k = [prog, layout(o.geometry), o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '', o.isSkinnedMesh, o.isPoints || o.isLine || o.isSprite, o.receiveShadow, m.side, m.transparent, m.blending, m.depthWrite, m.depthTest, m.colorWrite, m.polygonOffset, m.wireframe, m.stencilWrite, o.matrixWorld.determinant() < 0].join();
       if (!kinds.has(k)) { kinds.add(k); isNew = true; } if (!paints.has(m)) { paints.add(m); send = true; } }
-    if (!isNew && !send) continue; shapes.add(o.geometry); if (isNew && fresh) close(); fresh = fresh || isNew; piece.push(o); verts += o.isSprite ? 4 : o.geometry.attributes.position.count; if (verts >= UPLOAD_VERTS) close(); }
+    if (!isNew && !send) continue; shapes.add(o.geometry); if (isNew && fresh) close(); fresh = fresh || isNew; piece.push(o); xs.push(x); verts += o.isSprite ? 4 : o.geometry.attributes.position.count; if (verts >= UPLOAD_VERTS) close(); }
   close(); G.rehearsal = { pieces: rehearsal.length, kinds: kinds.size, left: rehearsal.length };
 }
 function rehearse(piece) {
@@ -2216,9 +2217,17 @@ function warmAllShadows(extra) { if (NORENDER || !post.enabled || !renderer.shad
   renderer.setRenderTarget(prev); [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far] = keep; sc.updateProjectionMatrix(); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = true;
   for (const [o, f] of culled) o.frustumCulled = f; for (const o of shown) o.visible = false; for (const a of back) a.detached.remove(a.root); for (const g of hung) scene.remove(g);
 }
-// one piece per picture behind the start screen (three on a device so slow that single ones would take very long)
-function pumpRehearsal(ms) { for (let n = ms > 80 ? 3 : 1; n > 0 && rehearsal.length; n--) rehearse(rehearsal.shift()); G.rehearsal.left = rehearsal.length; if (!rehearsal.length) BOOT('rehearsed'); }
-function finishRehearsal() { if (!rehearsal.length) return; G.rehearsal.atPlay = rehearsal.length; while (rehearsal.length) rehearse(rehearsal.shift()); G.rehearsal.left = 0; BOOT('rehearsed'); }
+const nearPiece = p => p.xs.some(x => Math.abs(x - camT.x) < 70), rehearsed = () => { G.rehearsal.left = rehearsal.length; if (!rehearsal.length) BOOT('rehearsed'); };
+let nextPiece = 0;
+// after every picture: behind the start screen one piece (three on a device so slow that single ones would take very long); in play what is
+// near her at once, else one when its turn has come (never more than about a sixth of the time)
+function pumpRehearsal(ms) {
+  if (!started) for (let n = ms > 80 ? 3 : 1; n > 0 && rehearsal.length; n--) rehearse(rehearsal.shift());
+  else { const now = performance.now(), near = rehearsal.filter(nearPiece); if (near.length) { rehearseAll(near); G.rehearsal.forced = (G.rehearsal.forced || 0) + near.length; } else if (now >= nextPiece) rehearse(rehearsal.shift()); else return; nextPiece = performance.now() + Math.max(150, ms * 5); }
+  rehearsed(); }
+function rehearseAll(list) { rehearsal = rehearsal.filter(p => !list.includes(p)); for (const p of list) rehearse(p); }
+function finishRehearsal(near) { if (!rehearsal.length) return; const list = near ? rehearsal.filter(nearPiece) : rehearsal; G.rehearsal[near ? 'atPlay' : 'atTrip'] = list.length; rehearseAll(list); rehearsed(); }
+G.finishRehearsal = () => finishRehearsal(); // (space.js, before a trip)
 BOOT('world');
 Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTimeout(r, 6000))])
   .then(() => { BOOT('assets'); chunkInstanced(); return compileAll(); })
