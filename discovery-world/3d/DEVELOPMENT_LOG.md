@@ -20,7 +20,13 @@ are in `PERFORMANCE_LOG.md`.
 - **The closed dress-up menu** left a third of its round dice and mirror buttons on the screen; it slides all the way out now (`tests/dress-closed.cjs`).
 
 ### Tests of the final build 307
-- Tests: RESULTS307
+- Tests (desktop, software rendering): full smoke test alone 352/352; `multiplayer.cjs` alone 21/21; `rocket-together` alone passed;
+  node tests 305/305; all 55 feature tests passed. On the first round: `cove-beachball` (drawn) found that the 1.6 times bigger ball rolled
+  away before the 🐾 offered its kick, and that a late jump pushed it; both fixed in the game. `trail-zip` missed one
+  exactly timed jump while the machine was very busy and passed twice afterwards, unchanged. `dress-saves` was started without
+  its old build; started rightly it passed: a save of build 306 opens unchanged. The speed runs at the cove and the farm and
+  most feature tests ran before the last small changes (the ball's kick and jump, the closed dress-up menu); the tests
+  those touch ran again on the final file. Speed: see PERFORMANCE_LOG.md. Nothing here was tried on an iPhone.
 
 ## Checkpoint: build 306 — A REAL RUN, ARMS UP ON RIDES, DROP TOWERS, A TIDIER EARTH
 

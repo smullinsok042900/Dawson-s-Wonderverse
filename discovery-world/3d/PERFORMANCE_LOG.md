@@ -4,6 +4,13 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 307, high fives, beach ball, gift boxes, rides for small hands (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 306, 2 runs per place, one in each order (hills 6 runs, three in each order): cove +1.8 %, farm +2.0 %, seaside -3.5 %, saturn -4.8 %, hills +1.6 %.
+- The first two hills runs said +7.8 %, more than the noise, so it was measured four more times: +1.6 % over all six;
+  each spot swings by up to 20 % between runs of the same file there.
+- The farm leaned to slower in both orders, inside the ±3 % noise; the script time there is lower than in 306
+  (0.262 -> 0.213 ms a frame) and the draw calls are the same.
+
 ## Build 306, a real run, rides, drop towers, tidier Earth (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 305, 2 runs per place, one in each order: wacky +1.5 %, trail +2.0 %, seaside +1.4 %, artplaza -0.5 %, moon -3.3 %. (Wacky was measured before the tree
   rows got their new seed, which does not touch that place.)
