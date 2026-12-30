@@ -12,6 +12,14 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 307: high fives, a giant beach ball, gift boxes on the planets, and animals that really walk
+
+- **High five!** In Play Together, stand right next to a friend and tap them: both creatures raise a paw, a clap, sparkles, on both phones. A friend on the Ferris wheel sits in one of its cars.
+- **A giant beach ball in Treasure Cove:** walk into it and it rolls ahead. Shells, starfish and party hats stick to it, it splashes into the sea, and a big crab throws it back.
+- **Gift boxes on Saturn, Volcano Island and the Jelly and Bubble worlds:** each one pops open with a new thing to wear (a ring hat, lava boots, a jelly backpack, a bubble necklace), kept on the dress-up shelf for good.
+- **Animals that walk:** piglets, crabs, penguins and the friends that follow her take real steps, turn round and look at her.
+- **The Ferris wheel** no longer has ears and hats poking through its roof.
+
 ## 3D build 306: she really runs, waves her arms on rides, and drop towers in Wacky Gravity World
 
 - **Her friend really runs:** every step is a push and a little leap, with a lean and a tiny squash on landing. Her feet no longer slide over the ground.

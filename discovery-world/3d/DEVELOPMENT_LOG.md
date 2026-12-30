@@ -6,6 +6,18 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 307 — HIGH FIVES, A GIANT BEACH BALL, GIFT BOXES ON THE PLANETS, ANIMALS THAT WALK
+
+- **High five** (`src/multiplayer.js`, `src/shared.js`, `src/main.js`): next to a friend a tap is a high five on both phones, further away it is still a tickle. It goes as an ordinary wave event to `h5:<id>`: no database rule change, older games ignore it. Standing right on top of a friend, the tap used to reach her own creature; the friend goes first now.
+- **Ferris wheel, together:** a friend on it sits in a car of your own wheel (token `!f<0-9>` in the pets field; older games ignore it).
+- **The giant beach ball** (`src/expansion-next.js`, Treasure Cove +184 to +241): her own walking pushes it, no button to learn. The ball, decorations and crabs are one small unlit mesh; nothing runs when she is away.
+- **Gift boxes on four places** (`src/dress-gifts.js`): each gives one new thing for good; until then the shelf shows a gift box with a picture of the place where it hides.
+- **Toy animals and following friends take steps** (`src/palwalk.js`): they slid and flipped before. Friends more than 48 m away cost no work.
+- **In the Ferris wheel's car** she is 78 % of her size, so ears and hats stay under the roof.
+
+### Tests of the final build 307
+- Tests: RESULTS307
+
 ## Checkpoint: build 306 — A REAL RUN, ARMS UP ON RIDES, DROP TOWERS, A TIDIER EARTH
 
 - **Her run and her rides** (`src/creatures.js`, `src/characters.js`, two values more in `src/main.js`): the foot on the ground now moves back with the ground and each step has a small leap (the feet used to cover a quarter of the ground she did, so they skated). On rides she looks about, sways, bobs with speed, and cheers with both arms when an open ride gets fast or drops. Only the picture of her body: her speed, her jump and the buttons are unchanged. `tests/animation-run.test.mjs` measures the feet.
