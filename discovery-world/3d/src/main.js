@@ -217,6 +217,7 @@ function setCreature(kind) {
   player.creature = kind; creature = makeCreature(kind, lookOf(kind)); scene.add(creature.root); G.anim = creature.anim; /* (animation pass: the blend values, for the tests) */ wear(creature.parts, kind, (world.wear || {})[kind]); wearClothes(creature.parts, kind, clothesOf(kind)); /* (second slice: a skirt or tutu) */ /* (build 101: her outfit for this friend) */
   { const bb = new THREE.Box3().setFromObject(creature.root); G.headTop = bb.max.y - creature.root.position.y; } // (for the princess crown)
   document.querySelectorAll('.creatureChoice').forEach(b => b.classList.toggle('chosen', b.dataset.c === kind));
+G.drawFriends = renderPortraits; // (tools/friend-pictures.cjs)
 }
 
 // ---------------- star bits (instanced, spinning) ----------------
@@ -1634,7 +1635,6 @@ function renderPortraits(kinds = Object.keys(CREATURES).filter(k => !CREATURES[k
   }
   return out;
 }
-G.drawFriends = renderPortraits; // (tools/friend-pictures.cjs)
 document.querySelectorAll('.creatureChoice').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; setCreature(b.dataset.c); Sound.giggle(); save(); }));
 // (build 143, the family's request) EVERY friend can be picked on the start screen, not just the first four
 { const crew = document.querySelector('.previewCrew'); if (crew) for (const k of Object.keys(CREATURES)) if (!crew.querySelector(`.introPick[data-c="${k}"]`)) { const b = document.createElement('button'); b.className = 'introPick'; b.dataset.c = k; b.innerHTML = '<img alt=""><b></b>'; b.querySelector('b').textContent = CREATURES[k].name; crew.appendChild(b); }
