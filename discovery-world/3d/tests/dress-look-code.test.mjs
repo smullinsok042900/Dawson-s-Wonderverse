@@ -45,7 +45,7 @@ test('the longest possible look still fits the field (under 60 letters)', () => 
 test('anything broken or unknown is dropped, piece by piece (a newer game, or a bad record)', () => {
   for (const bad of [null, 42, {}, 'ABC', 'ff6fae.stars.#fff', 'x'.repeat(60), '<b>.stars', 'ff6fae stars']) assert.equal(ACC.lookFrom(bad), null, String(bad));
   // an unknown pattern, eye colour or piece of clothing (from a newer game): the rest still shows
-  assert.deepEqual(ACC.lookFrom('ff6fae.zigzag.ffffff.123456.dress.cape.rocketboots'), { body: '#ff6fae', pattern: null, eye: undefined, clothes: { top: 'dress' } });
+  assert.deepEqual(ACC.lookFrom('ff6fae.plaid.ffffff.123456.dress.cape.rocketboots'), { body: '#ff6fae', pattern: null, eye: undefined, clothes: { top: 'dress' } });
   // something in the wrong place is not worn
   assert.equal(ACC.lookFrom('....boots..dress'), null);
   // a pattern without its second colour gets the white one; a body colour that is not a colour is left out

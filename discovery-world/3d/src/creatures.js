@@ -152,7 +152,7 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, prevSwim: false, swim: 0, kick: 0, strokeT: 9, pitch: 0, rv: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
   const SIT_LEGS = .45; // (animation pass) how far the legs come forward when she sits on a ride (0 = stand as before)
   // (animation pass) a thin layer over the bone-by-bone animation, the same for every friend: each channel is one bone
@@ -161,7 +161,7 @@ export function makeCreature(kind, style = {}) {
   const ch = (bone, k) => bone ? { r: bone.rotation, k, raw: bone.rotation[k], out: bone.rotation[k], s: bone.rotation[k] } : null;
   const chPre = c => { if (c && c.r[c.k] === c.out) c.r[c.k] = c.raw; };
   const chPost = (c, add, k) => { if (!c) return; const raw = c.r[c.k]; c.raw = raw; c.s = raw === raw ? c.s + (raw - c.s) * k : c.s; c.out = c.r[c.k] = c.s + add; };
-  const PB = P.B || {}, C = { legLx: ch(PB.legL, 'x'), legRx: ch(PB.legR, 'x'), legLz: ch(PB.legL, 'z'), legRz: ch(PB.legR, 'z'), footL: ch(PB.footL, 'x'), footR: ch(PB.footR, 'x'), armLz: ch(PB.armL, 'z'), armRz: ch(PB.armR, 'z'), headX: ch(PB.head, 'x'), headY: ch(PB.head, 'y') }, CL = Object.values(C).filter(Boolean);
+  const PB = P.B || {}, C = { legLx: ch(PB.legL, 'x'), legRx: ch(PB.legR, 'x'), legLz: ch(PB.legL, 'z'), legRz: ch(PB.legR, 'z'), footL: ch(PB.footL, 'x'), footR: ch(PB.footR, 'x'), armLz: ch(PB.armL, 'z'), armRz: ch(PB.armR, 'z'), armLx: ch(PB.armL, 'x'), armRx: ch(PB.armR, 'x'), headX: ch(PB.head, 'x'), headY: ch(PB.head, 'y') }, CL = Object.values(C).filter(Boolean);
   function update(dt, s) {
     const dtReal = dt > 0 ? Math.min(dt, .25) : 0; dt = Math.min(dtReal, .1); // (a slow frame moves the animation a tenth of a second at most: a squash or a turn is still seen at 2 frames a second, and nothing can blow up)
     A.t += dt; const r0 = A.react, speed = Math.abs(s.vx || 0), onFoot = s.grounded && !s.seated, calm = s.calm ? .4 : 1;
@@ -175,14 +175,20 @@ export function makeCreature(kind, style = {}) {
     //  springs into the stretch); the landing squash springs back past its rest, which is the little recovery bounce
     const vy = s.vy || 0;
     if (!A.prevGround && s.grounded && A.prevVy < -2) A.squash.v -= Math.min(18, (-A.prevVy + 12 * dtReal) * 1.4); // (+ what she gained since the last frame, about half a frame of falling)
-    if (A.prevGround && !s.grounded && vy > 3) { if (!s.seated) A.squash.x = Math.min(A.squash.x, -.4 * calm); A.squash.v += 9; }
-    if (A.prevGround !== s.grounded || A.prevSeat !== !!s.seated) A.poseT = 0; A.poseT += dt; A.prevSeat = !!s.seated;
+    if (A.prevGround && !s.grounded && vy > 3 && !s.swim) { if (!s.seated) A.squash.x = Math.min(A.squash.x, -.4 * calm); A.squash.v += 9; }
+    if (A.prevGround !== s.grounded || A.prevSeat !== !!s.seated || A.prevSwim !== !!s.swim) A.poseT = 0; A.poseT += dt; A.prevSeat = !!s.seated; A.prevSwim = !!s.swim;
     //  the double jump: a quick whole-body spin and one more stretch (in gentle movement: only the stretch); only from
     //  her own second JUMP (main.js counts it in P.djN, even when both taps land between two frames), so a bounce pad
     //  that sets jumps straight to 2 does not spin her
     { const j = s.dj | 0; if (A.prevJumps >= 0 && j !== A.prevJumps && !s.grounded && !s.seated) { A.flip = calm < 1 ? 0 : 1; A.squash.v += 6; } A.prevJumps = j; if (A.flip > 0) A.flip = s.grounded ? 0 : Math.max(0, A.flip - dt / .5); }
     //  in the air: stretched while she rises fast, tucked at the top, reaching down a little as she falls
-    A.air += ((s.grounded ? 0 : 1) - A.air) * ease(dt, 16); if (A.air < .003) A.air = 0;
+    A.air += ((s.grounded || s.swim ? 0 : 1) - A.air) * ease(dt, 16);
+    // (animation pass 2) swimming (the deep ball pit, the sea, the Deep Reef): she lies into the way she swims, kicks her
+    //  feet, and every swim-up (JUMP) is one stroke of the arms: reach up and forward, then pull down; floating still she
+    //  treads water with a slow scull and bobs. Nothing of this runs on land (A.swim is 0 and stays 0).
+    A.swim += ((s.swim ? 1 : 0) - A.swim) * ease(dt, 5); if (A.swim < .003) A.swim = 0;
+    if (s.swim && vy - A.prevVy > 3) A.strokeT = 0; A.strokeT += dt;
+    if (A.swim) { A.kick += dtReal * (5 + 7 * clamp(speed / 4, 0, 1)); A.pitch += ((s.swim ? (clamp(speed / 4, 0, 1) * .62 - clamp(vy / 6, 0, 1) * .22) : 0) - A.pitch) * ease(dt, 4); } else A.pitch = 0; if (A.air < .003) A.air = 0;
     const up = clamp(vy / 8, 0, 1), fall = clamp(-vy / 8, 0, 1), apex = 1 - clamp(Math.abs(vy) / 5, 0, 1);
     A.stretch = A.air * ((up + fall * .6) * .07 - apex * .05) * calm;
     A.prevGround = s.grounded; A.prevVy = vy;
@@ -217,17 +223,24 @@ export function makeCreature(kind, style = {}) {
     A.turn = follow(T, target, spinning ? 30 : 16, dt); P.root.rotation.y = A.turn;
     // (animation pass) she leans into speeding up, leans back when she stops or turns round, and banks into the turn
     const vF = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8); A.vS += (vF - A.vS) * ease(dt, 5);
-    A.lean += ((s.seated ? 0 : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04) - A.lean) * ease(dt, 12);
+    // (animation pass 2) on a ride she is pushed back as it speeds up and tips forward as it slows down, then settles
+    A.rv += ((s.seated ? s.rideV || 0 : 0) - A.rv) * ease(dt, 2.5);
+    A.lean += ((s.seated ? clamp(((s.rideV || 0) - A.rv) * -.03, -.13, .13) * calm : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04) - A.lean) * ease(dt, 12);
     A.bank += ((spinning ? 0 : clamp(-T.v * .03, -.14, .14) * calm) - A.bank) * ease(dt, 14);
     const fl = A.flip > 0 ? 1 - A.flip : 0; P.body.rotation.y = A.flip > 0 ? fl * fl * (3 - 2 * fl) * TAU * (s.facing || 1) : 0;
-    P.body.position.y = hopY + actHop + (s.grounded && sq > 0 ? sq * .06 * calm : 0); P.body.rotation.x = A.lean; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp);
+    P.body.position.y = hopY + actHop + (s.grounded && sq > 0 ? sq * .06 * calm : 0) + (A.swim ? Math.sin(A.t * 2.1) * .05 * A.swim * (1 - clamp(speed / 3, 0, 1)) : 0); P.body.rotation.x = A.lean + A.pitch; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp);
     for (let i = 0; i < CL.length; i++) chPre(CL[i]);
-    animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.phase, sq, r, act, ak, air: !s.grounded });
+    animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.phase, sq, r, act, ak, air: !s.grounded && !s.swim });
     { const k = A.poseT < .22 ? ease(dt, 20) : 1, leg = A.air * (up * .3 + fall * .22 - apex * .25) * calm - A.sit * SIT_LEGS, arm = A.air * ((apex + fall) * .25 - up * .3) * calm;
+      // (animation pass 2) the swimming layer: a flutter kick, and the arm stroke (reach up and forward, pull down past the
+      //  hips, glide back); treading water when she floats still
+      let kick = 0, armX = 0, armOut = 0, headSw = 0; const W = A.swim;
+      if (W) { const mv = clamp(speed / 4, 0, 1), p = A.strokeT / .6, St = p < .35 ? Math.sin(p / .35 * Math.PI / 2) : p < 1 ? 1 - 1.3 * (p - .35) / .65 : -.3 * Math.max(0, 1 - (p - 1) / .4);
+        kick = Math.sin(A.kick) * (.22 + .2 * mv) * W; armX = -St * 1.5 * W; armOut = (St * .45 + Math.sin(A.t * 3) * .14 * (1 - mv)) * W; headSw = -A.pitch * .5; }
       // the head goes first: it turns toward where she is about to face, looks up as she rises, down as she falls, and nods on a landing
       A.headLead += ((spinning || act === 'look' ? 0 : clamp((target - T.x) * .3, -.4, .4) * calm) - A.headLead) * ease(dt, 18);
-      chPost(C.headY, A.headLead - A.shift * .06 * (1 - A.amp), 1); chPost(C.headX, (A.air * (fall * .12 - up * .1) + clamp(-sq, 0, 1.2) * .1) * calm, 1);
-      chPost(C.legLx, leg, k); chPost(C.legRx, leg, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, 0, k); chPost(C.footR, 0, k); chPost(C.armLz, arm, k); chPost(C.armRz, -arm, k); }
+      chPost(C.headY, A.headLead - A.shift * .06 * (1 - A.amp), 1); chPost(C.headX, (A.air * (fall * .12 - up * .1) + clamp(-sq, 0, 1.2) * .1) * calm + headSw, 1);
+      chPost(C.legLx, leg + kick + W * .15, k); chPost(C.legRx, leg - kick + W * .15, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, W * .3, k); chPost(C.footR, W * .3, k); chPost(C.armLz, arm + armOut, k); chPost(C.armRz, -arm - armOut, k); chPost(C.armLx, armX, k); chPost(C.armRx, armX, k); }
     A.react = Math.max(0, A.react - dt * 1.1);
   }
   return {

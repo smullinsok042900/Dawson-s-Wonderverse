@@ -102,10 +102,17 @@ export const ITEMS = [
   ['balloon', 'back', '🎈', (b, g) => { b.put(g.cyl, .12, .32, -.12, '#ffffff', [.006, .66, .006], [0, 0, -.18]); b.put(g.ball, .18, .78, -.12, '#ff4f6a', [.16, .19, .16]); b.put(g.cone, .17, .57, -.12, '#ff4f6a', [.03, .04, .03], [Math.PI, 0, 0]); b.put(g.ball, .13, .84, -.02, '#ffffff', [.03, .045, .02]); }, { bob: true }],
   // ---- (Play Together slice: two more) ----
   ['headphones', 'head', '🎧', (b, g) => { for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI; b.put(g.ball, Math.cos(a) * .27, -.13 + Math.sin(a) * .2, 0, '#5aa8ff', [.034, .034, .05]); } /* (a band over the top of her head: half a ring, so nothing shows under her chin) */
-    for (const s of [-1, 1]) { b.put(g.cyl, s * .29, -.14, 0, '#ff6fae', [.1, .07, .1], [0, 0, Math.PI / 2]); b.put(g.cyl, s * .33, -.14, 0, '#ffffff', [.07, .02, .07], [0, 0, Math.PI / 2]); } }],
+    for (const s of [-1, 1]) { b.put(g.cyl, s * .29, -.14, 0, '#ff6fae', [.1, .07, .1], [0, 0, Math.PI / 2]); b.put(g.cyl, s * .33, -.14, 0, '#ffffff', [.07, .02, .07], [0, 0, Math.PI / 2]); } }, { hug: true }],
   ['ladybug', 'back', '🐞', (b, g) => { b.put(g.ball, 0, 0, -.1, '#e8303f', [.2, .2, .12]); b.put(g.box, 0, 0, -.2, '#2a1a22', [.012, .36, .03]); b.put(g.ball, 0, .19, -.08, '#2a1a22', [.09, .07, .07]);
     for (const [x, y] of [[-.1, .08], [.1, .08], [-.12, -.07], [.12, -.07], [-.05, -.15], [.05, -.15]]) b.put(g.ball, x, y, -.19, '#2a1a22', [.035, .035, .02]);
     for (const s of [-1, 1]) b.put(g.tor, s * .13, .02, .04, '#2a1a22', [.1, .16, .4], [0, Math.PI / 2, 0]); }],
+  // ---- (fourth slice: three more hats) ----
+  ['strawberry', 'head', '🍓', (b, g) => { b.put(g.ball, 0, .07, 0, '#ff3f5a', [.23, .2, .23]); for (let i = 0; i < 14; i++) { const a = i * 2.4, yy = .02 + (i % 4) * .045, r = Math.sqrt(Math.max(0, 1 - ((yy - .07) / .2) ** 2)) * .232; b.put(g.ball, Math.sin(a) * r, yy, Math.cos(a) * r, '#ffe14a', [.016, .022, .016]); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; b.put(g.cone, Math.sin(a) * .07, .25, Math.cos(a) * .07, '#3fb84a', [.05, .1, .025], [Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1]); } b.put(g.cyl, 0, .29, 0, '#2f8f3a', [.018, .07, .018]); }],
+  ['froghat', 'head', '🐸', (b, g) => { b.put(g.ball, 0, .02, 0, '#5fd06a', [.23, .15, .23]); b.put(g.tor, 0, -.01, 0, '#3fa84a', [.225, .225, .4], [Math.PI / 2, 0, 0]);
+    for (const s of [-1, 1]) { b.put(g.ball, s * .1, .16, .07, '#5fd06a', .075); b.put(g.ball, s * .1, .17, .135, '#ffffff', .045); b.put(g.ball, s * .1, .175, .17, '#1a1a2a', .022); } for (let i = 0; i <= 6; i++) { const a = Math.PI * (1.15 + i / 6 * .7); b.put(g.ball, Math.cos(a) * .09, .1 + Math.sin(a) * .04, .205, '#ff6f91', .014); } }], // (a little smile)
+  ['pirate', 'head', '🏴‍☠️', (b, g) => { b.put(g.ball, 0, .03, 0, '#2a2a3a', [.21, .14, .21]); for (const s of [-1, 1]) b.put(g.cone, s * .2, .07, 0, '#2a2a3a', [.09, .22, .07], [0, 0, s * 1.2]); b.put(g.cyl, 0, .0, 0, '#2a2a3a', [.25, .03, .2]);
+    b.put(g.tor, 0, .005, 0, '#ffd23f', [.25, .2, .2], [Math.PI / 2, 0, 0]); b.put(star(.06, .5, .02), 0, .1, .19, '#ffffff'); b.put(g.ball, .18, .14, -.05, '#ff4f6a', [.03, .07, .03]); }],
 ];
 export const SLOTS = [['head', '🎩'], ['face', '👓'], ['neck', '🧣'], ['back', '🦋']];
 // special ones are found on the planets (planet id -> item); found items are kept in world.wearFound
@@ -114,7 +121,7 @@ export const FOUND_ON = Object.fromEntries(Object.entries(FOUND).map(([pl, id]) 
 // (build 105) THE SHELVES she picks from: simple picture groups, each shown by a picture of one of its things. (Where a
 //  thing is worn, its slot, is separate: a hat and a bow both sit on top of the head, so wearing one swaps the other.)
 export const CATS = [
-  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard', 'sunhat', 'mushroom', 'princesshat']],
+  ['hats', 'crown', ['crown', 'partyhat', 'tophat', 'unicorn', 'helmet', 'cowboy', 'beanie', 'chefhat', 'wizard', 'sunhat', 'mushroom', 'princesshat', 'strawberry', 'froghat', 'pirate']],
   ['bows', 'bow', ['bow', 'tiara', 'starband', 'flowers', 'halo']],
   ['ears', 'catears', ['catears', 'bunnyears', 'bearears', 'antennae', 'headphones']], // (build 266)
   ['glasses', 'heartglasses', ['sunglasses', 'heartglasses', 'starglasses', 'roundglasses', 'goggles']],
@@ -132,7 +139,7 @@ export function eyePic(col) { const key = 'eye|' + col; if (patPics.has(key)) re
   const gr = g.createRadialGradient(48, 52, 4, 48, 52, 26); gr.addColorStop(0, '#1a1020'); gr.addColorStop(.35, '#1a1020'); gr.addColorStop(.4, col); gr.addColorStop(1, col); g.fillStyle = gr; g.beginPath(); g.arc(48, 52, 26, 0, 7); g.fill();
   g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(38, 42, 8, 10, .4, 0, 7); g.fill(); g.beginPath(); g.arc(58, 62, 4, 0, 7); g.fill();
   const url = cv.toDataURL(); patPics.set(key, url); return url; }
-export const COLOURS = ['#ff9fd2', '#ff6f91', '#ff9a6b', '#ffd45e', '#fff3a6', '#7be08a', '#3fcf9e', '#9fe6ff', '#5aa8ff', '#b58cff', '#c9a6ff', '#ffffff', '#c98a5a', '#6a6a7a'];
+export const COLOURS = ['#ff9fd2', '#ff6f91', '#ff9a6b', '#ffd45e', '#fff3a6', '#7be08a', '#3fcf9e', '#9fe6ff', '#5aa8ff', '#b58cff', '#c9a6ff', '#ffffff', '#c98a5a', '#6a6a7a', '#e03a4f', '#ffb36b', '#1f8f6f', '#2f6fd0', '#8a5a32', '#3a2a5a']; // (fourth slice: six more paint pots: red, peach, deep green, deep blue, brown, night)
 
 const built = new Map(); let G0 = null;
 function itemMesh(id) { if (built.has(id)) return built.get(id); const it = ITEMS.find(q => q[0] === id); if (!it) return null; G0 = G0 || G();
@@ -151,9 +158,21 @@ export function wear(P, kind, outfit = {}) {
     if (have && have.userData.acc === want) continue;
     if (have) { have.parent && have.parent.remove(have); P.worn[slot] = null; changed = true; }
     if (!want) continue; const src = itemMesh(want); if (!src) continue; const f = fit[slot], bone = P.B[f.b]; if (!bone) continue;
-    const m = src.clone(); m.userData = { ...src.userData }; m.scale.setScalar(f.s || 1); m.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); attach(bone, m, f.p[0], f.p[1], f.p[2]); P.worn[slot] = m; changed = true; }
+    const m = src.clone(); m.userData = { ...src.userData }; m.scale.setScalar(f.s || 1); m.rotation.set(f.rx || 0, f.ry || 0, f.rz || 0); attach(bone, m, f.p[0], f.p[1], f.p[2]);
+    if (m.userData.opts.hug) { const k = hugOf(P, kind, m); if (k > 1) m.scale.x *= k; } /* (fourth slice: headphones reach past her ears, whatever the size of her head) */
+    P.worn[slot] = m; changed = true; }
   if (changed) regroup(P);
 }
+// (fourth slice) HOW WIDE HER HEAD IS where the headphones' cups sit (item units, 0.14 below the hat spot): measured once for
+//  each friend from her own body, so a thing marked `hug` (the headphones) is widened to sit outside it. Heads differ a lot
+//  (Zuzu's star tip is narrow, Pip's head with her ears is wide): without it the cups were hidden inside Pip's head.
+const hugM = new Map(), hugV = new THREE.Vector3(), hugInv = new THREE.Matrix4();
+function hugOf(P, kind, m) {
+  if (hugM.has(kind)) return hugM.get(kind); if (!P.mesh || !P.mesh.geometry) return 1;
+  P.root.updateMatrixWorld(true); hugInv.copy(m.matrixWorld).invert(); const pos = P.mesh.geometry.attributes.position, n = pos.count; let mx = 0;
+  const ty = hugV.set(0, -.14, 0).applyMatrix4(m.matrixWorld).applyMatrix4(new THREE.Matrix4().copy(P.mesh.matrixWorld).invert()).y; /* (only points near that height are posed and checked: about 20 times less work) */
+  for (let i = 0; i < n; i += 3) { if (Math.abs(pos.getY(i) - ty) > .3) continue; P.mesh.getVertexPosition(i, hugV); hugV.applyMatrix4(P.mesh.matrixWorld).applyMatrix4(hugInv); if (Math.abs(hugV.y + .14) < .03 && Math.abs(hugV.z) < .12) mx = Math.max(mx, Math.abs(hugV.x)); }
+  const k = Math.min(1.9, Math.max(1, (mx + .015) / .255)); hugM.set(kind, k); return k; } /* (at most 1.9: a star's arms or a wide saucer head would pull them far out) */
 // (second slice, speed: her character is drawn in every view) WORN THINGS THAT HANG FROM THE SAME BONE ARE DRAWN AS ONE MESH.
 // A hat and glasses both sit on the head bone; a necklace and a backpack both on the spine: they never move apart, so
 // their shapes are joined into one geometry in that bone's own space (one draw call and one shadow instead of one each).
@@ -264,6 +283,10 @@ export function patPic(p, body, c2) {
   else if (p === 'rainbow') ['#ff6f91', '#ff9a6b', '#ffd45e', '#7be08a', '#5aa8ff', '#b58cff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, cy - R + i * (2 * R / 6), S, 2 * R / 6 + 1); });
   else if (p === 'fade') { const gr = g.createLinearGradient(0, cy - R, 0, cy + R); gr.addColorStop(.15, body); gr.addColorStop(.9, c2); g.fillStyle = gr; g.fillRect(0, 0, S, S); }
   else if (p === 'paws') for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 15, cy + R - 4, 11, 9, 0, 0, 7); g.fill(); }
+  else if (p === 'zigzag') { g.lineWidth = 7; g.strokeStyle = c2; for (let y = cy - R + 8; y < cy + R; y += 20) { g.beginPath(); for (let x = 0, k = 0; x <= S; x += 12, k++) g.lineTo(x, y + (k % 2 ? 7 : -7)); g.stroke(); } } // (fourth slice)
+  else if (p === 'checks') for (let y = 0; y < S; y += 16) for (let x = (y / 16) % 2 ? 16 : 0; x < S; x += 32) g.fillRect(x, y, 16, 16);
+  else if (p === 'flowers') for (const [x, y, r] of [[-12, -12, 10], [14, 4, 9], [-6, 18, 8]]) { for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; g.beginPath(); g.arc(cx + x + Math.cos(a) * r * .6, cy + y + Math.sin(a) * r * .6, r * .5, 0, 7); g.fill(); } }
+  else if (p === 'moons') for (const [x, y, r] of [[-12, -10, 11], [14, 6, 10], [-6, 18, 8]]) { g.beginPath(); g.arc(cx + x, cy + y, r, 0, 7); g.fill(); g.save(); g.fillStyle = body; g.beginPath(); g.arc(cx + x + r * .45, cy + y - r * .3, r * .8, 0, 7); g.fill(); g.restore(); }
   g.restore();
   if (p === 'paws') { g.fillStyle = c2; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * 15, cy + R, 12, 8, 0, 0, 7); g.fill(); } }
   g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(cx - 12, cy - 16, 10, 6, -.6, 0, 7); g.fill(); // (a shine, so it looks round)

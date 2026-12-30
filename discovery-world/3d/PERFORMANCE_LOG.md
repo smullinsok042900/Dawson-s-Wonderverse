@@ -4,6 +4,12 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 303, swimming, rocket, sky dive, dress-up, matte rock (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 302, 2 runs per place, one in each order: seaside −0.2 %, Moon −2.9 %, Mars −2.3 %, Venus +2.8 %,
+  Pluto −1.6 %, Neptune +2.6 %; draw calls the same (±1). Differences of about 3 % are the machine (the same file against itself: −2.6 %).
+  One Pluto run was thrown away and made again: its first round came right after the machine restarted (twice as slow, for
+  the old build).
+
 ## Build 302, scenery, whole outfits, smoother arrivals (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 301, 2 runs per place, one in each order; no spot flagged slower: seaside −3.5 %, Uranus +2.7 %, Toy +2.8 %,
   Venus −1.9 %, Pluto +0.2 %. The same file against itself measured −2.6 % on the same day, so differences this small are

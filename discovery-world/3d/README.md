@@ -12,6 +12,9 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 303: Swimming strokes, a living rocket, a sky dive that listens, more dress-up
+Swimming strokes in the Deep Reef, a boat that leans into its turns, a rocket that trembles and settles, and rides that push her back in her seat. In the sky dive she moves as soon as you steer. 20 paint colours, 13 patterns, strawberry, frog and pirate hats, glitter shoes and candy boots. Mars's climbing park and Pluto's inflatable park appear without a hitch, and the Moon, Mars and Venus rocks are matte rock instead of shiny balls.
+
 ## 3D build 302: Built-looking scenery, whole outfits for friends, smoother arrivals
 Buildings, steps, fences, piers and rocks across Earth and the planets are shaded and detailed at no extra cost. Friends in Play Together see her whole look (colour, pattern, eyes, clothes), and there are new pajamas, a hero suit, a jersey, sandals, headphones and a ladybug backpack (paste firebase-rules.json into the database again). Venus's log ride and Pluto's parks appear without a hitch. "Start over" can no longer be set off by quick tapping.
 

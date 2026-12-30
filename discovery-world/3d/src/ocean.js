@@ -124,7 +124,13 @@ export function initOcean(G, api) {
     F.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw)); S.pos.addScaledVector(F, S.speed * dt);
     for (const s of SPOTS) { const c = spotPos(s, V), d = Math.hypot(S.pos.x - c.x, S.pos.z - c.z), min = s.r + 6; if (d < min) { S.pos.x = c.x + (S.pos.x - c.x) / d * min; S.pos.z = c.z + (S.pos.z - c.z) / d * min; S.speed *= .5; } } // (never onto an island's sand: a soft bump)
     const rr = Math.hypot(S.pos.x - OCEAN.ox, S.pos.z - OCEAN.oz); if (rr > SEA_R) { const k = SEA_R / rr; S.pos.x = OCEAN.ox + (S.pos.x - OCEAN.ox) * k; S.pos.z = OCEAN.oz + (S.pos.z - OCEAN.oz) * k; if (!S.told.edge) { S.told.edge = 1; say('🌊 That is far enough! Let’s sail back toward the islands.'); } }
-    const bob = Math.sin(S.t * 1.6) * .12; boat.position.set(S.pos.x, bob, S.pos.z); boat.rotation.set(Math.sin(S.t * 1.1) * .04, S.yaw, Math.sin(S.t * 1.3) * .05 - st.x * .12);
+    // (animation pass 2) the boat leans into a turn and comes back up softly (it used to tip the moment ◀ ▶ was touched),
+    //  lifts its bow as it picks up speed and dips it when it slows, and rocks a little more on the waves when it goes fast;
+    //  she rocks with it
+    const sp = Math.min(1, S.speed / 26), e = 1 - Math.exp(-dt * 3); S.heel = (S.heel || 0) + (-st.x * .12 * (.5 + .5 * sp) - (S.heel || 0)) * e;
+    S.vS = (S.vS ?? S.speed) + (S.speed - (S.vS ?? S.speed)) * (1 - Math.exp(-dt * 1.5)); S.trim = (S.trim || 0) + ((sp * .035 + Math.max(-.04, Math.min(.04, (S.speed - S.vS) * .012))) - (S.trim || 0)) * e;
+    const bob = Math.sin(S.t * 1.6) * (.12 + .05 * sp) + Math.sin(S.t * 2.7 + 1) * .025 * sp, roll = Math.sin(S.t * 1.3) * .05 + S.heel, pitch = Math.sin(S.t * 1.1) * (.04 + .02 * sp) + S.trim;
+    boat.position.set(S.pos.x, bob, S.pos.z); boat.rotation.set(pitch, S.yaw, roll); if (P.ride) { P.ride.roll = -roll * .8; P.ride.av = S.speed; }
     sail.scale.x = 1 + Math.min(.35, S.speed / 60); // (the sail fills with wind)
     P.x = S.pos.x; P.y = bob + .66; P.z = S.pos.z + .4 * Math.cos(S.yaw); P.x += .4 * Math.sin(S.yaw); P.facing = 1; G.deepFace = S.yaw + Math.PI; // (she sits in the boat, facing forward)
     let near = null; for (const s of SPOTS) { const c = spotPos(s, V); if (Math.hypot(S.pos.x - c.x, S.pos.z - c.z) < s.r + 40) near = s; }
