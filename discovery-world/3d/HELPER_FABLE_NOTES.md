@@ -97,3 +97,23 @@ balls of build 298 (`MeshPhysicalMaterial SphereGeometry v425` at world 5240 and
 mesh (`MeshStandardMaterial v1702`) is drawn instead: 351 -> 344 draws in seven frames. The count moves by 4 to 5 from
 frame to frame in both builds (pets and bobbing things walk in and out of view), which is what the earlier single-frame
 reading of "48 -> 50" caught. The one 44 ms reading at 245 did not repeat (37 in the other run).
+
+### Slice 2: a flowery meadow (two commits after the notes commit; one hunk in `src/nature.js` `lawnTextures`)
+
+- **Tried first and dropped: warmer light.** Four sets of Earth light colours and strengths (a peach bounce light, a
+  warmer sun, a pink rim light, up to +15 % sun) were photographed side by side at six places in one run
+  (`$S/h-fable/light.cjs`, pictures `$S/h-fable/shots/l1.jpg`, `l2.jpg`, `farm_AD.jpg`). The difference could hardly be
+  seen even between the two extremes, so nothing was changed. Light colour is not where a visible gain is.
+- **What:** 38 flowers are painted into the lawn's one 512 px, 4 x 4 m tile when it is made: daisies, buttercups, pink
+  blossoms and little clusters of blue ones, 15-25 cm across, each with a soft shadow, wrapped across the tile edges.
+  Every lawn in the game uses this tile (the park, the Woods, the Farm, Balloon Hills, the Trail, the Lab Gardens), so
+  the ground in front of and behind her path is a meadow.
+- **Why it is not slower:** the same picture size, the same material and shader, no new mesh or draw call. The bump
+  picture is derived from the same tile as before, so the flowers get a little relief for free. The painting uses its
+  own small random sequence, so nothing else that uses the shared `rnd()` (tree places and so on) moves.
+- **Seen:** `$S/h-fable/shots/g2_ba.jpg` (Woods before; Woods and Farm after). Sand and snow are unchanged.
+- **Limit:** the tile repeats every 4 m, so the flower pattern repeats; it does not read as a grid in the pictures.
+
+### Written, not yet in a slice: `earth-air.js` (snowflakes, petals, glints in the air of each outdoor place)
+Set aside in `$S/h-fable/earth-air.js` with `$S/h-fable/air.patch` (the three `main.js` hunks). It adds one small point
+cloud on Earth, so it must be measured before it ships; it has not been looked at in the browser yet.
