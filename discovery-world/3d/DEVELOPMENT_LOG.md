@@ -13,6 +13,8 @@ are in `PERFORMANCE_LOG.md`.
 - **Overlaps 2** (`src/expansion.js`, `src/world.js`, `src/scenery-detail.js`, `src/follow-line.js`): Earth's 47 back-row trees come from a fixed seed with 23 keep-out stretches (each load used to place them afresh); the garage tree and the studio workbench moved. Friends change sides one at a time after a turn and stay out from under the arrow pad (with 15 friends: 1.56 of them under it on average before, 0 now).
 - Tests: `multiplayer.cjs` waits until the second player has kept the room before it reloads her page.
 
+- **Her legs keep time with the ground on every screen** (`src/main.js`): her steps were counted with at least a sixtieth of a second for every picture, so on a faster or uneven screen her legs ran ahead of her. They use the real time now.
+
 ### Tests of the final build 306
 - Tests: RESULTS306
 
