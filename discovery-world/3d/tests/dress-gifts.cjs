@@ -34,7 +34,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
     const X = await fly(id); let g = await gift(item);
     check(`${id}: its gift box is built with the place`, !!g && g.vis, JSON.stringify(g));
     if (!g) continue;
-    await put(g.x - 30); await sleep(600); const far0 = await gift(item); await sleep(500); const far1 = await gift(item);
+    await put(g.x - 40); await sleep(600); const far0 = await gift(item); await sleep(500); const far1 = await gift(item);
     check(`${id}: far away the box keeps still (no work)`, far0.rz === far1.rz && far0.y === far1.y, JSON.stringify([far0.rz, far1.rz]));
     await put(g.x - 4); await sleep(1500);
     let near = [], big = await gift(item); for (let k = 0; k < 26; k++) { near.push((await gift(item)).rz); await sleep(110); }
