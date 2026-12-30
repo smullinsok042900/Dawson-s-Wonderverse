@@ -311,8 +311,8 @@ export function patPic(p, body, c2) {
 // api: { world, save(), kinds: () => [[kind, pictureURL]], kind: () => current, setKind(k), rewear(), Sound, speak(text),
 //        spin(dx), turn() (once all the way round), opened(open), cheer(slot) }
 export function initDressUp(api) {
-  const css = `#dressPanel{position:fixed;left:max(8px,env(safe-area-inset-left));top:8px;bottom:8px;transform:translateX(-115%);transition:transform .25s;z-index:31;width:min(55vw,560px);background:linear-gradient(160deg,#fffdf6,#f2e8ff);border:5px solid #fff;border-radius:26px;padding:8px;box-shadow:0 8px 0 #47216c55,0 20px 44px #29104c88;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
-#dressPanel.show{transform:translateX(0)}
+  const css = `#dressPanel{position:fixed;left:max(8px,env(safe-area-inset-left));top:8px;bottom:8px;transform:translateX(-115%);transition:transform .25s,visibility 0s .25s;visibility:hidden;z-index:31;width:min(55vw,560px);background:linear-gradient(160deg,#fffdf6,#f2e8ff);border:5px solid #fff;border-radius:26px;padding:8px;box-shadow:0 8px 0 #47216c55,0 20px 44px #29104c88;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+#dressPanel.show{transform:translateX(0);visibility:visible;transition:transform .25s} /* (closed, the 🎲 and 🪞 beside the panel stuck half out at the left edge: now the whole panel is hidden once it has slid away, so nothing of it shows or can be tapped) */
 #dressPanel button{border:none;padding:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #dressPanel .dKids{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:none;padding:2px 2px 4px;touch-action:pan-x;scrollbar-width:none}
 #dressPanel .dKid{flex:none;width:clamp(54px,15vh,72px);height:clamp(54px,15vh,72px);border-radius:50%;background:#fff;box-shadow:0 3px 0 #c9b6e8}
