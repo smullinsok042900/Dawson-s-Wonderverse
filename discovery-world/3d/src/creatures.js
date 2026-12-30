@@ -160,7 +160,7 @@ export function makeCreature(kind, style = {}) {
   //  foot on the ground moves back at the speed of the ground under her) and then a little leap with the legs held apart,
   //  in the time the step has left. STRIDE is how far a foot can travel on the ground in one push (leg length x reach);
   //  slower than a walk needs no leap and the steps stay even. Looks only: her speed and her buttons are untouched.
-  const STRIDE = { pip: .38, sprout: .37, zuzu: .3, jelly: .3 }[kind] ?? .36, FLY_G = 22;
+  const STRIDE = { pip: .38, sprout: .37, zuzu: .3, jelly: .3 }[kind] ?? .36, FLY_G = 22, WHEE_UP = kind === 'zuzu' ? .5 : 1.45; /* (the little star's arms are two of its points: lifted all the way they fold it into a narrow bag, so it lifts them a little) */
   const SIT_LEGS = .45; // (animation pass) how far the legs come forward when she sits on a ride (0 = stand as before)
   // (animation pass) a thin layer over the bone-by-bone animation, the same for every friend: each channel is one bone
   //  angle. `chPre` puts back what the animation wrote last frame (so a bone the animation does not drive never drifts),
@@ -274,7 +274,7 @@ export function makeCreature(kind, style = {}) {
       // the head goes first: it turns toward where she is about to face, looks up as she rises, down as she falls, and nods on a landing
       A.headLead += ((spinning || act === 'look' ? 0 : clamp((target - T.x) * .3, -.4, .4) * calm) - A.headLead) * ease(dt, 18);
       chPost(C.headY, A.headLead - A.shift * .06 * (1 - A.amp) + A.rl * A.sit * (1 - A.whee), 1); chPost(C.headX, (A.air * (fall * .12 - up * .1) + clamp(-sq, 0, 1.2) * .1) * calm + headSw - A.sit * (A.whee * .12 + A.rfast * .05), 1);
-      chPost(C.legLx, leg + kick + W * .15, k); chPost(C.legRx, leg - kick + W * .15, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, W * .3, k); chPost(C.footR, W * .3, k); const wheeArm = A.whee * A.sit * (1.45 + Math.sin(A.t * 10) * .12); chPost(C.armLz, arm + armOut + wheeArm, k); chPost(C.armRz, -arm - armOut - wheeArm, k); chPost(C.armLx, armX, k); chPost(C.armRx, armX, k); }
+      chPost(C.legLx, leg + kick + W * .15, k); chPost(C.legRx, leg - kick + W * .15, k); chPost(C.legLz, 0, k); chPost(C.legRz, 0, k); chPost(C.footL, W * .3, k); chPost(C.footR, W * .3, k); const wheeArm = A.whee * A.sit * (WHEE_UP + Math.sin(A.t * 10) * .12); chPost(C.armLz, arm + armOut + wheeArm, k); chPost(C.armRz, -arm - armOut - wheeArm, k); chPost(C.armLx, armX, k); chPost(C.armRx, armX, k); }
     A.react = Math.max(0, A.react - dt * 1.1);
   }
   return {
