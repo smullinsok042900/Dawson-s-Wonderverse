@@ -12,6 +12,14 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 306: she really runs, waves her arms on rides, and drop towers in Wacky Gravity World
+
+- **Her friend really runs:** every step is a push and a little leap, with a lean and a tiny squash on landing. Her feet no longer slide over the ground.
+- **Rides are more fun to watch:** she looks about, bobs along, her ears blow back, and when a ride gets fast she throws both arms up with a big smile. (With gentle movement on, all of this is small.)
+- **Three drop towers in Wacky Gravity World:** drop a heavy and a light ball on the Moon, Earth and Jupiter and watch them land together.
+- **Tidier Earth:** the trees at the back stand in the same good places every time and never grow out of a cliff, a haystack or a garden bed; the garage tree and the art studio's bench are out of the way.
+- **Friends turn round nicely:** when she turns, they come round one at a time, and nobody stands under the arrow buttons.
+
 ## 3D build 305: a painted sky, friends that wave hello, and buttons made for small hands
 
 - **The sky on Earth is a painted picture:** fluffy clouds with pink and peach undersides, a warm glow at the horizon, and a rainbow that drifts into view now and then. Sparkles are little stars.

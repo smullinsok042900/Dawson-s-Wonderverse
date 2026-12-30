@@ -6,6 +6,16 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 306 — A REAL RUN, ARMS UP ON RIDES, DROP TOWERS, A TIDIER EARTH
+
+- **Her run and her rides** (`src/creatures.js`, `src/characters.js`, two values more in `src/main.js`): the foot on the ground now moves back with the ground and each step has a small leap (the feet used to cover a quarter of the ground she did, so they skated). On rides she looks about, sways, bobs with speed, and cheers with both arms when an open ride gets fast or drops. Only the picture of her body: her speed, her jump and the buttons are unchanged. `tests/animation-run.test.mjs` measures the feet.
+- **Drop towers** (`src/expansion-next.js`, `src/wacky.js`): back after being taken out of 288 for speed. The still towers are part of the landing's ground (about 1,150 triangles, no draw call more); the balls are drawn only while they fall.
+- **Overlaps 2** (`src/expansion.js`, `src/world.js`, `src/scenery-detail.js`, `src/follow-line.js`): Earth's 47 back-row trees come from a fixed seed with 23 keep-out stretches (each load used to place them afresh); the garage tree and the studio workbench moved. Friends change sides one at a time after a turn and stay out from under the arrow pad (with 15 friends: 1.56 of them under it on average before, 0 now).
+- Tests: `multiplayer.cjs` waits until the second player has kept the room before it reloads her page.
+
+### Tests of the final build 306
+- Tests: RESULTS306
+
 ## Checkpoint: build 305 — A PAINTED SKY, FRIENDS THAT WAVE, BUTTONS FOR SMALL HANDS
 
 Put together from five slices on build 304, each written by its own helper; the notes with every number are in the HELPER_*_NOTES.md files.
