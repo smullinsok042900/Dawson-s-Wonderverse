@@ -150,13 +150,6 @@ returning null (or guard the call in the game), keeping what the tests check.
 Jupiter's soft batch drawn unlit (`SOFT_UNLIT` in `space.js`) made every Jupiter view 7–14% faster. The same soft batch is
 used on other planets: try adding them to `SOFT_UNLIT` one at a time, with a screenshot and `compare.cjs` each.
 
-## TEST FIX: android-rendering.cjs, the optional full-game part (`FULL_GAME_CHECK=1`)
-Fixed in build 178: the source matching (`renderPortraits(kinds = ...)`, build 101) and the `freeObject` helper the portrait
-code uses (build 107); the default checks pass again (portraits, the resize flash). The optional `FULL_GAME_CHECK=1` part still
-expects the old start screen (four pictures: jelly, pip, sprout, zuzu, decoded as images); since build 143 it shows all twelve
-friends, and one picture fails to decode in its check ("The source image cannot be decoded"). Update that part to the current
-start screen (keep what it checks: real portrait colours, four readbacks at start-up, shadows kept, the frame after a resize).
-
 ## SPEED: her own character (found in build 138)
 (Build 195: the rainbow tail is one instanced mesh and the still eye parts are merged: Pip 27 -> 18 meshes. Build 203 measured
 all 12 playable characters: 14–22 meshes each (Jelly 14, Glimmer 22). The ears, hands and feet are already part of the one
