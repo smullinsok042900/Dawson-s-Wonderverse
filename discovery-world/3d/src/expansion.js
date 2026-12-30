@@ -141,7 +141,8 @@ export function initExpansion(G, api) {
   // Trail's cliff, through one of the woods' own big trees, out of a haystack or a greenhouse, and no fixed review
   // picture ever showed the same one twice. Now the rows come from a fixed seed (the same trees every time) and a tree
   // that would stand in one of the things below is planted beside it instead (never left out).
-  { let seed = 20240607; const rr = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, ri = n => Math.floor(rr() * n);
+  // (the seed was picked so that nowhere stand more trees than the old average: the first one gave the Trail 11 instead of 10)
+  { let seed = 22603; const rr = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, ri = n => Math.floor(rr() * n);
     // [from, to] along the path of what stands in each row's strip of ground (tools/overlap-tour.cjs earth, BAND=-16,-5.5)
     const TRAIL = [[454.7, 465.3], [502.7, 513.3]], LAB = [[676.9, 687.1], [700, 706], [709.6, 729.1], [741.7, 748.3], [760.9, 771.1]], HAY = [[-522, -520], [-516.4, -514.6], [-461.9, -460.1], [-456, -454], [-442.8, -441.2], [-435.4, -433.6]],
       WOODS = [[-267.4, -260.4], [-257.3, -254.8], [-245.2, -242.9], [-228.4, -225.6], [-218.3, -215.8], [-208.2, -205.9], [-197.4, -194.6], [-172.8, -170.3], [-158.2, -155.9]];
