@@ -349,7 +349,7 @@ export function initMultiplayer(G, api) {
     untap(o);
     const look = lookFrom(o.look); o.lookHave = o.look; o.lookClothes = look && look.clothes; /* (Play Together look) */
     o.kind = kind; o.model = makeCreature(kind, look ? lookStyle(kind, look.body || !o.body ? look : { ...look, body: o.body }, 'f' + o.slot) : o.body ? { body: o.body } : {}); /* (helper/mp: an older game sends only the colour, in the pets text) */ o.wornCode = ''; o.model.root.userData.dynamic = true; o.model.root.traverse(q => { q.userData.dynamic = true; q.userData.creature = false; /* (helper/mp: a friend is not MY creature: a tap tickles them, not me) */ }); scene.add(o.model.root);
-    o.model.root.userData.tap = () => tapFriend(o); if (G.taps) G.taps.push(o.model.root); /* (helper/mp: tap a friend to tickle them) */
+    o.model.root.userData.tap = () => tapFriend(o); o.model.root.userData.five = () => { if (!closeTo(o)) return false; highFive(o); return true; }; if (G.taps) G.taps.push(o.model.root); /* (helper/mp: tap a friend to tickle them) */
     if (!o.ring) { const col = COLOURS[o.colour % 4];
       o.ring = new THREE.Mesh(new THREE.TorusGeometry(.62, .08, 8, 32), toy(col, { em: col, ei: .5 })); o.ring.rotation.x = Math.PI / 2; o.ring.userData = { dynamic: true, c: o.colour }; scene.add(o.ring);
       o.mark = new THREE.Mesh(new THREE.OctahedronGeometry(.22), toy(col, { em: col, ei: .7 })); o.mark.userData.dynamic = true; scene.add(o.mark);

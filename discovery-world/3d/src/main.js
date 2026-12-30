@@ -1166,14 +1166,17 @@ function tapFind(cx, cy, ring) {
 }
 function tapAt(cx, cy) { // exactly under the finger
   tapPt.clientX = cx; tapPt.clientY = cy; pointerRay(tapPt);
-  const hits = ray.intersectObjects(tapTargets, true); let me = false, sprite = false, first = null;
+  const hits = ray.intersectObjects(tapTargets, true); let me = false, sprite = false, first = null, friend = null;
   for (const h of hits) {
     if (!isVisibleTarget(h.object, scene)) continue;
     if (h.object.userData.creature) me = true; if (h.object.isSprite) sprite = true;
+    if (!friend) { let q = h.object; while (q && !q.userData.five) q = q.parent; friend = q; }
     if (first) continue;
     let o = h.object; while (o && !o.userData.tap && !o.userData.creature) o = o.parent;
     if (o) { first = h; tapObj = o; }
   }
+  // (Play Together) standing right on a friend, the finger meets both creatures: a high five, not a tickle of her own
+  if (friend && friend.userData.five()) return true;
   // tapping your creature always tickles it, even when it stands behind balls or bubbles
   if ((me && !sprite) || (first && tapObj.userData.creature)) { tickleTap(); return true; }
   if (!first) return false;
