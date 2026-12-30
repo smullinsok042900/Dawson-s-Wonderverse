@@ -41,6 +41,7 @@ function stepSpring(s, target, k, damp, dt) {
 }
 // (animation pass) smoothing that is the same at any frame rate: `ease` is the share of the way to go this frame;
 // `follow` is a critically damped follower (exact for any dt: it starts and ends softly and never overshoots)
+const gaitRamp = x => { const q = x < -1 ? -1 : x > 1 ? 1 : x; return 1.1 * q - .1 * q * q * q; }; // (animation pass 6) the push of a step: nearly straight, easing off at both ends
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate), clamp = (v, a, b) => v < a ? a : v > b ? b : v, TAU = Math.PI * 2;
 function follow(o, target, w, dt) { const d = o.x - target, e = Math.exp(-w * dt), j = (o.v + w * d) * dt; o.x = target + (d + j) * e; o.v = (o.v - w * j) * e; if (o.x !== o.x || o.v !== o.v) { o.x = target; o.v = 0; } return o.x; }
 
@@ -152,8 +153,14 @@ function buildJelly(st) {
 export function makeCreature(kind, style = {}) {
   // build 14: a sculpted, skinned character on a real skeleton (characters.js)
   const P = buildCharacter(kind, style);
-  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, prevSwim: false, swim: 0, kick: 0, strokeT: 9, pitch: 0, rv: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0 };
+  const A = { t: Math.random() * 9, phase: 0, run: 0, amp: 0, squash: spring(), turn: 0, turnS: spring(), vS: 0, lean: 0, bank: 0, air: 0, flip: 0, poseT: 1, prevJumps: -1, prevSeat: false, stretch: 0, sit: 0, prevVF: 0, stepN: 0, fidT: 3, shift: 0, shiftTo: 0, headLead: 0, prevSwim: false, swim: 0, kick: 0, strokeT: 9, pitch: 0, rv: 0, blink: 2, earS: spring(), ear2: spring(), tailS: spring(), react: 0, prevGround: true, prevVy: 0, idle: 0, act: null, actT: 0, lastStep: 0, duty: .5, gaitPh: 0, flyY: 0, flyH: 0, flyK: 0, fly: 0, runStep: 0, swUp: 0 };
   const SQ = { pip: .2, zuzu: .16, jelly: .5, sprout: .24 }[kind] ?? .2, SQX = SQ * .6;
+  // (animation pass 6) THE RUN HAS AIR IN IT. Her legs are short and she is quick (5.8 m/s): with one even swing per
+  //  step her feet covered a quarter of the ground she did, so they slid along it. Now each step is a quick push (the
+  //  foot on the ground moves back at the speed of the ground under her) and then a little leap with the legs held apart,
+  //  in the time the step has left. STRIDE is how far a foot can travel on the ground in one push (leg length x reach);
+  //  slower than a walk needs no leap and the steps stay even. Looks only: her speed and her buttons are untouched.
+  const STRIDE = { pip: .38, sprout: .37, zuzu: .3, jelly: .3 }[kind] ?? .36, FLY_G = 22;
   const SIT_LEGS = .45; // (animation pass) how far the legs come forward when she sits on a ride (0 = stand as before)
   // (animation pass) a thin layer over the bone-by-bone animation, the same for every friend: each channel is one bone
   //  angle. `chPre` puts back what the animation wrote last frame (so a bone the animation does not drive never drifts),
@@ -162,6 +169,7 @@ export function makeCreature(kind, style = {}) {
   const chPre = c => { if (c && c.r[c.k] === c.out) c.r[c.k] = c.raw; };
   const chPost = (c, add, k) => { if (!c) return; const raw = c.r[c.k]; c.raw = raw; c.s = raw === raw ? c.s + (raw - c.s) * k : c.s; c.out = c.r[c.k] = c.s + add; };
   const PB = P.B || {}, C = { legLx: ch(PB.legL, 'x'), legRx: ch(PB.legR, 'x'), legLz: ch(PB.legL, 'z'), legRz: ch(PB.legR, 'z'), footL: ch(PB.footL, 'x'), footR: ch(PB.footR, 'x'), armLz: ch(PB.armL, 'z'), armRz: ch(PB.armR, 'z'), armLx: ch(PB.armL, 'x'), armRx: ch(PB.armR, 'x'), headX: ch(PB.head, 'x'), headY: ch(PB.head, 'y') }, CL = Object.values(C).filter(Boolean);
+  const LEG0 = PB.legL && PB.legR ? [PB.legL.position.y, PB.legR.position.y] : null;
   function update(dt, s) {
     const dtReal = dt > 0 ? Math.min(dt, .25) : 0; dt = Math.min(dtReal, .1); // (a slow frame moves the animation a tenth of a second at most: a squash or a turn is still seen at 2 frames a second, and nothing can blow up)
     A.t += dt; const r0 = A.react, speed = Math.abs(s.vx || 0), onFoot = s.grounded && !s.seated, calm = s.calm ? .4 : 1;
@@ -169,7 +177,19 @@ export function makeCreature(kind, style = {}) {
     //  LENGTH (A.amp) and the step RATE both grow with the square root of the speed, so feet x rate follows the speed
     const sp = Math.min(1.6, speed / 5);
     A.amp += ((onFoot ? Math.sqrt(Math.min(1, sp)) : 0) - A.amp) * ease(dt, 10); if (A.amp < .003) A.amp = 0; A.run = A.amp * A.amp;
-    A.phase += dtReal * (kind === 'jelly' ? 9 : 10) * (onFoot ? Math.sqrt(sp) * Math.min(1, sp * 6) : 0);
+    let om = (kind === 'jelly' ? 9 : 10) * (onFoot ? Math.sqrt(sp) * Math.min(1, sp * 6) * (1 + .25 * Math.min(1, sp)) : 0); // (animation pass 6: quicker little steps at a run)
+    if (onFoot && speed > .3) om = Math.max(om, Math.PI / (.17 + STRIDE * A.amp / speed)); // (and never a leap longer than a sixth of a second: slow steps are small and quick, not floaty)
+    A.phase += dtReal * om;
+    // (animation pass 6) how much of a step the foot is on the ground (A.duty: .5 = an even walk, less = a push and a leap),
+    //  the warped step (A.gaitPh: the legs sweep straight back during the push, then hold apart in the air) and the leap (A.flyY)
+    { const duty = onFoot && speed > .5 && om > 0 ? clamp(1.0 * STRIDE * A.amp * om / (TAU * speed), .15, .5) : .5; A.duty += (duty - A.duty) * ease(dt, 8);
+      const d = A.duty, hd = d / 2, u = ((A.phase / TAU) % 1 + 1) % 1; let fl = 0;
+      let sw = 0, side = 0; // (the leg that swings forward while the other one pushes is lifted clear of the ground: sw 0..1..0, side +1 left, -1 right)
+      if (u < hd) { A.gaitPh = Math.asin(gaitRamp(u / hd)); sw = .5 + u / d; side = -1; } else if (u < .5 - hd) { A.gaitPh = Math.PI / 2; fl = (u - hd) / (.5 - d); }
+      else if (u < .5 + hd) { A.gaitPh = Math.PI - Math.asin(gaitRamp((.5 - u) / hd)); sw = (u - .5 + hd) / d; side = 1; } else if (u < 1 - hd) { A.gaitPh = Math.PI * 1.5; fl = (u - .5 - hd) / (.5 - d); }
+      else { A.gaitPh = TAU + Math.asin(gaitRamp((u - 1) / hd)); sw = (u - 1 + hd) / d; side = -1; }
+      A.swUp = Math.sin(Math.PI * clamp(sw, 0, 1)) * side;
+      const tf = om > 0 ? (.5 - d) * TAU / om : 0; A.fly = clamp((.5 - d) / .34, 0, 1) * A.amp; A.flyH += ((d < .499 && onFoot ? Math.min(.11, FLY_G * tf * tf / 8) * A.amp * calm : 0) - A.flyH) * ease(dt, 14); if (A.flyH < .0005) A.flyH = 0; if (fl > 0) A.flyK = 4 * fl * (1 - fl); else if (onFoot && om > 0) A.flyK = 0; A.flyY = A.flyH * A.flyK; } // (the height eases in and out, so a jump or a stop in the middle of a leap never drops her)
     // landing squash (bigger fall = bigger squish) and take-off stretch
     //  (animation pass) a jump starts from a quick crouch (the body is already squashed as she leaves the ground, then
     //  springs into the stretch); the landing squash springs back past its rest, which is the little recovery bounce
@@ -193,6 +213,7 @@ export function makeCreature(kind, style = {}) {
     A.stretch = A.air * ((up + fall * .6) * .07 - apex * .05) * calm;
     A.prevGround = s.grounded; A.prevVy = vy;
     if (kind === 'jelly' && A.run > .2) { const st = Math.floor(A.phase / Math.PI); if (st !== A.lastStep) { A.lastStep = st; A.squash.v -= 4.5 * A.run; } }
+    else if (kind !== 'jelly' && onFoot) { const st = Math.floor(A.phase / Math.PI); if (st !== A.runStep) { A.runStep = st; if (A.fly > .2) A.squash.v -= 1.6 * A.fly * calm; } } // (animation pass 6) each landing of the run is a tiny squash
     // (animation pass) follow-through: the ears / antennae and the tail are springs already; here they are pushed by what
     //  the body does (a start, a stop, each footstep, a turn), so they arrive a moment after it. Kicks are bounded.
     { const vF2 = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8), dv = clamp(vF2 - A.prevVF, -6, 6); A.prevVF = vF2;
@@ -227,12 +248,13 @@ export function makeCreature(kind, style = {}) {
     const vF = s.seated ? 0 : clamp((s.vx || 0) * (s.facing || 1), -8, 8); A.vS += (vF - A.vS) * ease(dt, 5);
     // (animation pass 2) on a ride she is pushed back as it speeds up and tips forward as it slows down, then settles
     A.rv += ((s.seated ? s.rideV || 0 : 0) - A.rv) * ease(dt, 2.5);
-    A.lean += ((s.seated ? clamp(((s.rideV || 0) - A.rv) * -.03, -.13, .13) * calm : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04) - A.lean) * ease(dt, 12);
+    A.lean += ((s.seated ? clamp(((s.rideV || 0) - A.rv) * -.03, -.13, .13) * calm : clamp((vF - A.vS) * .035, -.16, .2) * calm + A.run * .04 + A.fly * .06 * calm) - A.lean) * ease(dt, 12);
     A.bank += ((spinning ? 0 : clamp(-T.v * .03, -.14, .14) * calm) - A.bank) * ease(dt, 14);
     const fl = A.flip > 0 ? 1 - A.flip : 0; P.body.rotation.y = A.flip > 0 ? fl * fl * (3 - 2 * fl) * TAU * (s.facing || 1) : 0;
-    P.body.position.y = hopY + actHop + (s.grounded && sq > 0 ? sq * .06 * calm : 0) + (A.swim ? Math.sin(A.t * 2.1) * .05 * A.swim * (1 - clamp(speed / 3, 0, 1)) : 0); P.body.rotation.x = A.lean + A.pitch; P.body.rotation.z = -Math.sin(A.phase) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp);
+    P.body.position.y = hopY + actHop + A.flyY + (s.grounded && sq > 0 ? sq * .06 * calm : 0) + (A.swim ? Math.sin(A.t * 2.1) * .05 * A.swim * (1 - clamp(speed / 3, 0, 1)) : 0); P.body.rotation.x = A.lean + A.pitch; P.body.rotation.z = -Math.sin(A.gaitPh) * (kind === 'jelly' ? .08 : .03) * A.amp + A.bank + A.shift * .03 * (1 - A.amp);
     for (let i = 0; i < CL.length; i++) chPre(CL[i]);
-    animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.phase, sq, r, act, ak, air: !s.grounded && !s.swim });
+    animateCharacter(kind, P, A, s, dt, { run: A.amp, phase: A.gaitPh, sq, r, act, ak, air: !s.grounded && !s.swim });
+    if (LEG0) { const upL = (.03 + .05 * A.fly) * A.amp * (A.sit ? 1 - A.sit : 1); PB.legL.position.y = LEG0[0] + Math.max(0, A.swUp) * upL; PB.legR.position.y = LEG0[1] + Math.max(0, -A.swUp) * upL; }
     { const k = A.poseT < .22 ? ease(dt, 20) : 1, leg = A.air * (up * .3 + fall * .22 - apex * .25) * calm - A.sit * SIT_LEGS, arm = A.air * ((apex + fall) * .25 - up * .3) * calm;
       // (animation pass 2) the swimming layer: a flutter kick, and the arm stroke (reach up and forward, pull down past the
       //  hips, glide back); treading water when she floats still
