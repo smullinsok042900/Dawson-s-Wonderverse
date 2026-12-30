@@ -100,20 +100,25 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
   boat sign (X + 112). Outside every gravity zone; 8 m from the third alien (X + 74).
 - **What:** the 🐾 by a tower (🌙 / 🌍 / 🪐), or a tap, lets go a heavy bowling ball and a light tennis ball. They fall
   with that planet's real pull (from 5.4 m: about 2.5 s on the Moon, 1 s on Earth, 0.65 s on Jupiter; a falling whistle),
-  land together with a thud and a puff of dust, and the voice says so. After a drop the 🐾 lifts them back up and drops
-  again. All three towers: chime and the Galileo fact (heavy and light fall at the same speed; big planets pull harder).
+  land together with a thud and a puff of dust, and the voice says so. Then the balls sink away through the hatch and
+  the 🐾 (on its painted ring, 2.2 m right of the tower) drops a new pair. All three towers: chime and the Galileo fact (heavy and light fall at the same speed; big planets pull harder).
   Discoveries `drop_moon`, `drop_earth`, `drop_jupiter`, `wackydrop`.
-- **Files:** `src/expansion-next.js` `wackyDrop(k, props, X)`; one call at the end of `wackyLanding` in `src/wacky.js`.
-  Test hooks `G.wackyDrop` and `HOOKS.wackyDrop` (`T, st, drop, seen, drops, sets, mesh`).
-- **Cost (build 286 rework):** held back from build 283 because spot 90 went 36.4 → 41.0 ms (+12.5 %) with the towers in
-  the landing's lit, shadow-casting `props` batch. Now the towers are three still pieces of the balls' one unlit movers
-  mesh (glowMat, light painted in; 6-sided open poles, 3×12 rings): 2,556 triangles, 1 draw call, no shadow pass, nothing
-  added to `props`. The per-frame function returns at once unless a drop is moving and she is within 40 m.
-  A/B (`compare.cjs wacky`, under bx, against b283): old=b283/new=towers spot 90 **40 → 40 ms (0 %)**, 2 rounds;
-  reversed old=towers/new=b283 **47 → 44 ms** (4 rounds, a noisy machine: spots without any change moved ±11 %). Every
-  spot "same" in both orders. Draw calls at 90: 29 → 32 (the movers mesh and the 🐾 hint's two rings, as every 🐾 has).
-- **Test:** `tests/wacky-drop.cjs`.
-- **Measure:** `node tests/perf/compare.cjs wacky old.html new.html`, spot **90** (added to `PLANET.wacky`).
+- **Files:** `src/expansion-next.js` `wackyDrop(k, stat, X)`; one call at the end of `wackyLanding` in `src/wacky.js`
+  (`wackyDrop(kit, matte, X)`). Test hooks `G.wackyDrop` and `HOOKS.wackyDrop` (`T, stands, st, drop, seen, drops, sets,
+  busy, mesh`).
+- **Cost (builds 303/304 rework):** removed from build 288 (still +6–10 % at spots 70 and 90). Now:
+  - the still towers (base disc, hatch, 4 three-sided poles, 2 eight-sided rings, basket, planet, a painted ring round the
+    🐾 spot) are merged into the landing's ground batch `matte`: about 1,150 triangles, **no extra draw call**, no
+    shadow;
+  - the balls are a 6-piece unlit movers mesh that is drawn only while a drop is on (`mesh.visible` false otherwise); after
+    landing they sink through the hatch and the 🐾 offers a new drop;
+  - the 🐾 spot is 2.2 m right of each tower with `ownRing: true` (its painted ring replaces the hint's two rings);
+  - the per-frame function returns at once when no drop is on.
+  Draw calls at spots 70 and 90 are the same as without the towers (34/34 and 29/29). Last A/B before the rework's final
+  trim (bx, 4 rounds, alternating order): 70 +3.9 %, 90 +7.7 %, noisy. **Speed at 304: not measured here; places wacky 70
+  and 90** (main measures it alone against the build before it).
+- **Test:** `tests/wacky-drop.cjs` (21 checks, norender and drawn).
+- **Measure:** `node tests/perf/compare.cjs wacky old.html new.html`, spots **70** and **90**.
 
 ## 7. Bubble Universe: the Giant Bubble Wand
 - **Where:** area 2, x = bubble X + 206 (wand ring at z −2.2, the tub 1.6 m to its left); 🐾 at X + 203.8. The foam
