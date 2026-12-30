@@ -12,13 +12,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="theme-color" content="#7d4fd8">
+<meta name="ddw-build" content="__DDW_BUILD__">
 <title>Dawson's Discovery World</title>
 <style>/*__CSS__*/</style>
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="loading"><div class="spin">★</div><b>Loading the 3D world…</b></div>
-<script>window.__ddwBoot = { html: Math.round(performance.now()) }; /* (start-up marks) the page has arrived and the loading screen shows */</script>
+<div id="loading"><div class="loadCrew" id="loadCrew"></div><div class="spin">★</div><div class="loadBar"><i></i></div><b>Loading the 3D world…</b></div>
 <div id="oops" hidden><svg id="oopsStar" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8l15 33 36 4-27 24 8 36-32-18-32 18 8-36L9 45l36-4z" fill="#ffd23f" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M42 58q5 5 10 0M68 58q5 5 10 0" fill="none" stroke="#4b2a8a" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="72" r="4.5" fill="#4b2a8a"/><circle cx="41" cy="68" r="5" fill="#ff9ec4"/><circle cx="79" cy="68" r="5" fill="#ff9ec4"/></svg><button id="oopsBtn" onclick="location.reload()" aria-label="Try again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p>Oops! Tap the big button to start again. Her game is saved.</p><pre id="oopsMsg"></pre></div>
 <script>
 // Shows a friendly box (with the exact error, so it can be fixed) if anything goes wrong while starting.
@@ -73,10 +73,28 @@ addEventListener('unhandledrejection', function (e) { if (window.__playing && __
   </div>
 </div>
 <div id="rotate"><div class="phone"><div class="screen">★</div></div><b>Turn your phone sideways</b></div>
+<script>
+// (start-up marks) when the page had arrived and the loading screen shows; (start-up) and the rainbow bar on the loading screen:
+// it fills in about the time the last start took on this device (saved by the game), so it shows how far along it is
+// without any reading. It is a plain CSS movement, so it keeps going while the game's code is busy.
+window.__ddwBoot = { html: Math.round(performance.now()) };
+var plainLoad = /[?&]plainload/.test(location.search); if (plainLoad) document.getElementById('loading').classList.add('plain'); // (`?plainload`, for measuring: the loading screen as it was)
+try { var ms = +localStorage.getItem('ddw3-boot-ms'); if (ms > 1000) document.getElementById('loading').style.setProperty('--boot', Math.min(90, ms / 1000).toFixed(1) + 's'); } catch (e) { }
+// ...and her four friends bob on the loading screen from the first moment (their pictures were saved on this device the
+// first time the game ran; on a very first visit there are none yet and the star and the bar show alone)
+try { if (plainLoad) throw 0; var pics = JSON.parse(localStorage.getItem('ddw3-portraits-readback-v1') || '{}'), crew = document.getElementById('loadCrew');
+  ['pip', 'zuzu', 'jelly', 'sprout'].forEach(function (k, i) { if (typeof pics[k] !== 'string' || pics[k].indexOf('data:image/') !== 0) return; var im = new Image(); im.alt = ''; im.src = pics[k]; im.style.animationDelay = (-i * .3) + 's'; crew.appendChild(im); }); } catch (e) { }
+</script>
 <script>/*__JS__*/</script>
 <script>
 // Home-screen app: keep a copy for offline play (only on the real website, not when opened as a file or preview).
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.top === window.self) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });
+// (start-up) The helper is set up once the game is ready (the loading screen is gone), not while it is starting: on a
+// first visit it downloads the game page again for its saved copy, and that no longer competes with the start.
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.top === window.self) (function () {
+  var done = false, reg = function () { if (done) return; done = true; navigator.serviceWorker.register('sw.js').catch(function () { }); };
+  var wait = function () { var l = document.getElementById('loading'); if (!l || l.classList.contains('done')) setTimeout(reg, 1500); else setTimeout(wait, 500); };
+  addEventListener('load', wait); setTimeout(reg, 90000); // (and in any case after a minute and a half)
+})();
 </script>
 </body>
 </html>

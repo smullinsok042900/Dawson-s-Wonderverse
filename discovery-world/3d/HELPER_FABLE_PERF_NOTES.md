@@ -1,0 +1,51 @@
+# Speed helper notes: start-up first, then the whole game
+
+All numbers here are **desktop, software rendering, throttled** (`tests/perf/startup.cjs`: 9 Mbit/s and 85 ms per answer,
+processor slowed 4x). They are not iPhone numbers. Nothing here was tried on an iPhone.
+
+## What start-up is made of (repeat visit, build 304 with the start-up marks, about 19.7 s to a working Play)
+The marks are in `window.__ddwBoot` and in the Performance Test report ("Start-up parts"), so the family's phone can send the real split.
+
+| part | s | what it is |
+|---|---|---|
+| page from the saved copy | 0.4 | no download |
+| script | 1.0 to 1.3 | the browser reading the 10 MB page (parse alone is about 0.1 s unthrottled: splitting the file is not worth it) |
+| ground | 2.0 to 2.4 | `buildWorld`: lawn and floor pieces, rounded boxes, canvas pictures read back for bumps |
+| kingdom, rides, friends, sky, expansion | about 1.5 | |
+| dress (the player's friend and the dress-up models) | 1.1 to 1.5 | mostly sculpting the friend's body in the main thread |
+| assets | 2.2 to 2.6 | tree models unpacked, low-detail copies made (0.3 to 0.5 s unthrottled), first compile pass |
+| shaders | 0.3 to 0.6 | waiting for the compile |
+| slices | 0.5 to 0.9 | cutting and merging the scenery |
+| rehearsal (`warmAreas`) | 2.9 to 3.7 | 8 views and 7 wide stretches drawn once, with shadows |
+| picture 1 to picture 2 | 5.0 to 6.2 | not script: the browser waits for its graphics process. Not yet understood; see below |
+| to Play | 0.7 to 1.0 | |
+
+A first visit adds the download (5.4 s for 5.7 MB) and the friends' portraits (6 to 7 s, then saved).
+
+## Ranking of what is left, biggest first
+1. **The 5 to 6 s between the first and second picture.** The CPU profile shows almost no script there (0.6 s of 12 s
+   under the profiler): the main thread waits on the graphics process. `?nopost` does not remove it. In software
+   rendering this may be the renderer itself and may not exist on a phone, or be much smaller there. Next step: a browser
+   trace of a repeat start (`trace1.cjs` in the scratch folder is written, it has not run yet) and the phone's own
+   "Start-up parts" line.
+2. **The rehearsal (3 to 4 s).** Tried in pieces on branch `helper/fable-perf-slice2` (only what is around her before
+   Play, the rest one piece per picture behind the start screen and spaced out in play). Measured once: rehearsal before
+   Play 5.0 s to 2.4 s, but Play only about 1 s earlier, because the pieces then run during the first pictures. The
+   later pieces took up to 0.3 s each (throttled), which she could see as stutter if she presses Play at once, and two
+   shadow shaders were then made after Play. Not good enough as it stands: not in slice 1.
+3. **Ground and scenery building (about 4 s with slices).** Idea: keep the computed arrays in IndexedDB between visits.
+   The read is asynchronous, so the building must first be able to wait for it.
+4. **The friend's body (about 1 s)** is sculpted on the main thread at every start. Same idea, same obstacle.
+5. **Low-detail tree copies (0.3 to 0.5 s unthrottled).** Written on the slice-2 branch (kept in IndexedDB, checked
+   against the tree before use). Not yet measured alone.
+6. **First visit: the portraits (6 to 7 s)** block Play. They could be drawn one per picture behind the start screen.
+
+## Headroom for other helpers
+- Graphics: the every-other-frame shadow pass costs about 80 draw calls and 220,000 triangles at the Ferris wheel
+  (196 / 697,000 without it, 275 / 919,000 with it in one picture).
+- Touch / HUD: `#overlay.hidden` stays a full-screen layer at opacity 0 during play.
+
+## Open, from before the start-up work
+- The earlier helper's planet-parts commits are kept on `helper/fable-perf-planets` (node fingerprints of the planets
+  identical; their feature tests have not been run in a browser).
+- The game-wide profile (draw calls, overdraw, per-frame script, garbage) has not been started.

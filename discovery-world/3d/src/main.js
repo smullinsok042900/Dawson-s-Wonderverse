@@ -1970,8 +1970,21 @@ function applyTextureQuality() {
   });
   G.textureQuality = { anisotropy: maxA, textures: seenT.size, materials: seenM.size };
 }
-const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { } BOOT('begin'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
-    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); BOOT('portraits'); introPics(); }, 60); else introPics(); setTimeout(() => { $('loading').classList.add('done'); BOOT('ready'); bootNote(); }, 250); };
+// (start-up) The scenery slices, their merged pieces and the textures' sharpness are set up BEFORE the rehearsal draws
+// (warmAreas) now, not after it. They used to be made last: the rehearsal sent every piece's shape and every picture
+// to the graphics chip, and then the merge replaced those shapes with new ones and the sharpness setting marked every
+// picture as changed, so all of it was sent a second time: the near part in the first picture of the game (the long
+// wait at the end of loading) and the rest whenever she first walked up to a slice. The scene ends up exactly the same.
+// (`?latescenery`, for measuring: the old order, after the rehearsal)
+let sceneryReady = false; const LATE_SCENERY = /[?&]latescenery/.test(location.search);
+function prepScenery(late) { if (sceneryReady || LATE_SCENERY && !late) return; sceneryReady = true;
+  try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { }
+  // (the sharpness is given to the same pictures as before: those of the slices near where she starts. Then every slice is
+  //  hung in the scene again for the rehearsal, which must draw them all; begin() takes the far ones off)
+  if (!late) for (const g of slices) if (!g.parent) scene.add(g);
+  BOOT('slices'); }
+const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); prepScenery(true); try { updateSlices(); } catch (e) { } BOOT('begin'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
+    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); BOOT('portraits'); introPics(); }, 60); else introPics(); setTimeout(() => { $('loading').classList.add('done'); BOOT('ready'); bootNote(); try { localStorage.setItem('ddw3-boot-ms', String(Math.round(performance.now()))); } catch (e) { } /* (start-up: how long this start took, for the loading bar's pace next time) */ }, 250); };
 // (build 24) shaders: compile everything in the scene before play starts (the light count is now fixed, so these stay
 // valid), then compile the model files' materials as soon as they arrive (in the background where the phone supports
 // parallel compiling), so nothing compiles the first time it comes into view.
@@ -2147,7 +2160,7 @@ Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTi
     BOOT('shaders1'); clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
     await compileAll(); BOOT('shaders');
-    warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
+    prepScenery(); warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
     warmPrograms(); planetWarmup.visible = false; BOOT('warmObjects'); begin();
   }).catch(begin);
 // Do not end loading before shader rehearsal; the asset wait above already has a timeout.
@@ -2192,17 +2205,31 @@ const GAME_BUILD = '307'; G.build = GAME_BUILD;
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
 // one, saves and reloads. It reloads at most once for each published build, so it can never loop.
+// (start-up) The game now opens from the copy saved on the phone at once (sw.js), so a new build is fetched in the
+// background by the offline helper, which says when it is saved ('ddw-build'). Reloading before that would only show
+// the old copy again. The new build is shown when that is kind: on the start screen, or as the app comes back to the
+// front; in the middle of play it waits for one of those, or for the next open (which starts from the new copy anyway).
+function showBuild(b) { // a different build is ready to be loaded: save and reload, at most once for each build
+  (G.updateLog || (G.updateLog = [])).push(`${b} at ${Math.round(performance.now() / 1000)} s${started ? ', playing' : ''}${document.hidden ? ', hidden' : ''}`); if (G.updateLog.length > 12) G.updateLog.shift(); // (what was heard about builds, for the tests)
+  if (!b || b === GAME_BUILD) return;
+  if (started && !document.hidden && performance.now() > updateOkUntil) { G.updateWaiting = b; return; }
+  let tried = ''; try { tried = sessionStorage.getItem('ddwUpdate') || ''; } catch (e) { }
+  if (tried === b) return; try { sessionStorage.setItem('ddwUpdate', b); } catch (e) { return; } // (no storage: never reload, rather than risk a loop)
+  try { save(); } catch (e) { } location.reload();
+}
+let updateOkUntil = 0, helperAnswers = false;
 function checkForUpdate() {
   if (!/^https?:$/.test(location.protocol) || window.top !== window.self || navigator.onLine === false || TEST && !G.updateTest) return;
-  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
-    const b = v && String(v.build || ''); if (!b || b === GAME_BUILD) return;
-    let tried = ''; try { tried = sessionStorage.getItem('ddwUpdate') || ''; } catch (e) { }
-    if (tried === b) return; try { sessionStorage.setItem('ddwUpdate', b); } catch (e) { return; } // (no storage: never reload, rather than risk a loop)
-    try { save(); } catch (e) { } location.reload();
-  }).catch(() => { });
+  const askSite = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => showBuild(v && String(v.build || ''))).catch(() => { });
+  const helper = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!helper) return askSite();                       // no offline helper in charge: the page comes from the website, as before
+  try { helper.postMessage({ type: 'ddw-check' }); } catch (e) { return askSite(); }
+  if (!helperAnswers) setTimeout(() => { if (!helperAnswers) askSite(); }, 4000); // (an older helper does not answer: it fetches the page from the website first, so reloading works)
 }
-G.checkForUpdate = checkForUpdate; setTimeout(checkForUpdate, 1500);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); }); addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); });
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data; if (!d) return; if (d.type === 'ddw-helper') helperAnswers = true; else if (d.type === 'ddw-build') { helperAnswers = true; showBuild(String(d.build || '')); } });
+G.checkForUpdate = checkForUpdate; G.showBuild = showBuild; setTimeout(checkForUpdate, 1500);
+const backToFront = () => { updateOkUntil = performance.now() + 8000; if (G.updateWaiting) showBuild(G.updateWaiting); checkForUpdate(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) backToFront(); }); addEventListener('pageshow', e => { if (e.persisted) backToFront(); });
 BOOT('learning');
 const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, doAction, build: GAME_BUILD }); G.perfMon = perfMon;
 {

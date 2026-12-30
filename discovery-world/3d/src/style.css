@@ -80,9 +80,18 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 @media (orientation:portrait) and (max-width:700px){#rotate{display:grid}}
 @media (max-height:420px){#brand{display:none}.pill{min-height:44px;font-size:15px}.creatureChoice{width:46px;height:46px}.creatureChoice img{width:44px;height:44px}}
 #loading{position:fixed;inset:0;z-index:70;display:grid;place-content:center;justify-items:center;gap:10px;background:linear-gradient(145deg,#6b3fc4,#b04fb8);font-size:20px}
-#loading.done{opacity:0;pointer-events:none;transition:opacity .4s}
+#loading.done{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility 0s .4s} /* (start-up: once faded it is really gone, not an invisible full-screen layer over the game) */
 #loading .spin{font-size:64px;color:#ffd84a;animation:spin 1.2s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* (start-up) a rainbow bar that fills while the world is made: no reading needed to see that it is coming along.
+   Its time (--boot) is how long the last start took on this device (index.template.html); only its transform moves. */
+#loading .loadBar{width:min(62vw,340px);height:16px;border-radius:10px;background:#ffffff40;box-shadow:0 0 0 3px #ffffff59;overflow:hidden}
+#loading .loadBar i{display:block;width:100%;height:100%;border-radius:10px;background:linear-gradient(90deg,#ff6fae,#ffd23f,#7fe0a0,#5aa8ff,#c9a6ff);transform-origin:0 50%;transform:scaleX(.04);animation:loadGo var(--boot,16s) cubic-bezier(.25,.7,.4,1) forwards;will-change:transform}
+@keyframes loadGo{to{transform:scaleX(.97)}}
+#loading .loadCrew{display:flex;gap:14px;justify-content:center}
+#loading .loadCrew:empty{display:none}
+#loading .loadCrew img{width:min(76px,17vh);height:min(76px,17vh);border-radius:50%;border:4px solid #fff;background:#fff6ee;box-shadow:0 5px 0 #47216c66;animation:loadBob .62s ease-in-out infinite alternate;will-change:transform}
+@keyframes loadBob{from{transform:translateY(5px)}to{transform:translateY(-7px)}}
 #oops{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:8px;padding:20px;background:#4b2a8a;text-align:center}
 #oops[hidden]{display:none}
 #oopsStar{width:min(120px,28vh);height:auto}#oops p{margin:0;font-size:14px;opacity:.85}#oops pre{white-space:pre-wrap;max-width:90vw;max-height:20vh;overflow:auto;margin:0;font-size:11px;opacity:.7;background:rgba(0,0,0,.25);padding:6px 8px;border-radius:8px}
@@ -604,7 +613,7 @@ html.calm #learn .lgone span,html.calm #learn .lconf{visibility:hidden}
 #upperRight>*,#upperLeft>*{pointer-events:auto}
 /* (build 62) when loading ends, its star and words vanish at once (only the purple fades): they used to show through
    the title card for a moment */
-#loading.done>*{opacity:0;transition:none}
+#loading.done>*{opacity:0;transition:none;animation:none} /* (start-up: and its star, bar and friends stop moving: the star used to spin unseen for the whole game) */
 /* (build 64) the map shows a real little picture of every place, with its emoji in the corner */
 #mapPanel .mpGrid{grid-template-columns:repeat(4,auto)}
 #mapPanel .mpT.pic{width:min(21vw,150px);height:min(12.5vw,88px);padding:0;border-width:4px;position:relative;overflow:hidden}
@@ -716,3 +725,4 @@ html #dressPanel .dKid{min-width:56px;min-height:56px} /* (the dress-up's own sh
 #cueHand{position:fixed;z-index:31;font-size:40px;line-height:1;width:40px;pointer-events:none;opacity:0;filter:drop-shadow(0 2px 3px #0006)}
 #cueHand.show{opacity:1;animation:cueTap .8s ease-in-out infinite}
 @keyframes cueTap{50%{transform:translateY(12px)}}
+#loading.plain .loadBar,#loading.plain .loadCrew{display:none}
