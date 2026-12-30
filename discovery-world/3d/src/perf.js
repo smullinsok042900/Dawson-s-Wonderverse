@@ -83,6 +83,7 @@ export function initPerf(o) {
       `Screen: ${e.css} CSS px, device pixel ratio ${e.dpr}; rendering ${e.res} px (scale ${e.pr}); GPU: ${gpu}; CPU cores: ${navigator.hardwareConcurrency || '?'}`,
       `Graphics: level ${e.level} of 5${e.lite ? ' (lite effects)' : ''}, frame work ${G.gfx ? G.gfx.work.toFixed(1) : '?'} ms, shadows ${e.shadow} px, post-processing ${e.post ? 'on' : 'off'}; JS memory: ${e.mem}`,
       `Start-up: playable after ${G.startupMs ? (G.startupMs / 1000).toFixed(1) + ' s' : '?'}`,
+      ...startupLines(),
       ...results.map(r => '• ' + r),
       `Whole session so far: ${all.fps} fps avg, 1% low ${all.low1} fps, worst frame ${Math.round(st.worst)} ms, frames over 100 ms: ${st.spikes100}, freezes over 250 ms: ${st.freezes.length ? st.freezes.join(', ') : 'none'}`,
       `Loading between areas (recent): ${st.trans.length ? st.trans.join('; ') : 'none measured'}`,
@@ -92,5 +93,11 @@ export function initPerf(o) {
     ].join('\n');
     return report;
   }
-  return { voiceLine, frame, show, isShown: () => shown, runTest, report: () => report, stats: () => stats(recent(N)) };
+  // (start-up marks, build 305) where the start went ON THIS DEVICE: each part's name with the seconds since the part
+  // before it, for this visit and the two before (html = the page arrived, script = the game's code first runs,
+  // world = the world is built, assets = models unpacked, shaders = every shader made, warmAreas = every area drawn
+  // once, frame1/frame2 = first and second picture, ready = Play works, play = her tap, step = her first step)
+  function startupLines() { try { const vs = (G.bootVisits || []).slice().reverse(); return vs.map((v, i) => { const m = Object.entries(v.marks || {}).sort((a, b) => a[1] - b[1]), p = v.page || {};
+        return `Start-up parts (s), ${i ? 'visit before, ' + v.at : 'this visit'} (build ${v.build}): ${m.map(([k, t], j) => `${k} ${((t - (j ? m[j - 1][1] : 0)) / 1000).toFixed(1)}`).join(', ')}; Play works after ${v.marks && v.marks.ready ? (v.marks.ready / 1000).toFixed(1) : '?'} s; shader programs ${v.progs}; page: offline helper ${p.helper ? 'yes' : 'no'}, ${p.sent == null ? 'bytes not known' : p.sent === 0 ? 'from a copy on the device (0 bytes sent)' : Math.round(p.sent / 1024) + ' kB sent'}, arrived after ${((p.arrived || 0) / 1000).toFixed(1)} s${p.kind && p.kind !== 'navigate' ? ' (' + p.kind + ')' : ''}`; }); } catch (err) { return ['Start-up parts: ?']; } }
+  return { voiceLine, frame, show, isShown: () => shown, runTest, startupLines, report: () => report, stats: () => stats(recent(N)) };
 }

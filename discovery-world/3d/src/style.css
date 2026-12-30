@@ -622,3 +622,85 @@ html.calm #learn .lgone span,html.calm #learn .lconf{visibility:hidden}
 #coasterSkip.show{display:flex}
 #coasterReplay{display:none;position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 132px);z-index:30;font-size:40px;min-width:76px;min-height:76px;border-radius:24px}
 #coasterReplay.show{display:flex}
+
+/* ---------- touch controls for small hands (iPhone 11 / iPhone 12, landscape) ----------
+   1. SIZE AND FORGIVENESS. The picture of each button stays where it was; what grows is the part a finger can hit.
+   - The arrow pad is one big button (main.js `padSteer`): the whole 176 px disc plus an invisible 24 px ring around it.
+     It is drawn full size on a phone now (it used to be drawn at 92%), anchored to its own corner.
+   - JUMP and 🐾 reach 16 px further towards the screen edges and half-way into the gap between them.
+   - The small top buttons reach 2 px sideways (the gap between them is 5 px), 6 px up and 10 px down (about 48 × 60 px
+     to hit, 44-46 px to see).
+   (An inset is measured from the padding box, i.e. INSIDE the border: the numbers below add the border back, so the
+   reach past the visible edge is: pad 24 px all round; JUMP 14 up, 16 right, 16 down, 7 left; 🐾 14 up, 7 right,
+   16 down, 6 left; top buttons 6 up, 2 sideways, 10 down.) */
+.dpad{transform:scale(var(--ui));transform-origin:bottom left}
+@media (max-height:360px){.dpad{transform:scale(calc(.84 * var(--ui)));transform-origin:bottom left}}
+.dpad::before{content:"";position:absolute;inset:-28px;border-radius:50%}
+.ctrl.jump{position:relative}
+.ctrl.jump::before{content:"";position:absolute;inset:-17px -19px -23px -10px;border-radius:30px}
+.ctrl.paw::before{content:"";position:absolute;inset:-17px -10px -23px -9px;border-radius:40px}
+:where(button.pill){position:relative}
+button.pill::after{content:"";position:absolute;inset:-8px -4px -14px -4px}
+/* 3. NO ACCIDENTS (with the guards in main.js): pictures can't be dragged out or long-pressed, text never resizes itself,
+   and the page behind the game can't be pulled about. Panels that scroll keep scrolling (and stop at their own ends). */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img,svg{-webkit-user-drag:none;user-drag:none}
+#top,#bottom,.dpad,.controls{touch-action:none}
+#advContent,#nurseryContent,#perfPanel .pp,#overlay{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+/* 5. FEEDBACK: a touched control glows and shrinks at once (no transition, so there is no wait) */
+.ctrl.pressed{box-shadow:0 0 0 5px #fff6a8cc,0 0 22px 6px #ffe36eaa}
+.dpad.held{box-shadow:0 0 0 6px #fff6a8aa,0 10px 22px #2c195455}
+.dpad .ctrl.arrow.pressed{box-shadow:0 1px 0 #4a2a99,0 0 14px 4px #ffe36ecc}
+button.tapped{filter:brightness(1.15)}
+#top button.tapped,.mpT.tapped,.tsT.tapped,.mpX.tapped{transform:scale(.92);box-shadow:0 0 0 4px #ffe36e}
+/* 6. SAFE AREAS AND NO OVERLAPS. The notch / Home-bar distances are read once into --sat --sar --sab --sal (so the
+   automated phone check can pretend to be a phone with a notch by setting them), and the top bar and the bottom controls
+   keep clear of them in both sideways directions. The paint colours used to run UNDER the arrow pad on a phone (the
+   first colour could not be picked on a 844 px wide screen): they now wrap onto two rows between the pad and 🐾. */
+:root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+#top{top:max(8px,var(--sat));left:max(10px,var(--sal));right:max(10px,var(--sar))}
+/* the right half of the top bar wraps before it reaches the left half (they used to overlap by about 40 px on an iPhone 11
+   with its notch: 🥚 went under ⭐). Both halves are drawn at --ui, so: left width × ui + the 8 px gap + right width × ui
+   fits the bar. --ulw is the left half's own width (main.js measures it); 280px is the old guess, used until then. */
+#upperRight{max-width:calc((100vw - max(10px,var(--sal)) - max(10px,var(--sar)) - 8px) / var(--ui) - var(--ulw,280px))}
+/* the four creature pictures were drawn at 40 px on a phone (the smallest buttons on the screen): 44 px like the rest */
+@media (max-width:1150px){.creatureChoice{width:44px;height:44px}.creatureChoice img{width:42px;height:42px}}
+/* (the pad hangs 4 px past its row (margin -4px), so its side and bottom get 4 px more: its edge stays out of the notch
+   and Home-bar areas; without a notch the 10 px / 14 px are unchanged) */
+#bottom{bottom:max(10px,calc(var(--sab) + 4px));padding:0 max(14px,var(--sar)) 0 max(14px,calc(var(--sal) + 4px))}
+#paintTools{bottom:calc(max(10px,var(--sab)) + 96px);flex-wrap:wrap;justify-content:center;row-gap:7px;width:max-content;max-width:calc(100vw - 2 * (max(14px,var(--sal),var(--sar)) + 200px * var(--ui) + 12px))}
+
+/* ---------- touch controls 2: bigger buttons INSIDE activities and panels (iPhone 11 / 12, landscape) ----------
+   Measured at 844 × 390 on build 294 (tools: the panel survey of tests/panel-buttons.cjs), the smallest things she taps
+   inside an activity were: the paint colours and the building blocks (42 px drawn at 92% = 39 px), the creature row
+   and the shelf tabs of the dress-up (51 / 55 px), the learning games' ✖ 🔊 👀 (56 × 52), the colour dots of 🎨 (54),
+   the Adventures and Nursery top buttons (48 – 53 × 48) and the round ✖ of the map, pets, rocket and room panels (52).
+   Each is now at least 56 px (the paint colours and blocks 48 px: two rows / six columns must still fit beside the
+   pad and the wall). Pictures only, nothing to read; CSS only, so nothing is slower. */
+.swatch{width:48px;height:48px;transform:none}
+/* the paint colours never cover what she paints: two rows of five low in the middle, between the pad and the buttons
+   (the row that is there at other times, #adventureObjective, is away while she paints) */
+@media (orientation:landscape){#paintTools{bottom:max(4px,var(--sab));gap:6px;row-gap:2px;padding:1px 10px;max-width:290px}}
+.blk{width:48px;height:48px;font-size:25px;transform:none}
+#buildTools{grid-template-columns:repeat(6,48px)}
+.blk.selected{transform:scale(1.06)}
+#learn .lbar{height:62px}
+#learn .lbtn{width:62px;height:58px;font-size:28px}
+.spCol{width:58px;height:58px}
+.spBig{width:68px;height:58px}
+.adv-card button{min-width:56px;min-height:56px}
+#nurseryPanel button{min-width:56px;min-height:56px}
+#mapPanel .mpX,#petsPanel .mpX,#rocketPanel .mpX,#mpPanel .mpX{width:58px;height:58px}
+html #dressPanel .dKid{min-width:56px;min-height:56px} /* (the dress-up's own sheet, in accessories.js, makes the rest big) */
+/* (touch) EVERY PET CAN BE REACHED. With 81 pets the pets panel's grid is far taller than a phone or tablet screen, and
+   the extra rows used to spill out of the panel, under the screen's bottom edge, where no finger could reach them (on build
+   293 as well: 1693 px of pets in a 326 px panel on a 640×360 phone). The grid now scrolls inside the panel with one
+   finger; the tiles keep their size and the ✖ stays where it was. */
+#petsPanel .mpGrid{max-height:calc(100dvh - 24px - 42px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px 6px;margin:-10px -6px}
+/* (touch) THE MAP FITS A SHORT PHONE AGAIN. Under 360 px tall the map had 6 columns so that its 16 places fit, but the later
+   picture-map rules above put it back to 4 columns x 4 rows: the bottom row was under the screen's edge (Pixel 5, Galaxy
+   S9+ and iPhone 15 in the browser). 6 columns again, with the pictures sized to fit three rows. */
+@media (max-height:360px){
+  #mapPanel .mpGrid{grid-template-columns:repeat(6,auto)}
+  #mapPanel .mpT.pic{width:min(132px,calc((100vw - 2 * max(16px,var(--sal),var(--sar)) - 92px) / 6));height:min(74px,calc((100dvh - 24px - 42px - 16px) / 3))}
+}

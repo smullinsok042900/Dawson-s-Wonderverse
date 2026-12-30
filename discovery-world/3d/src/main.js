@@ -7,9 +7,11 @@
 // ===================================================================
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
 import { holdButtons } from './hold-sure.js';
+import { BOING, BOING_T, boingY } from './boing.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { makeEarthSky } from './earth-sky.js';
 import { Sound, NOTES } from './audio.js';
 import { initAdventures, destinationArt } from './adventures.js';
 import { MAP_THUMBS } from './map-thumbs.js';
@@ -67,6 +69,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
 const SAVE_KEY = 'dawsons-discovery-world-3d-v1';
 // ?test = light mode for the automated logic tests (software WebGL in the test browser is very slow)
+// (start-up marks, build 305) WHEN EACH PART OF STARTING ENDED, in ms since the page opened, in window.__ddwBoot. They
+// change nothing: one number is noted at each point. The Performance Test report lists them ("Start-up parts") with the
+// last three visits, so the real phone can tell where the time of a first and of a repeat visit goes.
+// (index.template.html notes `html`, build.mjs notes `script`, the moment the game's code first runs)
+const BOOT = n => { (globalThis.__ddwBoot || (globalThis.__ddwBoot = {}))[n] = Math.round(performance.now()); }; BOOT('main');
 const TEST = /[?&]test/.test(location.search);
 // (build 146) TESTS ONLY: ?norender runs the whole game (physics, rides, streaming, saving, sounds) but does not draw the frames,
 //  so tests that check the game's state run at full speed on a machine without a graphics chip. The full smoke test always draws.
@@ -108,12 +115,8 @@ scene.add(sun, sun.target);
 // a soft cool light from behind: it outlines everything with a gentle rim, so shapes look rounder and more real
 const rim = new THREE.DirectionalLight('#d6e4ff', LIGHT.rim); rim.position.set(-6, 7, -12); scene.add(rim);
 // gradient sky dome + puffy clouds
-const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({
-  side: THREE.BackSide, depthWrite: false, fog: false,
-  uniforms: { top: { value: new THREE.Color('#7fb2ff') }, mid: { value: new THREE.Color('#c9b8ff') }, bot: { value: new THREE.Color('#ffd6ec') } },
-  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-  fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = vP.y; vec3 c = h > .15 ? mix(mid, top, smoothstep(.15,.7,h)) : mix(bot, mid, smoothstep(-.1,.15,h)); gl_FragColor = vec4(c,1.); }',
-}));
+// (sky) one painted picture: the same gradient as before, a warm horizon and soft drifting clouds over every district (earth-sky.js)
+const earthSky = makeEarthSky(), sky = earthSky.mesh;
 scene.add(sky);
 const cloudMat = toy('#ffffff', { r: .9, cc: 0, em: '#fff4fb', ei: .35 });
 // (build 63) each cloud is ONE mesh (its five puffs merged): 1 draw call instead of 5, so the wider camera view costs less
@@ -121,7 +124,7 @@ const cloudGeo = mergeGeometries([0, 1, 2, 3, 4].map(k => new THREE.SphereGeomet
 for (let i = 0; i < 16; i++) { const c = new THREE.Group(); c.add(new THREE.Mesh(cloudGeo, cloudMat)); c.position.set(-20 + i * 16, 18 + (i % 3) * 4, -55 - (i % 2) * 15); scene.add(c); }
 
 // ---------------- game state ----------------
-const G = { scene, renderer, platforms: [], solids: [], taps: [], interact: [], camera };
+const G = { scene, renderer, platforms: [], solids: [], taps: [], interact: [], camera }; G.earthSky = earthSky;
 G.playroom=createPlayroomViewport({renderer,G});
 const player = { groundZ: 0, x: 5, y: 0, z: 0, vx: 0, vy: 0, grounded: true, jumps: 0, facing: 1, ride: null, stair: null, layer: '', happy: 0, creature: 'pip' };
 const world = { disc: new Set(), bits: new Set(), secret: false, bubbleColor: '#bfe8ff', lastBuckets: [], paintColor: '#ff4f9a', rainbowHue: 0, trail: [], flash: 0, drumT: 0, mobileT: 0, wake: [0, 0, 0, 0, 0, 0] };
@@ -131,8 +134,10 @@ const world = { disc: new Set(), bits: new Set(), secret: false, bubbleColor: '#
 const SHARE = { block() { }, paint() { }, clearPaint() { } };
 let adventures = null;
 let started = false;
+BOOT('renderer');
 buildWorld(G);
 buildUnderground(G);
+BOOT('ground');
 buildSky(G); G.player = player; G.world = world; /* (build 180: places can read what she has found) */ G.skyApi = { Sound, burst, discover: (id, m) => discover(id, m), toast: m => toast(m), stick: () => readStick() }; // (build 43: the bigger Sky Kingdom's sounds, sparkles and words)
 const IN = G.inside;
 G.xylo.forEach(k => { k.key.userData.y0 = k.key.position.y; });
@@ -141,8 +146,12 @@ G.platforms.forEach(z => { if (z.top) z.top.userData.s0 = z.top.scale.y; });
 // ---------------- particles (sparkles, hearts, splashes) ----------------
 const PMAX = 500, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(PMAX * 3), pCol = new Float32Array(PMAX * 3), parts = [];
 pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
-const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .32, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+// (sparkles) every sparkle is a little four-pointed star with a soft glow (it was a round blur): the same single point cloud
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const glow = g.createRadialGradient(32, 32, 0, 32, 32, 30); glow.addColorStop(0, 'rgba(255,255,255,.95)'); glow.addColorStop(.16, 'rgba(255,255,255,.6)'); glow.addColorStop(.45, 'rgba(255,255,255,.16)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = glow; g.fillRect(0, 0, 64, 64);
+  const star = (R, r, rot) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, R); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.5, 'rgba(255,255,255,.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.beginPath(); for (let i = 0; i < 8; i++) { const a = rot + i * Math.PI / 4, q = i % 2 ? r : R; g.lineTo(32 + Math.cos(a) * q, 32 + Math.sin(a) * q); } g.closePath(); g.fill(); };
+  star(31, 4.2, 0); star(17, 3.4, Math.PI / 4); return new THREE.CanvasTexture(c); })();
+const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: .58, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 pts.frustumCulled = false; scene.add(pts);
 const tmpC = new THREE.Color();
 function burst(x, y, z = 0, colors = ['#fff', '#ffe36e', '#ff9fd8'], n = 16, sp = 3) {
@@ -154,7 +163,7 @@ function updateParticles(dt) {
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
   for (let i = 0; i < PMAX; i++) {
     const p = parts[i];
-    if (p) { pPos[i * 3] = p.x; pPos[i * 3 + 1] = p.y; pPos[i * 3 + 2] = p.z; const k = Math.min(1, p.life * 2); pCol[i * 3] = p.c[0] * k; pCol[i * 3 + 1] = p.c[1] * k; pCol[i * 3 + 2] = p.c[2] * k; }
+    if (p) { pPos[i * 3] = p.x; pPos[i * 3 + 1] = p.y; pPos[i * 3 + 2] = p.z; const k = Math.min(1, p.life * 2) * (.72 + .28 * Math.sin(p.life * 26 + i)); /* (a twinkle) */ pCol[i * 3] = p.c[0] * k; pCol[i * 3 + 1] = p.c[1] * k; pCol[i * 3 + 2] = p.c[2] * k; }
     else { pPos[i * 3 + 1] = -999; }
   }
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
@@ -285,6 +294,7 @@ function paintStamp() { // the painter bunny paints a picture on the big wall
   else { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.fill(); g.fillStyle = '#3a2864'; g.beginPath(); g.arc(-24, -14, 9, 0, 7); g.arc(24, -14, 9, 0, 7); g.fill(); g.strokeStyle = '#3a2864'; g.lineWidth = 9; g.beginPath(); g.arc(0, 8, 34, .3, Math.PI - .3); g.stroke(); }
   g.restore(); G.paint.tex.needsUpdate = true; world.painted = true; saveSoon();
 }
+BOOT('sky');
 const meadow = buildMeadow(G, { scene, world, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), saveSoon: () => saveSoon(), share: SHARE, tap: (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.taps.push(obj); } });
 G.startKart = () => {
   const P = player; if (P.ride || P.layer !== '' || P.x < KART.garage - 5 || P.x > KART.flag + 5 || P.y > .5) { Sound.click(); return; }
@@ -297,10 +307,12 @@ const tapApi = (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.tap
 const train = initTrain(G, { scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), player, tap: tapApi, arrived: i => trainArrived(i) });
 G.train = train; // (build 102: Play Together rides the same train)
 const marbles = initMarbles(G, { scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), player, tap: tapApi });
+BOOT('rides');
 const friends = initFriends(G, {
   scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), player, world, UG,
   tap: (obj, fn) => { obj.traverse(m => { m.userData.tap = fn; }); G.taps.push(obj); }, save: () => save(), saveSoon: () => saveSoon(), paintStamp,
 });
+BOOT('friends');
 const kingdom = initKingdom(G, { scene, Sound, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), world, player, friends, saveSoon: () => saveSoon(), startSlide: path => { if (!player.ride) startSlide(path); }, snapCamera: () => snapCamera() });
 // (build 29) the new neighbourhoods past the rainbow gate: streamed in as you come near
 const sea = initSea(G, { scene, Sound, player, toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g) }); G.deepSea = sea; // (build 43: the deep pool and the underwater world)
@@ -308,6 +320,7 @@ const sea = initSea(G, { scene, Sound, player, toast: m => toast(m), discover: (
 const ROCKET_PAD = 693; // (build 64: moved off the colour pond)
 // the arrow pad / joystick as -1…1 (build 71: planet rides; build 118: Earth rides too)
 function readStick() { const sd = stick && stick.active ? stick : null; return { x: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, sd.dx / 55)) : 0), y: (keys.up ? 1 : 0) - (keys.down ? 1 : 0) || (sd ? Math.max(-1, Math.min(1, -sd.dy / 55)) : 0) }; }
+BOOT('kingdom');
 const space = initSpace(G, { registerRocket: (...a) => registerRocket(...a), scene, Sound, player, makeCreature: k => makeCreature(k, lookOf(k)), creatureKind: () => player.creature, /* (build 67: the funhouse mirrors) */ toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), keysHeld: () => keys.left || keys.right, tickle: () => creature && creature.tickle(), /* (build 247: a spin on the Uranus rink) */ keysUp: () => !!(keys.up || (stick && stick.active && stick.dy < -25)),
   stick: () => readStick(), toOcean: id => G.sail(id), /* (build 145) an island's boat sails her back out to sea */ /* (build 71: steer planet rides) */ /* (build 68: climbing) */ flash: () => { world.flash = 1; }, snap: () => snapCamera(), compile: g => compileGroup(g), uploadSlices: (g, host) => uploadSlices(g, host), camX: () => camT.x, camY: () => camT.y, calm: () => world.comfort?.calm, light: L => spaceLight(L), boost: k => { hemi.intensity = (spaceLit ? spaceLit.hemi[2] : LIGHT.hemi) * (1 + k * 2.5); },
   openPicker: () => openRocket(), home: () => { const P = player; world.flash = 1; P.layer = ''; P.ride = null; P.x = ROCKET_PAD + 2.5; P.y = 0; P.z = 0; P.vx = P.vy = 0; P.grounded = true; expansion.buildNow(ROCKET_PAD); snapCamera(); Sound.chime(); toast('🌍 Home to planet Earth!'); saveSoon(); } });
@@ -345,6 +358,7 @@ async function deepLand(dest) {
   P.ride = { type: 'rocket', key: dest, phase: 'land', t0: rkNow(), seat: 0 }; G.playerHidden = true; showFace(r2, true);
   P.x = r2.x; P.y = r2.baseY; P.z = r2.g.position.z + 1.05; r2.g.position.y = r2.baseY + 26; G.camLift = 26; snapCamera(); camT.y = P.y + 26;
 }
+BOOT('space');
 const expansion = initExpansion(G, { stick: () => readStick(), registerRocket: (...a) => registerRocket(...a), scene, Sound, world, player, MOBILE, toSky: () => G.toSky(), rocket: () => openRocket(), event: e => adventures?.event(e), catch: () => adventures?.catch(), gallery: () => adventures?.gallery(), getKeys: () => keys, startSlide: path => { if (!player.ride) startSlide(path); }, makeTree, burst: (x, y, z, c, n, sp) => burst(x, y, z, c, n, sp), discover: (id, msg) => discover(id, msg), toast: m => toast(m), saveSoon: () => saveSoon(), compile: g => compileGroup(g), warm: g => warmGroup(g), goHome: () => travel(TRAVEL[0]), travelTo: (x, icon, name) => travel([icon, name, x]), snap: () => snapCamera() });
 G.expansion = expansion;
 
@@ -959,24 +973,104 @@ function downAction() {
 // (build 23) the arrow pad steers like a joystick: put a thumb on any arrow and slide it around the pad to change
 // direction without lifting. "Up" (go in / stairs) needs a clearly upward thumb, so a sideways slide never goes through a door.
 const padSet = {}; let padPointer = null;
+// (touch controls) THE WHOLE PAD IS ONE BIG BUTTON: a small thumb does not have to land on an arrow. Wherever it comes
+// down on the round pad (or on the invisible ring just around it: style.css `.dpad::before`), the direction is where the
+// thumb is from the pad's centre. Resting between two arrows walks; sliding ◀ → ▶ without lifting turns round; the
+// little hub in the middle is a dead zone; and a thumb that slides OFF the pad keeps its last direction until it lifts.
+const padEl = document.querySelector('.dpad'), PAD_KEYS = ['left', 'right', 'up', 'down'], PAD_OF = { leftBtn: 'left', rightBtn: 'right', upBtn: 'up', downBtn: 'down' };
+let padCX = 0, padCY = 0, padR = 88; // (the pad's place on the screen, measured once per press: nothing is allocated while the thumb slides)
+function padMeasure() { const r = padEl.getBoundingClientRect(); padCX = r.left + r.width / 2; padCY = r.top + r.height / 2; padR = Math.max(20, r.width / 2); }
 function padSteer(e) {
-  const r = document.querySelector('.dpad').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = e.clientX - cx, dy = e.clientY - cy, dead = r.width * .11;
+  const dx = e.clientX - padCX, dy = e.clientY - padCY, dead = padR * .22, off = padR * 1.3;
+  if (dx * dx + dy * dy > off * off) return; // off the pad: keep going the way she was going
   const H = Math.abs(dx) > dead && Math.abs(dx) > Math.abs(dy) * .6, V = Math.abs(dy) > dead && Math.abs(dy) > Math.abs(dx) * 1.2;
   padSet.left(H && dx < 0); padSet.right(H && dx > 0); padSet.up(V && dy < 0); padSet.down(V && dy > 0);
 }
+function padRelease() { padPointer = null; padEl.classList.remove('held'); for (const k of PAD_KEYS) padSet[k] && padSet[k](false); }
+// (touch controls) SHE CAN TELL IT WORKED: every control lights up and shrinks a little the instant it is touched, the
+// pad ticks, and phones that can (not iPhone: Safari has no vibration, the call is simply skipped) give a tiny buzz.
+const buzz = ms => { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) try { navigator.vibrate(ms); } catch (_) { } };
 function hold(id, key, onPress) {
   const el = $(id); const set = v => { if (keys[key] === v) return; keys[key] = v; el.classList.toggle('pressed', v); if (v && onPress) onPress(); if (v) G.walkTo = null; };
   padSet[key] = set;
-  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) { } Sound.unlocked = true; if (key === 'left' || key === 'right') keys.scale = 1; padPointer = e.pointerId; set(true); });
-  el.addEventListener('pointermove', e => { if (e.pointerId === padPointer) padSteer(e); }); // (follows the finger, even through the middle of the pad)
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, e => { if (e.pointerId !== padPointer) return; padPointer = null; for (const k of ['left', 'right', 'up', 'down']) padSet[k] && padSet[k](false); }));
 }
+padEl.addEventListener('pointerdown', e => {
+  e.preventDefault(); Sound.unlocked = true;
+  if (padPointer !== null && padPointer !== e.pointerId) padRelease(); // (a second thumb on the pad takes over: the pad can never be left "busy")
+  padPointer = e.pointerId; try { padEl.setPointerCapture(e.pointerId); } catch (_) { }
+  keys.scale = 1; padMeasure(); padEl.classList.add('held'); if (started) Sound.click(); buzz(8);
+  const b = e.target && e.target.closest ? e.target.closest('.arrow') : null, k = b && PAD_OF[b.id];
+  if (k) { for (const o of PAD_KEYS) if (o !== k) padSet[o](false); padSet[k](true); } // straight onto an arrow: that arrow, at once
+  else padSteer(e); // between the arrows, on the rim or on the ring around the pad: by where the thumb is
+});
+padEl.addEventListener('pointermove', e => { if (e.pointerId === padPointer) padSteer(e); }); // (follows the thumb, even through the middle of the pad)
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => padEl.addEventListener(n, e => { if (e.pointerId === padPointer) padRelease(); }));
 hold('leftBtn', 'left'); hold('rightBtn', 'right'); hold('upBtn', 'up', () => upAction()); hold('downBtn', 'down', () => downAction());
-const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; $(id).classList.add('pressed'); setTimeout(() => $(id).classList.remove('pressed'), 140); fn(); });
+// (touch controls) MANY FINGERS AT ONCE: the pad, JUMP and 🐾 each follow their OWN finger (pointer id), so walking,
+// jumping and using the paw together always work, and one finger lifting never lets go of another finger's button.
+// JUMP and 🐾 act the moment they are touched; they stay lit while that finger is down.
+const press = (id, fn) => {
+  const el = $(id); let pid = null, at = 0;
+  const up = e => { if (e.pointerId !== pid) return; pid = null; const left = 140 - (performance.now() - at); if (left > 0) setTimeout(() => { if (pid === null) el.classList.remove('pressed'); }, left); else el.classList.remove('pressed'); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; pid = e.pointerId; at = performance.now(); try { el.setPointerCapture(e.pointerId); } catch (_) { } el.classList.add('pressed'); buzz(10); if (!e.isTrusted) setTimeout(() => up(e), 140); /* (a made-up press from a test has no lift) */ fn(); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => el.addEventListener(n, up));
+  pressOff.push(() => { pid = null; el.classList.remove('pressed'); });
+};
+const pressOff = [];
 press('jumpBtn', jump); press('pawBtn', doAction);
 addEventListener('keydown', e => { if (e.repeat || G.activityOpen) return; if (e.key === 'ArrowLeft') keys.left = true; if (e.key === 'ArrowRight') keys.right = true; if (e.key === ' ') jump(); if (e.key === 'ArrowUp') { keys.up = true; upAction(); } if (e.key === 'ArrowDown') { keys.down = true; downAction(); } if (e.key === 'e' || e.key === 'Enter') doAction(); });
 addEventListener('keyup', e => { if (e.key === 'ArrowLeft') keys.left = false; if (e.key === 'ArrowRight') keys.right = false; if (e.key === 'ArrowUp') keys.up = false; if (e.key === 'ArrowDown') keys.down = false; });
-addEventListener('blur', () => { if (stick) stickEnd(); keys.left = keys.right = keys.up = keys.down = false; document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); });
+// (touch controls) LET GO OF EVERYTHING whenever the fingers can no longer be trusted, so she never keeps running by
+// herself: the app loses focus or goes to the background, iPhone cancels the touches (a call, the Home bar, a
+// notification, Control Centre), or the last finger has left the screen while the pad still thinks it is held.
+function releaseHeld() {
+  if (stick) stickEnd(); padRelease(); keys.left = keys.right = keys.up = keys.down = false; keys.scale = 1;
+  for (const f of pressOff) f(); document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed'));
+}
+addEventListener('blur', releaseHeld); addEventListener('pagehide', releaseHeld);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseHeld(); });
+addEventListener('touchcancel', releaseHeld, { passive: true });
+addEventListener('pointercancel', e => { if (e.pointerId === padPointer) padRelease(); }, { capture: true, passive: true });
+addEventListener('pointerup', e => { if (e.pointerId === padPointer) padRelease(); }, { capture: true, passive: true });
+addEventListener('touchend', e => { if (!e.touches.length && padPointer !== null && e.isTrusted) padRelease(); }, { passive: true });
+// (touch controls) NO ACCIDENTS. The style sheet already switches off zooming, selecting and scrolling (touch-action,
+// user-select, -webkit-touch-callout, overscroll-behavior); these are the belt and braces for iPhone Safari:
+// - no long-press menu, no text selection, no dragging a picture out of the page (except in a real text box);
+// - a finger that slides on the game itself (the 3D picture, the controls, the top buttons) or two fingers anywhere
+//   never scroll, pull-to-refresh or pinch the page. One finger inside a panel still scrolls that panel.
+// - a top button, a ✖, a pet tile or a style button cannot be set off twice by one wobbly finger (0.35 s; touch only, so
+//   JUMP, 🐾, the arrows, the map pictures and the learning games stay as quick as she is).
+{
+  const typing = t => !!(t && t.closest && t.closest('textarea, input, [contenteditable], #mpCheck'));
+  for (const n of ['contextmenu', 'selectstart', 'dragstart']) document.addEventListener(n, e => { if (!typing(e.target)) e.preventDefault(); });
+  document.addEventListener('touchmove', e => { const t = e.target; if (e.cancelable && (e.touches.length > 1 || (t && t.closest && t.closest('#game, #bottom, #top')))) e.preventDefault(); }, { passive: false });
+  // - the same wobbly finger also cannot reach a panel button that has just appeared UNDER it: touching 🗺️ twice opens
+  //   the map and must not also pick the map picture under the finger (any button within 40 px, within 0.35 s).
+  let lastKey = '', lastAt = 0, lastX = -1e4, lastY = -1e4;
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+    const t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    // (the time the finger came down, not the time this code runs: a busy frame between two quick touches must not make
+    // them look slow; only touch times are compared with each other)
+    const now = e.timeStamp || performance.now(), soon = now - lastAt < 350;
+    const b = t.closest('#top button, #petsPanel .mpT, .mpX, #stylePanel button');
+    if (!b) { // a different button that just appeared under the same finger
+      const o = soon && Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40 ? t.closest('button, [role=button]') : null;
+      if (o && !o.closest('.ctrl, #learn')) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    const key = b.id || (b.parentNode && b.parentNode.id || '') + '|' + b.className.replace(/ (pressed|tapped|on)\b/g, '') + '|' + (b.dataset.k || b.dataset.c || b.dataset.i || '');
+    if (soon && (key === lastKey || (Math.abs(e.clientX - lastX) < 40 && Math.abs(e.clientY - lastY) < 40))) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    lastKey = key; lastAt = now; lastX = e.clientX; lastY = e.clientY;
+  }, { capture: true });
+  // - iPhone Safari's own pinch and double-tap zoom (it ignores user-scalable=no in some cases): refused as well
+  for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, e => { if (!typing(e.target)) e.preventDefault(); }, { passive: false });
+  // every other button (top buttons, panel tiles, ✖ ...) flashes for a moment when touched
+  addEventListener('pointerdown', e => {
+    const b = e.target && e.target.closest ? e.target.closest('button, [role=button]') : null; if (!b || b.classList.contains('ctrl')) return;
+    b.classList.add('tapped'); buzz(8); setTimeout(() => b.classList.remove('tapped'), 170);
+  }, { capture: true, passive: true });
+}
 
 function jump() {
   const P = player; if (!started || G.activityOpen || P.stair) return;
@@ -1027,42 +1121,88 @@ canvas.addEventListener('pointerdown', e => {
   if (!started || G.activityOpen) return; Sound.unlocked = true; pointerRay(e);
   if (nearPaint()) { const h = ray.intersectObject(G.paint.mesh)[0]; if (h && !ray.intersectObjects(DOORS.map(d => d.sprite).filter(s => s.visible)).length) { painting = { id: e.pointerId, last: h.uv.clone() }; paintAt(h.uv, h.uv); canvas.setPointerCapture(e.pointerId); discover('paint', 'Paint with your finger! Pick a colour below.'); return; } }
   if (false && !stick && e.clientX < innerWidth * .5) { stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), active: false, dx: 0, dy: 0, cx: e.clientX, cy: e.clientY }; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } return; }
-  worldTap(e);
+  // (touch controls) a thing under (or near) the finger answers at once. Empty ground is different: she walks there only
+  // if it was a TAP (the finger lifts within a second without sliding more than 18 px), so a resting hand, a finger sliding
+  // across the picture or a touch the phone cancels never sends her walking.
+  if (!worldTap(e)) { gtId = e.pointerId; gtPt.clientX = e.clientX; gtPt.clientY = e.clientY; gtAt = e.timeStamp; }
 });
+let gtId = null, gtAt = 0; const gtPt = { clientX: 0, clientY: 0 };
 // (build 23) forgiving taps: if the finger misses, look around it (small fingers rarely hit the exact centre);
 // every successful tap gets a little bounce, a sparkle and a pop. Tapping empty ground walks you there.
-const bounces = [];
-function bounceObj(o) { if (!o || !o.scale || bounces.some(b => b.o === o) || (G.life && G.life.agents.some(a => a.root === o))) return; bounces.push({ o, t: 0, s0: o.scale.clone() }); }
-function tapAt(cx, cy, ring) {
-  pointerRay({ clientX: cx, clientY: cy });
-  const targets = [creature.root, ...G.taps, ...bubbles.map(b => b.m), ...DOORS.filter(d => d.sprite.visible).map(d => d.sprite)];
-  const hits = ray.intersectObjects(targets, true).filter(h=>isVisibleTarget(h.object,scene));
-  // tapping your creature always tickles it, even when it stands behind balls or bubbles
-  if (!ring && hits.some(h => h.object.userData.creature) && !hits.some(h => h.object.isSprite)) { creature.tickle(); Sound.giggle(); burst(player.x, player.y + 1.8, player.z, ['#ff8fc8', '#ffd84a', '#ff6fae'], 10, 2); discover('tickle', 'Hee hee! That tickles!'); return true; }
+// (touch controls) A near miss now picks the NEAREST thing: rings of 14, 28 and 44 px around the finger are searched
+// from the inside out, and within a ring the thing closest to the camera wins (it used to be the first one found going
+// round the ring). The list of tappable things is gathered once per tap into one reused array.
+let helloT = 0; G.helloBack = () => { helloT = 2.5; };
+const bounces = []; G.boings = bounces; // (the list of things boinging now, for the tests)
+// (animation pass 4) THE TAP BOING: what she taps squashes down, springs up taller and wobbles to rest like jelly (it used to
+//  swell by a tenth for a third of a second, which was hard to see). Big things (more than about 2.5 m) wobble less, and
+//  a second tap on something still wobbling starts the boing again.
+//  A shape drawn far from its own origin (many are merged into one mesh in world coordinates) boings about the middle of its
+//  own base, so it stays where it stands (it used to swell away from the origin).
+function bounceObj(o, h) { if (!o || !o.scale || (G.life && G.life.agents.some(a => a.root === o))) return;
+  for (let i = 0; i < bounces.length; i++) if (bounces[i].o === o) { if (bounces[i].t > .3) bounces[i].t = 0; return; }
+  const m = h && h.object, geo = m && m.geometry, bs = geo && geo.boundingSphere, r = bs ? bs.radius * m.matrixWorld.getMaxScaleOnAxis() : 1; let c = null;
+  if (geo && m === o && !m.isInstancedMesh && !m.isSprite && !m.isSkinnedMesh) { if (!geo.boundingBox) geo.computeBoundingBox(); const bb = geo.boundingBox; c = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.min.y, (bb.min.z + bb.max.z) / 2); if (!(c.lengthSq() > 1e-4)) c = null; }
+  bounces.push({ o, t: 0, s0: o.scale.clone(), a: BOING * Math.max(.35, Math.min(1, 2.5 / Math.max(r, .01))), c, off: new THREE.Vector3() }); }
+function boingStep(b, y) { const o = b.o, w = 1 / Math.sqrt(y), s0 = b.s0; o.scale.set(s0.x * w, s0.y * y, s0.z * w);
+  if (b.c) { o.position.sub(b.off); b.off.set((s0.x - o.scale.x) * b.c.x, (s0.y - o.scale.y) * b.c.y, (s0.z - o.scale.z) * b.c.z).applyQuaternion(o.quaternion); o.position.add(b.off); } }
+const tapTargets = [], TAP_RINGS = [14, 28, 44], TAP_COS = [], TAP_SIN = []; for (let k = 0; k < 8; k++) { TAP_COS.push(Math.cos(k / 8 * Math.PI * 2)); TAP_SIN.push(Math.sin(k / 8 * Math.PI * 2)); }
+const tapPt = { clientX: 0, clientY: 0 }; let tapObj = null;
+G.tapStats = { direct: 0, near: 0, walk: 0 }; // (what the last taps did: for the automated touch tests)
+function gatherTapTargets() { tapTargets.length = 0; tapTargets.push(creature.root); for (const o of G.taps) tapTargets.push(o); for (const b of bubbles) tapTargets.push(b.m); for (const d of DOORS) if (d.sprite.visible) tapTargets.push(d.sprite); }
+function tickleTap() { creature.tickle(); Sound.giggle(); burst(player.x, player.y + 1.8, player.z, ['#ff8fc8', '#ffd84a', '#ff6fae'], 10, 2); discover('tickle', 'Hee hee! That tickles!'); }
+function tapFire(o, h) { o.userData.tap(h); bounceObj(o, h); burst(h.point.x, h.point.y, h.point.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 5, 1.2); Sound.tone(880, .06, 'sine', .035, 1.5); }
+// the nearest tappable thing under a point of the screen (its hit; the thing itself is left in tapObj), or null
+function tapFind(cx, cy, ring) {
+  tapPt.clientX = cx; tapPt.clientY = cy; pointerRay(tapPt);
+  const hits = ray.intersectObjects(tapTargets, true);
   for (const h of hits) {
+    if (!isVisibleTarget(h.object, scene)) continue;
     let o = h.object; while (o && !o.userData.tap && !o.userData.creature) o = o.parent;
     if (!o || (ring && o.userData.creature)) continue;
-    if (o.userData.creature) { creature.tickle(); Sound.giggle(); burst(player.x, player.y + 1.8, player.z, ['#ff8fc8', '#ffd84a', '#ff6fae'], 10, 2); discover('tickle', 'Hee hee! That tickles!'); return true; }
-    o.userData.tap(h); bounceObj(o); burst(h.point.x, h.point.y, h.point.z, ['#ffffff', '#ffe36e', '#ff9fd8'], 5, 1.2); Sound.tone(880, .06, 'sine', .035, 1.5); return true;
+    tapObj = o; return h;
+  }
+  return null;
+}
+function tapAt(cx, cy) { // exactly under the finger
+  tapPt.clientX = cx; tapPt.clientY = cy; pointerRay(tapPt);
+  const hits = ray.intersectObjects(tapTargets, true); let me = false, sprite = false, first = null;
+  for (const h of hits) {
+    if (!isVisibleTarget(h.object, scene)) continue;
+    if (h.object.userData.creature) me = true; if (h.object.isSprite) sprite = true;
+    if (first) continue;
+    let o = h.object; while (o && !o.userData.tap && !o.userData.creature) o = o.parent;
+    if (o) { first = h; tapObj = o; }
+  }
+  // tapping your creature always tickles it, even when it stands behind balls or bubbles
+  if ((me && !sprite) || (first && tapObj.userData.creature)) { tickleTap(); return true; }
+  if (!first) return false;
+  tapFire(tapObj, first); return true;
+}
+// true when the tap reached something (then it must not also walk her there)
+function worldTap(e) {
+  const x = e.clientX, y = e.clientY; gatherTapTargets();
+  if (tapAt(x, y)) { G.tapStats.direct++; return true; }
+  for (const r of TAP_RINGS) {
+    let best = null, bestO = null;
+    for (let k = 0; k < 8; k++) { const h = tapFind(x + TAP_COS[k] * r, y + TAP_SIN[k] * r, true); if (h && (!best || h.distance < best.distance)) { best = h; bestO = tapObj; } }
+    if (best) { tapFire(bestO, best); G.tapStats.near++; return true; }
   }
   return false;
-}
-function worldTap(e) {
-  if (tapAt(e.clientX, e.clientY)) return;
-  for (const r of [22, 44]) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; if (tapAt(e.clientX + Math.cos(a) * r, e.clientY + Math.sin(a) * r, true)) return; }
-  walkToTap(e);
 }
 const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), GP = new THREE.Vector3();
 function walkToTap(e) {
   const P = player; if (!started || P.ride || P.stair || P.swim) return;
   pointerRay(e); groundPlane.constant = -(P.y + .05);
-  if (!ray.ray.intersectPlane(groundPlane, GP) || Math.abs(GP.x - P.x) < .6 || Math.abs(GP.x - P.x) > 22) return;
-  G.walkTo = GP.x; G.walkStuck = 0; G.walkLastX = P.x;
+  if (!ray.ray.intersectPlane(groundPlane, GP) || Math.abs(GP.x - P.x) < .6) return;
+  if (Math.abs(GP.x - P.x) > 22) GP.x = P.x + Math.sign(GP.x - P.x) * 22; // (ground far away, near the edge of the picture: she sets off that way; it used to do nothing at all)
+  G.walkTo = GP.x; G.walkStuck = 0; G.walkLastX = P.x; G.tapStats.walk++;
   burst(GP.x, P.y + .15, P.z + .3, ['#ffffff', '#9fe6ff'], 6, 1); Sound.tone(660, .05, 'sine', .03, 1.3);
 }
-canvas.addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) { stickMove(e); return; } if (!painting || e.pointerId !== painting.id) return; pointerRay(e); const h = ray.intersectObject(G.paint.mesh)[0]; if (h) { paintAt(painting.last, h.uv); painting.last = h.uv.clone(); } });
+canvas.addEventListener('pointermove', e => { if (e.pointerId === gtId && Math.abs(e.clientX - gtPt.clientX) + Math.abs(e.clientY - gtPt.clientY) > 18) gtId = null; /* (a slide, not a tap) */ if (stick && e.pointerId === stick.id) { stickMove(e); return; } if (!painting || e.pointerId !== painting.id) return; pointerRay(e); const h = ray.intersectObject(G.paint.mesh)[0]; if (h) { paintAt(painting.last, h.uv); painting.last = h.uv.clone(); } });
 ['pointerup', 'pointercancel'].forEach(n => canvas.addEventListener(n, e => {
-  if (stick && e.pointerId === stick.id) { const tapped = !stick.active && performance.now() - stick.t0 < 1500 && n === 'pointerup'; /* a touch that didn't slide is a tap */ const at = { clientX: stick.cx, clientY: stick.cy }; stickEnd(); if (tapped) worldTap(at); return; }
+  if (stick && e.pointerId === stick.id) { const tapped = !stick.active && performance.now() - stick.t0 < 1500 && n === 'pointerup'; /* a touch that didn't slide is a tap */ const at = { clientX: stick.cx, clientY: stick.cy }; stickEnd(); if (tapped && !worldTap(at)) walkToTap(at); return; }
+  if (e.pointerId === gtId) { gtId = null; if (n === 'pointerup' && e.timeStamp - gtAt < 1000 && started && !G.activityOpen) walkToTap(gtPt); }
   if (painting && e.pointerId === painting.id) { painting = null; saveSoon(); }
 }));
 function paintAt(a, b) {
@@ -1123,6 +1263,7 @@ function newFriendPictures() { if (picBusy) return; const miss = Object.keys(CRE
     requestAnimationFrame(() => { /* (one picture per frame; background sculpting was tried in build 102 and made each picture much slower to draw, so it is not used) */
       const t1 = performance.now(); try { Object.assign(portraits, renderPortraits([k])); /* (build 178) draw the world again straight away: the picture is drawn into a corner of the game's own canvas, and on a frame the game itself does not draw, the screen showed only that corner and the dark page behind it ("everything is dark") */ if (!NORENDER) { if (post.enabled) post.render(); else renderer.render(scene, camera); } { const img = document.querySelector(`.introPick[data-c="${k}"] img`); if (img && portraits[k]) img.src = portraits[k]; } (G.picTimes = G.picTimes || []).push({ k, drawMs: Math.round(performance.now() - t1) }); } catch (e) { console.log('friend picture later', e.message); picBusy = false; return; } if (G.dress && G.dress.isOpen) G.dress.render(); requestAnimationFrame(next); }); };
   requestAnimationFrame(next); }
+BOOT('expansion');
 const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFriendPictures(); return Object.keys(CREATURES).map(k => [k, portraits[k]]); }, kind: () => player.creature,
   setKind: k => { setCreature(k); creature.cheer(); saveSoon(); },
   colour0: () => CREATURES[player.creature].body, colour: () => (world.styles || {})[player.creature] || CREATURES[player.creature].body, /* (build 266: the colours shelf) */
@@ -1289,7 +1430,7 @@ function updateCamera(dt) {
   if (G.camOverride && G.camOverride.coaster && !(player.ride && player.ride.type === 'coaster')) G.coasterOff(); // (build 69: left the coaster another way, e.g. the map)
   if (G.camOverride) { const o = G.camOverride; camera.position.set(...o.pos); if (o.up) camera.up.set(...o.up); else camera.up.set(0, 1, 0); camera.lookAt(...o.look); } else if (camera.up.y !== 1) camera.up.set(0, 1, 0);
   { const z = G.camOverride && G.camOverride.fov; if (z ? camera.fov !== z : G.camZoomed) { camera.fov = z || fovFor(camera.aspect); camera.updateProjectionMatrix(); G.camZoomed = !!z; } } // (build 220: a ride camera can zoom, the telescope; back to the normal view after) /* (build 164: a ride camera can roll; the normal camera never does) */ // (close-up camera for checking models)
-  sky.position.x = camT.x; // the sky dome travels with you (the world is wider than the dome now)
+  sky.position.x = camT.x; if (sky.visible) earthSky.update(T); // the sky dome travels with you (the world is wider than the dome now); its clouds drift
   { const tex = 26 / 2048, sx = Math.round(camT.x / tex) * tex, sy = Math.round(Math.max(0, camT.y) / tex) * tex; const o = G.sunOff; if (o) sun.position.set(sx + o[0], o[1] + sy, o[2]); else sun.position.set(sx - 7, 16 + sy, 10); sun.target.position.set(sx, sy, 0); } // (snapped to shadow texels: no shimmering)
 }
 
@@ -1321,7 +1462,7 @@ function updateWorldAnim(dt, t) {
     if (W.spout > 0 && Math.random() < dt * 30) burst(W.g.position.x + 1.4, W.g.position.y + 1.8, W.g.position.z, ['#bfe8ff', '#ffffff', '#9fe6ff'], 3, 2.5); }
   G.skyPuffs.forEach(m => { m.position.y = SKY.y + .25 + Math.sin(t * 2 + m.position.x) * .04; });
   G.grassTime.value = t; windTime.value = t;
-  for (let i = bounces.length - 1; i >= 0; i--) { const b = bounces[i]; b.t += dt; const k = b.t / .32; if (k >= 1) { b.o.scale.copy(b.s0); bounces.splice(i, 1); } else b.o.scale.copy(b.s0).multiplyScalar(1 + Math.sin(k * Math.PI) * .1 * (1 - k * .4)); } // (build 23: a little bounce on every tap)
+  for (let i = bounces.length - 1; i >= 0; i--) { const b = bounces[i]; b.t += dt; if (b.t >= BOING_T) { boingStep(b, 1); bounces.splice(i, 1); } else boingStep(b, boingY(b.t, b.a)); } // (build 23: a little bounce on every tap; animation pass 4: a jelly boing)
   // (build 22) performance: lights only where you are (underground / indoor room), and far-away grass,
   // bushes and trees are not drawn at all
   poolDt += dt; if (++poolTick % 4 === 0) { updateLightPool(poolDt); poolDt = 0; }
@@ -1597,6 +1738,7 @@ function drawFrame() {
   if (handG.children.length) { const f = P.facing || 1; handG.visible = creature.root.visible; handG.position.set(ix + f * .42, iy + .62, iz + .32); handG.rotation.y = f > 0 ? 0 : Math.PI; } // (build 144) what she holds (a fishing rod, a snowball...)
   { const gy = P.ride ? P.y : groundUnder(P.x, P.y), hgt = Math.max(0, P.y - gy), k = Math.max(.25, 1 - hgt / 4); blob.visible = !(P.ride && (P.ride.type === 'slide' || P.ride.type === 'coaster')) && !P.swim && !G.playerHidden; blob.position.set(P.x, gy + .015, P.z); blob.scale.setScalar(k); shadowMat.opacity = k; }
   { const sliding = P.ride && (P.ride.type === 'slide' || P.ride.type === 'kart' || P.ride.type === 'train' || P.ride.type === 'whale'), k = Math.min(1, dt * 10), sm = (P.layer === 'space' && P.sizeMul) || 1, sy = (P.crawl ? .6 : sliding ? .62 : 1) * sm, sx = (P.crawl ? 1.15 : sliding ? .62 : 1) * sm; /* (build 71: P.sizeMul, the Mercury giant-and-tiny room) */ creature.root.scale.set(lerp(creature.root.scale.x, sx, k), lerp(creature.root.scale.y, sy, k), lerp(creature.root.scale.z, sx, k)); } G.playerBody = creature.root; // (build 48: the crown and wand sit on her as she is drawn: smaller on a ride)
+  if (helloT > 0) { helloT -= dt; if (helloT < 2 && !P.ride && P.grounded && Math.abs(P.vx) < .5 && creature.hello && creature.hello()) helloT = 0; /* (it waits until her legs have really come to rest: the wave used to be lost when she had only just stopped) */ } // (animation pass 4) she waves back half a second after a friend's hello, as soon as she stands still (never while she walks on)
   { const R = P.ride, hop = R && R.type === 'rocket' && R.phase === 'board'; /* (animation pass 2: she walks and hops into the rocket, she does not glide in sitting) */ creature.update(dt, { vx: P.vx, vy: P.vy, grounded: hop ? P.grounded : P.grounded || !!R, seated: !!R && !hop && R.type !== 'slide' && !(R.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0, swim: !R && !!P.swim, rideV: R ? (R.av ?? Math.abs(P.vx || 0)) : 0 }); } if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressTurn) { const q = G.dressTurn, k = Math.min(1, (q.t += dt) / 4); G.dressSpin = q.a0 + Math.PI * 2 * k * k * (3 - 2 * k); if (k >= 1) G.dressTurn = null; } if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
   G.bubbles.update(dt); /* (build 106: after the friend's own animation, so the bubble's sway and the tumble show) */
   creature.root.rotation.z = P.ride && P.ride.roll != null ? P.ride.roll : 0; // (build 65: tilt with the coaster car) (build 68: any ride can tilt you: bungee, skydiving)
@@ -1619,6 +1761,8 @@ function drawFrame() {
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
   if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
+  if (bootFrames < 3) BOOT('frame' + ++bootFrames); // (start-up marks: when the first three pictures were drawn)
+  else if (bootStep === 1 && Math.abs(player.x - bootX) > .05) { bootStep = 2; BOOT('step'); bootNote(); } // (and her first step after the Play tap)
   requestAnimationFrame(frame);
 }
 
@@ -1633,7 +1777,7 @@ friends.restored(); meadow.restored(); karts.rebuildPreview(); expansion.restore
 updateCounters(); snapCamera(); updateBits(0);
 // (build 9: arrow buttons are back, so there is no drag hint)
 if (saved) $('playBtn').textContent = 'KEEP PLAYING ▶';
-$('playBtn').addEventListener('click', () => { if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
+$('playBtn').addEventListener('click', () => { if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { lastFrameAt = 0; /* (build 39: time spent in the background, e.g. while copying the test results, is not a 10-second 'freeze') */ if (document.hidden) { save(); /* (build 36: iPhone may not send 'blur' when the app is switched away: let go of every button, so nothing is stuck when she comes back) */ if (stick) stickEnd(); keys.left = keys.right = keys.up = keys.down = false; padPointer = null; document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); } else requestResize(); });
 // (build 24) the lamps of the house and the underground: a FIXED pool of 3 point lights that is always in the scene.
 // Switching lights on and off (build 22) changed the number of lights, which forces every material in the game to
@@ -1671,6 +1815,7 @@ let lodTick = 0, poolTick = 0, poolDt = 0, shadowTick = 0;
 // Seven signposts in the park and valley (numbers, letters, colors & shapes, thinking, science, music & art,
 // feelings). Tap one (or PAW next to it) to open its learning games; the games are a light 2D layer and the
 // 3D world pauses while they're open.
+BOOT('dress');
 const learning = initLearning({ G, Sound, voice, setSound: on => { setSound(on); save(); }, world, save: () => save(), discover: id => { if (id.startsWith('learn_')) adventures?.event({type:'learn',id:id.slice(6)}); if (!world.disc.has(id)) { world.disc.add(id); saveSoon(); } }, pause: on => { G.releaseInputs?.(); G.activityOpen = on; if (!on) { timer.update(); acc = 0; } }, TEST, event: e => adventures?.event(e) });
 G.learning = learning;
 // (build 124) The learning spots that stood along the main street (a pad with a floating toy) are gone at the family's
@@ -1756,8 +1901,8 @@ function applyTextureQuality() {
   });
   G.textureQuality = { anisotropy: maxA, textures: seenT.size, materials: seenM.size };
 }
-const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { } renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
-    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); introPics(); }, 60); else introPics(); setTimeout(() => $('loading').classList.add('done'), 250); };
+const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { } BOOT('begin'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
+    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); BOOT('portraits'); introPics(); }, 60); else introPics(); setTimeout(() => { $('loading').classList.add('done'); BOOT('ready'); bootNote(); }, 250); };
 // (build 24) shaders: compile everything in the scene before play starts (the light count is now fixed, so these stay
 // valid), then compile the model files' materials as soon as they arrive (in the background where the phone supports
 // parallel compiling), so nothing compiles the first time it comes into view.
@@ -1926,14 +2071,15 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
   renderer.shadowMap.autoUpdate = shadowAuto; renderer.shadowMap.needsUpdate = true;
   renderer.setRenderTarget(null); if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld();
 }
+BOOT('world');
 Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTimeout(r, 6000))])
-  .then(() => { chunkInstanced(); return compileAll(); })
+  .then(() => { BOOT('assets'); chunkInstanced(); return compileAll(); })
   .then(async () => {
-    clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
+    BOOT('shaders1'); clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
-    await compileAll();
-    warmAreas(); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
-    warmPrograms(); planetWarmup.visible = false; begin();
+    await compileAll(); BOOT('shaders');
+    warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
+    warmPrograms(); planetWarmup.visible = false; BOOT('warmObjects'); begin();
   }).catch(begin);
 // Do not end loading before shader rehearsal; the asset wait above already has a timeout.
 
@@ -1945,6 +2091,10 @@ window.__DDW3 = { THREE, scene,
   teleport(x, y = 0) { player.ride = null; player.stair = null; player.layer = x >= 2000 ? 'castle' : x >= 1000 ? 'in' : ''; player.x = x; player.y = y; player.vx = player.vy = 0; player.grounded = y === 0; snapCamera(); },
   toScreen(x, y, z = 0) { V.set(x, y, z).project(camera); const r = canvas.getBoundingClientRect(); return { x: (V.x + 1) / 2 * r.width + r.left, y: (1 - V.y) / 2 * r.height + r.top }; },
   pick(cx, cy) { pointerRay({ clientX: cx, clientY: cy }); return ray.intersectObjects([creature.root, ...G.taps], true).filter(h=>isVisibleTarget(h.object,scene)).slice(0, 4).map(h => { let o = h.object, n = 0; while (o && !o.userData.tap && !o.userData.creature) { o = o.parent; n++; } return [h.object.type, h.distance.toFixed(2), o ? (o.userData.creature ? 'creature' : 'tap') : 'none', h.object.position.x.toFixed(1), o ? (o.name || Object.keys(o.userData).join('/')) : '', (() => { let r = h.object; while (r.parent && r.parent !== scene && !r.parent.userData.slice) r = r.parent; return r.name || r.type + '@' + r.position.x.toFixed(1); })()]; }); },
+  // (touch controls) what a tap at this point of the screen would do, with the game's OWN targets (her creature, the
+  // toys, the bubbles, the visible door pictures) and its own near-miss rings: 'direct', 'near' or null (empty ground).
+  // Nothing is set off. pick() above only knows the creature and the toys. 'paint': the paint wall, where a touch paints.
+  tapProbe(cx, cy) { if (nearPaint()) { pointerRay({ clientX: cx, clientY: cy }); if (ray.intersectObject(G.paint.mesh)[0]) return 'paint'; } gatherTapTargets(); if (tapFind(cx, cy, false)) return 'direct'; for (const r of TAP_RINGS) for (let k = 0; k < 8; k++) if (tapFind(cx + TAP_COS[k] * r, cy + TAP_SIN[k] * r, true)) return 'near'; return null; },
   bodyScaleY: () => creature.parts.body.scale.y, friends, meadow, karts, train, marbles, kingdom: () => kingdom, meadowRestore: () => meadow.restored(),
   bubbles: () => bubbles.length, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, progs: renderer.info.programs.length }), post, quality: () => quality, nearDoor: () => nearDoor() && nearDoor().kind,
 };
@@ -1954,8 +2104,21 @@ window.__DDW3 = { THREE, scene,
 // monitor on/off, runs the repeatable Performance Test and copies its report to the clipboard.
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
+let bootFrames = 0, bootStep = 0, bootX = 0;
+// (start-up marks) this visit's marks are kept with the two visits before it (one small entry in the browser's storage),
+// so the report can show a first visit beside a repeat visit. `page` says how the page arrived: through the offline
+// helper or not, how many bytes really came over the network (0 = from a copy on the device), and when it had arrived.
+const BOOT_KEY = 'ddw3-boot-visits'; let bootSaved = null;
+function bootNote() {
+  try {
+    const nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}, list = bootSaved || (bootSaved = JSON.parse(localStorage.getItem(BOOT_KEY) || '[]').slice(-2));
+    const me = { at: new Date(Date.now() - performance.now()).toISOString().slice(0, 16), build: GAME_BUILD, marks: { ...globalThis.__ddwBoot }, progs: renderer.info.programs.length,
+      page: { helper: !!(navigator.serviceWorker && navigator.serviceWorker.controller), sent: nav.transferSize == null ? null : nav.transferSize, arrived: Math.round(nav.responseEnd || 0), kind: nav.type || '' } };
+    G.bootVisits = [...list, me]; localStorage.setItem(BOOT_KEY, JSON.stringify(G.bootVisits));
+  } catch (e) { }
+}
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '304'; G.build = GAME_BUILD;
+const GAME_BUILD = '305'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
@@ -1971,6 +2134,7 @@ function checkForUpdate() {
 }
 G.checkForUpdate = checkForUpdate; setTimeout(checkForUpdate, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); }); addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); });
+BOOT('learning');
 const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, doAction, build: GAME_BUILD }); G.perfMon = perfMon;
 {
   const btn = document.createElement('button'); btn.className = 'pill'; btn.id = 'gearBtn'; btn.setAttribute('aria-label', 'settings for grown-ups (hold)'); btn.textContent = '⚙️';
@@ -2059,6 +2223,11 @@ function travel([icon, name, x]) {
   const left = document.createElement('div'); left.id = 'upperLeft';
   left.innerHTML = '<button class="pill" id="mapBtn" aria-label="map">🗺️</button><button class="pill" id="homeBtn" aria-label="go home">🏠</button>';
   $('top').insertBefore(left, $('top').firstChild);
+  // (touch controls) THE TWO HALVES OF THE TOP BAR NEVER OVERLAP. The right half wraps before it reaches the left half,
+  // and for that the style sheet needs the left half's real width (`--ulw`): it has six buttons now, and both halves
+  // are drawn larger on a bigger phone (`--ui`), so the fixed guess it used let 🥚 slide under ⭐ on an iPhone 11 with
+  // its notch. A ResizeObserver tells us when that width changes (a button added, shown or hidden): no cost per frame.
+  if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--ulw', left.offsetWidth + 'px')).observe(left);
   const mp = document.createElement('div'); mp.id = 'mapPanel';
   mp.innerHTML = `<div class="mpIn"><button class="mpX" aria-label="close">✖</button><div class="mpGrid">${TRAVEL.map((t, i) => MAP_THUMBS[t[1]] ? `<button class="mpT pic" data-i="${i}" aria-label="${t[1]}"><img src="${MAP_THUMBS[t[1]]}" alt=""><b class="mpEmo">${t[0]}</b><span class="mapDiscovery"></span></button>` /* (build 64: a real picture of the place) */ : `<button class="mpT" data-i="${i}">${destinationArt(t[0], i)}<small>${t[1]}</small><span class="mapDiscovery"></span></button>`).join('')}</div></div>`;
   document.body.appendChild(mp);
@@ -2099,14 +2268,25 @@ function trainArrived(i) {
   const pn = document.createElement('div'); pn.id = 'petsPanel'; pn.innerHTML = '<div class="mpIn"><button class="mpX" aria-label="close">✖</button><div class="mpGrid pets"></div></div>'; document.body.appendChild(pn);
   const grid = pn.querySelector('.mpGrid');
   const draw = () => { grid.innerHTML = expansion.palList().map(q => `<button class="mpT pet ${q.found ? (q.follow ? 'on' : '') : 'unknown'}" data-k="${q.kind}">${q.pic ? `<img class="petPic${q.found ? '' : ' shadow'}" src="${q.pic}" alt="">` : q.found ? q.emoji : '❓'}<span class="pf">${q.found ? (q.follow ? '💖' : '🏠') : ''}</span></button>`).join('');
-    grid.querySelectorAll('.mpT').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const r = expansion.togglePal(b.dataset.k); if (r) toast(r); else voice.speak(expansion.palHint(b.dataset.k)); draw(); })); };
+  };
+  // (touch) the pets scroll with one finger, so a tile acts when the finger LIFTS on it: a finger that slides to see more
+  // pets (the browser then sends pointercancel) must not send a pet home. The tile still lights up the moment it is touched.
+  let down = null; const tileOf = e => e.target.closest && e.target.closest('.mpT');
+  grid.addEventListener('pointerdown', e => { const b = tileOf(e); e.stopPropagation(); down = b ? { id: e.pointerId, k: b.dataset.k, x: e.clientX, y: e.clientY, top: grid.scrollTop } : null; });
+  grid.addEventListener('pointercancel', () => { down = null; });
+  grid.addEventListener('pointerup', e => {
+    const d = down, b = tileOf(e); if (!d || d.id !== e.pointerId) return; down = null;
+    if (!b || b.dataset.k !== d.k || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24 || Math.abs(grid.scrollTop - d.top) > 6) return;
+    const r = expansion.togglePal(d.k), at = grid.scrollTop; if (r) toast(r); else voice.speak(expansion.palHint(d.k)); draw(); grid.scrollTop = at;
+  });
   const tapEl = (el, fn) => el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); Sound.unlocked = true; fn(e); });
-  tapEl(btn, () => { if (G.activityOpen) return; draw(); pn.classList.add('show'); Sound.click(); voice.speak('Your pet friends! Tap one to bring it along, or to send it home.'); });
+  tapEl(btn, () => { if (G.activityOpen) return; draw(); pn.classList.add('show'); grid.scrollTop = 0; Sound.click(); voice.speak('Your pet friends! Tap one to bring it along, or to send it home.'); });
   tapEl(pn.querySelector('.mpX'), () => { pn.classList.remove('show'); Sound.click(); });
 }
 // (build 55) PLAY TOGETHER: private family rooms (multiplayer.js). Nothing connects until Create or Join is pressed.
 // (build 56) The room shares the WORLD too, so the game hands it the two things it can build for everyone (the Block
 // Builder wall and the big paint wall) and lets it draw what friends made.
+BOOT('panels');
 const mp = initMultiplayer(G, { rocketMesh: () => deepRocketMesh(), scene, player, world, makeCreature, CREATURES, toy, Sound, voice, toast: m => toast(m), discover: (id, m) => discover(id, m), burst: (...a) => burst(...a), compile: g => compileGroup(g),
   applyBlock: (i, t) => meadow.setBuildCell(i, t), applyPaint: segs => { for (const s of segs) paintRemote(s); }, applyClear: () => clearPaintRemote(),
   /* (helper/mp) go to a friend (the map's trip on Earth, the rocket to a planet), and giggle when a friend tickles you */
@@ -2160,3 +2340,4 @@ G.nursery=initNursery({world,G,Sound,voice,save});
  const openGallery=()=>adventures.gallery();frame.userData.tap=openGallery;G.taps.push(frame);G.interact.push({x:1015.7,y:0,layer:'in',icon:'🖼️',action:'Open home gallery',run:openGallery,hintY:2.5});
  G.refreshAdventureWorld(); G.updateAdventureWorld();
 }
+BOOT('mainEnd');

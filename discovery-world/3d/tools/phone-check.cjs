@@ -10,24 +10,37 @@
 //   - (mobile review) on the iPhone 11 landscape run, with ROBUST=1 or --robust: planet trips repeated (memory must not
 //     grow between rounds), going to the background and back (saves, no Oops, frames keep coming), a sound played by the
 //     game while Safari holds the sound suspended (no Oops), a pinch (refused), and finally a lost 3D context (saves).
+//   - (touch controls) at the Home Screen app's own sizes, 844 × 390 (iPhone 12) and 896 × 414 (iPhone 11), with a
+//     pretend notch and Home bar: the touch checks in tools/touch-checks.cjs (control sizes to see and to hit, safe areas,
+//     the forgiving arrow pad, several fingers at once, letting go on cancel / blur / background, near-miss world taps,
+//     tap-vs-slide, no zoom / scroll / long-press menu, no double activation). Real touches (CDP), not made-up events.
+//     Skip them with --no-touch; they are a shared run (not timing): PHONE_WALK=0 PHONE_PROFILES='iPhone 12 Home Screen 844x390'.
 // These are DESKTOP (software rendering) results that imitate a phone. They are NOT iPhone results: only ⚙️ → Performance
 // Test → Copy Test Results on the real phone counts.
 // usage: NODE_PATH=$(npm root -g) node tools/phone-check.cjs index.html [old.html]   (with two files: prints both, in the order given)
 //   split for the shared machine: PHONE_WALK=0 (layout and taps only, a shared run), PHONE_PROFILES='iPhone 11 landscape' (one profile),
 //   ROBUST=1 PHONE_WALK=0 PHONE_PROFILES='iPhone 11 landscape' (the robust trips alone). The 4x walk and the robust trips are timing runs: run them alone.
 const { chromium, devices } = require('playwright'); const path = require('node:path'); const sleep = ms => new Promise(r => setTimeout(r, ms));
-const files = process.argv.slice(2).filter(a => a !== '--robust'); if (!files.length) { console.log('usage: node tools/phone-check.cjs index.html [old.html]'); process.exit(2); }
+const { touchChecks } = require('./touch-checks.cjs');
+const NO_TOUCH = process.argv.includes('--no-touch'), files = process.argv.slice(2).filter(a => !a.startsWith('--')); if (!files.length) { console.log('usage: node tools/phone-check.cjs index.html [old.html]'); process.exit(2); }
 const PROFILES = process.env.PHONE_PROFILES ? process.env.PHONE_PROFILES.split(',').map(s => s.trim()) : ['iPhone 11 landscape', 'iPhone 12 landscape', 'iPhone 11', 'iPhone 12'];
 const WALK = process.env.PHONE_WALK !== '0'; // PHONE_WALK=0: layout and tap checks only (not a timing run), PHONE_PROFILES=a,b: only these profiles
+// a Home Screen web app has no Safari bars, so it gets the whole screen (Playwright's landscape profiles are the smaller
+// Safari-with-bars sizes); the touch checks run at these sizes
+const HOME = {
+  'iPhone 12 Home Screen 844x390': { ...devices['iPhone 12 landscape'], viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 } },
+  'iPhone 11 Home Screen 896x414': { ...devices['iPhone 11 landscape'], viewport: { width: 896, height: 414 }, screen: { width: 896, height: 414 } },
+};
+const profile = name => HOME[name] || devices[name];
 const PLANETS = ['moon', 'saturn', 'jungle'];
 const ROBUST = process.env.ROBUST === '1' || process.argv.includes('--robust');
 let failed = 0; const check = (ok, what, info) => { if (!ok) failed++; console.log((ok ? 'PASS ' : 'FAIL ') + what + (info !== undefined ? '  — ' + JSON.stringify(info) : '')); };
 
-async function run(b, file, prof, walk) {
-  const ctx = await b.newContext({ ...devices[prof] }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+async function run(b, file, prof, walk, touch) {
+  const ctx = await b.newContext({ ...profile(prof) }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { window.__longTasks = []; window.__rejections = []; addEventListener('unhandledrejection', e => window.__rejections.push(String(e.reason && e.reason.message || e.reason))); try { new PerformanceObserver(l => l.getEntries().forEach(e => window.__longTasks.push(e.duration))).observe({ type: 'longtask', buffered: true }); } catch (e) {} });
   await p.goto('file://' + path.resolve(file), { timeout: 600000 }); await p.waitForFunction(() => document.getElementById('loading').classList.contains('done'), null, { timeout: 600000 });
-  const vp = devices[prof].viewport, tag = `${path.basename(file)} ${prof}`;
+  const vp = profile(prof).viewport, tag = `${path.basename(file)} ${prof}`;
   if (vp.height > vp.width) { // the game is played sideways: in portrait the phone shows the turn-sideways tip (over the play button)
     check(await p.locator('#rotate').isVisible(), `${tag}: portrait shows the turn-sideways tip`);
     const tip = await p.evaluate(() => { const r = document.getElementById('rotate').getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -61,6 +74,7 @@ async function run(b, file, prof, walk) {
   const jumped = await p.evaluate(() => { const b = document.querySelector('#jumpBtn, [data-k=jump], .jump'); return b ? 1 : 0; });
   if (jumped) { const y0 = await p.evaluate(() => __DDW3.player.y); await p.locator('#jumpBtn, [data-k=jump], .jump').first().tap(); const up = await p.waitForFunction(y => __DDW3.player.y > y + .3, y0, { timeout: 8000 }).then(() => true, () => false); check(up, `${tag}: tapping JUMP makes her jump`); }
   let res = { errs: errs.length };
+  if (touch) await touchChecks(p, ctx, tag, check);
   if (walk) {
     const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await p.evaluate(() => { window.__longTasks.length = 0; });
@@ -127,6 +141,11 @@ async function robust(p, ctx, tag) {
 }
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'] });
-  for (const f of files) for (const prof of PROFILES) await run(b, f, prof, WALK && (prof === 'iPhone 11 landscape' || prof === 'iPhone 12 landscape'));
+  // (the touch checks run at the Home Screen sizes: all of them unless PHONE_PROFILES names some; never with --no-touch)
+  const TOUCH = NO_TOUCH ? [] : Object.keys(HOME).filter(n => !process.env.PHONE_PROFILES || PROFILES.includes(n));
+  for (const f of files) {
+    for (const prof of PROFILES.filter(n => !HOME[n])) await run(b, f, prof, WALK && (prof === 'iPhone 11 landscape' || prof === 'iPhone 12 landscape'), false);
+    for (const prof of TOUCH) await run(b, f, prof, false, true);
+  }
   await b.close(); console.log(failed ? `${failed} FAILED` : 'ALL PASSED'); process.exit(failed ? 1 : 0);
 })();

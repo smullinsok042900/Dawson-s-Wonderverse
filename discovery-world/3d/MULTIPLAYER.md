@@ -222,6 +222,12 @@ said no**:
      instead: it allows any signed-in device to read and write inside a room, and nothing else. It is less strict
      (no size/shape limits at the database), but the game itself still only ever sends the small checked values, and it
      is enough for a private family room.
+   - What a good `?mpcheck` says with the full rules published: `read dw3 (the whole list of rooms): private — good`
+     (that refusal is right: nobody may list every room; only `ALLOWED — warning` there needs fixing),
+     `read room players: allowed`, `write player`, `write outfit (build 302 rules)`, `write block`, `write talking` and
+     `write call message`: `allowed`, and `clean up: allowed` (it removes exactly what it wrote, one by one, so nothing
+     is left in the test room). `write outfit … PERMISSION_DENIED` means the rules are older than build 302: paste
+     `firebase-rules.json` again (friends then also see each other's colour, pattern, eyes and clothes).
    - If `?mpcheck` says `read room players: error — Permission denied` while `sign-in: OK`, the rules are not on that
      database yet (this is exactly the state to fix). Be sure the paste goes into **Realtime Database → Rules** of the
      project named on the `project:` line — not **Firestore**, which is a different product with its own Rules tab.

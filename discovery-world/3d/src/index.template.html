@@ -18,6 +18,7 @@
 <body>
 <canvas id="game"></canvas>
 <div id="loading"><div class="spin">★</div><b>Loading the 3D world…</b></div>
+<script>window.__ddwBoot = { html: Math.round(performance.now()) }; /* (start-up marks) the page has arrived and the loading screen shows */</script>
 <div id="oops" hidden><svg id="oopsStar" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8l15 33 36 4-27 24 8 36-32-18-32 18 8-36L9 45l36-4z" fill="#ffd23f" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M42 58q5 5 10 0M68 58q5 5 10 0" fill="none" stroke="#4b2a8a" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="72" r="4.5" fill="#4b2a8a"/><circle cx="41" cy="68" r="5" fill="#ff9ec4"/><circle cx="79" cy="68" r="5" fill="#ff9ec4"/></svg><button id="oopsBtn" onclick="location.reload()" aria-label="Try again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p>Oops! Tap the big button to start again. Her game is saved.</p><pre id="oopsMsg"></pre></div>
 <script>
 // Shows a friendly box (with the exact error, so it can be fixed) if anything goes wrong while starting.

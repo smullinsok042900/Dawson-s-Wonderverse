@@ -28,6 +28,7 @@ import { FIREBASE_CONFIG, VOICE_CONFIG } from './mp-config.js';
 import { createVoice, voiceSupported, VOICE_ALLOWED_KEY, VOLUMES } from './voicechat.js';
 import { buildPet } from './friends.js';
 import { freeLater } from './dispose.js';
+import { buildKart } from './kart.js'; // (helper/mp: a friend's own kart under them)
 import { SPACE } from './space.js'; // (helper/mp: which planet a friend is on)
 import { LIMITS, isCode, codeFromPics, picsFromCode, petKey, recipeFromKey, sanitizeObject, sanitizeEvent, makePaintBatch, packPos, unpackPos, fxText, writeState } from './shared.js';
 
@@ -293,7 +294,7 @@ export function initMultiplayer(G, api) {
     T.onVoice = (id, on) => { if (!room || !okId(id)) return; if (on) voiceIds.add(id); else voiceIds.delete(id); vc.want(id, on); voiceChanged(); }; T.onSignal = (from, msg) => { if (room) vc.onSignal(from, msg); };
     try { await T.connect(); return true; } catch (e) { T = null; say(roomProblem(e), true); return false; } }
   async function roomBusy() { return false; } // (with 20,736 codes and family-only use, a fresh random code is all but always free; joining checks for full rooms)
-  async function joinRoom(code, created) {
+  async function joinRoom(code, created, quiet) { /* (quiet: an automatic try after a reload; only the last one speaks) */
     if (joining) return; joining = true;
     try {
       if (!(await ensure())) return; if (room) leaveRoom(true);
@@ -301,8 +302,8 @@ export function initMultiplayer(G, api) {
       myColour = Math.floor(Math.random() * 4);
       let r;
       try { r = await T.join(code, myState()); }
-      catch (e) { room = null; say(roomProblem(e), true); render('home'); return; }
-      if (!r.ok) { room = null; say(r.full ? '🙈 That room is full: four friends are already playing!' : '📶 Could not join. Check the pictures and try again!', true); render('home'); return; }
+      catch (e) { room = null; if (!quiet) { say(roomProblem(e), true); render('home'); } return; }
+      if (!r.ok) { room = null; if (quiet) return; say(r.full ? '🙈 That room is full: four friends are already playing!' : '📶 Could not join. Check the pictures and try again!', true); render('home'); return; }
       localStorage.setItem(ROOM_KEY, code); try { sessionStorage.setItem(ROOM_KEY, code); } catch (e) { } render('room'); Sound.chime();
       if (created) { say(`🏠 Your room! Show the four pictures to the others: ${sayCode(code)}.`, true); api.discover && api.discover('mpcreate'); }
       else { say('👫 You joined! Look for your friends.', true); api.discover && api.discover('mpjoin'); }
@@ -336,6 +337,7 @@ export function initMultiplayer(G, api) {
     const u = unpackPos(s); /* (helper/mp: a friend in a dimension or on an island is sent 8000 m nearer, marked '^') */
     const dkText = rk != null ? rk : typeof s.dk === 'string' ? s.dk : null, dk = dkText != null && dkText.length < 60 ? dkText.split(',').map(Number) : null, dkOk = dk && dk.length === 4 && dk.every(Number.isFinite) && u.l === 'deep'; /* (build 127) a friend's rocket in open space: exactly 4 numbers, or nothing */
     o.interp.push(now, { x: dkOk ? dk[0] + u.x * 2 : u.x, y: dkOk ? dk[1] + u.y * 2 : u.y, z: dkOk ? dk[2] + u.z * 2 : u.z, dk: dkOk ? dk : 0, f: s.f === -1 ? -1 : 1, g: !!s.g, r: !!s.r, l: u.l, h: !!s.h, c: kind, b: s.b === 1 ? 1 : 0 });
+    o.rideTok = rk == null && typeof s.ps === 'string' ? (s.ps.split(',').find(q => /^!(k[0-6][0-2][0-2]|w|c[0-5])$/.test(q)) || '') : ''; /* (helper/mp) which ride they are on: their kart, the sky whale, a carousel horse */
     const body = rk == null && typeof s.ps === 'string' ? (s.ps.split(',').find(q => /^#[0-9a-f]{6}$/.test(q)) || '') : o.body || ''; /* (helper/mp: the colour the friend chose; kept while they fly in open space) */
     if (o.kind !== kind || (o.body || '') !== body) { o.body = body; buildModel(o, kind); }
     if (o.model && o.model.parts && o.wornCode !== o.outfit + '|' + kind) { o.wornCode = o.outfit + '|' + kind; wear(o.model.parts, kind, outfitFrom(o.outfit)); wearClothes(o.model.parts, kind, o.lookClothes); } /* (build 101: dressed as they dressed themselves) */
@@ -359,6 +361,7 @@ export function initMultiplayer(G, api) {
     for (const pet of o.petModels || []) { scene.remove(pet.root); freePet(pet.root); } /* (helper/mp: free a friend's pets too) */
     for (const m of [o.waveM, o.talkM]) if (m) m.material.dispose(); /* (their picture is shared: only the small material goes) */
     if (o.boat) scene.remove(o.boat); // (helper/mp: their boat on the ocean; its shapes are shared)
+    friendRide(o, null);
     if (o.deepRk) scene.remove(o.deepRk); // (build 127: their rocket in open space; its shape is shared, nothing to free)
     if (o.ring) { o.ring.geometry.dispose(); o.ring.material.dispose(); o.mark.geometry.dispose(); o.mark.material.dispose(); }
     if (!quiet) { say('👋 A friend left the room.', true); if (o.model && o.model.root.visible) api.burst && api.burst(o.model.root.position.x, o.model.root.position.y + 1, o.model.root.position.z, [COLOURS[o.colour % 4], '#ffffff'], 14, 2.5); }
@@ -367,6 +370,25 @@ export function initMultiplayer(G, api) {
   // ----- (helper/mp) where a friend is: which planet (each place has its own stretch of x), and their boat on the ocean -----
   const placeOf = x => { const i = Math.floor((x - SPACE.ox) / SPACE.gap); return x - SPACE.ox - i * SPACE.gap < SPACE.gap - 20 ? i : -1; };
   let boatParts = null; const boatV = new THREE.Vector3();
+  // (helper/mp) A FRIEND ON A RIDE: their own kart under them (built from their kart's design, freed when they park), a sky
+  //  whale under them (a copy of the world's whale sharing its shapes: nothing new to free), or, on the carousel, sat on the
+  //  same horse of MY carousel (it turns at its own pace on each phone). Only while they ride, in a room, near.
+  const V3 = new THREE.Vector3();
+  function friendRide(o, st) {
+    const tok = st ? o.rideTok || '' : '', kind = tok[1] || '';
+    if (o.rideM && o.rideKey !== tok) { scene.remove(o.rideM); if (o.rideKey && o.rideKey[1] === 'k') freePet(o.rideM); /* (its shapes only: its paint may use the shared plush pictures) */ o.rideM = null; o.rideKey = ''; }
+    if (!st || !kind) return;
+    if (kind === 'c') { const C = G.carousel, m = C && C.mounts && C.mounts[+tok[2]]; if (m && m.seat) { m.seat.getWorldPosition(V3); if (Math.hypot(V3.x - st.x, V3.z - st.z) < 8) { st.x = V3.x; st.y = V3.y; st.z = V3.z; } } return; }
+    if (!o.rideM) {
+      if (kind === 'k') { o.rideM = buildKart({ col: +tok[2], shape: +tok[3], wheels: +tok[4] }); }
+      else if (kind === 'w' && G.whale && G.whale.g) { o.rideM = G.whale.g.clone(true); }
+      if (!o.rideM) return; o.rideKey = tok; o.rideM.traverse(q => { q.userData.dynamic = true; }); scene.add(o.rideM); o.rideX = st.x; o.rideZ = st.z;
+    }
+    const M = o.rideM, dx = st.x - o.rideX, dz = st.z - o.rideZ;
+    if (kind === 'k') { if (dx * dx + dz * dz > .0004) M.rotation.y = Math.atan2(-dz, dx); M.position.set(st.x + .1 * Math.cos(M.rotation.y), Math.max(0, st.y - .5), st.z - .1 * Math.sin(M.rotation.y)); }
+    else { M.position.set(st.x, st.y - 1.55, st.z); M.rotation.y = st.f >= 0 ? 0 : Math.PI; }
+    o.rideX = st.x; o.rideZ = st.z; M.visible = true;
+  }
   function friendBoat(o, on, st, dt) {
     if (!on) { if (o.boat) o.boat.visible = false; return; }
     if (!o.boat) {
@@ -635,7 +657,12 @@ export function initMultiplayer(G, api) {
       if (!P.ride && front < C.homeI + 70 && now - joinedAt > 20000 && Math.abs(P.x - (C.stationX - 4)) < 9 && P.y < 1.6 && Math.abs((P.z || 0) + 1) < 3 && G.startCoaster) {
         const seat = [1, 2, 3].find(k => !occupied.has(k)); if (seat != null) { joinedAt = now; trainOut = false; G.startCoaster(C, { i: front + 1, seat }); say('🎢 You hop on the coaster with your friend!', true); Sound.chime && Sound.chime(); } } }
   }
-  function myState() { const r = n => Math.round(n * 100) / 100; const dk = P.layer === 'deep' && G.deepRocket; /* (build 127) in open space: my place is sent as a half-size offset from my rocket (it stays within the database's limits; the tether keeps her < 110 m away), and the rocket as one short text */ const pos = packPos(dk ? (P.x - dk[0]) / 2 : r(P.x), dk ? (P.y - dk[1]) / 2 : r(P.y), dk ? (P.z - dk[2]) / 2 : r(P.z), P.layer || ''); /* (helper/mp: inside the database's limits everywhere, the dimensions and islands too) */ return { x: pos.x, y: pos.y, z: pos.z, f: P.facing >= 0 ? 1 : -1, g: !!(P.grounded || P.ride), r: !!(P.ride && P.ride.type !== 'slide'), l: pos.l, dk: null, /* (build 134: no longer a field of its own: older database rules refused it, so friends never saw the rocket) */ h: !!G.playerHidden && !(P.ride && P.ride.type === 'coaster') /* (build 164: on a first-person coaster she is hidden only from her own camera; friends still see her in her seat) */, c: P.creature || 'pip', k: myColour, ps: dk ? '~' + dk.join(',') : [...myPets(), ...myColour2()].join(','), /* (helper/mp: and the colour from the colours shelf, as '#rrggbb': an older game's pets filter skips it) */ /* (build 134) in open space the rocket rides in the pets text (`~x,y,z,turn`, under 60 letters), which every version of the rules accepts */ a: outfitCode((world.wear || {})[P.creature || 'pip']), d: myLook(P.creature || 'pip'), b: G.bubbles && G.bubbles.stateFlag() ? 1 : null }; } /* (null: Firebase's update removes the flag again when the bubble pops) */ /* (build 106: b while inside a magic bubble) */
+  function myState() { const r = n => Math.round(n * 100) / 100; const dk = P.layer === 'deep' && G.deepRocket; /* (build 127) in open space: my place is sent as a half-size offset from my rocket (it stays within the database's limits; the tether keeps her < 110 m away), and the rocket as one short text */ const pos = packPos(dk ? (P.x - dk[0]) / 2 : r(P.x), dk ? (P.y - dk[1]) / 2 : r(P.y), dk ? (P.z - dk[2]) / 2 : r(P.z), P.layer || ''); /* (helper/mp: inside the database's limits everywhere, the dimensions and islands too) */ return { x: pos.x, y: pos.y, z: pos.z, f: P.facing >= 0 ? 1 : -1, g: !!(P.grounded || P.ride), r: !!(P.ride && P.ride.type !== 'slide'), l: pos.l, dk: null, /* (build 134: no longer a field of its own: older database rules refused it, so friends never saw the rocket) */ h: !!G.playerHidden && !(P.ride && P.ride.type === 'coaster') /* (build 164: on a first-person coaster she is hidden only from her own camera; friends still see her in her seat) */, c: P.creature || 'pip', k: myColour, ps: dk ? '~' + dk.join(',') : [...myPets(), ...myColour2(), ...myRide()].join(','), /* (helper/mp: and the colour from the colours shelf, as '#rrggbb': an older game's pets filter skips it) */ /* (build 134) in open space the rocket rides in the pets text (`~x,y,z,turn`, under 60 letters), which every version of the rules accepts */ a: outfitCode((world.wear || {})[P.creature || 'pip']), d: myLook(P.creature || 'pip'), b: G.bubbles && G.bubbles.stateFlag() ? 1 : null }; } /* (null: Firebase's update removes the flag again when the bubble pops) */ /* (build 106: b while inside a magic bubble) */
+  // (helper/mp) RIDING: which ride she is on, as one more short token in the pets text (older games skip it): her own kart
+  //  (colour, shape, wheels), the sky whale, or carousel horse i. Friends draw the kart or the whale under her, or sit her on
+  //  that horse of THEIR carousel.
+  function myRide() { const R = P.ride; if (!R) return []; if (R.type === 'whale') return ['!w']; if (R.type === 'carousel') return ['!c' + ((R.i | 0) % 6)];
+    if (R.type === 'kart') { const k = world.kart || {}; return ['!k' + ((k.col | 0) % 7) + ((k.shape | 0) % 3) + ((k.wheels | 0) % 3)]; } return []; }
   function myColour2() { const c = (world.styles || {})[P.creature || 'pip']; return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? [c.toLowerCase()] : []; }
   // (Play Together look) her colour, pattern, eyes and clothes as one short text (accessories.js lookCode), or nothing.
   //  Worked out again only when one of them changes (they are replaced, never changed in place, when she picks another).
@@ -668,8 +695,9 @@ export function initMultiplayer(G, api) {
       for (const pet of o.petModels) pet.root.visible = show && !oceanHere; /* (helper/mp: pets stay ashore while their friend sails) */
       if (o.waveM) o.waveM.visible = show && now - (o.waveAt || 0) < 2200;
       const talking = vc.on && vc.speaking(o.id); if (o.talkM) o.talkM.visible = show && talking && !(o.waveM && o.waveM.visible);
-      if (!show) { if (o.bubM && G.bubbles) G.bubbles.drop(o); continue; }
-      if (o.snap) { st.x = o.snap[0]; st.y = o.snap[1]; st.z = o.snap[2]; } /* (build 100: a friend riding the coaster sits in their seat on YOUR train) */
+      if (!show) { if (o.rideM) o.rideM.visible = false; if (o.bubM && G.bubbles) G.bubbles.drop(o); continue; }
+      if (o.snap) { st.x = o.snap[0]; st.y = o.snap[1]; st.z = o.snap[2]; }
+      if (o.rideTok || o.rideM) friendRide(o, st.r ? st : null); /* (helper/mp: their kart, whale or carousel horse) */ /* (build 100: a friend riding the coaster sits in their seat on YOUR train) */
       R.position.set(st.x, st.y, st.z); if (G.bubbles && (o.bubM || st.b)) G.bubbles.friend(o, !!st.b, R.position, G.headTop || 1.8, now / 1000); /* (build 106: a friend inside a magic bubble; it pops when they pop it) */ o.ring.position.set(st.x, (st.g ? st.y : st.y < -.5 ? st.y - .3 /* (helper/mp: swimming in the reef, deep in the caves: under them, not up on the grass) */ : Math.max(0, st.y - 2)) + .03, st.z); o.mark.position.set(st.x, st.y + (G.headTop || 2) + .6 + Math.sin(now / 300) * .08, st.z); o.mark.rotation.y = now / 600;
       o.model.update(dt, { vx: st.vx || 0, vy: st.vy || 0, grounded: st.g, seated: st.r, facing: st.f, happy: 0 });
       if (st.l === 'sea' && api.burst) { o.bubT = (o.bubT || 0) - dt; if (o.bubT < 0) { o.bubT = 1.2; o.bubN = (o.bubN || 0) + 1; api.burst(st.x + .2 * st.f, st.y + 1.3, st.z + .2, ['#ffffff', '#cfefff'], 3, .5); } } /* (helper/mp) a friend scuba diving in the reef breathes bubbles too, like she does (reef.js) */
@@ -685,10 +713,20 @@ export function initMultiplayer(G, api) {
   }
   addEventListener('pagehide', () => flushPaint());
   // (the game reloads itself when a new build is published, or a page reload: if it was in a room, it goes straight back in)
-  { let c = null; try { c = sessionStorage.getItem(ROOM_KEY); } catch (e) { } if (make && validCode(c)) setTimeout(() => { if (!room) joinRoom(c); }, 2500); }
+  // (helper/mp) not just ONE try 2.5 s after loading: on a slow phone that try can be lost (still loading, the connection
+  //  not up yet), and she was simply out of the room after every update. It tries again a few times, and stops as soon as
+  //  she is in a room, is joining one herself, or left (the 🚪 forgets the room for this tab) or picked another room. A room
+  //  that says "full" is tried again too: just after a reload it can be her own old connection still being counted. The
+  //  tries are quiet; only the last one says what went wrong.
+  let rejoinTries = 0; /* (for the tests: how many automatic tries it took) */
+  { let c = null; try { c = sessionStorage.getItem(ROOM_KEY); } catch (e) { }
+    if (make && validCode(c)) { const WAIT = [2500, 4000, 6000, 9000, 14000, 20000, 30000]; let n = 0;
+      const still = () => { let k = null; try { k = sessionStorage.getItem(ROOM_KEY); } catch (e) { } return k === c; };
+      const tryJoin = () => { if ((room && !joining) || !still()) return; /* (room is set while a join is still under way: that one may yet fail, so keep the next try) */ if (!joining) { rejoinTries++; joinRoom(c, false, n < WAIT.length - 1); } if (++n < WAIT.length) setTimeout(tryJoin, WAIT[n]); };
+      setTimeout(tryJoin, WAIT[0]); } }
   return {
     update, _outfitChanged: () => { lastSent = ''; }, get room() { return room; }, get count() { return others.size + (room ? 1 : 0); }, others,
-    _join: joinRoom, _leave: leaveRoom, _action: action, _drop: () => T && T.drop && T.drop(), _state: myState, _id: () => (T && T.id) || null,
+    _join: joinRoom, _leave: leaveRoom, _action: action, _drop: () => T && T.drop && T.drop(), _state: myState, _id: () => (T && T.id) || null, get _rejoinTries() { return rejoinTries; },
     // (the game's hooks into the shared world; see main.js and meadow.js)
     block, paint, clearPaint, wave,
     // (build 62) talking
@@ -717,17 +755,25 @@ async function runMpCheck() {
     let uid = '';
     try { const cred = await A.signInAnonymously(auth); uid = cred.user.uid; show('sign-in: OK (' + uid.slice(0, 6) + '…)'); }
     catch (e) { show('sign-in: FAILED — ' + (e.code || short(e.message))); }
-    const attempt = async (label, fn) => { try { await fn(); show(label + ': allowed'); } catch (e) { show(label + ': ' + (e.code || 'error') + ' — ' + short(e.message)); } };
-    await attempt('read dw3', () => D.get(D.ref(db, 'dw3')));
+    const attempt = async (label, fn) => { try { await fn(); show(label + ': allowed'); return true; } catch (e) { show(label + ': ' + (e.code || 'error') + ' — ' + short(e.message)); return false; } };
+    // (helper/mp) the whole list of rooms must stay private: the full rules refuse this read, which is RIGHT (it used to be
+    //  shown as an error and looked like a fault). Only if it is allowed is there something to fix.
+    try { await D.get(D.ref(db, 'dw3')); show('read dw3 (the whole list of rooms): ALLOWED — warning: anyone signed in could list every room; publish firebase-rules.json'); }
+    catch (e) { show(/permission/i.test((e.code || '') + ' ' + (e.message || '')) ? 'read dw3 (the whole list of rooms): private — good' : 'read dw3: ' + (e.code || 'error') + ' — ' + short(e.message)); }
     await attempt('read room players', () => D.get(D.ref(db, 'dw3/rooms/AAAA/players')));
     if (uid) {
-      const me = `dw3/rooms/AAAA/players/${uid}`;
-      await attempt('write player', () => D.set(D.ref(db, me), { x: 5, y: 0, z: 0, t: D.serverTimestamp(), f: 1, g: true, r: false, l: '', h: false, c: 'pip', k: 0, ps: '' }));
-      await attempt('write block', () => D.set(D.ref(db, 'dw3/rooms/AAAA/objects/b0'), { t: 'b', i: 0, v: 2, by: uid, at: D.serverTimestamp() }));
+      const base = 'dw3/rooms/AAAA', me = `${base}/players/${uid}`, player = { x: 5, y: 0, z: 0, t: D.serverTimestamp(), f: 1, g: true, r: false, l: '', h: false, c: 'pip', k: 0, ps: '' };
+      await attempt('write player', () => D.set(D.ref(db, me), player));
+      await attempt('write outfit (build 302 rules)', () => D.set(D.ref(db, me), { ...player, d: 'ff6f91.stars' })); /* (the Play Together look, field d) */
+      await attempt('write block', () => D.set(D.ref(db, `${base}/objects/b0`), { t: 'b', i: 0, v: 2, by: uid, at: D.serverTimestamp() }));
       // (build 62) talking needs the new rules: the voice switch and a call message to myself
-      await attempt('write talking (build 62 rules)', () => D.set(D.ref(db, `dw3/rooms/AAAA/voice/${uid}`), true));
-      await attempt('write call message (build 62 rules)', () => D.push(D.ref(db, `dw3/rooms/AAAA/sig/${uid}`), { f: uid, d: '{"t":"h"}', at: D.serverTimestamp() }));
-      await attempt('clean up', () => D.remove(D.ref(db, 'dw3/rooms/AAAA')));
+      await attempt('write talking (build 62 rules)', () => D.set(D.ref(db, `${base}/voice/${uid}`), true));
+      await attempt('write call message (build 62 rules)', () => D.push(D.ref(db, `${base}/sig/${uid}`), { f: uid, d: '{"t":"h"}', at: D.serverTimestamp() }));
+      // (helper/mp) clean up exactly what this check wrote, one by one, each by its owner (the full rules rightly refuse
+      //  removing the whole room). The whole inbox goes, so call messages left by earlier checks of this device go too;
+      //  the player, the voice switch and the block are one each, so an earlier check's are the same ones.
+      const gone = []; for (const [what, path] of [['talking', `${base}/voice/${uid}`], ['call messages', `${base}/sig/${uid}`], ['block', `${base}/objects/b0`], ['player', me]]) { try { await D.remove(D.ref(db, path)); } catch (e) { gone.push(what + ' (' + (e.code || 'error') + ')'); } }
+      show(gone.length ? 'clean up: could not remove ' + gone.join(', ') : 'clean up: allowed (everything this check wrote is removed again)');
     }
   } catch (e) { show('check failed: ' + (e.code || short(e.message))); }
   show('done — a grown-up can read these lines to the developer');

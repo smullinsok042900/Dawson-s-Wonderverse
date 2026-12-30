@@ -219,7 +219,7 @@ export function initFriends(G, api) {
     const k = plush(r, bunnySpec({ scale: 1.15 }), { lightEyes: true, lid: '#fbf7f4', iris: '#8a6ad0', lidOpen: .9, furShells: 8, furLength: .02, furDensity: 260, // build 15: a real bunny shape
       accessories: (B, at) => { const beret = new THREE.Mesh(new THREE.SphereGeometry(.17, 32, 16), fabricMat('#ff4f9a')); beret.scale.set(1.2, .36, 1.2); beret.rotation.z = -.25; at(B.head, beret, .05, 1.37, 0); at(B.head, ball(M('#ff4f9a'), .025, 0, 0, 0), .08, 1.43, 0);
         const brush = new THREE.Group(); const h = new THREE.Mesh(new THREE.CylinderGeometry(.025, .03, .55, 8), M('#b06a32')); h.position.y = .2; brush.add(h); brush.add(ball(M('#3d9bff'), .055, 0, .5, 0, 1, 1.4, 1)); brush.rotation.z = -.3; at(B.handL, brush, .25, .7, .16); } });
-    return { head: k.B.head, arm: k.B.armL, tick: k.tick, B: k.B };
+    k.B.armL.rotation.z = .2; return { head: k.B.head, arm: k.B.armR, armS: -1, tick: k.tick, B: k.B }; // (animation pass 4: it waves with its free hand; the hand that holds something stays still, so the thing it holds no longer swings through its face)
   }, c => { api.paintStamp(); Sound.tone(600, .2, 'sine', .05, 1.4); burst(c.x, 1.6, c.z, ['#ff4f9a', '#3d9bff', '#ffd23f'], 14, 2); }, 'painter', 'The painter bunny paints a picture for you!');
   // Drummer Frog (end of the studio)
   critter('frog', 89.6, 0, -2.4, r => {
@@ -249,7 +249,7 @@ export function initFriends(G, api) {
     const k = plush(r, bipedSpec({ scale: 1.05, body: '#b07a4a', belly: '#f0d0a8', muzzle: '#f0d0a8', ears: 'small', snout: .02, teeth: true, tail: 'paddle', iris: '#a06a32' }), { lightEyes: true, lid: '#b07a4a', iris: '#a06a32',
       accessories: (B, at) => { const hat = new THREE.Mesh(new THREE.SphereGeometry(.3, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), M('#ffd23f', { r: .3 })); at(B.head, hat, 0, 1.4, 0); const brim = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .03, 24), M('#ffd23f', { r: .3 })); at(B.head, brim, 0, 1.41, .04);
         const blk = new THREE.Mesh(new THREE.BoxGeometry(.28, .28, .28), M('#ff4f9a')); at(B.handL, blk, .45, .8, .16); } });
-    return { head: k.B.head, arm: k.B.armL, tick: k.tick, B: k.B };
+    k.B.armL.rotation.z = .2; return { head: k.B.head, arm: k.B.armR, armS: -1, tick: k.tick, B: k.B }; // (animation pass 4: it waves with its free hand; the hand that holds something stays still, so the thing it holds no longer swings through its face)
   }, c => { Sound.tone(500, .1, 'square', .03, 1); burst(c.x, 1.6, c.z, ['#ff4f9a', '#ffd23f', '#3d9bff'], 12, 2); }, 'beaver', 'The builder beaver says: build something!');
   critter('unicorn', 240, 0, -2.4, r => {
     const k = plush(r, quadSpec({ scale: 1.15, body: '#ffffff', belly: '#fff4fa', snoutCol: '#ffd6ea', hoof: '#c9a6ff', horn: '#ffd84a', tail: 'none', legLen: .55, iris: '#7a3fd0' }), { lightEyes: true, lid: '#ffffff', iris: '#7a3fd0',
@@ -281,7 +281,7 @@ export function initFriends(G, api) {
     const k = plush(r, foxSpec({ scale: 1.25 }), { lightEyes: true, lid: '#e2692a', iris: '#e0901a', lidOpen: .78, furShells: 10, furLength: .022, furDensity: 260,
       accessories: (B, at) => { const cap = new THREE.Mesh(new THREE.SphereGeometry(.17, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), capMat()); cap.scale.set(1.05, .7, 1.1); at(B.head, cap, 0, 1.7, .08); const brim = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .012, 24, 1, false, -Math.PI / 2, Math.PI), capMat()); brim.rotation.y = Math.PI; at(B.head, brim, 0, 1.67, .25);
         const wrench = new THREE.Group(); const sh = new THREE.Mesh(new THREE.BoxGeometry(.035, .32, .02), metalMat()); sh.position.y = .12; wrench.add(sh); const hd = new THREE.Mesh(new THREE.TorusGeometry(.04, .014, 8, 16, 4.5), metalMat()); hd.position.y = .3; wrench.add(hd); at(B.handL, wrench, .2 * 1.25, .6 * 1.25, .17 * 1.25); } });
-    return { head: k.B.head, arm: k.B.armL, tick: k.tick, B: k.B };
+    k.B.armL.rotation.z = .2; return { head: k.B.head, arm: k.B.armR, armS: -1, tick: k.tick, B: k.B }; // (animation pass 4: it waves with its free hand; the hand that holds something stays still, so the thing it holds no longer swings through its face)
   }, c => { Sound.tone(700, .08, 'square', .03, 1); Sound.tone(900, .08, 'square', .03, 1, .1); burst(c.x, 1.6, c.z, ['#ff9a5a', '#fff'], 10, 2); }, 'fox', 'The mechanic fox fixed up your kart!');
 
   // =================== balloons that float with you (up to 6) ===================
@@ -341,10 +341,14 @@ export function initFriends(G, api) {
       if (near && !c.greeted) { c.greeted = true; say(c, '👋😊'); }
       const p = c.parts, a = c.act;
       if (c.kind === 'snail') { c.x += (c.dir || (c.dir = 1)) * dt * .25; if (c.x > 254 || c.x < 249.5) c.dir *= -1; c.root.position.x = c.x; c.root.scale.x = c.dir > 0 ? 1 : -1; if (p.body) p.body.scale.setScalar(a > 0 ? Math.max(.05, 1 - Math.sin(a / 1.6 * Math.PI)) : 1); c.root.position.y = c.y + Math.abs(Math.sin(c.t * 2)) * .03; }
-      if (p.arm) p.arm.rotation.z = c.near > .5 || a > 0 ? 1.8 + Math.sin(c.t * 12) * .5 : .2;
+      // (animation pass 4) a real hello: when she arrives the arm swings up, waves a few times and comes back down by itself (it
+      //  used to jump straight up and wave without stopping for as long as she stood near); a tap waves again
+      { const isNear = c.near > .5; if (isNear && !c.wasNear) { c.wv = 1.7; G.helloBack && G.helloBack(); /* and her own friend waves back, if she stops to say hello */ } c.wasNear = isNear; c.wv = Math.max(0, (c.wv || 0) - dt);
+        const ww = c.ww = (c.ww || 0) + ((c.wv > 0 || a > 0 ? 1 : 0) - (c.ww || 0)) * (1 - Math.exp(-dt * 9));
+        if (p.arm) p.arm.rotation.z = (p.armS || 1) * (.2 + ww * (1.6 + Math.sin(c.t * 12) * .5 * ww)); }
       if (p.head) p.head.rotation.z = Math.sin(c.t * 1.5) * .08;
       if (p.tick) p.tick(dt, c.t, c.near > .5 || a > 0);
-      if (c.kind === 'owl' && p.eyes) p.eyes.forEach(e => { e.scale.y = c.near > .5 || a > 0 ? 1 : .12; });
+      if (c.kind === 'owl' && p.eyes) { const to = c.near > .5 || a > 0 ? 1 : .12, k = 1 - Math.exp(-dt * 7); for (let i = 0; i < p.eyes.length; i++) { const e = p.eyes[i]; e.scale.y += (to - e.scale.y) * k; } } // (animation pass 4: the sleepy owl opens and closes its eyes over a few frames)
       if (c.kind === 'frog' && p.drumTop) p.drumTop.position.y = .57 - (a > 0 ? Math.abs(Math.sin(a * 22)) * .05 : 0);
       if (c.kind === 'bear') p.bunch.position.y = 2.6 + Math.sin(c.t * 1.6) * .08;
     }

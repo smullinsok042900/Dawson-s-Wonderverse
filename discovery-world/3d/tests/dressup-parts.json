@@ -1,0 +1,6 @@
+{ "parts": [
+  { "FRIENDS": "pip,zuzu,jelly,sprout" },
+  { "FRIENDS": "puffle,luna,bloop,zip" },
+  { "FRIENDS": "glimmer,pompom,bibble,cosmo" },
+  { "PART": "rest" }
+] }

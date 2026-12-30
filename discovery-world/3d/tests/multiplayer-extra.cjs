@@ -92,6 +92,21 @@ let pass = 0, fail = 0; const check = (name, ok, info = '') => { console.log(`${
     // ---- back to Earth, both sail out: each sees the other in a boat, and the states fit the rules
     for (const p of [A, B]) await p.evaluate(() => __DDW3.G.space.goHome());
     await until(A, () => __DDW3.player.layer === '', null, 60000); await until(B, () => __DDW3.player.layer === '', null, 60000);
+    // ---- RIDES TOGETHER (helper/mp): B gets on with the real 🐾; A, standing by, sees B on the same carousel horse of A's
+    //  own carousel, in B's own kart, and flying the sky whale
+    const tp = (p, x, y = 0) => p.evaluate(([x, y]) => { __DDW3.teleport(x, y); }, [x, y]);
+    await tp(A, 138); await tp(B, 144); await until(B, () => !!__DDW3.G.interact.find(i => i.disc === 'carousel' || Math.abs(i.x - 144) < .5), null, 60000);
+    await B.keyboard.press('e'); const onC = await until(B, () => __DDW3.player.ride && __DDW3.player.ride.type === 'carousel', null, 20000);
+    const hi = onC ? await B.evaluate(() => __DDW3.player.ride.i) : -1;
+    check('B rides the carousel (🐾): A sees B sitting on that same horse of A\'s carousel', onC && await until(A, ([id, i]) => { const o = __DDW3.G.mp.others.get(id); if (!o || !o.model || !o.model.root.visible) return false; const V = new o.model.root.position.constructor(); __DDW3.G.carousel.mounts[i].seat.getWorldPosition(V); return V.distanceTo(o.model.root.position) < .3; }, [idB, hi], 30000), JSON.stringify({ onC, hi, f: await friend(A, idB) }));
+    const kx = await B.evaluate(() => { const k = __DDW3.G.interact.find(i => i.disc === 'kart'); return k ? k.x : null; });
+    await tp(A, kx - 4); await tp(B, kx); await B.keyboard.press('e'); const inK = await until(B, () => __DDW3.player.ride && __DDW3.player.ride.type === 'kart', null, 20000);
+    check('B drives a kart (🐾): A sees B in a kart of B\'s own design, under B as B goes', inK && await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && o.rideM && o.rideM.visible && /^!k/.test(o.rideKey) && Math.hypot(o.rideM.position.x - o.model.root.position.x, o.rideM.position.z - o.model.root.position.z) < .5 && Math.abs(o.rideM.position.y - (o.model.root.position.y - .5)) < .3; }, idB, 30000), JSON.stringify({ inK, f: await friend(A, idB) }));
+    await B.keyboard.press('e'); await until(B, () => !__DDW3.player.ride, null, 20000);
+    check('…B parks (🐾): A\'s kart under B goes away again', await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && !o.rideM; }, idB, 30000));
+    const wy = await B.evaluate(() => __DDW3.G.whale.y - 1.9); await tp(A, 50); await tp(B, 56, wy); await until(B, () => !!__DDW3.G.interact.find(i => i.disc === 'whale'), null, 60000);
+    await B.keyboard.press('e'); const onW = await until(B, () => __DDW3.player.ride && __DDW3.player.ride.type === 'whale', null, 20000);
+    check('B rides the sky whale (🐾): A sees a whale under B', onW && await until(A, id => { const o = __DDW3.G.mp.others.get(id); return o && o.model && o.model.root.visible && o.rideM && o.rideM.visible && o.rideKey === '!w' && Math.abs(o.rideM.position.y - (o.model.root.position.y - 1.55)) < .1; }, idB, 30000), JSON.stringify({ onW, f: await friend(A, idB) }));
     // ---- INSIDE TOGETHER: both go into the igloo with the real 🐾 at its round door, B walks in with ▶: A sees B inside,
     //  where B stands (the rooms lie west of x = -2000, past the database's limit: they are sent 5000 m nearer, '<')
     for (const p of [A, B]) await p.evaluate(() => __DDW3.teleport(-380));

@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 305 — A PAINTED SKY, FRIENDS THAT WAVE, BUTTONS FOR SMALL HANDS
+
+Put together from five slices on build 304, each written by its own helper; the notes with every number are in the HELPER_*_NOTES.md files.
+- **Sky and meadow** (`src/earth-sky.js`, `src/nature.js`): one picture painted at loading in place of the computed gradient; clouds, horizon glow, a rainbow that drifts in during the first minutes; flowers painted into the lawn's own tile (same size, same draw calls).
+- **Friends notice her** (`src/boing.js`, `src/life.js`, `src/planet-life.js`, `src/critterkit.js`, `src/friends.js`, `src/creatures.js`): hello hop, a wave that ends by itself, her friend waves back only while she stands still and stops the moment she moves; whatever she taps squashes, springs up and wobbles to rest. Friends that hold something wave with the free hand (brush, block and wrench used to swing through their faces).
+- **Touch controls** (`src/main.js`, `src/style.css`): one big arrow pad; every control follows its own finger; empty ground needs a real tap (lifted within a second, moved less than 18 px); near misses search rings of 14, 28 and 44 px from the inside out; buttons in panels at least 56 px (paint colours and blocks 48). The paint colours sit in two rows of five between the pad and the round buttons (made bigger, they first wrapped over the picture she paints; the full game test caught it, and `tests/panel-buttons.cjs` now checks that they never cover the picture, her or the controls). Two old bugs found on the way: 81 pets in a list that could not scroll, and four map pictures off the screen on two Android sizes. The devices check changed with the pets list: a real finger slides it and every tile must come fully into view.
+- **Play Together** (`src/multiplayer.js`): the ride is one more word in what a friend sends (older games skip it, no change to the database rules); up to seven quiet tries to get back into the room after a reload (it was one). `?mpcheck` cleans up what it wrote and calls a private room list good.
+- **Tests:** `tests/dressup.cjs` runs in four parts (`--parts`), with every check kept; it took over 30 minutes because its no-drawing switch never reached the page.
+
+### Tests of the final build 305
+- Tests (desktop, software rendering): full smoke test alone 350/350; `multiplayer.cjs` alone 21/21; `rocket-together` alone passed;
+  node tests 260/260; all 42 feature tests passed. The first full smoke run had 347/350: the bigger paint colours lay over
+  the picture; fixed, then run again from the start. The last two changes (the sky dome's triangles, where the colours
+  sit) came after most feature tests, the speed runs and `multiplayer.cjs`; the five tests they could touch (panel-buttons,
+  touch-controls at both sizes, devices, animation-friends) ran again on the final file. `multiverse` failed once: she had walked past the line, but the test compared a rounded position
+  with it; it compares the exact one now, with the same line. Speed: see PERFORMANCE_LOG.md. Nothing here was tried on an iPhone.
+- A cheaper sky dome (32 x 24 parts in place of 48 x 40) was tried and taken back: the glow and the rainbow vanished and
+  the clouds became spikes. No test saw it, the before and after pictures did.
+
 ## Checkpoint: build 304 — FRIENDS SIDE BY SIDE, AN EASIER DRESS-UP MENU, A START OVER NO TAPS CAN SET OFF
 - Three finished slices on top of build 303, together so that they need one full test run.
 

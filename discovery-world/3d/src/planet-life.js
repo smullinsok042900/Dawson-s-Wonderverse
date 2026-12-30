@@ -10,6 +10,7 @@
 // and freed with it; only creatures near the camera move (a few per frame); nothing is sent between phones.
 // ===================================================================
 import * as THREE from 'three';
+import { HAPPY, HH, happyHop } from './life.js';
 import { makeBatch, shinyMat, lifeMat } from './spacekit.js';
 import { CHALK_FRIENDS } from './chalk-friends.js';
 import { MARKER_FRIENDS } from './marker-friends.js';
@@ -375,6 +376,19 @@ export function animate(kind, g, t, moving) {
   if (sp.move === 'float') body.rotation.z = Math.sin(t * 1.6 + ph) * .12;
 }
 
+// (animation pass 3) a spin that speeds up, turns `total` radians (whole turns) and slows to a stop, over D seconds; tau: time
+// since it began. Twirls and spins used to turn at one speed and stop dead part-way round, then snap back to where they faced.
+const TAU = Math.PI * 2;
+function spinAngle(tau, D, total) {
+  const a = Math.min(.12, D * .1), b = Math.min(.6, D * .4), w = total / (D - a / 2 - b / 2);
+  return tau < a ? w * tau * tau / (2 * a) : tau < D - b ? w * (tau - a / 2) : total - w * Math.max(0, D - tau) ** 2 / (2 * b);
+}
+// a new twirl or spin (or a longer one while turning): from where it is now, round to the next whole turn after about `speed`
+// radians per second for its length
+function startSpin(o, D, speed) { o.D = D; o.from = (o.off || 0) % TAU; o.tot = Math.ceil((o.from + Math.max(1, Math.round(D * speed / TAU)) * TAU) / TAU) * TAU - o.from; }
+const BIG_V = 11.5, BIG_G = 41; // a bouncer's big leap: take-off speed and pull-down (1.6 m high, about half a second)
+const squashBody = (body, s) => { body.scale.y *= s; const w = 1 / Math.sqrt(s); body.scale.x *= w; body.scale.z *= w; };
+
 // ---------- creatures living on a planet (called from that planet's builder: built and freed with it) ----------
 // spots: [[kind, x, z], ...] (x from the planet's start). k: the planet kit (add, U, tapIt, say, Sound, P, G, api, X, ground)
 export function populate(k, spots) {
@@ -451,26 +465,57 @@ export function populate(k, spots) {
     for (const c of list) {
       if (c.gone) continue; const far = Math.abs(c.x - P.x) > 45 || P.layer !== (k.layer ?? 'space'); c.g.visible = !far; if (far) continue;
       const sp = c.sp, near = Math.abs(P.x - c.x) < 4 && Math.abs(P.y - (c.g.position.y)) < 3;
-      if (near && !c.greeted && !bubbleBusy()) { c.greeted = true; /* (build 205: a friend's hello waits until the speech bubble is free: it no longer covers the words of a friend she just tapped) */ c.act = Math.max(c.act, .8); k.say(sp.pet ? `${sp.emoji || '💖'} ${sp.name} waves at you! Tap to make friends!` : `👋 ${sp.name}: ${sp.voice}`, false); }
+      if (near && !c.greeted && !bubbleBusy()) { c.greeted = true; /* (build 205: a friend's hello waits until the speech bubble is free: it no longer covers the words of a friend she just tapped) */ k.say(sp.pet ? `${sp.emoji || '💖'} ${sp.name} waves at you! Tap to make friends!` : `👋 ${sp.name}: ${sp.voice}`, false); }
       if (!near && Math.abs(P.x - c.x) > 10) c.greeted = false;
+      // (animation pass 3) she comes near: a happy double hop, once each time she arrives (it used to be a jerky wiggle with the hello)
+      if (near && !c.met) { c.met = true; if (!(c.act > 0) && !(c.twirl > 0) && !(c.hideT > 0)) c.hap = HAPPY; } else if (!near && Math.abs(P.x - c.x) > 6) c.met = false;
       c.act = Math.max(0, c.act - dt); c.run = Math.max(0, (c.run || 0) - dt);
       // wander: pick a new spot near home now and then (or run / lead when asked)
       if (!c.run && !c.lead && (c.rest -= dt) < 0) { c.rest = 2 + Math.random() * 4; c.tx = c.x0 + (Math.random() - .5) * 2 * sp.r; c.tz = c.z0 + (Math.random() - .5) * .8; }
       if (c.lead && Math.abs(c.x - c.tx) < .4 && Math.abs(P.x - c.x) < 4) { c.lead = null; c.x0 = c.x; }
       const dx = c.tx - c.x, dz = c.tz - c.z, d = Math.hypot(dx, dz), v = sp.v * (c.run ? 2.5 : 1), moving = d > .15 && sp.move !== 'none';
       if (moving) { const s = Math.min(d, v * dt) / d; c.x += dx * s; c.z += dz * s; }
-      const face = near && !moving ? Math.atan2(P.x - c.x, 2.5 - c.z) : moving ? Math.atan2(dx, dz) : c.yaw ?? 0; c.yaw = (c.yaw ?? 0) + (((face - (c.yaw ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * (1 - Math.exp(-dt * 5));
-      const g = c.g; g.position.set(c.x, gY(c.x, c.z), c.z); g.rotation.y = c.yaw;
+      // (animation pass 3) resting, it looks around: it faces the front, glances to one side, holds, glances back, sometimes
+      // with a little curious tilt (it used to stand frozen facing wherever its last step went)
+      const g = c.g, body = g.userData.body, resting = !near && !moving && !(c.twirl > 0) && !(c.spin > 0) && !(c.orbit > 0) && !(c.act > 0) && !(c.copy > 0);
+      if (resting && (c.glT = (c.glT ?? Math.random() * 2) - dt) <= 0) { c.glT = 1.2 + Math.random() * 2.8; const r = Math.random(); c.gl = r < .35 ? 0 : (r < .675 ? -1 : 1) * (.35 + Math.random() * .5); c.tl = Math.random() < .3 ? (Math.random() < .5 ? -.07 : .07) : 0; }
+      const face = near && !moving ? Math.atan2(P.x - c.x, 2.5 - c.z) : moving ? Math.atan2(dx, dz) : resting ? c.gl || 0 : c.yaw ?? 0; c.yaw = (c.yaw ?? 0) + (((face - (c.yaw ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * (1 - Math.exp(-dt * 5));
+      g.position.set(c.x, gY(c.x, c.z), c.z); g.rotation.y = c.yaw;
       animate(c.kind, g, t, moving);
-      if (sp.move === 'bounce') { const hb = c.bounceBig > 0 ? 1.6 : .25; if (c.bounceBig > 0) c.bounceBig -= dt; g.userData.body.position.y = Math.abs(Math.sin(t * (c.bounceBig > 0 ? 4 : 6))) * hb; if (c.bounceBig > 0 && P.vy > 3 && near) { c.bounceBig = 2.2; } }
+      // (animation pass 4) a bouncer's BIG BOUNCE is a real leap: it takes off at once from wherever its little bounce is, flies up
+      //  1.6 m and comes down like a ball, squashes on each landing and stretches while it moves fast, and after the last leap it
+      //  lands before its little bounce goes on (the height and the speed used to switch in one frame, so it jumped into the air
+      //  and, at the end, back down)
+      if (sp.move === 'bounce') { const big = c.bounceBig > 0; if (big) c.bounceBig -= dt;
+        if (big && !c.bbOn) { c.bbOn = true; c.bbY = body.position.y > 0 && body.position.y < .3 ? body.position.y : 0; c.bbV = BIG_V; }
+        if (c.bbOn) { c.bbY += c.bbV * dt - .5 * BIG_G * dt * dt; c.bbV -= BIG_G * dt; if (c.bbY <= 0) { c.bbY = 0; c.bbL = .16; if (big) c.bbV = BIG_V; else { c.bbOn = false; c.bbV = 0; c.bbP = 0; } } }
+        else c.bbP = ((c.bbP ?? t * 6) + dt * 6) % Math.PI;
+        body.position.y = c.bbOn ? c.bbY : Math.sin(c.bbP) * .25;
+        const st = c.bbS = (c.bbS ?? 0) + ((c.bbOn ? Math.min(1, Math.abs(c.bbV) / BIG_V) : 0) - (c.bbS ?? 0)) * (1 - Math.exp(-dt * 25)); c.bbL = Math.max(0, (c.bbL || 0) - dt);
+        if (st > .01 || c.bbL > 0) squashBody(body, (1 + .08 * st) * (1 - .2 * Math.sin(Math.PI * (1 - c.bbL / .16)) * (c.bbL > 0 ? 1 : 0)));
+        if (c.bounceBig > 0 && P.vy > 3 && near) { c.bounceBig = 2.2; } }
       if (c.band > 0) { c.band -= dt; if (near && P.vy > 3 && !c.beat) { c.beat = 1; if (c.kind === 'ringo') { c.twirl = 1.2; k.Sound.tone(520 + Math.random() * 200, .12, 'sine', .07, 1); } else k.Sound.tone(130 + Math.random() * 60, .12, 'triangle', .09, .5); c.act = .4; /* (Ringo twirls along; Bongo drums) */ k.api.burst(c.x, 1, c.z + .3, ['#ffd23f', '#ffffff'], 6, 1.2); } if (P.vy <= 0) c.beat = 0; } /* (Bongo drums along to her jumps) */
       if (c.copy > 0) { c.copy -= dt; if (Math.abs(P.x - c.x0) < 8) { const r = sp.copyRange ?? Infinity; c.tx = c.x0 + Math.max(-r, Math.min(r, -(P.x - c.x0) * .6)); c.rest = 1; } if (P.vy > 3 && !c.hopd) { c.hopd = 1; c.act = .5; } if (P.vy <= 0) c.hopd = 0; } /* (Mo copies her: mirrored walking, jumping when she jumps) */
-      if (c.spin > 0) { c.spin -= dt; g.userData.body.rotation.z = (2 - c.spin) * 8; } else if (c.kind === 'sunny') g.userData.body.rotation.z = Math.sin(t * 1.2) * .08;
+      // the little wave when she is near fades in and out (it used to stop wherever it was, leaving the creature tipped)
+      c.wv = (c.wv ?? 0) + ((near && !(c.act > 0) ? 1 : 0) - (c.wv ?? 0)) * (1 - Math.exp(-dt * 6)); c.tlE = (c.tlE ?? 0) + ((resting ? c.tl || 0 : 0) - (c.tlE ?? 0)) * (1 - Math.exp(-dt * 4));
+      const S = c.spinS ??= {}; if (c.spin > (c.spP ?? 0)) startSpin(S, c.spin, 8);
+      if (c.spin > 0) { c.spin -= dt; S.off = S.from + spinAngle(Math.min(S.D, S.D - c.spin), S.D, S.tot); body.rotation.z = S.off; if (c.spin <= 0) S.off = 0; }
+      else { const z0 = c.kind === 'sunny' ? Math.sin(t * 1.2) * .08 : sp.move === 'float' ? body.rotation.z : 0; body.rotation.z = z0 * (1 - c.wv) + Math.sin(t * 9) * .1 * c.wv + c.tlE; }
+      c.spP = c.spin;
       if (c.hideT > 0) { c.hideT -= dt; g.visible = c.hideT <= 0; if (c.hideT <= 0) { k.api.burst(c.x, .5, c.z, ['#f4d8ff', '#ffffff'], 18, 2); k.say('🎉 Here I am!', false); c.act = 1; } } /* (Puffo's hide-and-seek) */
       if (c.orbit > 0) { c.orbit -= dt; const a = t * 2.2; c.tx = P.x + Math.cos(a) * 2.2; c.tz = Math.min(-1.2, (P.z || 0) - 1.8 + Math.sin(a) * .8); c.run = .3; c.rest = 1; if (Math.random() < dt * 3) k.api.burst(c.x, .3, c.z, ['#c9a6ff', '#ffffff'], 2, .6); } /* (Dot dances round her, like Charon round Pluto) */
-      if (c.twirl > 0) { c.twirl -= dt; g.rotation.y = c.yaw + (2.5 - c.twirl) * 12; } /* (a spin) */
-      if (c.act > 0) { g.userData.body.position.y += Math.abs(Math.sin(c.act * 9)) * .35; g.rotation.y += Math.sin(c.act * 14) * .4; } // (a happy wiggle and hop)
-      else if (near) g.userData.body.rotation.z = Math.sin(t * 9) * .1; // (a little wave)
+      const W = c.twS ??= {}; if (c.twirl > (c.twP ?? 0)) startSpin(W, c.twirl, 12);
+      if (c.twirl > 0) { c.twirl -= dt; W.off = W.from + spinAngle(Math.min(W.D, W.D - c.twirl), W.D, W.tot); g.rotation.y = c.yaw + W.off; if (c.twirl <= 0) W.off = 0; } /* (a spin: it speeds up, goes round whole turns and slows to a stop facing the way it began) */
+      c.twP = c.twirl;
+      // (animation pass 3) a tap or a beat: bounces that start from the ground, squash softly on each landing, wiggle, and fade
+      // out (it used to start part-way into a bounce and a wiggle, jumping in one frame)
+      if (c.act > 0 || c.actF > .02) { // (it goes on for the few frames the fade needs after the reaction's time is up, so the last bounce comes down to the ground)
+        c.actK = (c.actK || 0) + dt; c.actF = (c.actF || 0) + (Math.max(0, Math.min(1, c.act / .25)) - (c.actF || 0)) * (1 - Math.exp(-dt * 14));
+        const u = (c.actK / .34) % 1, F = c.actF, edge = Math.max(0, 1 - Math.min(u, 1 - u) / .15);
+        body.position.y += Math.sin(Math.PI * u) * .33 * F; g.rotation.y += Math.sin(c.actK * 14) * .3 * F;
+        squashBody(body, 1 + F * (.07 * Math.sin(Math.PI * u) - .12 * Math.min(1, c.actK / .08) * edge * edge));
+      } else { c.actK = 0; c.actF = 0; }
+      if (c.hap > 0) { c.hap = Math.max(0, c.hap - dt); happyHop(HAPPY - c.hap, .3); body.position.y += HH.y; squashBody(body, HH.s); }
     }
   });
   return list;

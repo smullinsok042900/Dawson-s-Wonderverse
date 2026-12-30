@@ -18,7 +18,8 @@ const eventOk = e => !!e && (e.t === 'wave' || e.t === 'bubble') && Object.keys(
 const objOk = o => o == null || (typeof o === 'object' && ['b', 's', 'x'].includes(o.t) && Object.keys(o).every(k => ['t', 'i', 'v', 'segs', 'by', 'at'].includes(k)) && (o.t !== 'b' || (num(o.i, -1, 200) && num(o.v, -2, 11))));
 function start(port = 8787, opts = {}) {
   let relay; const LAT = opts.latency || 0, STRICT = !!opts.strict; const no = what => { relay.rejected = (relay.rejected || 0) + 1; (relay.rejections = relay.rejections || []).push(what); }; /* (build 100: an optional network delay, in ms, for each message) */
-  const wss = new WebSocketServer({ port }), rooms = new Map();
+  // (helper/mp) relay.refuse = n: the next n connections are turned away (a phone that cannot reach the room yet)
+  const wss = new WebSocketServer({ port, verifyClient: () => { if (relay && relay.refuse > 0) { relay.refuse--; relay.refused = (relay.refused || 0) + 1; return false; } return true; } }), rooms = new Map();
   wss.on('connection', ws0 => { let room = null, id = null; const ws = LAT ? { send: m => setTimeout(() => { try { ws0.send(m); } catch (e) { } }, LAT * (.6 + Math.random() * .8)) } : ws0;
     const here = () => rooms.get(room) || new Map();
     const others = () => [...here().entries()].filter(([k]) => k !== id);

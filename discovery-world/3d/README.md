@@ -12,6 +12,15 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 305: a painted sky, friends that wave hello, and buttons made for small hands
+
+- **The sky on Earth is a painted picture:** fluffy clouds with pink and peach undersides, a warm glow at the horizon, and a rainbow that drifts into view now and then. Sparkles are little stars.
+- **Flowers in the grass:** daisies, buttercups, pink and blue flowers on every lawn.
+- **Friends notice her:** when she walks up they hop, wave and look at her, and her own friend waves back when she stands still. Everything she taps wobbles like jelly.
+- **Easier controls:** the arrows are one big forgiving button, every finger is followed by itself, a near miss reaches the nearest thing, and a resting hand never sends her walking. Buttons inside the panels are bigger, and all 81 pets can now be reached by sliding the list.
+- **Playing together:** a friend on the kart, the sky whale or the carousel is seen on it. After an update of the game she goes back into her room by herself, also on a slow phone.
+- **For the grown-ups:** the Performance Test (⚙️) now has a "Start-up parts" line that says where the time goes when the game opens.
+
 ## 3D build 304: friends that stand beside each other, an easier dress-up menu, and a Start over no taps can set off
 
 - **Friends and pets no longer stand inside each other.** Everyone who follows her shares one line-up: each gets the room of its real size, beside the arrow pad, never inside her. Their speech bubbles take turns.
