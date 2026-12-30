@@ -4,6 +4,11 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 304, friends side by side, dress-up menu, hold to erase (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 303, 2 runs per place, one in each order; no spot flagged slower: seaside −0.2 %, Upside-Down +0.2 %,
+  Mercury −0.9 %, Moon +2.2 %, Venus −4.1 %, Pluto +0.4 %; draw calls the same (±1).
+- The line-up for 21 followers costs 0.6 microseconds a frame in node and makes no objects.
+
 ## Build 303, swimming, rocket, sky dive, dress-up, matte rock (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 302, 2 runs per place, one in each order: seaside −0.2 %, Moon −2.9 %, Mars −2.3 %, Venus +2.8 %,
   Pluto −1.6 %, Neptune +2.6 %; draw calls the same (±1). Differences of about 3 % are the machine (the same file against itself: −2.6 %).

@@ -45,7 +45,9 @@ Put together from five slices on build 304, each written by its own helper; the 
   only the menu, these two and the ✔ show.
 
 ### Tests of the final build 304
-- Tests: RESULTS304
+- Tests (desktop, software rendering): full smoke test alone 350/350; `multiplayer.cjs` alone 20/20; `rocket-together` alone passed;
+  node tests 244/244; all 27 feature tests passed; `tools/overlap-audit.mjs --check`: no new overlaps. Speed: see
+  PERFORMANCE_LOG.md. Nothing here was tried on an iPhone.
 
 ## Checkpoint: build 303 — SWIMMING, A LIVING ROCKET, A SKY DIVE THAT LISTENS, MORE DRESS-UP
 - Five finished slices (four made as builds 296 to 299, never published, and the sky-dive fix) on top of build 302, together so that they need one full test run.
