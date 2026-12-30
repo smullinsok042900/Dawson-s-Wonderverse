@@ -79,6 +79,14 @@ async function run(b, size) {
   await p.evaluate(() => { const g = __DDW3.G.paint; __DDW3.teleport((g.x1 + g.x2) / 2); });
   await p.waitForFunction(() => document.getElementById('paintTools').classList.contains('show'), null, { timeout: 30000 }).catch(() => {}); await sleep(600);
   await look('paint colours', '#paintTools', '.swatch, button');
+  // (build 305) the colours must never cover what she paints or herself, nor touch the pad and the round buttons
+  const clear = async (label, pts) => { const r = await p.evaluate(pts => { const D = __DDW3, P = D.player, bad = [];
+    for (const [n, x, y, z] of [...pts, ['her feet', P.x, P.y + .15, P.z], ['her head', P.x, P.y + 1.5, P.z]]) { const s = D.toScreen(x, y, z), e = s.x > 0 && s.x < innerWidth && s.y > 0 && s.y < innerHeight && document.elementFromPoint(s.x, s.y); if (e && e.closest('#paintTools')) bad.push(n); }
+    const a = document.getElementById('paintTools').getBoundingClientRect(); for (const q of ['.dpad', '#jumpBtn', '#pawBtn']) { const e = document.querySelector(q); if (!e) { bad.push('no ' + q); continue; } const b = e.getBoundingClientRect(); if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) bad.push('on ' + q); }
+    return bad; }, pts); check(!r.length, `${name} ${label}: the paint colours cover neither the picture, nor her, nor the controls`, r); };
+  await clear('paint wall', [['wall left', 57.5, 2, -3.2], ['wall right', 63, 2.9, -3.2], ['wall middle', 60.2, 1.6, -3.2]]);
+  await p.evaluate(() => __DDW3.teleport(229.6)); await sleep(2500);
+  await clear('colouring pictures', [[227.4, 'castle'], [233.6, 'butterfly']].flatMap(([x, n]) => [-2.1, 0, 2.1].flatMap(dx => [1.2, 2.75, 4.3].map(y => [`${n} ${dx},${y}`, x + dx, y, -2.3]))));
   await p.evaluate(() => __DDW3.teleport(208.4 + 6)); // (the block wall: meadow.js BUILD.x0 + half its width)
   await p.waitForFunction(() => document.getElementById('buildTools').classList.contains('show'), null, { timeout: 30000 }).catch(() => {}); await sleep(600);
   await look('building blocks', '#buildTools', '.blk, button');
