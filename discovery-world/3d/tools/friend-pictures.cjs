@@ -1,7 +1,7 @@
 // THE FRIENDS' LITTLE PICTURES (start screen, dress-up, loading screen), drawn once here and put into the game by build.mjs.
 // Every phone used to draw them itself on its first visit: 6 to 7 seconds before Play worked, and more behind the start
-// screen (desktop, software rendering, slowed 4x). build.mjs runs this by itself when a friend's looks
-// changed or a friend was added (tools/friend-mark.mjs) and a browser can be had:  NODE_PATH=$(npm root -g) node build.mjs
+// screen (desktop, software rendering, slowed 4x). When a friend's looks changed or a friend was added
+// (tools/friend-mark.mjs), build.mjs leaves the old ones out and says so; this makes them again:  DDW_BAKE=1 NODE_PATH=$(npm root -g) node build.mjs
 // It opens the built game and has it draw them with its own code, each friend at the same moment of its little idle movement (MOMENT: one at which
 // no hand, star or blink is in front of a face), so the same friends always give the same pictures. Kept as WebP. `--try` only shows other moments.
 const { chromium } = require('playwright'); const path = require('node:path'), fs = require('node:fs'); const HERE = path.resolve(__dirname, '..'), MOMENT = .15;

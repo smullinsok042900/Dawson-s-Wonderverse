@@ -13,6 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const UG_F = -6;
 
 (async () => {
+  if (!process.env.DDW3_TEST_URL) { const bad = await (await import('./shipped-page.mjs')).shippedPage(); check("the page is fit to ship: every friend's picture as they look now, one build number", !bad.length, bad.join('; ')); } // (start-up)
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const contextOptions = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
   let ctx = await browser.newContext(contextOptions);

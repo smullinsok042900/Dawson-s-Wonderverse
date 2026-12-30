@@ -12,12 +12,12 @@ const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 // (start-up) the page names its build too (<meta name="ddw-build">), so the offline helper sw.js knows which build its saved copy is
 const buildNo = (readFileSync('src/main.js', 'utf8').match(/const GAME_BUILD = '([^']+)'/) || [])[1] || '0';
 const page = pics => readFileSync('src/index.template.html', 'utf8').replace('__DDW_BUILD__', buildNo).replace('/*__CSS__*/', () => readFileSync('src/style.css', 'utf8')).replace('/*__FRIENDS__*/{}', () => JSON.stringify(pics)).replace('/*__JS__*/', () => js);
-// the friends' pictures: only ones made from the friends as they look now. Old ones are made again if a browser can be had (playwright), or left
-// out: then the device draws them itself, as it always did, which is right but slower on a first visit.
+// the friends' pictures: only ones made from the friends as they look now. Old ones are LEFT OUT (the device then draws them itself, as it always did: right, but
+// a first visit starts slower), with a warning. DDW_BAKE=1 makes them again (needs playwright, opens a browser for 1 to 2 minutes: not while others measure).
 const mark = await friendMark(); let saved = savedPictures(), html = page(saved.mark === mark ? saved.pics : {}); writeFileSync('index.html', html);
-if (saved.mark !== mark) { console.log("the friends' pictures are old (a friend's looks changed): making them again (opens a browser for 1 to 2 minutes; DDW_NO_BROWSER=1 to leave that out)..."); const r = process.env.DDW_NO_BROWSER ? { status: 1 } : spawnSync(process.execPath, ['tools/friend-pictures.cjs'], { encoding: 'utf8' }); saved = savedPictures();
-  if (r.status === 0 && saved.mark === mark) { html = page(saved.pics); writeFileSync('index.html', html); console.log(r.stdout.trim() + '\nsrc/friend-pictures.json made anew: LOOK at them and commit it'); }
-  else console.log("WARNING: no browser here, so the page goes WITHOUT the friends' pictures (first visits start slower). Run: NODE_PATH=$(npm root -g) node build.mjs"); }
+if (saved.mark !== mark && process.env.DDW_BAKE === '1') { console.log("drawing the friends' pictures again..."); const r = spawnSync(process.execPath, ['tools/friend-pictures.cjs'], { encoding: 'utf8' }); saved = savedPictures();
+  if (r.status === 0 && saved.mark === mark) { html = page(saved.pics); writeFileSync('index.html', html); console.log(r.stdout.trim() + '\nsrc/friend-pictures.json made anew: LOOK at them and commit it'); } else console.log('that failed: ' + (r.stderr || r.stdout || '').trim().slice(0, 400)); }
+if (saved.mark !== mark) console.log("\n*** THE FRIENDS' PICTURES WERE LEFT OUT OF THIS PAGE: a friend's looks changed and the pictures are old. ***\n*** Not to be shipped like this. When nobody measures: DDW_BAKE=1 NODE_PATH=$(npm root -g) node build.mjs ***\n");
 // (build 55) multiplayer's Firebase code: a separate file, fetched only when a room is created or joined
 await build({ entryPoints: ['src/mp-firebase-entry.js'], bundle: true, minify: true, format: 'esm', outfile: 'mp-firebase.js', target: ['safari15', 'chrome100'], legalComments: 'none' });
 // (build 51b) a tiny file that says which build is published: the running game compares it with itself when it is

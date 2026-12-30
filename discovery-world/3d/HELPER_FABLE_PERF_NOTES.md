@@ -13,12 +13,12 @@ A kind is made at the first draw, not when the shader is compiled: `compileAsync
 What was built on that (all in `main.js` unless named):
 - **`sparse()`**: rehearsals draw one triangle of each thing.
 - **`warmTarget()`**: rehearsals use the kind of buffer the game draws into NOW (4x or lite); on lite graphics they used the wrong kind.
-- **The friends' pictures come with the page** (`src/friend-pictures.json`, 31 KB, made by `tools/friend-pictures.cjs`). RUN THAT TOOL AGAIN
-  when a friend's looks change or a friend is added; a friend without a picture there is drawn on the device, as before.
+- **The friends' pictures come with the page** (`src/friend-pictures.json`, 31 KB, made by `tools/friend-pictures.cjs`). A friend without a picture
+  there is drawn on the device, as before.
 - **Sculpting in half the time** (`sculpt.js`), the same to the last bit (`tests/sculpt-same.test.mjs`).
 - **The low-detail trees come with the page** (`src/assets/trees_low.bin`, `tools/tree-low.mjs`, `src/tree-shapes.js`), corner by corner what every start worked out.
-- `build.mjs` makes both anew when what they show changed (the pictures need playwright; without it old ones are LEFT OUT and the device draws
-  them, `DDW_NO_BROWSER=1` does that on purpose). `tests/friend-pictures.test.mjs` and `tests/tree-low.test.mjs` fail on old ones.
+- `build.mjs` makes the trees anew at every build. Friends' pictures that are old are LEFT OUT with a warning (the device draws them); `DDW_BAKE=1` draws them
+  again. `tests/friend-pictures.test.mjs` and `tests/tree-low.test.mjs` fail on old ones, `tests/shipped-page.mjs` (also part of the smoke test) on a page without them.
 
 Tried and dropped (the code is on the branch `helper/fable-perf-306keep`):
 - **The rehearsal in small pieces** after the start screen. Play works 4 to 5 s sooner on a repeat visit, but a tap the moment it works leads to
