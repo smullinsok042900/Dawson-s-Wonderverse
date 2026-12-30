@@ -1831,7 +1831,8 @@ function drawFrame() {
   renderer.shadowMap.needsUpdate = !deepCave && (++shadowTick % shadowEvery) === 0; // (build 24: the sun never moves and most shadow casters stand still: redraw the shadow map every other frame)
   renderer.info.reset(); // (build 26: count every pass of the frame, not just the last one)
   if (NORENDER) { /* (tests only: the frame is not drawn) */ } else if (post.enabled) post.render(); else renderer.render(scene, camera);
-  if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
+  if (!TEST && !/[?&]hq/.test(location.search) && !G.adaptFrozen && !(rehearsal.length ? warmRest = 3 : warmRest && warmRest--) /* (start-up: a picture with a rehearsal piece in it, or just after one, says nothing about the device's speed) */) { gfx.work += (performance.now() - frameT0 - gfx.work) * .05; adapt(raw); }
+  if (rehearsal.length && bootFrames > 2) pumpRehearsal(raw * 1000); // (start-up: what is still to be prepared, behind the start screen)
   if (bootFrames < 3) BOOT('frame' + ++bootFrames); // (start-up marks: when the first three pictures were drawn)
   else if (bootStep === 1 && Math.abs(player.x - bootX) > .05) { bootStep = 2; BOOT('step'); bootNote(); } // (and her first step after the Play tap)
   requestAnimationFrame(frame);
@@ -1848,7 +1849,7 @@ friends.restored(); meadow.restored(); karts.rebuildPreview(); expansion.restore
 updateCounters(); snapCamera(); updateBits(0);
 // (build 9: arrow buttons are back, so there is no drag hint)
 if (saved) $('playBtn').textContent = 'KEEP PLAYING ▶';
-$('playBtn').addEventListener('click', () => { if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
+$('playBtn').addEventListener('click', () => { finishRehearsal(); if (!bootStep) { bootStep = 1; bootX = player.x; BOOT('play'); } /* (start-up marks: the Play tap) */ if (MOBILE && !TEST && fsAvailable()) goFullscreen(); /* (build 36: a phone or tablet in the browser plays full screen where allowed) */ Sound.unlocked = true; started = true; $('overlay').classList.add('hidden'); document.body.classList.add('playing'); adventures?.intro(); Sound.chime(); if (!saved) toast('✨ Find the 6 lost baby Fluffkins and take them home!'); });
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { lastFrameAt = 0; /* (build 39: time spent in the background, e.g. while copying the test results, is not a 10-second 'freeze') */ if (document.hidden) { save(); /* (build 36: iPhone may not send 'blur' when the app is switched away: let go of every button, so nothing is stuck when she comes back) */ if (stick) stickEnd(); keys.left = keys.right = keys.up = keys.down = false; padPointer = null; document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); } else requestResize(); });
 // (build 24) the lamps of the house and the underground: a FIXED pool of 3 point lights that is always in the scene.
 // Switching lights on and off (build 22) changed the number of lights, which forces every material in the game to
@@ -2019,10 +2020,14 @@ function sparse(draw) {
   gl.drawElementsInstanced = (m, n, t, o, c) => dei.call(gl, m, few(n), t, o, Math.min(c, 1)); gl.drawArraysInstanced = (m, f, n, c) => dai.call(gl, m, f, few(n), Math.min(c, 1));
   try { return draw(); } finally { delete gl.drawElements; delete gl.drawArrays; delete gl.drawElementsInstanced; delete gl.drawArraysInstanced; }
 }
+// the tiny invisible picture that everything is rehearsed into: exactly the kind of buffer the game draws into now (4x
+// anti-aliased with a depth picture, or the lite one), because the driver prepares a drawing setup for each kind
+const warmTarget = () => post.lite ? G.warmRTLite || (G.warmRTLite = new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType }))
+  : G.warmRT || (G.warmRT = new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true }));
 // (build 29) prepare one newly built neighbourhood's shaders before it appears (in the background where supported)
 function warmGroup(g) { if (NORENDER) return; // (build 29) one rehearsal draw of a newly streamed neighbourhood, into the real buffer, before you can see it
   try { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), cam = camera.clone(); cam.position.set(c.x, CAM_UP, CAM_DIST); cam.lookAt(c.x, CAM_LOOK, 0); cam.updateMatrixWorld();
-    const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; if (post.enabled && !post.lite) { G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true }); renderer.setRenderTarget(G.warmRT); sparse(() => renderer.render(scene, cam)); } renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm; } catch (e) { }
+    const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; if (post.enabled) { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, cam)); } renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm; } catch (e) { }
 }
 G.warmGroup = warmGroup;
 // (build 49) the painted-scenery materials of the planets (and of the new rocket in the Lab Gardens) are compiled and
@@ -2080,8 +2085,7 @@ function uploadNow(root, list, host) {
   for (const o of list) { keep.push(o.layers.mask, o.frustumCulled); o.layers.enable(WARM_LAYER); o.frustumCulled = false; for (let a = o; a && !a.isScene; a = a.parent) if (!a.visible) { a.visible = true; shown.push(a); } }
   const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
-  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
-  try { renderer.setRenderTarget(G.warmRT); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
+  try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
   renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
   list.forEach((o, i) => { o.layers.mask = keep[i * 2]; o.frustumCulled = keep[i * 2 + 1]; }); for (const a of shown) a.visible = false;
   if (hung) host.remove(root); G.uploads = (G.uploads || 0) + 1;
@@ -2094,14 +2098,13 @@ const WARM_LAYER = 5, warmCam = new THREE.PerspectiveCamera(45, 2, .1, 60); warm
 scene.traverse(o => { if (o.isLight) o.layers.enable(WARM_LAYER); }); // (lights are seen on every layer, so the shaders are the real ones)
 function warmObjects(list) { if (NORENDER) return;
   if (!list.length || !post.enabled) return;
-  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
   const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; const V0 = new THREE.Vector3();
   for (const o of list) {
     const visible = o.visible; o.visible = true;
     let root = o; while (root.parent && root.parent !== scene && !root.parent.isScene) root = root.parent;
     const agent = G.life && G.life.agents.find(a => a.root === root && a.detached); if (agent) agent.detached.add(root);
     o.traverse(q => q.layers.enable(WARM_LAYER)); o.getWorldPosition(V0); warmCam.position.set(V0.x, V0.y + 1, V0.z + 5); warmCam.lookAt(V0.x, V0.y + .6, V0.z); warmCam.updateMatrixWorld();
-    try { renderer.setRenderTarget(G.warmRT); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
+    try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
     o.traverse(q => q.layers.disable(WARM_LAYER)); o.visible = visible; if (agent) agent.detached.remove(root);
   }
   renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm;
@@ -2113,8 +2116,7 @@ function warmObjects(list) { if (NORENDER) return;
 function warmShadows(g) { if (NORENDER || !renderer.shadowMap.enabled) return;
   const culled = []; g.traverse(o => { if (o.isMesh && o.castShadow) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
   const visible = g.visible, prev = renderer.getRenderTarget(); g.visible = true; renderer.shadowMap.needsUpdate = true;
-  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
-  try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, camera); } catch (e) { }
+  try { renderer.setRenderTarget(warmTarget()); renderer.render(scene, camera); } catch (e) { }
   renderer.setRenderTarget(prev); g.visible = visible; for (const [o, f] of culled) o.frustumCulled = f; renderer.shadowMap.needsUpdate = true;
 }
 const fresh = [];
@@ -2168,6 +2170,55 @@ function warmAreas() { if (NORENDER) return; const warmT0 = performance.now();
   renderer.shadowMap.autoUpdate = shadowAuto; renderer.shadowMap.needsUpdate = true;
   renderer.setRenderTarget(null); if (rt.depthTexture) rt.depthTexture.dispose(); rt.dispose(); sun.position.copy(sp); sun.target.position.copy(st); sun.target.updateMatrixWorld();
 }
+// (start-up) THE REHEARSAL IN SMALL PIECES, BEHIND THE START SCREEN. warmAreas() above is nearly all waiting for the graphics
+// driver, which finishes each kind of shader the first time it draws with it: about 80 kinds, one after another, 5 seconds
+// (desktop, software rendering) in which nothing could be tapped. Only the kinds in view from where she starts are needed
+// for the start screen, and its own first picture makes those. The rest follow here, one kind per picture, while the start screen
+// shows and Play already works. NOTHING IS LEFT FOR PLAY: if she taps Play before they are done, the tap does the ones left at once
+// (no longer than loading would have taken), so her first steps and every place are as smooth as before.
+// A piece is a list of things that bring one new kind (shader, corner layout, blending) or shapes and pictures not sent yet.
+// `?bigwarm`, for measuring: the rehearsal before Play, as before.
+const BIG_WARM = /[?&]bigwarm/.test(location.search); let rehearsal = [], warmRest = 0;
+const topOf = o => { while (o.parent) o = o.parent; return o; };
+function planRehearsal() {
+  if (NORENDER || !post.enabled) return;
+  const roots = [scene, ...slices.filter(g => !g.parent)]; if (G.life) for (const a of G.life.agents) if (a.detached && !a.root.parent) roots.push(a.root);
+  const found = [], at = new THREE.Vector3(), x0 = camT.x;
+  for (const r of roots) r.traverse(o => { if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !o.geometry || o.layers.mask === 2 /* (shadow-only copies: warmAllShadows) */ || o.isMesh && !o.geometry.attributes.position) return;
+    let s = o; while (s && !s.userData.slice) s = s.parent; found.push({ o, d: Math.abs((s ? s.userData.x : at.setFromMatrixPosition(o.matrixWorld).x) - x0) }); });
+  found.sort((a, b) => a.d - b.d);
+  const kinds = new Set(), shapes = new Set(), paints = new Set(), layouts = new Map(); let piece = [], verts = 0, fresh = false; const close = () => { if (piece.length) rehearsal.push({ list: piece, fresh }); piece = []; verts = 0; fresh = false; };
+  const layout = g => { let k = layouts.get(g); if (!k) { k = (g.index ? g.index.array.constructor.name : '') + Object.entries(g.attributes).map(([n, a]) => n + a.itemSize + (a.array || a.data.array).constructor.name + (a.normalized ? 'n' : '')).join(); layouts.set(g, k); } return k; };
+  for (const { o } of found) { let isNew = false, send = o.isInstancedMesh || o.isSkinnedMesh || !shapes.has(o.geometry);
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) { if (!m) continue; const q = renderer.properties.get(m), prog = q.programs && q.programs.size === 1 && q.currentProgram ? q.currentProgram.id : m.uuid;
+      const k = [prog, layout(o.geometry), o.isInstancedMesh ? (o.instanceColor ? 'ic' : 'i') : '', o.isSkinnedMesh, o.isPoints || o.isLine || o.isSprite, o.receiveShadow, m.side, m.transparent, m.blending, m.depthWrite, m.depthTest, m.colorWrite, m.polygonOffset, m.wireframe, m.stencilWrite, o.matrixWorld.determinant() < 0].join();
+      if (!kinds.has(k)) { kinds.add(k); isNew = true; } if (!paints.has(m)) { paints.add(m); send = true; } }
+    if (!isNew && !send) continue; shapes.add(o.geometry); if (isNew && fresh) close(); fresh = fresh || isNew; piece.push(o); verts += o.isSprite ? 4 : o.geometry.attributes.position.count; if (verts >= UPLOAD_VERTS) close(); }
+  close(); G.rehearsal = { pieces: rehearsal.length, kinds: kinds.size, left: rehearsal.length };
+}
+function rehearse(piece) {
+  const hung = [], shown = [], keep = []; let n = 0;
+  for (const o of piece.list) { const top = topOf(o); if (top === scene) continue; const a = !top.userData.slice && G.life && G.life.agents.find(q => q.root === top && q.detached), host = top.userData.slice ? scene : a && a.detached; if (host) { host.add(top); hung.push([host, top]); } } // (far slices and far friends are off the scene: hung in for this draw)
+  for (const o of piece.list) { if (topOf(o) !== scene) continue; /* (gone in the meantime, e.g. she picked another friend) */ n++; keep.push([o, o.layers.mask, o.frustumCulled]); o.layers.enable(WARM_LAYER); o.frustumCulled = false; for (let a = o; a && a !== scene; a = a.parent) if (!a.visible) { a.visible = true; shown.push(a); } }
+  const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate; renderer.shadowMap.autoUpdate = renderer.shadowMap.needsUpdate = false;
+  if (n) try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { G.warmErr = String(e); }
+  renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
+  for (const [o, mask, cull] of keep) { o.layers.mask = mask; o.frustumCulled = cull; } for (const a of shown) a.visible = false; for (const [h, t] of hung) h.remove(t);
+}
+// every shadow shader and every shape that casts one: a single shadow picture stretched over the whole world (before Play)
+function warmAllShadows(extra) { if (NORENDER || !post.enabled || !renderer.shadowMap.enabled) return;
+  const sc = sun.shadow.camera, keep = [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far], auto = renderer.shadowMap.autoUpdate, culled = [], shown = [], back = [], hung = [], prev = renderer.getRenderTarget();
+  for (const g of slices) if (!g.parent) { scene.add(g); hung.push(g); } if (G.life) for (const a of G.life.agents) if (a.detached && !a.root.parent) { a.detached.add(a.root); back.push(a); }
+  const kinds = new Set(); for (const it of LOD) if (!it.o.visible) { let k = ''; it.o.traverse(q => { if (q.isMesh) k += q.material.uuid + (q.isInstancedMesh ? 'i' : ''); }); if (kinds.has(k)) continue; kinds.add(k); it.o.visible = true; shown.push(it.o); } // (one of each kind of far tree or bush, as in warmAreas)
+  extra.traverse(o => { if (o.isMesh && o.castShadow) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
+  Object.assign(sc, { left: -4000, right: 4000, top: 4000, bottom: -4000, near: -4000, far: 4000 }); sc.updateProjectionMatrix(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { G.warmErr = String(e); }
+  renderer.setRenderTarget(prev); [sc.left, sc.right, sc.top, sc.bottom, sc.near, sc.far] = keep; sc.updateProjectionMatrix(); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = true;
+  for (const [o, f] of culled) o.frustumCulled = f; for (const o of shown) o.visible = false; for (const a of back) a.detached.remove(a.root); for (const g of hung) scene.remove(g);
+}
+// one piece per picture behind the start screen (three on a device so slow that single ones would take very long)
+function pumpRehearsal(ms) { for (let n = ms > 80 ? 3 : 1; n > 0 && rehearsal.length; n--) rehearse(rehearsal.shift()); G.rehearsal.left = rehearsal.length; if (!rehearsal.length) BOOT('rehearsed'); }
+function finishRehearsal() { if (!rehearsal.length) return; G.rehearsal.atPlay = rehearsal.length; while (rehearsal.length) rehearse(rehearsal.shift()); G.rehearsal.left = 0; BOOT('rehearsed'); }
 BOOT('world');
 Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTimeout(r, 6000))])
   .then(() => { BOOT('assets'); chunkInstanced(); return compileAll(); })
@@ -2175,7 +2226,9 @@ Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTi
     BOOT('shaders1'); clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
     await compileAll(); BOOT('shaders');
-    prepScenery(); sparse(() => { warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup); });
+    prepScenery(); if (!BIG_WARM) { const warmSign = expansion.pictureSign ? expansion.pictureSign('🏠', 1) : null; if (warmSign) planetWarmup.add(warmSign); /* (a picture sprite, build 44) */
+      warmAllShadows(planetWarmup); BOOT('shadows'); fresh.length = 0; updateSlices(); planRehearsal(); warmPrograms(); planetWarmup.visible = false; BOOT('plan'); return begin(); }
+    sparse(() => { warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup); });
     warmPrograms(); planetWarmup.visible = false; BOOT('warmObjects'); begin();
   }).catch(begin);
 // Do not end loading before shader rehearsal; the asset wait above already has a timeout.
