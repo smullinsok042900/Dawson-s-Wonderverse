@@ -16,7 +16,15 @@ are in `PERFORMANCE_LOG.md`.
 - **Her legs keep time with the ground on every screen** (`src/main.js`): her steps were counted with at least a sixtieth of a second for every picture, so on a faster or uneven screen her legs ran ahead of her. They use the real time now.
 
 ### Tests of the final build 306
-- Tests: RESULTS306
+- Tests (desktop, software rendering): full smoke test alone 350/350; `multiplayer.cjs` alone 21/21; `rocket-together` alone passed;
+  node tests 271/271; all 20 feature tests passed. On the first round three failed. `animation-smooth` found a real old fault
+  (her legs ran ahead on fast or uneven screens; fixed, see above) and one of its checks needed full stride before it
+  measured letting go; `animation-friends` judged the waving arm by the picture's length instead of the friend's own
+  clock and looked for glances for too short a time (same limits, right clock); `panel-buttons` was the paint colours,
+  already fixed in 305. Speed: see PERFORMANCE_LOG.md. Nothing here was tried on an iPhone.
+- The first fixed tree seed made the Trail slower (+3.8 % over two runs, +10 % at 436 and 538): it gave the Trail 11
+  trees where the random rows had 10 on average. Another seed with no crowded spot was picked, and the tests that walk
+  among those trees ran again.
 
 ## Checkpoint: build 305 — A PAINTED SKY, FRIENDS THAT WAVE, BUTTONS FOR SMALL HANDS
 
