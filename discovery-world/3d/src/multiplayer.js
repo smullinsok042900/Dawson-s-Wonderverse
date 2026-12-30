@@ -718,14 +718,15 @@ export function initMultiplayer(G, api) {
   //  she is in a room, is joining one herself, or left (the 🚪 forgets the room for this tab) or picked another room. A room
   //  that says "full" is tried again too: just after a reload it can be her own old connection still being counted. The
   //  tries are quiet; only the last one says what went wrong.
+  let rejoinTries = 0; /* (for the tests: how many automatic tries it took) */
   { let c = null; try { c = sessionStorage.getItem(ROOM_KEY); } catch (e) { }
     if (make && validCode(c)) { const WAIT = [2500, 4000, 6000, 9000, 14000, 20000, 30000]; let n = 0;
       const still = () => { let k = null; try { k = sessionStorage.getItem(ROOM_KEY); } catch (e) { } return k === c; };
-      const tryJoin = () => { if ((room && !joining) || !still()) return; /* (room is set while a join is still under way: that one may yet fail, so keep the next try) */ if (!joining) joinRoom(c, false, n < WAIT.length - 1); if (++n < WAIT.length) setTimeout(tryJoin, WAIT[n]); };
+      const tryJoin = () => { if ((room && !joining) || !still()) return; /* (room is set while a join is still under way: that one may yet fail, so keep the next try) */ if (!joining) { rejoinTries++; joinRoom(c, false, n < WAIT.length - 1); } if (++n < WAIT.length) setTimeout(tryJoin, WAIT[n]); };
       setTimeout(tryJoin, WAIT[0]); } }
   return {
     update, _outfitChanged: () => { lastSent = ''; }, get room() { return room; }, get count() { return others.size + (room ? 1 : 0); }, others,
-    _join: joinRoom, _leave: leaveRoom, _action: action, _drop: () => T && T.drop && T.drop(), _state: myState, _id: () => (T && T.id) || null,
+    _join: joinRoom, _leave: leaveRoom, _action: action, _drop: () => T && T.drop && T.drop(), _state: myState, _id: () => (T && T.id) || null, get _rejoinTries() { return rejoinTries; },
     // (the game's hooks into the shared world; see main.js and meadow.js)
     block, paint, clearPaint, wave,
     // (build 62) talking
