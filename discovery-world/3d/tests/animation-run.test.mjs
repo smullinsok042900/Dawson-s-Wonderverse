@@ -34,7 +34,7 @@ function sim(kind, fps, steps) {
     c.update(dt, { vx: 0, vy: 0, grounded: true, seated: false, facing: 1, happy: 0, calm: false, dj: 0, swim: false, rideV: 0, ...s });
     c.root.rotation.y = 0; c.root.updateMatrixWorld(true); // (looked at from the side, facing the way she runs: local z is the way forward)
     const fz = f => f ? f.getWorldPosition(V).z : 0, fy = f => f ? f.getWorldPosition(V).y : 0;
-    out.push({ t, dt, x, v: s.vx || 0, bodyY: c.parts.body.position.y, sy: c.parts.body.scale.y, lz: fz(footL), rz: fz(footR), ly: fy(footL), ry: fy(footR), legL: B.legL ? B.legL.rotation.x : 0, armL: B.armL ? B.armL.rotation.z : 0, headY: B.head ? B.head.rotation.y : 0, whee: c.anim.whee, duty: c.anim.duty, fly: c.anim.flyY, amp: c.anim.amp, ph: c.anim.phase }); }
+    out.push({ t, dt, x, v: s.vx || 0, bodyY: c.parts.body.position.y, sy: c.parts.body.scale.y, lz: fz(footL), rz: fz(footR), ly: fy(footL), ry: fy(footR), legL: B.legL ? B.legL.rotation.x : 0, armL: B.armL ? B.armL.rotation.z : 0, headY: B.head ? B.head.rotation.y : 0, duty: c.anim.duty ?? .5, fly: c.anim.flyY || 0, whee: c.anim.whee || 0, amp: c.anim.amp, ph: c.anim.phase }); }
   return out;
 }
 const finite = r => r.every(s => Object.values(s).every(Number.isFinite));
