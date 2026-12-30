@@ -1,5 +1,22 @@
 # Helper notes: dress-up expansion (branch helper/dressup)
 
+# Fifth slice: an easier dress-up menu for a 5-year-old
+- **Bigger picture buttons.** On an iPhone (844×390) the cards go from about 81 px to about 103 px (4 across instead
+  of 5). The shelves and the red button grow from 55 to 62 px, and the friends from 51 to 58 px. The clothes pictures
+  are bigger too.
+- **The 🎲 surprise is easy to find.** It is a big round button (86 px on an iPhone) just outside the menu, beside her
+  friend, always in the same place, and it wobbles every few seconds while the menu is open. The wobble is a CSS
+  transform, and it does not run while the menu is closed.
+- **The 🪞 mirror.** A second big round button, above the 🎲. On a tap, a golden mirror frame shows round her friend.
+  Her friend turns slowly all the way round (4 s, eased) and ends facing her again, and the voice says "Turn around!".
+  Dragging still turns her friend by hand, and it stops a mirror turn. The turn costs a few sums a frame while it lasts.
+  There is no second camera and no new draw call.
+- **While dressing, only the menu, the two round buttons and the ✔ show.** The top buttons (the friend strip, paint,
+  sound, settings) and the word bubbles are hidden. They come back with the ✔. Nothing covers the mirror frame.
+- Tests: tests/dressup.cjs has a mirror check (the frame shows, her friend turns, and ends where it began) and a
+  layout check on three screens (cards ≥ 88 px; the 🎲 and 🪞 ≥ 70 px, on screen, clear of her friend and of the ✔).
+  tests/dress-saves.cjs still taps `#dressPanel .dDice` (the 🎲 is still inside the menu, placed just outside its edge).
+
 # Fourth slice: in-game pictures, more colours and patterns, hats and shoes, headphones that fit
 - **In-game screenshots** (desktop, software rendering, HUD hidden, a helper script outside the repo) of the third-slice
   outfits and the new things, front, side, back and three-quarter views.

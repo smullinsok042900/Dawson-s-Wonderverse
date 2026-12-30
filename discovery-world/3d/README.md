@@ -12,6 +12,13 @@ This is the full rebuild of Dawson's Discovery World in real 3D. **It is now the
 
 Play: open `index.html`. It is one self-contained file and works offline. Once merged, it is also on GitHub Pages at `…/discovery-world/3d/`.
 
+## 3D build 304: friends that stand beside each other, an easier dress-up menu, and a Start over no taps can set off
+
+- **Friends and pets no longer stand inside each other.** Everyone who follows her shares one line-up: each gets the room of its real size, beside the arrow pad, never inside her. Their speech bubbles take turns.
+- **Trees out of roofs, rocks out of trampolines.** Upside-Down Land's hanging trees, 29 planet rocks and Pluto's three hide-and-seek mounds moved a little; nothing she plays with moved.
+- **An easier dress-up menu:** bigger pictures (four across), a big wobbling 🎲 that dresses her friend as a surprise, and a 🪞 that turns her friend slowly all the way round. While dressing, the other buttons step out of the way.
+- **🗑️ Start over needs a three-second hold.** The first tap only asks; then the button must be held until it says "Now let go". No number of taps can erase her game. "Put this copy back" works the same way.
+
 ## 3D build 303: Swimming strokes, a living rocket, a sky dive that listens, more dress-up
 Swimming strokes in the Deep Reef, a boat that leans into its turns, a rocket that trembles and settles, and rides that push her back in her seat. In the sky dive she moves as soon as you steer. 20 paint colours, 13 patterns, strawberry, frog and pirate hats, glitter shoes and candy boots. Mars's climbing park and Pluto's inflatable park appear without a hitch, and the Moon, Mars and Venus rocks are matte rock instead of shiny balls.
 
@@ -1126,7 +1133,7 @@ Each activity is one tap, one walk or one jump, with a spoken line, a big reacti
 
 **Also in build 28 (fixes):**
 - **The ⚙️ grown-ups' button opens on iPhone.** Holding a finger on it made Safari start its own long-press gesture, which cancels the touch, and the old code treated that as "finger lifted". Now only a real lift ends the hold, which takes 0.7 s. A quick tap shows a small "✋ Hold ⚙️ (grown-ups)" hint.
-- **🗑️ Start over (erase all progress)** in the grown-ups' panel. It needs two taps: the first changes it to "Tap again to erase everything", which resets after 4 s. The game then reloads fresh.
+- **🗑️ Start over (erase all progress)** in the grown-ups' panel. (Since build 304: the first tap asks, then it must be held for three seconds.) The game then reloads fresh.
 - **Home Screen app updates arrive at once.** The offline helper now always asks whether the page has changed, instead of using a copy up to 10 minutes old.
 
 ## 3D build 27: learning games rebuilt as simple toys, with three learning levels

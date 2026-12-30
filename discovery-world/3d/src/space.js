@@ -21,6 +21,7 @@ const SK = K; // (build 138: `K` is a place's kit inside buildArea)
 const ROCK_BALL = new THREE.SphereGeometry(1, 14, 10); ROCK_BALL.userData.shared = true; // (build 138) the areas' low, flattened craters and rocks: 252 triangles each is plenty
 import { runInSlices } from './stream-work.js';
 import { PLANET_EXTRA, placeWidth, SECTION } from './planets.js';
+import { ROCK_MOVES } from './rock-moves.js';
 import { BIG_CRATER } from './coaster-course.js';
 import { DIMENSIONS, DIM } from './dimensions.js';
 import { ISLANDS, ISLAND } from './islands.js';
@@ -117,8 +118,9 @@ export function initSpace(G, api) {
     const matte = K.makeBatch(), props = K.makeBatch(), soft = K.makeBatch();
     let H = () => 0;
     const R = (k, a = 0, b = 1) => a + K.hash2(k * 12.9898 + i * 3.7, k * 78.233 + 1.3) * (b - a); // repeatable "random"
+    const rockMoves = ROCK_MOVES[id];
     function* rocks(n, { x0 = X - 30, x1 = X + PW + 30, z0 = -4, z1 = -32, s0 = .18, s1 = .7, colors, sharp = 0, seed = 0, batch = matte, sink = .25 }) {
-      for (let k = 0; k < n; k++) { const x = R(k + seed, x0, x1), z = z0 + (z1 - z0) * Math.pow(R(k + seed + .5), 1.6), s = s0 + (s1 - s0) * Math.pow(R(k + seed + .25), 2.2) * (1 + (-z) * .03), sh = R(k + seed + .7, .75, 1.1);
+      for (let k = 0; k < n; k++) { let x = R(k + seed, x0, x1), z = z0 + (z1 - z0) * Math.pow(R(k + seed + .5), 1.6); { const mv = rockMoves && rockMoves[Math.round((x - X) * 100) + ',' + Math.round(z * 100)]; if (G.rockLog) G.rockLog.push(id, x - X, z); if (mv) { x += mv[0]; z += mv[1]; } } /* (overlap pass) a scattered rock that landed inside something built later stands beside it instead (rock-moves.js) */ const s = s0 + (s1 - s0) * Math.pow(R(k + seed + .25), 2.2) * (1 + (-z) * .03), sh = R(k + seed + .7, .75, 1.1);
         const c0 = K.ramp(colors, R(k + seed + .9), new THREE.Color());
         batch.put(K.rockGeo(k, sharp, s < .5 || z < -22), x, H(x, z) + s * (.45 - sink), z, (px, py, pz, nx, ny, nz, o) => { o.copy(c0).multiplyScalar(.62 + .5 * Math.max(0, ny) + .12 * K.noise3(px * 4, py * 4, pz * 4)); }, [s * R(k + seed + .3, .8, 1.4), s * sh, s], [0, R(k + seed + .1) * 6.28, 0]); yield; }
     };

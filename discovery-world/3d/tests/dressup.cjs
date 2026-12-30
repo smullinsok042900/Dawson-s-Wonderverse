@@ -93,6 +93,11 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
   await page.locator('#dressPanel .dOff').tap(); await sleep(400);
   const off = await ev(() => Object.values(__DDW3.G.me().parts.worn || {}).filter(Boolean).length);
   check('the red button takes everything off', off === 0, `worn ${off}`);
+  // (dress-up for a 5-year-old) the 🪞 mirror: a golden frame shows and her friend turns slowly all the way round, back to where it was
+  const rot = () => ev(() => [__DDW3.G.me().root.rotation.y, document.getElementById('dressMirror').classList.contains('show')]);
+  const [a0] = await rot(); await page.locator('#dressPanel .dMirror').tap(); await sleep(1500); const [a1, f1] = await rot(); await sleep(4000); const [a2, f2] = await rot();
+  const turned = Math.abs(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0))), back = Math.abs(Math.atan2(Math.sin(a2 - a0), Math.cos(a2 - a0)));
+  check('the 🪞 mirror: a frame shows round her friend while it turns all the way round, then it faces her again', turned > .5 && f1 && back < .05 && !f2, JSON.stringify({ a0, a1, a2, f1, f2 }));
   // the layout on three screens
   for (const [name, w, h, x] of [['iphone', 844, 390, null], ['android', 740, 360, 152], ['ipad', 1180, 820, 70]]) {
     await page.setViewportSize({ width: w, height: h }); if (x != null) await ev(x => { const P = __DDW3.player; P.x = x; P.y = 0; P.z = 0; }, x); await page.locator(`#dressPanel .dKid[aria-label="pip"]`).tap(); await sleep(3000);
@@ -105,6 +110,10 @@ const KINDS = ['pip', 'zuzu', 'jelly', 'sprout', 'puffle', 'luna', 'bloop', 'zip
       const overlap = (a, b2) => a.left < b2.right && b2.left < a.right && a.top < b2.bottom && b2.top < a.bottom;
       return { inView: pn.left >= 0 && pn.top >= 0 && pn.bottom <= innerHeight + 1 && pn.right <= innerWidth, minBtn: Math.round(Math.min(...cards.map(c => Math.min(c.width, c.height)))), friendX: Math.round(head.x), panelR: Math.round(pn.right), friendH: Math.round(feet.y - head.y),
         onScreen: head.y > 0 && feet.y < innerHeight && head.x < innerWidth, blockedBy, doneClear: !overlap(dn, pn) && !(dn.left < head.x + 40 && head.x - 40 < dn.right && dn.top < feet.y && head.y < dn.bottom) }; });
+    const B = await ev(() => { const D = __DDW3, P = D.player, r = s => document.querySelector(s).getBoundingClientRect(), head = D.toScreen(P.x, P.y + 1.4), feet = D.toScreen(P.x, P.y), dn = r('#dressDone'), card = r('#dressPanel .dItem');
+      const overlap = (a, b2) => a.left < b2.right && b2.left < a.right && a.top < b2.bottom && b2.top < a.bottom, me = { left: head.x - 40, right: head.x + 40, top: head.y, bottom: feet.y };
+      return { card: Math.round(Math.min(card.width, card.height)), round: ['.dDice', '.dMirror'].map(q => { const b2 = r('#dressPanel ' + q); return { size: Math.round(Math.min(b2.width, b2.height)), seen: b2.left >= 0 && b2.top >= 0 && b2.right <= innerWidth && b2.bottom <= innerHeight + 1, clear: !overlap(b2, me) && !overlap(b2, dn) }; }) }; });
+    check(`${name}: big picture cards, and the big 🎲 and 🪞 beside the menu, on screen, clear of her friend and of the ✔`, B.card >= 88 && B.round.every(q => q.size >= 70 && q.seen && q.clear), JSON.stringify(B));
     if (!/norender/.test(process.env.DDW_FLAGS || '')) await page.screenshot({ path: path.join(__dirname, '..', 'screenshots', `dress-menu-${name}.jpg`), quality: 80, type: 'jpeg' });
     check(`${name} (${w}×${h}): the menu fits the screen with big buttons; her friend is close up beside it, not covered (by the menu or by anything in the world); the ✔ is clear`, L.inView && L.minBtn >= 46 && L.friendX > L.panelR + 10 && L.onScreen && L.friendH > h * .3 && !L.blockedBy && L.doneClear, JSON.stringify(L));
   }

@@ -339,6 +339,9 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 #gearHint{position:fixed;top:calc(64px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:61;background:#fff;color:#4b2f8f;font:800 14px system-ui,sans-serif;padding:8px 12px;border-radius:12px;box-shadow:0 4px 14px #0003;opacity:0;pointer-events:none;transition:opacity .2s}
 #gearHint.show{opacity:1}
 #perfPanel button.danger{color:#c0264f;border-color:#f3b6c6;background:#fff3f6}
+/* Start over / put a copy back (hold-sure.js): a bar fills while it is held; while it asks, the finger scrolls and selects nothing */
+#perfPanel [data-a=wipe],#perfPanel [data-a^="back:"]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#perfPanel .pp button[data-armed="1"]{touch-action:none;color:#c0264f;border-color:#c0264f;background:linear-gradient(90deg,#f9a9bf var(--hold,0%),#fff3f6 0)}
 #perfbox{display:none;position:fixed;left:calc(6px + env(safe-area-inset-left));top:calc(64px + env(safe-area-inset-top));z-index:60;background:rgba(20,10,40,.72);color:#e9ffe9;font:11px/1.35 ui-monospace,Menlo,monospace;padding:5px 7px;border-radius:8px;white-space:pre;pointer-events:none}
 #perfPanel{display:none;position:fixed;inset:0;z-index:70;background:rgba(30,15,60,.45);align-items:center;justify-content:center}
 #perfPanel.show{display:flex}

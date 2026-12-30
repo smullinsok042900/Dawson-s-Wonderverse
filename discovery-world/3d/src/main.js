@@ -6,7 +6,7 @@
 // No timers, no losing, no reading needed. Works offline (one HTML file).
 // ===================================================================
 import { makeSaveCopies, validSave, dayKey, MAX_COPY } from './save-copies.js';
-import { makeSure } from './sure-tap.js';
+import { holdButtons } from './hold-sure.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -24,6 +24,7 @@ import { initSea, SEA } from './sea.js';
 import { initSpace } from './space.js';
 import { makeBatch, paintMat, shinyMat, softMat, glowMat } from './spacekit.js';
 import { buildWorld, RAINBOW, mergeStaticChildren } from './world.js';
+import { followLine, roomOf, ROOM } from './follow-line.js';
 import { UG, inShaftX, ugDrop, buildUnderground } from './underground.js';
 import { initFriends, PET_COLS, EARS, TAILS, PATS } from './friends.js';
 import { SKY, buildSky } from './sky.js';
@@ -237,6 +238,7 @@ bigStar.position.set(G.secretStar[0], G.secretStar[1], 0); bigStar.castShadow = 
 // ---------------- the six baby Fluffkins ----------------
 const FLUFF_COLS = ['#ff8fd0', '#8fd8ff', '#ffd45e', '#a98cff', '#7be08a', '#ffa36b'];
 const fluffs = G.fluffSpots.map(([x, y, z = 0], i) => { const m = makeFluff(FLUFF_COLS[i]); scene.add(m.root); m.root.userData.dynamic = true; return { i, hx: x, hy: y, hz: z, state: 'wait', m, px: x, py: y, pz: z }; });
+const fluffBox = new THREE.Box3();
 function updateFluffs(dt, t) {
   const P = player; world.trail.unshift([P.x, P.y, P.z]); if (world.trail.length > 200) world.trail.length = 200;
   let k = 0;
@@ -252,8 +254,10 @@ function updateFluffs(dt, t) {
       }
     } else if (f.state === 'follow') {
       k++; const tp = world.trail[Math.min(world.trail.length - 1, 10 + k * 14)] || [P.x, P.y, P.z];
-      if (Math.abs(tp[0] - f.px) > 20) { f.px = tp[0]; f.py = tp[1]; }
-      f.px += (tp[0] - f.px) * Math.min(1, dt * 7); f.py += (tp[1] - f.py) * Math.min(1, dt * 7); f.pz += (tp[2] + .9 - f.pz) * Math.min(1, dt * 5);
+      if (Math.abs(P.x - f.px) > 26) { f.px = tp[0]; f.py = tp[1]; }
+      // (overlap pass) the Fluffkins take the end of the ONE line all her followers share (follow-line.js): they used to walk inside the pets and pals
+      followLine.setRoom(2, k - 1, roomOf(f.m.root, fluffBox, ROOM.fluff)); const fx = P.x + followLine.off(2, k - 1), fz = tp[2] + followLine.lane(2, k - 1);
+      f.px += (fx - f.px) * Math.min(1, dt * 7) + (Math.abs(fx - f.px) < 6 ? followLine.walk * dt : 0); f.py += (tp[1] - f.py) * Math.min(1, dt * 7); f.pz += (fz - f.pz) * Math.min(1, dt * 5);
       m.position.set(f.px, f.py, f.pz); m.visible = true; f.m.update(dt, 'follow', Math.sign(P.x - f.px) || 1);
     } else { // home: asleep in its bed upstairs (or bouncing when woken)
       const b = G.beds[f.i]; b.slot.getWorldPosition(V); m.position.copy(V); m.position.y += world.wake[f.i] > 0 ? Math.abs(Math.sin(t * 9 + f.i)) * 1.1 : 0;
@@ -261,6 +265,7 @@ function updateFluffs(dt, t) {
       m.visible = P.layer === 'in'; f.m.update(dt, world.wake[f.i] > 0 || world.drumT > 0 ? 'follow' : 'sleep');
     }
   }
+  followLine.setCount(2, k);
 }
 function bringFluffsHome() {
   const fol = fluffs.filter(f => f.state === 'follow'); if (!fol.length) return;
@@ -1126,7 +1131,8 @@ const dress = initDressUp({ world, save: () => saveSoon(), kinds: () => { newFri
   eye: () => (world.eyes || {})[player.creature] || null, clothes: () => clothesOf(player.creature) || {}, measure: () => knownMeasure(player.creature), /* (second slice: clothes, and what fits this friend) */
   setLook: ({ colour, pattern, clothes, eye } = {}) => { const k = player.creature; if (eye !== undefined) { world.eyes = world.eyes || {}; if (EYE_COLOURS.includes(eye)) world.eyes[k] = eye; else delete world.eyes[k]; } if (colour) { world.styles = world.styles || {}; world.styles[k] = colour; } if (clothes !== undefined) { world.clothes = world.clothes || {}; const c = cleanClothes(clothes); if (c) world.clothes[k] = c; else delete world.clothes[k]; } if (pattern !== undefined) { world.patterns = world.patterns || {}; const p = cleanPattern(pattern); if (p) world.patterns[k] = p; else delete world.patterns[k]; } setCreature(k); creature.cheer(); discover('pattern', 'Spots and stripes!'); saveSoon(); },
   rewear: () => { wear(creature.parts, player.creature, (world.wear || {})[player.creature]); creature.cheer(); G.mp && G.mp._outfitChanged && G.mp._outfitChanged(); },
-  Sound, speak: t => voice.speak(t), spin: dx => { G.dressSpin = dx == null ? null : (G.dressSpin ?? creature.root.rotation.y) + dx * .015; },
+  Sound, speak: t => voice.speak(t), spin: dx => { G.dressTurn = null; G.dressSpin = dx == null ? null : (G.dressSpin ?? creature.root.rotation.y) + dx * .015; },
+  turn: () => { G.dressTurn = { a0: G.dressSpin ?? creature.root.rotation.y, t: 0 }; }, /* (dress-up for a 5-year-old: the 🪞 mirror: her friend turns once all the way round, slowly) */
   opened: on => { G.dressOpen = on; if (on) { for (const kk in keys) keys[kk] = kk === 'scale' ? 1 : false; /* (build 287: keys.scale stays 1, or the keyboard arrows walked at speed 0 after dress-up) */ player.vx = 0; } }, /* (build 105: close-up of her friend beside the panel; no walking off while dressing) */
   cheer: slot => { const m = creature.parts && creature.parts.worn && creature.parts.worn[slot]; if (!m) return; m.updateWorldMatrix(true, false); const p = new THREE.Vector3().setFromMatrixPosition(m.matrixWorld); burst(p.x, p.y, p.z, ['#fff', '#ffe36e', '#ff9fd8', '#9fd8ff'], 14, 2.2); } });
 G.bubbles = initBubbles({ scene, P: player, keys, creature: () => creature, burst, Sound, say: m => toast(m), speak: t => voice.speak(t), headTop: () => G.headTop || 1.8, camPull: v => { G.camPull = v; }, place: el => G.besidePaw(el) }); /* (build 106: only does anything inside a Play Together room) */
@@ -1591,7 +1597,7 @@ function drawFrame() {
   if (handG.children.length) { const f = P.facing || 1; handG.visible = creature.root.visible; handG.position.set(ix + f * .42, iy + .62, iz + .32); handG.rotation.y = f > 0 ? 0 : Math.PI; } // (build 144) what she holds (a fishing rod, a snowball...)
   { const gy = P.ride ? P.y : groundUnder(P.x, P.y), hgt = Math.max(0, P.y - gy), k = Math.max(.25, 1 - hgt / 4); blob.visible = !(P.ride && (P.ride.type === 'slide' || P.ride.type === 'coaster')) && !P.swim && !G.playerHidden; blob.position.set(P.x, gy + .015, P.z); blob.scale.setScalar(k); shadowMat.opacity = k; }
   { const sliding = P.ride && (P.ride.type === 'slide' || P.ride.type === 'kart' || P.ride.type === 'train' || P.ride.type === 'whale'), k = Math.min(1, dt * 10), sm = (P.layer === 'space' && P.sizeMul) || 1, sy = (P.crawl ? .6 : sliding ? .62 : 1) * sm, sx = (P.crawl ? 1.15 : sliding ? .62 : 1) * sm; /* (build 71: P.sizeMul, the Mercury giant-and-tiny room) */ creature.root.scale.set(lerp(creature.root.scale.x, sx, k), lerp(creature.root.scale.y, sy, k), lerp(creature.root.scale.z, sx, k)); } G.playerBody = creature.root; // (build 48: the crown and wand sit on her as she is drawn: smaller on a ride)
-  { const R = P.ride, hop = R && R.type === 'rocket' && R.phase === 'board'; /* (animation pass 2: she walks and hops into the rocket, she does not glide in sitting) */ creature.update(dt, { vx: P.vx, vy: P.vy, grounded: hop ? P.grounded : P.grounded || !!R, seated: !!R && !hop && R.type !== 'slide' && !(R.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0, swim: !R && !!P.swim, rideV: R ? (R.av ?? Math.abs(P.vx || 0)) : 0 }); } if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
+  { const R = P.ride, hop = R && R.type === 'rocket' && R.phase === 'board'; /* (animation pass 2: she walks and hops into the rocket, she does not glide in sitting) */ creature.update(dt, { vx: P.vx, vy: P.vy, grounded: hop ? P.grounded : P.grounded || !!R, seated: !!R && !hop && R.type !== 'slide' && !(R.type === 'deep' && G.deepFace != null), facing: P.facing, happy: P.happy, calm: world.comfort?.calm, dj: P.djN || 0, swim: !R && !!P.swim, rideV: R ? (R.av ?? Math.abs(P.vx || 0)) : 0 }); } if (G.deepFace != null) creature.root.rotation.y = G.deepFace; /* (build 126: floating in space, she faces the way she drifts) */ tickWorn(creature.parts, T, Math.min(1, Math.abs(P.vx) / 5)); if (G.dressTurn) { const q = G.dressTurn, k = Math.min(1, (q.t += dt) / 4); G.dressSpin = q.a0 + Math.PI * 2 * k * k * (3 - 2 * k); if (k >= 1) G.dressTurn = null; } if (G.dressSpin != null) creature.root.rotation.y = G.dressSpin; if (G.flipK || creature.root.userData.flipped) { const fk = G.flipK || 0; creature.root.rotation.x = Math.PI * fk; creature.root.userData.flipped = fk > 0; if (fk > .3) blob.visible = false; } /* (build 131) upside down on the sky land */ /* (build 101: wings flap; swipe to turn her round while dressing up) */
   G.bubbles.update(dt); /* (build 106: after the friend's own animation, so the bubble's sway and the tumble show) */
   creature.root.rotation.z = P.ride && P.ride.roll != null ? P.ride.roll : 0; // (build 65: tilt with the coaster car) (build 68: any ride can tilt you: bungee, skydiving)
   if (G.mp) G.mp.update(dt); // (build 52: the other players in your room)
@@ -1949,7 +1955,7 @@ window.__DDW3 = { THREE, scene,
 renderer.info.autoReset = false;
 let lastFrameAt = 0;
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '303'; G.build = GAME_BUILD;
+const GAME_BUILD = '304'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
@@ -2001,19 +2007,15 @@ const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, 
   btn.addEventListener('pointerup', () => { clearTimeout(holdT); if (!opened && performance.now() - downAt < 700) { hint.classList.add('show'); setTimeout(() => hint.classList.remove('show'), 2200); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());
   pan.addEventListener('pointerdown', e => e.stopPropagation());
-  const wipeSure = makeSure(), backSure = new WeakMap(); // (one question for each button)
+  // (hold-sure.js: the first tap only asks, then the button must be held for 3 seconds. No number of taps ever erases her game)
+  const wipe = async b => { if (b.dataset.busy) return; b.dataset.busy = '1'; save(); await Promise.race([saveCopies.keepBefore('erased', rawSave()), new Promise(r => setTimeout(r, 3000))]); // (it can be put back)
+    G.erasing = true; try { localStorage.removeItem(SAVE_KEY); } catch (err) { } location.reload(); };
+  const WIPE = { ask: '⚠️ Hold for 3 seconds to erase everything', full: '⚠️ Now let go to erase everything', go: wipe };
+  const BACK = { ask: '⚠️ Hold for 3 seconds to put this copy back', full: '⚠️ Now let go to put it back', go: async b => { const t = await saveCopies.get(b.dataset.a.slice(5)); if (t) putBack(t); else copyTip.textContent = 'That copy could not be read, so nothing was changed.'; } };
+  const sure = holdButtons(pan, b => b.dataset.a === 'wipe' ? WIPE : /^back:/.test(b.dataset.a) ? BACK : null);
   pan.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
-    if (a === 'close') pan.classList.remove('show');
-    if (a === 'wipe') { // two taps, so it can't happen by accident
-      // (sure-tap.js: quick taps, however many, and a phone that is busy for a moment never erase anything)
-      if (!wipeSure(e.timeStamp, () => { b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to erase everything'; return () => { b.dataset.armed = ''; b.textContent = '🗑️ Start over (erase all progress)'; }; })) return;
-      if (b.dataset.busy) return; b.dataset.busy = '1'; save(); await Promise.race([saveCopies.keepBefore('erased', rawSave()), new Promise(r => setTimeout(r, 3000))]); // (it can be put back)
-      G.erasing = true; try { localStorage.removeItem(SAVE_KEY); } catch (err) { } location.reload(); return; }
-    if (a.startsWith('back:')) { // two taps, like Start over
-      if (!backSure.has(b)) backSure.set(b, makeSure());
-      if (!backSure.get(b)(e.timeStamp, () => { const was = b.textContent; b.dataset.armed = '1'; b.textContent = '⚠️ Tap again to put this copy back'; return () => { b.dataset.armed = ''; b.textContent = was; }; })) return;
-      const t = await saveCopies.get(a.slice(5)); if (t) putBack(t); else copyTip.textContent = 'That copy could not be read, so nothing was changed.'; return; }
+    if (a === 'close') { sure.back(); pan.classList.remove('show'); }
     if (a === 'openfile') { fileIn.click(); return; }
     if (a === 'keepfile') { save(); const t = validSave(rawSave()); if (!t) { copyTip.textContent = 'There is no saved game yet.'; return; }
       const name = `discovery-world-copy-${dayKey(new Date())}.json`, file = typeof File === 'function' ? new File([t], name, { type: 'application/json' }) : null;

@@ -77,7 +77,8 @@ export function* plutoInflatableParkSteps(k) {
   // (build 252) HIDE AND SEEK with the bouncy friend: after the surprise it hides behind one of three puffy mounds by the
   //  tunnel (part of the park mesh), peeks out and giggles now and then; walk to it and press 🐾 (or tap it) to find it.
   //  Three finds: the Pluto-heart fact. The friend is the same mesh; no new draw call.
-  const HIDE = [[97, -4.4], [101, -4.4], [104.2, -4.4]].map(([hx, hz]) => ({ x: x(hx), z: hz }));
+  // (overlap pass) the mounds stand .6 m further back: at -4.4 the tunnel's hoops (they reach back to -4.3) cut through their tops
+  const HIDE = [[97, -5], [101, -5], [104.2, -5]].map(([hx, hz]) => ({ x: x(hx), z: hz }));
   for (const h of HIDE) { puff(h.x, .7, h.z, '#ff9ad5', 1.3, .9, .9); puff(h.x - .6, .45, h.z + .35, '#ffd1ec', .6, .45, .5); }
   const HS = { on: false, at: -1, found: 0, wait: 0, giggle: 0, rounds: 0 };
   const hideNext = () => { let i; do { i = Math.floor(Math.random() * 3); } while (i === HS.at); HS.at = i; HS.wait = 0; HS.giggle = 1.5; };
