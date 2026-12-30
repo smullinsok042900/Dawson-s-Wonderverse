@@ -1,5 +1,50 @@
 # Helper notes: dress-up expansion (branch helper/dressup)
 
+# Sixth slice: dress-up surprises on the planets (gift boxes), first four places
+- **One big gift box per place**, in src/dress-gifts.js (GIFTS: the item, metres from the place's start, z -1.9 just
+  behind the path, the box and ribbon colours, where the voice says it is, and a sign for the dimensions). The first four:
+
+  | Place | Box at | New thing |
+  |---|---|---|
+  | Saturn | 220 m | 🪐 ring hat |
+  | Squishy Jelly World | 92 m | 🍮 jelly backpack |
+  | Bubble Universe | 250 m | 🫧 bubble necklace |
+  | Volcano Island | 104 m | 🌋 lava boots (shoes, painted like the others) |
+
+- **Where:** each box stands in the widest quiet stretch between the place's busy spots (no 🐾 spot, ride or toy for
+  several metres either side; measured from G.interact and the meshes near the path). The overlap detector
+  (tools/overlap-audit.mjs from helper/overlap) reports no new overlap. A gift-only audit, which holds the box still
+  so that it is not skipped as "moving", finds no shared volume with anything; moving a box onto a known toy does make
+  the detector report it.
+- **The box:** one merged mesh in the shared shiny material (box, lid, ribbons, bow, polka dots; 1.7 m wide and 2 m
+  high, about 60 px wide at 844×390). It is built with its place (space.js build calls placeGift once) and freed with it.
+  - It wobbles, hops and sparkles (a 3-spark burst every 1.4 s) only while she is within 30 m. Its per-frame
+    function is in the place's own list, so it runs only while she is on that place; with `calm`, the wobble is smaller
+    and there is one spark.
+  - Tapping it, the 🐾 at it, or walking up to it (within 1.2 m on the path) opens it. It spins and swells, then a
+    confetti burst comes and the box is gone.
+  - main.js G.dressGift: a little party (bursts, chime, giggle, her friend cheers, a 🎁 + picture bubble, the voice:
+    "A present! Look, you are wearing it!"). The thing goes on her friend at once if it fits this friend; otherwise it
+    goes onto the shelf and the voice says so. It is found for good (world.wearFound) and never built again.
+- **On the shelf**, a thing not found yet is a big 🎁 card with a round picture of its place (the place's own two
+  colours, as in the rocket menu, and the dimension's sign). A tap says "A surprise! Find it on Saturn!" or "...in the
+  Bubble Universe!". The 8 older planet finds use the same card. Nothing she had becomes locked. The 🎲 surprise never
+  picks a thing not found yet, clothes included.
+- **Saves:** no new field. wearFound now also keeps shoes (the loader used to drop ids that were not accessories). Old
+  saves load unchanged (dress-saves).
+- **Codes:** the worn code (`a`) is at most 45 letters. lavaboots has 9 letters, the same as the longest shoes, so the
+  look code (`d`) stays at most 54. tests/dress-gifts.test.mjs checks both against the rules.
+- **Tests:**
+  - tests/dress-gifts.cjs, the page, for each place: the shelf card before; the box built and still when far; ≥ 60 px
+    and wobbling when near; open by tap (Saturn) or by walking (the others); found and worn; no box after flying back;
+    the shelf shows its own picture; found after a reload.
+  - tests/dress-gifts.test.mjs, node.
+  - tests/dressup.cjs marks every surprise found before the shelf checks.
+- **Still to do:** the other 15 places. The quiet stretches are already measured: Moon 90, Mercury 95, Venus 160,
+  Mars 87, Jupiter 224, Uranus 130, Neptune 220, Pluto 143, Upside-Down 260, Toy 212, Wacky 92, Jungle 210,
+  Turtle Beach 95, Treasure Cove 220. The Sun has no ground: its box needs a platform. The bubble necklace's shelf
+  picture is pale; stronger colours next time the pictures are made.
+
 # Fifth slice: an easier dress-up menu for a 5-year-old
 - **Bigger picture buttons.** On an iPhone (844×390) the cards go from about 81 px to about 103 px (4 across instead
   of 5). The shelves and the red button grow from 55 to 62 px, and the friends from 51 to 58 px. The clothes pictures
