@@ -1704,7 +1704,9 @@ resize();
 // every later start. On the very first start they are drawn just after the game becomes playable.
 const PORTRAIT_KEY = 'ddw3-portraits-readback-v1'; // Regenerate pictures cached blank by the old canvas-copy path.
 let portraits = {};
-try { portraits = JSON.parse(localStorage.getItem(PORTRAIT_KEY) || '{}'); } catch (e) { portraits = {}; }
+// (start-up) ...and now they come with the game (tools/friend-pictures.cjs; the page hands them over before this code runs), so
+// even the very first start draws none. A friend without one there is still drawn here, as before (`?drawfriends`: all of them).
+try { portraits = { ...JSON.parse(localStorage.getItem(PORTRAIT_KEY) || '{}'), ...(/[?&]drawfriends/.test(location.search) ? {} : globalThis.__ddwFriends) }; } catch (e) { portraits = { ...globalThis.__ddwFriends }; }
 const applyPortraits = () => document.querySelectorAll('[data-c]').forEach(el => { const img = el.querySelector('img'); if (img && portraits[el.dataset.c]) img.src = portraits[el.dataset.c]; });
 const needPortraits = Object.keys(CREATURES).some(k => !CREATURES[k].isNew && !portraits[k]); /* (build 101: new friends' pictures are made only when the dress-up panel shows them) */
 if (!needPortraits) applyPortraits();
@@ -2004,10 +2006,23 @@ const compileAll = () => {
 function warmPrograms() {
   for (const program of renderer.info.programs) { program.getUniforms(); program.getAttributes(); }
 }
+// (start-up) A REHEARSAL DRAWS ONE TRIANGLE OF EACH THING, NOT ALL OF THEM. What a rehearsal is for is done by the graphics
+// driver once per kind of drawing or per shape, whatever is drawn of it: finishing the shader and its drawing setup, and
+// sending the shape and its pictures to the graphics chip (always whole). The triangles themselves (the whole world, several
+// times, each time with its shadows) are never seen, and drawing them kept the graphics chip busy for seconds after the
+// loading was done: the long wait between the first and the second picture. `?fullwarm` draws them all, as before.
+const FULL_WARM = /[?&]fullwarm/.test(location.search);
+function sparse(draw) {
+  const gl = renderer.getContext(), few = n => Math.min(n, 3); if (FULL_WARM || Object.hasOwn(gl, 'drawElements')) return draw();
+  const { drawElements: de, drawArrays: da, drawElementsInstanced: dei, drawArraysInstanced: dai } = gl;
+  gl.drawElements = (m, n, t, o) => de.call(gl, m, few(n), t, o); gl.drawArrays = (m, f, n) => da.call(gl, m, f, few(n));
+  gl.drawElementsInstanced = (m, n, t, o, c) => dei.call(gl, m, few(n), t, o, Math.min(c, 1)); gl.drawArraysInstanced = (m, f, n, c) => dai.call(gl, m, f, few(n), Math.min(c, 1));
+  try { return draw(); } finally { delete gl.drawElements; delete gl.drawArrays; delete gl.drawElementsInstanced; delete gl.drawArraysInstanced; }
+}
 // (build 29) prepare one newly built neighbourhood's shaders before it appears (in the background where supported)
 function warmGroup(g) { if (NORENDER) return; // (build 29) one rehearsal draw of a newly streamed neighbourhood, into the real buffer, before you can see it
   try { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), cam = camera.clone(); cam.position.set(c.x, CAM_UP, CAM_DIST); cam.lookAt(c.x, CAM_LOOK, 0); cam.updateMatrixWorld();
-    const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; if (post.enabled && !post.lite) { G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true }); renderer.setRenderTarget(G.warmRT); renderer.render(scene, cam); } renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm; } catch (e) { }
+    const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; if (post.enabled && !post.lite) { G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true }); renderer.setRenderTarget(G.warmRT); sparse(() => renderer.render(scene, cam)); } renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm; } catch (e) { }
 }
 G.warmGroup = warmGroup;
 // (build 49) the painted-scenery materials of the planets (and of the new rocket in the Lab Gardens) are compiled and
@@ -2066,7 +2081,7 @@ function uploadNow(root, list, host) {
   const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
   G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
-  try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, warmCam); } catch (e) { }
+  try { renderer.setRenderTarget(G.warmRT); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
   renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
   list.forEach((o, i) => { o.layers.mask = keep[i * 2]; o.frustumCulled = keep[i * 2 + 1]; }); for (const a of shown) a.visible = false;
   if (hung) host.remove(root); G.uploads = (G.uploads || 0) + 1;
@@ -2086,7 +2101,7 @@ function warmObjects(list) { if (NORENDER) return;
     let root = o; while (root.parent && root.parent !== scene && !root.parent.isScene) root = root.parent;
     const agent = G.life && G.life.agents.find(a => a.root === root && a.detached); if (agent) agent.detached.add(root);
     o.traverse(q => q.layers.enable(WARM_LAYER)); o.getWorldPosition(V0); warmCam.position.set(V0.x, V0.y + 1, V0.z + 5); warmCam.lookAt(V0.x, V0.y + .6, V0.z); warmCam.updateMatrixWorld();
-    try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, warmCam); } catch (e) { }
+    try { renderer.setRenderTarget(G.warmRT); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
     o.traverse(q => q.layers.disable(WARM_LAYER)); o.visible = visible; if (agent) agent.detached.remove(root);
   }
   renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm;
@@ -2160,7 +2175,7 @@ Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTi
     BOOT('shaders1'); clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
     await compileAll(); BOOT('shaders');
-    prepScenery(); warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
+    prepScenery(); sparse(() => { warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup); });
     warmPrograms(); planetWarmup.visible = false; BOOT('warmObjects'); begin();
   }).catch(begin);
 // Do not end loading before shader rehearsal; the asset wait above already has a timeout.

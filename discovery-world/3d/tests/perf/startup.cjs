@@ -7,14 +7,14 @@
 // offline helper sw.js is slowed too) and counts the bytes it sends, so a repeated download shows up as bytes, not a guess.
 // The split of the work on the device comes from the marks the game sets while starting (window.__ddwBoot).
 // Desktop, software rendering: never iPhone numbers. Run it ALONE (it is a timing measurement).
-// usage: NODE_PATH=$(npm root -g) node tests/perf/startup.cjs [--net=4g|wifi|3g|none] [--cpu=4] [--runs=2] [--visits=first,repeat,dropped] a.html [b.html?switch ...]
+// usage: NODE_PATH=$(npm root -g) node tests/perf/startup.cjs [--net=4g|wifi|3g|none] [--cpu=4] [--runs=2] [--repeats=1 (repeat visits per run)] [--reverse] [--visits=first,repeat,dropped] a.html [b.html?switch ...]
 //   each html is served as the game page together with the sw.js, manifest, icons and version.json beside it
 //   (a file missing beside it is taken from this checkout). --json=out.json also writes the numbers.
 const { chromium } = require('playwright'); const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto'), os = require('node:os');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const arg = (n, d) => { const a = process.argv.find(q => q.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : d; };
 const files = process.argv.slice(2).filter(a => !a.startsWith('--'));
-if (!files.length) { console.log('usage: node tests/perf/startup.cjs [--net=4g] [--cpu=4] [--runs=2] [--visits=first,repeat,dropped] a.html [b.html ...]'); process.exit(2); }
+if (!files.length) { console.log('usage: node tests/perf/startup.cjs [--net=4g] [--cpu=4] [--runs=2] [--repeats=1 (repeat visits per run)] [--reverse] [--visits=first,repeat,dropped] a.html [b.html ...]'); process.exit(2); }
 // network profiles: download bits per second and the wait before each answer starts (one round trip)
 const NET = { '4g': [9e6, 85], wifi: [30e6, 20], '3g': [1.6e6, 150], none: [0, 0] }[arg('net', '4g')] || [9e6, 85];
 const CPU = +arg('cpu', 4), RUNS = +arg('runs', 2), VISITS = arg('visits', 'first,repeat,dropped').split(','), HERE = path.resolve(__dirname, '../..');
@@ -65,7 +65,7 @@ const sec = v => v == null ? '   ? ' : (v / 1000).toFixed(1).padStart(5);
   // every build gets its own little website; the runs alternate the order of the builds (a b, b a, ...) so that a
   // machine that slows down during the measurement does not favour one of them
   const sites = []; for (const f of files) { const [file, query = ''] = f.split('?'), S = await serve(file), e = S.size(), name = path.basename(path.dirname(path.resolve(file))) + '/' + path.basename(file) + (query && '?' + query); S.page = S.url + (query && '?' + query); all[name] = {}; sites.push({ S, name }); console.log(`${name}: ${(e.raw / 1048576).toFixed(2)} MB, ${(e.body.length / 1048576).toFixed(2)} MB gzipped`); }
-  for (let run = 0; run < RUNS; run++) for (const { S, name } of run % 2 ? [...sites].reverse() : sites) {
+  for (let run = 0; run < RUNS; run++) for (const { S, name } of (run % 2 > 0) !== process.argv.includes('--reverse') ? [...sites].reverse() : sites) {
       const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, userAgent: UA });
       const one = async (kind, play) => { const { r, p } = await visit(ctx, S.page, S.log, play); (all[name][kind] = all[name][kind] || []).push(r); const B = r.boot || {};
         console.log(`  ${name} ${kind.padEnd(7)} run ${run + 1}: screen ${sec(r.paint['first-contentful-paint'])} s | Play works ${sec(r.ready)} s | walking ${sec(r.play)} s after the tap | sent ${(r.bytes / 1048576).toFixed(2)} MB [${r.net.join(' ')}]${r.sw ? ' (offline helper in charge)' : ''}${r.oops ? ' OOPS SCREEN' : ''}${r.errs.length ? ' page errors: ' + r.errs.slice(0, 2).join(' / ') : ''}`);
@@ -76,7 +76,7 @@ const sec = v => v == null ? '   ? ' : (v / 1000).toFixed(1).padStart(5);
       let p = await one('first', true);
       if (VISITS.some(v => v !== 'first')) { await p.evaluate(() => navigator.serviceWorker ? Promise.race([navigator.serviceWorker.ready.then(() => new Promise(r => setTimeout(r, 1500))), new Promise(r => setTimeout(r, 60000))]) : 0).catch(() => { }); await sleep(NET[0] ? 3000 : 500); }
       await p.close();
-      if (VISITS.includes('repeat')) { p = await one('repeat', true); await sleep(2000); await p.close(); }
+      if (VISITS.includes('repeat')) for (let k = 0; k < +arg('repeats', 1); k++) { p = await one('repeat', true); await sleep(2000); await p.close(); }
       if (VISITS.includes('dropped')) { const q = await ctx.newPage(), c = await ctx.newCDPSession(q); await c.send('Network.clearBrowserCache').catch(() => { }); await q.close(); p = await one('dropped', true); await sleep(1000); await p.close(); }
       await ctx.close(); }
   for (const { S } of sites) { S.srv.close(); S.srv.closeAllConnections && S.srv.closeAllConnections(); }

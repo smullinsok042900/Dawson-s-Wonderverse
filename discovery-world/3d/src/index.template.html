@@ -78,11 +78,12 @@ addEventListener('unhandledrejection', function (e) { if (window.__playing && __
 // it fills in about the time the last start took on this device (saved by the game), so it shows how far along it is
 // without any reading. It is a plain CSS movement, so it keeps going while the game's code is busy.
 window.__ddwBoot = { html: Math.round(performance.now()) };
+window.__ddwFriends = /*__FRIENDS__*/{};
 var plainLoad = /[?&]plainload/.test(location.search); if (plainLoad) document.getElementById('loading').classList.add('plain'); // (`?plainload`, for measuring: the loading screen as it was)
 try { var ms = +localStorage.getItem('ddw3-boot-ms'); if (ms > 1000) document.getElementById('loading').style.setProperty('--boot', Math.min(90, ms / 1000).toFixed(1) + 's'); } catch (e) { }
-// ...and her four friends bob on the loading screen from the first moment (their pictures were saved on this device the
-// first time the game ran; on a very first visit there are none yet and the star and the bar show alone)
-try { if (plainLoad) throw 0; var pics = JSON.parse(localStorage.getItem('ddw3-portraits-readback-v1') || '{}'), crew = document.getElementById('loadCrew');
+// ...and her four friends bob on the loading screen from the first moment (their pictures come with the page:
+// src/friend-pictures.json, put in by build.mjs)
+try { if (plainLoad) throw 0; var pics = window.__ddwFriends, crew = document.getElementById('loadCrew');
   ['pip', 'zuzu', 'jelly', 'sprout'].forEach(function (k, i) { if (typeof pics[k] !== 'string' || pics[k].indexOf('data:image/') !== 0) return; var im = new Image(); im.alt = ''; im.src = pics[k]; im.style.animationDelay = (-i * .3) + 's'; crew.appendChild(im); }); } catch (e) { }
 </script>
 <script>/*__JS__*/</script>
