@@ -84,11 +84,14 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   // ---- 3. left alone, it looks around ----
   await walkUntil('ArrowLeft', () => Math.abs(__DDW3.player.x - __rec.who.agent.x) > 9);
   await ev(() => { const a = __rec.who.agent; a.state = 'idle'; a.timer = 30; a.cool = 30; }); await sleep(800);
-  await recStart(); await sleep(10000); r = await recStop();
+  // (16 seconds of the game's own time, not 10 on the wall clock: on a busy machine the game runs slower than the clock, and in
+  //  the 2-3 seconds that were left a friend who happens to look to the front twice shows no glance at all: 1 run in 3)
+  await recStart(); await until(() => { let t = 0; for (const s of __rec.s) t += Math.min(s.dt, .25); return t > 16; }, null, 180000); r = await recStop();
+  const gameSecs = r.reduce((t, s) => t + Math.min(s.dt, .25), 0), away = await ev(() => Math.abs(__DDW3.player.x - __rec.who.agent.x));
   { const idle = r.filter(s => s.state === 'idle'), heads = idle.map(s => s.head), range = Math.max(...heads) - Math.min(...heads);
     let still = 0; for (let i = 1; i < idle.length; i++) if (Math.abs(idle[i].head - idle[i - 1].head) / Math.max(idle[i].dt, 1 / 60) < .15) still++;
     const n = glances(idle, 'head', .2, .6);
-    check('resting, the Painter Bunny looks around: quick glances that hold', idle.length > 20 && n >= 1 && still / idle.length > .35, `${n} glances, holding ${fx(100 * still / Math.max(1, idle.length), 0)}% of frames, head range ${fx(range)}`);
+    check('resting, the Painter Bunny looks around: quick glances that hold', idle.length > 20 && n >= 1 && still / idle.length > .35, `${n} glances, holding ${fx(100 * still / Math.max(1, idle.length), 0)}% of frames, head range ${fx(range)}, ${idle.length} resting frames in ${fx(gameSecs, 0)} s of game time, she is ${fx(away, 1)} m away`);
     check('...never snapping', rate(idle, 'head') < 12, `up to ${fx(rate(idle, 'head'))} rad/s`); }
 
   // ---- 3b. (animation pass 4) her buttons come first: walking off in the middle of the wave back stops the wave at once ----
