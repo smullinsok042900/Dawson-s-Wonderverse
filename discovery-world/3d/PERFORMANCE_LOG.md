@@ -4,6 +4,18 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 305, painted sky, waving friends, touch controls (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 304, 2 runs per place, one in each order; no spot flagged slower: seaside +2.3 %, Woods +1.3 %,
+  Frosty +1.2 %, Art Plaza −2.5 %, Moon 0.0 %; draw calls the same (±3).
+- The parts alone at the seaside: sky −1.5 %, meadow −3.1 %, waving friends +2.3 %. The seaside was slower in both looks at
+  the whole build (+4.4 % before the sky was drawn after the solid things), so the waving is to be made cheaper next.
+- New "Start-up parts" lines in Copy Test Results: when each part of opening the game ended, for this visit and two before.
+
+## Build 304, friends side by side, dress-up menu, hold to erase (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
+- Against build 303, 2 runs per place, one in each order; no spot flagged slower: seaside −0.2 %, Upside-Down +0.2 %,
+  Mercury −0.9 %, Moon +2.2 %, Venus −4.1 %, Pluto +0.4 %; draw calls the same (±1).
+- The line-up for 21 followers costs 0.6 microseconds a frame in node and makes no objects.
+
 ## Build 303, swimming, rocket, sky dive, dress-up, matte rock (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 302, 2 runs per place, one in each order: seaside −0.2 %, Moon −2.9 %, Mars −2.3 %, Venus +2.8 %,
   Pluto −1.6 %, Neptune +2.6 %; draw calls the same (±1). Differences of about 3 % are the machine (the same file against itself: −2.6 %).
