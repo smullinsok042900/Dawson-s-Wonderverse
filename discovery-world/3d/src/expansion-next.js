@@ -541,7 +541,7 @@ export function beachBall(k, b) {
     k.api.burst(st.bx - dir * R, .3, ZB + .3, ['#fff1dc', '#e8d4a0'], 8, 1.4); if (st.kicks === 1) k.say('🏐 A BIG kick! Look at it go!', true); };
   k.G.interact.push({ get x() { return st.bx; }, y: 0, layer: 'space', icon: '🏐', action: 'Kick the ball', ownRing: true, hintY: 2.2, need: () => st.ph === 'roll' && st.bx < B0, run: kick });
   const sticker = (q, cx, cy, cz) => { const a = q.th + st.roll, r = R + .02, zo = q.z - ZB, rr = Math.sqrt(Math.max(.05, r * r - zo * zo));
-    M.set(2 + q.i, cx - Math.sin(a) * rr, cy + Math.cos(a) * rr, cz + zo, 1, 1, 1, 0, a); };
+    M.set(2 + q.i, cx - Math.sin(a) * rr, cy + Math.cos(a) * rr, cz + zo, 1.5, 1.5, 1.5, 0, a); }; // (half as big again on the ball, so they read from the camera)
   const placeAll = () => { const x = st.bx, y = ballY(), z = zAt(x);
     M.set(0, x, y, z, 1, 1, 1, 0, st.roll); M.shade(0, st.roll);
     const gy = st.ph === 'roll' ? h(x) : st.ph === 'fly' ? 0 : -9, up = Math.max(0, y - R - gy); if (gy > -1) M.set(1, x, gy + .02, z, R * .95 / (1 + up * .35), 1, R * .8 / (1 + up * .35)); else M.hide(1);
