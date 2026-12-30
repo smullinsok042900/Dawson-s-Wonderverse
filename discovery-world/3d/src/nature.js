@@ -107,7 +107,7 @@ export function lawnTextures() {
       else if (kind === 1) { petals(x, y, 5, 3.4 * k, 6 * k, '#ffe14d', rot); dot(x, y, 2.2 * k, '#ff9f1c'); } // buttercup
       else if (kind === 2) { petals(x, y, 5, 3.6 * k, 6.5 * k, '#ff9fcf', rot); dot(x, y, 2.4 * k, '#fff6c9'); } // pink blossom
       else { for (let j = 0; j < 3; j++) { const a = rot + j * 2.1, fx = x + Math.cos(a) * 5 * k, fy = y + Math.sin(a) * 5 * k; petals(fx, fy, 5, 1.8 * k, 3.2 * k, '#8fc5ff', a); dot(fx, fy, 1.1 * k, '#fff7b0'); } } }; // three little blue ones
-    for (let i = 0; i < 30; i++) { const x = r() * N, y = r() * N, kind = [0, 0, 0, 1, 1, 2, 2, 3][Math.floor(r() * 8)], k = .8 + r() * .5, rot = r() * 6.3, m = 14;
+    for (let i = 0; i < 38; i++) { const x = r() * N, y = r() * N, kind = [0, 0, 0, 1, 1, 2, 2, 3][Math.floor(r() * 8)], k = 1.15 + r() * .55, rot = r() * 6.3, m = 22;
       for (const ox of [0, N, -N]) for (const oy of [0, N, -N]) { if ((ox > 0 && x > m) || (ox < 0 && x < N - m) || (oy > 0 && y > m) || (oy < 0 && y < N - m)) continue; flower(x + ox, y + oy, kind, k, rot); } } }
   lawnCache = { map: tex(c), normal: tex(normalFromCanvas(c, 3.5), false) };
   return lawnCache;
