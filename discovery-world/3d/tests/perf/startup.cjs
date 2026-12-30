@@ -7,7 +7,7 @@
 // offline helper sw.js is slowed too) and counts the bytes it sends, so a repeated download shows up as bytes, not a guess.
 // The split of the work on the device comes from the marks the game sets while starting (window.__ddwBoot).
 // Desktop, software rendering: never iPhone numbers. Run it ALONE (it is a timing measurement).
-// usage: NODE_PATH=$(npm root -g) node tests/perf/startup.cjs [--net=4g|wifi|3g|none] [--cpu=4] [--runs=2] [--visits=first,repeat,dropped] a.html [b.html ...]
+// usage: NODE_PATH=$(npm root -g) node tests/perf/startup.cjs [--net=4g|wifi|3g|none] [--cpu=4] [--runs=2] [--visits=first,repeat,dropped] a.html [b.html?switch ...]
 //   each html is served as the game page together with the sw.js, manifest, icons and version.json beside it
 //   (a file missing beside it is taken from this checkout). --json=out.json also writes the numbers.
 const { chromium } = require('playwright'); const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto'), os = require('node:os');
@@ -64,10 +64,10 @@ const sec = v => v == null ? '   ? ' : (v / 1000).toFixed(1).padStart(5);
   console.log(`start-up check: network ${arg('net', '4g')} (${NET[0] / 1e6} Mbit/s, ${NET[1]} ms per answer), processor slowed ${CPU}x, ${RUNS} run(s); desktop, software rendering (not iPhone numbers)`);
   // every build gets its own little website; the runs alternate the order of the builds (a b, b a, ...) so that a
   // machine that slows down during the measurement does not favour one of them
-  const sites = []; for (const f of files) { const S = await serve(f), e = S.size(), name = path.basename(path.dirname(path.resolve(f))) + '/' + path.basename(f); all[name] = {}; sites.push({ S, name }); console.log(`${name}: ${(e.raw / 1048576).toFixed(2)} MB, ${(e.body.length / 1048576).toFixed(2)} MB gzipped`); }
+  const sites = []; for (const f of files) { const [file, query = ''] = f.split('?'), S = await serve(file), e = S.size(), name = path.basename(path.dirname(path.resolve(file))) + '/' + path.basename(file) + (query && '?' + query); S.page = S.url + (query && '?' + query); all[name] = {}; sites.push({ S, name }); console.log(`${name}: ${(e.raw / 1048576).toFixed(2)} MB, ${(e.body.length / 1048576).toFixed(2)} MB gzipped`); }
   for (let run = 0; run < RUNS; run++) for (const { S, name } of run % 2 ? [...sites].reverse() : sites) {
       const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, userAgent: UA });
-      const one = async (kind, play) => { const { r, p } = await visit(ctx, S.url, S.log, play); (all[name][kind] = all[name][kind] || []).push(r); const B = r.boot || {};
+      const one = async (kind, play) => { const { r, p } = await visit(ctx, S.page, S.log, play); (all[name][kind] = all[name][kind] || []).push(r); const B = r.boot || {};
         console.log(`  ${name} ${kind.padEnd(7)} run ${run + 1}: screen ${sec(r.paint['first-contentful-paint'])} s | Play works ${sec(r.ready)} s | walking ${sec(r.play)} s after the tap | sent ${(r.bytes / 1048576).toFixed(2)} MB [${r.net.join(' ')}]${r.sw ? ' (offline helper in charge)' : ''}${r.oops ? ' OOPS SCREEN' : ''}${r.errs.length ? ' page errors: ' + r.errs.slice(0, 2).join(' / ') : ''}`);
         // the parts, in the order they were reached: each mark's name with the seconds since the one before it
         if (B.script != null) { const marks = Object.entries(B).sort((x, y) => x[1] - y[1]); console.log('          parts (s since the part before): download ends ' + sec(r.responseEnd).trim() + ' | ' + marks.map(([k, v], i) => `${k} ${i ? '+' + ((v - marks[i - 1][1]) / 1000).toFixed(1) : (v / 1000).toFixed(1)}`).join(', ') + `; shader programs ${r.progs}`); }
