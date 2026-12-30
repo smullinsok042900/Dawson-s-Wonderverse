@@ -17,7 +17,7 @@ import { toy } from './creatures.js';
 import { rideTo } from './jupiter-world.js';
 import { buildVolcanoCoaster } from './volcano-coaster.js';
 import { LAGOON, VOLCANO } from './volcano-course.js';
-import { conchWave, tidePoolPeek } from './expansion-next.js';
+import { conchWave, tidePoolPeek, beachBall } from './expansion-next.js';
 
 const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 14), SPH = new THREE.SphereGeometry(1, 14, 10), CONE = new THREE.ConeGeometry(1, 1, 14), LEAF = new THREE.SphereGeometry(1, 8, 6);
 const LOW = new THREE.SphereGeometry(1, 6, 4); // (build 275) a low-poly round shape for small or far beach things (about 40 triangles)
@@ -542,6 +542,7 @@ function tidepools(k) { // area 3: tide-pool stepping stones and a lookout rock 
   for (let j = 0; j < 6; j++) { const x = s + 50 + j * 1.6, y = .7 * (j + 1); b.put(SPH, x, y - .5, -1.4, '#7a7068', [1.1, .6, 1.1]); k.plat(x - .8, x + .8, y, { z: -1.4, step: true, stepMax: .8 }); }
   star(k, b, s + 30, 1.8, 'tidestar'); star(k, b, s + 58, 5.8, 'lookoutstar');
   tidePoolPeek(k, b); // (helper/expand) the tide pool peek, x +288 to +304 (expansion-next.js)
+  beachBall(k, b); // (helper/expand) the giant beach ball, x +184 to +241 (expansion-next.js)
   k.add(b.mesh(K.shinyMat())); k.rocketSign(s + 100);
 }
 export const coveworld = { sections: [k => digs(k), k => tidepools(k)] };
