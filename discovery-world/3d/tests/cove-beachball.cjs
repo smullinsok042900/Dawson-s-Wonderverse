@@ -1,4 +1,4 @@
-// (helper/expand) TREASURE COVE'S GIANT BEACH BALL, x +184 to +241 (between the parrot's last treasure and the tide-pool
+// (helper/expand) TREASURE COVE'S GIANT BEACH BALL, x +183 to +242 (between the parrot's last treasure and the tide-pool
 // stepping stones). With the real keys:
 //  - walking into the ball with ▶ pushes it ahead of her (no button), and she is never held back;
 //  - the shells, starfish and the little crabs' party hats it rolls over stick to it (a discovery when all are on);
@@ -37,7 +37,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the big crab throws it back to the start', await until(st => { const B = __DDW3.G.beachBall; return B.st.ph === 'roll' && Math.abs(B.st.bx - st) < 3; }, B.START, 20000), ((await ball()).x - B.START).toFixed(2));
   check('it settles there, out of the water', await until(() => { const B = __DDW3.G.beachBall; return Math.abs(B.st.vx) < .03 && B.st.hy === 0; }, null, 15000));
   // the 🐾 kick
-  s = await ball(); await put(s.x - 4); await sleep(500); await kb.down('ArrowRight'); await until(x => __DDW3.player.x > x, s.x - 1.6, 20000); await kb.up('ArrowRight'); await sleep(300);
+  s = await ball(); await put(s.x - 4); await sleep(500); await kb.down('ArrowRight'); await until(x => __DDW3.player.x > x, s.x - 2.4, 20000); await kb.up('ArrowRight'); await sleep(300); // (she stops beside the ball, short of pushing it: it pushes from R + .3)
   const icon = await paw(), x1 = (await ball()).x; check('the 🐾 by the ball offers a kick (🏐)', icon === '🏐', String(icon));
   await kb.press('e'); check('the real 🐾 kicks it far ahead', await until(x => __DDW3.G.beachBall.st.bx > x + 5 && __DDW3.G.beachBall.st.kicks === 1, x1, 8000), ((await ball()).x - x1).toFixed(1) + ' m');
   await until(() => Math.abs(__DDW3.G.beachBall.st.vx) < .03, null, 20000);
@@ -47,7 +47,7 @@ let fails = 0; const check = (name, ok, info = '') => { console.log((ok ? 'PASS 
   check('the sand bank stops it at the start, and she walks on past it (never trapped)', await until(L => __DDW3.player.x < L - 1.5, B.LSTOP, 30000) && (await ball()).x >= B.LSTOP - .01, ((await ball()).x - B.LSTOP).toFixed(2));
   await kb.up('ArrowLeft'); await until(() => Math.abs(__DDW3.G.beachBall.st.vx) < .03, null, 20000);
   // a real jump over it
-  s = await ball(); await put(s.x - 5); await sleep(500); await kb.down('ArrowRight'); await until(x => __DDW3.player.x > x, s.x - 2.6, 20000); await kb.press(' ');
+  s = await ball(); await put(s.x - 5); await sleep(500); await kb.down('ArrowRight'); await until(x => __DDW3.player.x > x, s.x - 3.3, 20000); await kb.press(' ');
   await until(x => __DDW3.player.x > x, s.x + 2, 20000); await kb.up('ArrowRight'); const s2 = await ball();
   check('a real jump takes her over it (it hardly moves)', s2.px > s.x + 2 && Math.abs(s2.x - s.x) < 2.5, `moved ${(s2.x - s.x).toFixed(2)}`);
   // nothing else in her lane

@@ -148,20 +148,23 @@ in node with a fake kit (state machine, discoveries, re-play). `node build.mjs` 
 - **Test:** `tests/jelly-drums.cjs`. **Measure:** `compare.cjs jelly`, spot **298** (added).
 
 ## 9. Treasure Cove: the Giant Beach Ball
-- **Where:** Treasure Cove, cove X + 184 to + 241: from the parrot's last treasure (X + 180) to the tide-pool stepping
-  stones (X + 242) the sand was empty. The ball starts at X + 184 (a little sand bank at X + 180.6 stops it rolling further
-  back). The boardwalk (up X + 228–231, top to + 235, down to the water at + 239.6) is at z −1, behind her lane.
+- **Where:** Treasure Cove, cove X + 183 to + 242: from the parrot's last treasure (X + 180) to the tide-pool stepping
+  stones (X + 242) the sand was empty. The ball (2.4 m across, taller than she is with her ears) starts at X + 186; a
+  sand bank at X + 182 stops it rolling further back. Its lane and the boardwalk (up X + 228–231, top to + 235, down to the
+  water at + 239.6, turning back into the water past the beach umbrella) are at z −1.5, behind her lane, so the ball
+  never comes in front of her; it splashes down at X + 241, z −3.4, behind the stepping stones.
 - **What:** no button to begin: she walks or runs into the ball and it rolls ahead of her with a soft bounce. The faster she
   runs, the faster it rolls; ◀ pushes it the other way. Shells, starfish and the party hats of two little crabs stick to it
   as it rolls over them: her decorated ball (`beachball_decorated`). At the end it rolls up the boardwalk and down into the
   tide water: SPLASH with a coloured spray (`beachball_splash`, the fact: it floats because it is full of air). The sea
   washes the decorations back onto the sand, and the big crab in the sun hat (a new crab) throws the ball back to the
-  start. The 🐾 by the ball (🏐) kicks it. It never moves her: she walks through its soft edge, or jumps over it.
+  start. The 🐾 by the ball (🏐) kicks it. It never moves her: she walks through its soft edge, or jumps over it (above
+  its middle she goes over its soft top).
 - **Files:** `src/expansion-next.js` `beachBall(k, b)`, plus `movers().shade()` so the rolling ball's light stays on top.
   One call in `tidepools` in `src/islands2.js`. Test hooks `G.beachBall` and `HOOKS.beachBall` (`st, picks, START, LSTOP,
   B0, WX, SX, PX, kick, y, z, mesh, R`).
-- **Cost:** the boardwalk and sand bank in area 3's batch (about 230 triangles). The ball, its shadow, 7 decorations, the
-  2 little crabs and the big crab are ONE unlit movers mesh (about 1,600 triangles, glowMat, no shadow pass). The 🐾 uses
+- **Cost:** the boardwalk and sand bank in area 3's batch (about 260 triangles). The ball, its shadow, 7 decorations, the
+  2 little crabs and the big crab are ONE unlit movers mesh (about 1,600 triangles, glowMat, no shadow pass; the ball shaded brighter than the rest). The 🐾 uses
   `ownRing` (no hint rings). The per-frame function returns when she is more than 45 m away, and at once when the ball
   is resting and she isn't touching it.
 - **Test:** `tests/cove-beachball.cjs` (real ▶, ◀, 🐾 and jump keys). Pictures: `tests/expand-shots.cjs index.html ball`.
