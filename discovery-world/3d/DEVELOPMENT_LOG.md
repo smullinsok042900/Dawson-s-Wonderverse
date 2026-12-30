@@ -6,6 +6,18 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 305 — A PAINTED SKY, FRIENDS THAT WAVE, BUTTONS FOR SMALL HANDS
+
+Put together from five slices on build 304, each written by its own helper; the notes with every number are in the HELPER_*_NOTES.md files.
+- **Sky and meadow** (`src/earth-sky.js`, `src/nature.js`): one picture painted at loading in place of the computed gradient; clouds, horizon glow, a rainbow that drifts in during the first minutes; flowers painted into the lawn's own tile (same size, same draw calls).
+- **Friends notice her** (`src/boing.js`, `src/life.js`, `src/planet-life.js`, `src/critterkit.js`, `src/friends.js`, `src/creatures.js`): hello hop, a wave that ends by itself, her friend waves back only while she stands still and stops the moment she moves; whatever she taps squashes, springs up and wobbles to rest. Friends that hold something wave with the free hand (brush, block and wrench used to swing through their faces).
+- **Touch controls** (`src/main.js`, `src/style.css`): one big arrow pad; every control follows its own finger; empty ground needs a real tap (lifted within a second, moved less than 18 px); near misses search rings of 14, 28 and 44 px from the inside out; buttons in panels at least 56 px (paint colours and blocks 48). Two old bugs found on the way: 81 pets in a list that could not scroll, and four map pictures off the screen on two Android sizes. The devices check changed with the pets list: a real finger slides it and every tile must come fully into view.
+- **Play Together** (`src/multiplayer.js`): the ride is one more word in what a friend sends (older games skip it, no change to the database rules); up to seven quiet tries to get back into the room after a reload (it was one). `?mpcheck` cleans up what it wrote and calls a private room list good.
+- **Tests:** `tests/dressup.cjs` runs in four parts (`--parts`), with every check kept; it took over 30 minutes because its no-drawing switch never reached the page.
+
+### Tests of the final build 305
+- Tests: RESULTS305
+
 ## Checkpoint: build 304 — FRIENDS SIDE BY SIDE, AN EASIER DRESS-UP MENU, A START OVER NO TAPS CAN SET OFF
 - Three finished slices on top of build 303, together so that they need one full test run.
 
