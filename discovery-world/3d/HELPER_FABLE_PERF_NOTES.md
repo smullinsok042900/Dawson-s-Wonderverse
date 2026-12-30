@@ -20,11 +20,15 @@ What was built on that (all in `main.js` unless named):
 - **The friends' pictures come with the page** (`src/friend-pictures.json`, 31 KB, made by `tools/friend-pictures.cjs`). RUN THAT TOOL AGAIN
   when a friend's looks change or a friend is added; a friend without a picture there is drawn on the device, as before.
 - **Sculpting in half the time** (`sculpt.js`), the same to the last bit (`tests/sculpt-same.test.mjs`).
-- **The lamps written once** (`src/lean-lights.js`): a lamp that is off is skipped instead of worked out for every point.
 
-Measuring switches: `?bigwarm` (rehearsal before Play), `?fullwarm` (whole shapes in it), `?fatlights`, `?drawfriends`, `?plainload`, `?netfirst`, `?latescenery`.
+Tried and dropped: **the lamps written once** (a loop in the lighting shader that skips a lamp that is off, instead of three's three written-out
+copies). The picture was the same to the last value at ten places, but it was no help: finishing the first view's shaders took 4.8 s against 4.3 s
+(three runs each, alternated, no overlap), frames were the same in the woods and on the volcano, and slower underground.
+(Desktop, software rendering; a real graphics chip may differ, but nothing here speaks for it.)
+
+Measuring switches: `?bigwarm` (rehearsal before Play), `?fullwarm` (whole shapes in it), `?drawfriends`, `?plainload`, `?netfirst`, `?latescenery`.
 Checks: `tests/perf/startup.cjs` (its main number: WALKING AFTER OPENING), `tests/perf/after-play.cjs` (what is still made after Play),
-`tests/lean-lights-game.cjs`, `tests/lean-lights-picture.cjs`, `tests/sw-update.cjs`.
+`tests/sw-update.cjs`.
 
 The older list below is from before this.
 

@@ -10,7 +10,6 @@ import { holdButtons } from './hold-sure.js';
 import { BOING, BOING_T, boingY } from './boing.js';
 import { cueOf, cueShows, firstThing, SPEAK } from './ridecue.js';
 import { canGetOff, pawDoes, pawPicture } from './getoff.js';
-import './lean-lights.js'; // (start-up: before any material is made)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
