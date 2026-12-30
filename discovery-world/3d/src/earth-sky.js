@@ -82,7 +82,7 @@ export function makeEarthSky() {
   const tex = new THREE.DataTexture(paintSky(), SKY_W, SKY_H, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
   // more rows near the horizon, where the picture's rows are packed (the row for an elevation is worked out per corner)
-  const geo = new THREE.SphereGeometry(400, 32, 24), p = geo.attributes.position, uv = geo.attributes.uv;
+  const geo = new THREE.SphereGeometry(400, 48, 40), p = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setY(i, skyV(Math.asin(Math.max(-1, Math.min(1, p.getY(i) / 400))) * 180 / Math.PI));
   const uniforms = { map: { value: tex }, drift: { value: 0 } };
   const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms,
