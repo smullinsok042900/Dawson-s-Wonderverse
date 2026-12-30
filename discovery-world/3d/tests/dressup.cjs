@@ -114,7 +114,7 @@ console.log('PART: ' + (FRIENDS.length === KINDS.length && REST ? 'all' : [FRIEN
   check('the red button takes everything off', off === 0, `worn ${off}`);
   // (dress-up for a 5-year-old) the 🪞 mirror: a golden frame shows and her friend turns slowly all the way round, back to where it was
   const rot = () => ev(() => [__DDW3.G.me().root.rotation.y, document.getElementById('dressMirror').classList.contains('show')]);
-  const [a0] = await rot(); await page.locator('#dressPanel .dMirror').tap(); await sleep(1500); const [a1, f1] = await rot(); await sleep(4000); const [a2, f2] = await rot();
+  await page.locator('#dressPanel .dMirror').tap(); const a0 = await ev(() => __DDW3.G.dressTurn ? __DDW3.G.dressTurn.a0 : NaN); /* (where the turn began: her friend may still have been turning to face her before) */ await sleep(1500); const [a1, f1] = await rot(); await sleep(4000); const [a2, f2] = await rot();
   const turned = Math.abs(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0))), back = Math.abs(Math.atan2(Math.sin(a2 - a0), Math.cos(a2 - a0)));
   check('the 🪞 mirror: a frame shows round her friend while it turns all the way round, then it faces her again', turned > .5 && f1 && back < .05 && !f2, JSON.stringify({ a0, a1, a2, f1, f2 }));
   // the layout on three screens
