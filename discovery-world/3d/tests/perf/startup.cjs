@@ -52,7 +52,7 @@ async function visit(ctx, url, log, play) {
   r.wall = Date.now() - t0; r.ready = r.boot && r.boot.ready || r.now;
   if (play && !r.oops) { // (c) walking about: tap Play, then the time until the start screen is gone and three more pictures were drawn
     const t1 = await p.evaluate(() => Math.round(performance.now())); await p.locator('#playBtn').tap();
-    r.play = await p.evaluate(t1 => new Promise(res => { let n = 0; const f = () => { if (document.getElementById('overlay').classList.contains('hidden') && window.__DDW3 && __DDW3.player && ++n >= 3) res(Math.round(performance.now() - t1)); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), t1); }
+    r.play = await p.evaluate(t1 => new Promise(res => { let n = 0; const f = () => { if (document.getElementById('overlay').classList.contains('hidden') && window.__DDW3 && __DDW3.player && ++n >= 3) res(Math.round(performance.now() - t1)); else requestAnimationFrame(f); }; requestAnimationFrame(f); }), t1); r.reh = await p.evaluate(() => JSON.stringify(__DDW3.G.rehearsal || null)); }
   r.net = log.slice(n0).map(e => `${e.name}:${e.status}${e.bytes ? ':' + Math.round(e.bytes / 1024) + 'k' : ''}`); r.bytes = log.slice(n0).reduce((s, e) => s + e.bytes, 0); r.errs = errs;
   await cdp.detach().catch(() => { }); return { r, p };
 }
@@ -68,7 +68,7 @@ const sec = v => v == null ? '   ? ' : (v / 1000).toFixed(1).padStart(5);
   for (let run = 0; run < RUNS; run++) for (const { S, name } of (run % 2 > 0) !== process.argv.includes('--reverse') ? [...sites].reverse() : sites) {
       const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, userAgent: UA });
       const one = async (kind, play) => { const { r, p } = await visit(ctx, S.page, S.log, play); (all[name][kind] = all[name][kind] || []).push(r); const B = r.boot || {};
-        console.log(`  ${name} ${kind.padEnd(7)} run ${run + 1}: screen ${sec(r.paint['first-contentful-paint'])} s | Play works ${sec(r.ready)} s | walking ${sec(r.play)} s after the tap = ${sec(r.play == null ? null : r.ready + r.play)} s after opening | sent ${(r.bytes / 1048576).toFixed(2)} MB [${r.net.join(' ')}]${r.sw ? ' (offline helper in charge)' : ''}${r.oops ? ' OOPS SCREEN' : ''}${r.errs.length ? ' page errors: ' + r.errs.slice(0, 2).join(' / ') : ''}`);
+        console.log(`  ${name} ${kind.padEnd(7)} run ${run + 1}: screen ${sec(r.paint['first-contentful-paint'])} s | Play works ${sec(r.ready)} s | walking ${sec(r.play)} s after the tap = ${sec(r.play == null ? null : r.ready + r.play)} s after opening | sent ${(r.bytes / 1048576).toFixed(2)} MB [${r.net.join(' ')}]${r.sw ? ' (offline helper in charge)' : ''}${r.reh && r.reh !== 'null' ? ' rehearsal ' + r.reh : ''}${r.oops ? ' OOPS SCREEN' : ''}${r.errs.length ? ' page errors: ' + r.errs.slice(0, 2).join(' / ') : ''}`);
         // the parts, in the order they were reached: each mark's name with the seconds since the one before it
         if (B.script != null) { const marks = Object.entries(B).sort((x, y) => x[1] - y[1]); console.log('          parts (s since the part before): download ends ' + sec(r.responseEnd).trim() + ' | ' + marks.map(([k, v], i) => `${k} ${i ? '+' + ((v - marks[i - 1][1]) / 1000).toFixed(1) : (v / 1000).toFixed(1)}`).join(', ') + `; shader programs ${r.progs}`); }
         return p; };
