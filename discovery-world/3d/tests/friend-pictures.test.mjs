@@ -1,0 +1,6 @@
+// (start-up) The friends' pictures that come with the page show the friends as they look now, all of them.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import { friendMark, friendKinds, savedPictures, drawingLines } from '../tools/friend-mark.mjs';
+const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+test("the pictures are up to date with the friends' looks", async () => { assert.equal(savedPictures().mark, await friendMark(), 'a friend changed: when nobody measures, run  DDW_BAKE=1 NODE_PATH=$(npm root -g) node build.mjs  , look at src/friend-pictures.json, commit it'); });
+test('every friend has one', async () => { const { pics } = savedPictures(), kinds = friendKinds(); assert.ok(kinds.length >= 12); assert.deepEqual(Object.keys(pics).sort(), kinds.sort()); for (const v of Object.values(pics)) assert.match(v, /^data:image\/webp;base64,.{1500}/); });
+test('the mark follows the drawing of the pictures, not its comments', () => { const a = drawingLines(main); assert.notEqual(drawingLines(main.replace('cam.position.set(0, 1.3, 4.6)', 'cam.position.set(0, 1.3, 4.7)')), a); assert.equal(drawingLines(main.replace('function renderPortraits(', 'function renderPortraits(/* x */')), a); });

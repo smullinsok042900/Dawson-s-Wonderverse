@@ -1635,6 +1635,7 @@ function renderPortraits(kinds = Object.keys(CREATURES).filter(k => !CREATURES[k
   return out;
 }
 document.querySelectorAll('.creatureChoice').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlocked = true; setCreature(b.dataset.c); Sound.giggle(); save(); }));
+G.drawFriends = renderPortraits; // (tools/friend-pictures.cjs)
 // (build 143, the family's request) EVERY friend can be picked on the start screen, not just the first four
 { const crew = document.querySelector('.previewCrew'); if (crew) for (const k of Object.keys(CREATURES)) if (!crew.querySelector(`.introPick[data-c="${k}"]`)) { const b = document.createElement('button'); b.className = 'introPick'; b.dataset.c = k; b.innerHTML = '<img alt=""><b></b>'; b.querySelector('b').textContent = CREATURES[k].name; crew.appendChild(b); }
   if (crew) crew.classList.toggle('many', crew.children.length > 4); }
@@ -1704,7 +1705,9 @@ resize();
 // every later start. On the very first start they are drawn just after the game becomes playable.
 const PORTRAIT_KEY = 'ddw3-portraits-readback-v1'; // Regenerate pictures cached blank by the old canvas-copy path.
 let portraits = {};
-try { portraits = JSON.parse(localStorage.getItem(PORTRAIT_KEY) || '{}'); } catch (e) { portraits = {}; }
+// (start-up) ...and now they come with the game (tools/friend-pictures.cjs; the page hands them over before this code runs), so
+// even the very first start draws none. A friend without one there is still drawn here, as before (`?drawfriends`: all of them).
+try { portraits = { ...JSON.parse(localStorage.getItem(PORTRAIT_KEY) || '{}'), ...(/[?&]drawfriends/.test(location.search) ? {} : globalThis.__ddwFriends) }; } catch (e) { portraits = { ...globalThis.__ddwFriends }; }
 const applyPortraits = () => document.querySelectorAll('[data-c]').forEach(el => { const img = el.querySelector('img'); if (img && portraits[el.dataset.c]) img.src = portraits[el.dataset.c]; });
 const needPortraits = Object.keys(CREATURES).some(k => !CREATURES[k].isNew && !portraits[k]); /* (build 101: new friends' pictures are made only when the dress-up panel shows them) */
 if (!needPortraits) applyPortraits();
@@ -1970,8 +1973,20 @@ function applyTextureQuality() {
   });
   G.textureQuality = { anisotropy: maxA, textures: seenT.size, materials: seenM.size };
 }
-const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { } BOOT('begin'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
-    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); BOOT('portraits'); introPics(); }, 60); else introPics(); setTimeout(() => { $('loading').classList.add('done'); BOOT('ready'); bootNote(); }, 250); };
+// (start-up) The scenery slices, their merged pieces and the textures' sharpness are set up BEFORE the rehearsal draws
+// (warmAreas) now, not after it. They used to be made last: the rehearsal sent every piece's shape and every picture
+// to the graphics chip, and then the merge replaced those shapes with new ones and the sharpness setting marked every
+// picture as changed, so all of it was sent a second time: the near part in the first picture of the game (the long
+// wait at the end of loading) and the rest whenever she first walked up to a slice. The scene ends up exactly the same.
+let sceneryReady = false;
+function prepScenery(late) { if (sceneryReady) return; sceneryReady = true;
+  try { sliceScenery(); mergeSlices(); updateSlices(); } catch (e) { console.log('slices skipped', e); } try { applyTextureQuality(); } catch (e) { }
+  // (the sharpness is given to the same pictures as before: those of the slices near where she starts. Then every slice is
+  //  hung in the scene again for the rehearsal, which must draw them all; begin() takes the far ones off)
+  if (!late) for (const g of slices) if (!g.parent) scene.add(g);
+  BOOT('slices'); }
+const begin = () => { if (begun) return; begun = true; G.startupMs = Math.round(performance.now()); prepScenery(true); try { updateSlices(); } catch (e) { } BOOT('begin'); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; requestAnimationFrame(frame); const introPics = () => setTimeout(() => { if (!$('overlay').classList.contains('hidden')) newFriendPictures(); }, 400); /* (build 143) the other friends' pictures for the start screen: started while the start screen shows, one per frame (they finish even if she presses play); only the very first time, then they are saved */
+    if (needPortraits) setTimeout(() => { try { portraits = renderPortraits(); localStorage.setItem(PORTRAIT_KEY, JSON.stringify(portraits)); } catch (e) { } applyPortraits(); BOOT('portraits'); introPics(); }, 60); else introPics(); setTimeout(() => { $('loading').classList.add('done'); BOOT('ready'); bootNote(); try { localStorage.setItem('ddw3-boot-ms', String(Math.round(performance.now()))); } catch (e) { } /* (start-up: how long this start took, for the loading bar's pace next time) */ }, 250); };
 // (build 24) shaders: compile everything in the scene before play starts (the light count is now fixed, so these stay
 // valid), then compile the model files' materials as soon as they arrive (in the background where the phone supports
 // parallel compiling), so nothing compiles the first time it comes into view.
@@ -1991,10 +2006,27 @@ const compileAll = () => {
 function warmPrograms() {
   for (const program of renderer.info.programs) { program.getUniforms(); program.getAttributes(); }
 }
+// (start-up) A REHEARSAL DRAWS ONE TRIANGLE OF EACH THING, NOT ALL OF THEM. What a rehearsal is for is done by the graphics
+// driver once per kind of drawing or per shape, whatever is drawn of it: finishing the shader and its drawing setup, and
+// sending the shape and its pictures to the graphics chip (always whole). The triangles themselves (the whole world, several
+// times, each time with its shadows) are never seen, and drawing them kept the graphics chip busy for seconds after the
+// loading was done: the long wait between the first and the second picture. `?fullwarm` draws them all, as before.
+const FULL_WARM = /[?&]fullwarm/.test(location.search);
+function sparse(draw) {
+  const gl = renderer.getContext(), few = n => Math.min(n, 3); if (FULL_WARM || Object.hasOwn(gl, 'drawElements')) return draw();
+  const { drawElements: de, drawArrays: da, drawElementsInstanced: dei, drawArraysInstanced: dai } = gl;
+  gl.drawElements = (m, n, t, o) => de.call(gl, m, few(n), t, o); gl.drawArrays = (m, f, n) => da.call(gl, m, f, few(n));
+  gl.drawElementsInstanced = (m, n, t, o, c) => dei.call(gl, m, few(n), t, o, Math.min(c, 1)); gl.drawArraysInstanced = (m, f, n, c) => dai.call(gl, m, f, few(n), Math.min(c, 1));
+  try { return draw(); } finally { delete gl.drawElements; delete gl.drawArrays; delete gl.drawElementsInstanced; delete gl.drawArraysInstanced; }
+}
+// the tiny invisible picture that everything is rehearsed into: exactly the kind of buffer the game draws into now (4x
+// anti-aliased with a depth picture, or the lite one), because the driver prepares a drawing setup for each kind
+const warmTarget = () => post.lite ? G.warmRTLite || (G.warmRTLite = new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType }))
+  : G.warmRT || (G.warmRT = new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true }));
 // (build 29) prepare one newly built neighbourhood's shaders before it appears (in the background where supported)
 function warmGroup(g) { if (NORENDER) return; // (build 29) one rehearsal draw of a newly streamed neighbourhood, into the real buffer, before you can see it
   try { const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), cam = camera.clone(); cam.position.set(c.x, CAM_UP, CAM_DIST); cam.lookAt(c.x, CAM_LOOK, 0); cam.updateMatrixWorld();
-    const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; if (post.enabled && !post.lite) { G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true }); renderer.setRenderTarget(G.warmRT); renderer.render(scene, cam); } renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm; } catch (e) { }
+    const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; if (post.enabled) { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, cam)); } renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm; } catch (e) { }
 }
 G.warmGroup = warmGroup;
 // (build 49) the painted-scenery materials of the planets (and of the new rocket in the Lab Gardens) are compiled and
@@ -2052,8 +2084,7 @@ function uploadNow(root, list, host) {
   for (const o of list) { keep.push(o.layers.mask, o.frustumCulled); o.layers.enable(WARM_LAYER); o.frustumCulled = false; for (let a = o; a && !a.isScene; a = a.parent) if (!a.visible) { a.visible = true; shown.push(a); } }
   const prev = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate;
   renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false;
-  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
-  try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, warmCam); } catch (e) { }
+  try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
   renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need;
   list.forEach((o, i) => { o.layers.mask = keep[i * 2]; o.frustumCulled = keep[i * 2 + 1]; }); for (const a of shown) a.visible = false;
   if (hung) host.remove(root); G.uploads = (G.uploads || 0) + 1;
@@ -2066,14 +2097,13 @@ const WARM_LAYER = 5, warmCam = new THREE.PerspectiveCamera(45, 2, .1, 60); warm
 scene.traverse(o => { if (o.isLight) o.layers.enable(WARM_LAYER); }); // (lights are seen on every layer, so the shaders are the real ones)
 function warmObjects(list) { if (NORENDER) return;
   if (!list.length || !post.enabled) return;
-  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
   const prev = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; const V0 = new THREE.Vector3();
   for (const o of list) {
     const visible = o.visible; o.visible = true;
     let root = o; while (root.parent && root.parent !== scene && !root.parent.isScene) root = root.parent;
     const agent = G.life && G.life.agents.find(a => a.root === root && a.detached); if (agent) agent.detached.add(root);
     o.traverse(q => q.layers.enable(WARM_LAYER)); o.getWorldPosition(V0); warmCam.position.set(V0.x, V0.y + 1, V0.z + 5); warmCam.lookAt(V0.x, V0.y + .6, V0.z); warmCam.updateMatrixWorld();
-    try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, warmCam); } catch (e) { }
+    try { renderer.setRenderTarget(warmTarget()); sparse(() => renderer.render(scene, warmCam)); } catch (e) { }
     o.traverse(q => q.layers.disable(WARM_LAYER)); o.visible = visible; if (agent) agent.detached.remove(root);
   }
   renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = sm;
@@ -2085,8 +2115,7 @@ function warmObjects(list) { if (NORENDER) return;
 function warmShadows(g) { if (NORENDER || !renderer.shadowMap.enabled) return;
   const culled = []; g.traverse(o => { if (o.isMesh && o.castShadow) { culled.push([o, o.frustumCulled]); o.frustumCulled = false; } });
   const visible = g.visible, prev = renderer.getRenderTarget(); g.visible = true; renderer.shadowMap.needsUpdate = true;
-  G.warmRT = G.warmRT || new THREE.WebGLRenderTarget(64, 32, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(64, 32), depthBuffer: true });
-  try { renderer.setRenderTarget(G.warmRT); renderer.render(scene, camera); } catch (e) { }
+  try { renderer.setRenderTarget(warmTarget()); renderer.render(scene, camera); } catch (e) { }
   renderer.setRenderTarget(prev); g.visible = visible; for (const [o, f] of culled) o.frustumCulled = f; renderer.shadowMap.needsUpdate = true;
 }
 const fresh = [];
@@ -2147,7 +2176,8 @@ Promise.race([Promise.all([assetsReady, landmarksReady]), new Promise(r => setTi
     BOOT('shaders1'); clearTimeout(compileTimer); await compilePending; clearTimeout(compileTimer);
     // Asset callbacks and the delayed compile pass may have filled the scene while the first pass waited.
     await compileAll(); BOOT('shaders');
-    warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup);
+    prepScenery();
+    sparse(() => { warmAreas(); BOOT('warmAreas'); warmObjects([...fresh.splice(0), planetWarmup, ...space.warmup]); warmShadows(planetWarmup); });
     warmPrograms(); planetWarmup.visible = false; BOOT('warmObjects'); begin();
   }).catch(begin);
 // Do not end loading before shader rehearsal; the asset wait above already has a timeout.
@@ -2187,22 +2217,36 @@ function bootNote() {
   } catch (e) { }
 }
 G.doAction = doAction; G.soundOn = () => Sound.on;
-const GAME_BUILD = '307'; G.build = GAME_BUILD;
+const GAME_BUILD = '308'; G.build = GAME_BUILD;
 // (build 51b) UPDATES ARRIVE BY THEMSELVES. An iPhone Home Screen app is not reloaded when it is opened again: it is
 // only brought back from the background, so it kept running an old build for days. Now, at start-up and every time the
 // game comes back to the front, it asks the website which build is published (a 20-byte file) and, if that is not this
 // one, saves and reloads. It reloads at most once for each published build, so it can never loop.
+// (start-up) The game now opens from the copy saved on the phone at once (sw.js), so a new build is fetched in the
+// background by the offline helper, which says when it is saved ('ddw-build'). Reloading before that would only show
+// the old copy again. The new build is shown when that is kind: on the start screen, or as the app comes back to the
+// front; in the middle of play it waits for one of those, or for the next open (which starts from the new copy anyway).
+function showBuild(b) { // a different build is ready to be loaded: save and reload, at most once for each build
+  (G.updateLog || (G.updateLog = [])).push(`${b} at ${Math.round(performance.now() / 1000)} s${started ? ', playing' : ''}${document.hidden ? ', hidden' : ''}`); if (G.updateLog.length > 12) G.updateLog.shift(); // (what was heard about builds, for the tests)
+  if (!b || b === GAME_BUILD) return;
+  if (started && !document.hidden && performance.now() > updateOkUntil) { G.updateWaiting = b; return; }
+  let tried = ''; try { tried = sessionStorage.getItem('ddwUpdate') || ''; } catch (e) { }
+  if (tried === b) return; try { sessionStorage.setItem('ddwUpdate', b); } catch (e) { return; } // (no storage: never reload, rather than risk a loop)
+  try { save(); } catch (e) { } location.reload();
+}
+let updateOkUntil = 0, helperAnswers = false;
 function checkForUpdate() {
   if (!/^https?:$/.test(location.protocol) || window.top !== window.self || navigator.onLine === false || TEST && !G.updateTest) return;
-  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
-    const b = v && String(v.build || ''); if (!b || b === GAME_BUILD) return;
-    let tried = ''; try { tried = sessionStorage.getItem('ddwUpdate') || ''; } catch (e) { }
-    if (tried === b) return; try { sessionStorage.setItem('ddwUpdate', b); } catch (e) { return; } // (no storage: never reload, rather than risk a loop)
-    try { save(); } catch (e) { } location.reload();
-  }).catch(() => { });
+  const askSite = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => showBuild(v && String(v.build || ''))).catch(() => { });
+  const helper = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!helper) return askSite();                       // no offline helper in charge: the page comes from the website, as before
+  try { helper.postMessage({ type: 'ddw-check' }); } catch (e) { return askSite(); }
+  if (!helperAnswers) setTimeout(() => { if (!helperAnswers) askSite(); }, 4000); // (an older helper does not answer: it fetches the page from the website first, so reloading works)
 }
-G.checkForUpdate = checkForUpdate; setTimeout(checkForUpdate, 1500);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); }); addEventListener('pageshow', e => { if (e.persisted) checkForUpdate(); });
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const d = e.data; if (!d) return; if (d.type === 'ddw-helper') helperAnswers = true; else if (d.type === 'ddw-build') { helperAnswers = true; showBuild(String(d.build || '')); } });
+G.checkForUpdate = checkForUpdate; G.showBuild = showBuild; setTimeout(checkForUpdate, 1500);
+const backToFront = () => { updateOkUntil = performance.now() + 8000; if (G.updateWaiting) showBuild(G.updateWaiting); checkForUpdate(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) backToFront(); }); addEventListener('pageshow', e => { if (e.persisted) backToFront(); });
 BOOT('learning');
 const perfMon = initPerf({ renderer, G, world, player, keys, fluffs, post, sun, doAction, build: GAME_BUILD }); G.perfMon = perfMon;
 {

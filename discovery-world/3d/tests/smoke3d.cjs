@@ -13,6 +13,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const UG_F = -6;
 
 (async () => {
+  if (!process.env.DDW3_TEST_URL) { const bad = await (await import('./shipped-page.mjs')).shippedPage(); check("the page is fit to ship: every friend's picture as they look now, one build number", !bad.length, bad.join('; ')); } // (start-up)
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const contextOptions = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 };
   let ctx = await browser.newContext(contextOptions);
@@ -52,7 +53,7 @@ const UG_F = -6;
 
   // ---------- start ----------
   await page.goto(FILE); await sleep(2500);
-  check('3D title screen shows the three creatures and a play button', await page.locator('#playBtn').isVisible() && (await page.locator('.introPick img').first().getAttribute('src') || '').startsWith('data:image/png'));
+  check('3D title screen shows the three creatures and a play button', await page.locator('#playBtn').isVisible() && await page.evaluate(() => { const q = [...document.querySelectorAll('.introPick img')]; return q.length >= 3 && q.every(i => /^data:image\/(png|webp)/.test(i.getAttribute('src') || '') && i.complete && i.naturalWidth > 0); }) /* (build 308: the pictures come with the page, as webp; every one must really show) */);
   await shot('01_title.jpg');
   await page.locator('#playBtn').tap(); await sleep(800);
   check('play button hides the title card', await page.locator('#overlay').evaluate(e => e.classList.contains('hidden')));

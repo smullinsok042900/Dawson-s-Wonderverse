@@ -57,10 +57,29 @@ export function sculptCore(spec) {
   }
   const shapes = spec.parts.filter(p => !p.carve), carves = spec.parts.filter(p => p.carve), paints = spec.paints || [];
   for (const p of spec.parts) p.box = partBox(p);
+  // (start-up) the same sums as before, asked of fewer shapes: a shape further than .1 outside its box never counted, so whole
+  // rows of the grid leave it out at once, and each corner of the skin asks only the shapes around it. The result is the
+  // same to the last bit (tests/sculpt-same.test.mjs keeps the plain version and compares).
+  // Each shape's numbers stand in one plain table (18 per shape), which the browser reads far quicker than small objects.
+  const N = 18, all = [...shapes, ...carves], nS = shapes.length, nA = all.length, T = new Float64Array(nA * N);
+  all.forEach((p, i) => { const b = p.box, o = i * N, c = p.type === 'limb' ? p.a : p.c, limb = p.type === 'limb', known = limb || p.type === 'sphere' || p.type === 'ellipsoid';
+    T.set([b[0] - .1, b[1] - .1, b[2] - .1, b[3] + .1, b[4] + .1, b[5] + .1, !known ? 3 : limb ? 2 : p.type === 'sphere' ? 1 : 0, p.k || (i < nS ? .05 : .02)], o); if (!known) return; T.set([c[0], c[1], c[2]], o + 8);
+    if (limb) { const x = p.b[0] - c[0], y = p.b[1] - c[1], z = p.b[2] - c[2]; T.set([x, y, z, x * x + y * y + z * z, p.ra, p.rb - p.ra], o + 11); } else if (p.type === 'sphere') T[o + 11] = p.r; else T.set([p.r[0], p.r[1], p.r[2], p.r[0] * p.r[0], p.r[1] * p.r[1], p.r[2] * p.r[2]], o + 11); });
+  const near = new Int32Array(nS); let nearN = nS; const everyShape = () => { for (let i = 0; i < nS; i++) near[i] = i; nearN = nS; }; everyShape();
+  const dist = (o, x, y, z) => {
+    const kind = T[o + 6], dx = x - T[o + 8], dy = y - T[o + 9], dz = z - T[o + 10];
+    if (kind === 0) { const ax = dx / T[o + 11], ay = dy / T[o + 12], az = dz / T[o + 13], bx = dx / T[o + 14], by = dy / T[o + 15], bz = dz / T[o + 16], k0 = sqrt(ax * ax + ay * ay + az * az), k1 = sqrt(bx * bx + by * by + bz * bz); return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -min(T[o + 11], T[o + 12], T[o + 13]); }
+    if (kind === 1) return sqrt(dx * dx + dy * dy + dz * dz) - T[o + 11];
+    if (kind === 3) return 1e9;
+    const bx = T[o + 11], by = T[o + 12], bz = T[o + 13]; let t = (dx * bx + dy * by + dz * bz) / T[o + 14]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const qx = dx - bx * t, qy = dy - by * t, qz = dz - bz * t; return sqrt(qx * qx + qy * qy + qz * qz) - (T[o + 15] + T[o + 16] * t);
+  };
   const field = (x, y, z) => {
     let d = 1e9;
-    for (const p of shapes) { const b = p.box; if (x < b[0] - .1 || y < b[1] - .1 || z < b[2] - .1 || x > b[3] + .1 || y > b[4] + .1 || z > b[5] + .1) continue; d = smin(d, partDist(p, x, y, z), p.k || .05); }
-    for (const p of carves) d = smax(d, -partDist(p, x, y, z), p.k || .02);
+    for (let i = 0; i < nearN; i++) { const o = near[i] * N; if (x < T[o] || y < T[o + 1] || z < T[o + 2] || x > T[o + 3] || y > T[o + 4] || z > T[o + 5]) continue;
+      const q = dist(o, x, y, z), k = T[o + 7], u = d - q, h = u < 0 ? k + u : k - u; if (q < d) d = q; if (h > 0) { const w = h / k; d -= w * w * k * .25; } } // (the soft minimum: they melt together)
+    if (d === 1e9) return d; // (nothing here: a carving has nothing to carve)
+    for (let i = nS; i < nA; i++) { const o = i * N, q = dist(o, x, y, z), k = T[o + 7], e = -d, u = e - q, h = u < 0 ? k + u : k - u; let m = q < e ? q : e; if (h > 0) { const w = h / k; m -= w * w * k * .25; } d = -m; }
     return d;
   };
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
@@ -69,7 +88,9 @@ export function sculptCore(spec) {
   for (let i = 0; i < 3; i++) { lo[i] -= v * 2; hi[i] += v * 2; }
   const nx = Math.ceil((hi[0] - lo[0]) / v) + 1, ny = Math.ceil((hi[1] - lo[1]) / v) + 1, nz = Math.ceil((hi[2] - lo[2]) / v) + 1;
   const F = new Float32Array(nx * ny * nz), idx = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[idx(i, j, k)] = field(lo[0] + i * v, lo[1] + j * v, lo[2] + k * v);
+  for (let k = 0; k < nz; k++) { const z = lo[2] + k * v;
+    for (let j = 0; j < ny; j++) { const y = lo[1] + j * v, at = idx(0, j, k); nearN = 0; let x0 = 1e9, x1 = -1e9; for (let i = 0; i < nS; i++) { const o = i * N; if (y >= T[o + 1] && y <= T[o + 4] && z >= T[o + 2] && z <= T[o + 5]) { near[nearN++] = i; x0 = min(x0, T[o]); x1 = max(x1, T[o + 3]); } }
+      for (let i = 0; i < nx; i++) { const x = lo[0] + i * v; F[at + i] = x < x0 || x > x1 ? 1e9 : field(x, y, z); } } }
   // Surface Nets: one vertex per cell the surface passes through
   const cellV = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1), cidx = (i, j, k) => i + (nx - 1) * (j + (ny - 1) * k);
   const pos = [];
@@ -95,7 +116,10 @@ export function sculptCore(spec) {
   const grad = (x, y, z, out) => { out[0] = field(x + e, y, z) - field(x - e, y, z); out[1] = field(x, y + e, z) - field(x, y - e, z); out[2] = field(x, y, z + e) - field(x, y, z - e); const l = Math.hypot(out[0], out[1], out[2]) || 1; out[0] /= l; out[1] /= l; out[2] /= l; };
   for (let i = 0; i < nv; i++) {
     let x = position[i * 3], y = position[i * 3 + 1], z = position[i * 3 + 2];
+    { nearN = 0; const m = v * 4; for (let q = 0; q < nS; q++) { const o = q * N; if (x >= T[o] - m && y >= T[o + 1] - m && z >= T[o + 2] - m && x <= T[o + 3] + m && y <= T[o + 4] + m && z <= T[o + 5] + m) near[nearN++] = q; } }
+    const ox = x, oy = y, oz = z;
     for (let it = 0; it < 2; it++) { const d = field(x, y, z); grad(x, y, z, g); x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; }
+    if (abs(x - ox) > v * 3 || abs(y - oy) > v * 3 || abs(z - oz) > v * 3) { everyShape(); x = ox; y = oy; z = oz; for (let it = 0; it < 2; it++) { const d = field(x, y, z); grad(x, y, z, g); x -= g[0] * d; y -= g[1] * d; z -= g[2] * d; } } // (moved further than its list of shapes reaches: again with all of them)
     position[i * 3] = x; position[i * 3 + 1] = y; position[i * 3 + 2] = z;
     grad(x, y, z, g); normal[i * 3] = g[0]; normal[i * 3 + 1] = g[1]; normal[i * 3 + 2] = g[2];
   }

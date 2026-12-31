@@ -6,6 +6,25 @@ are in `PERFORMANCE_LOG.md`.
 
 
 
+## Checkpoint: build 308 — A FASTER FIRST OPENING
+
+- **The rehearsal before Play** draws one triangle of each thing instead of all of it, into the kind of buffer the game really uses. Scenery slices, merging and texture sharpness are set before it, so nothing is sent to the graphics chip twice.
+- **Baked into the page:** the friends' pictures (`src/friend-pictures.json`) and the low-detail trees. The trees are made anew at every build. When a creature or its drawing changed, `node build.mjs` leaves the pictures out with a loud warning and the device draws them as before; `DDW_BAKE=1 NODE_PATH=$(npm root -g) node build.mjs` makes them again (it opens a browser: not while something is measured). `node tests/shipped-page.mjs` fails on a page whose pictures are missing or old.
+- **Creatures are sculpted in about half the time**, the same to the last bit.
+- **sw.js** opens the saved copy at once and fetches a new build behind it; the first visit no longer downloads the page twice.
+- **Tried and left out:** preparing in pieces after Play (jerky first minute), asking for shaders early (no gain), changing lamps (slower). Switches for tests: `?fullwarm`, `?drawfriends`, `?plainload`, `?netfirst`.
+- **The speed comparison** (`tests/perf/compare.cjs`) now sets both builds to the same picture quality (level 1). Before, a build could be measured on a lower level because its start had been rougher; earlier numbers may carry some of that.
+- `android-rendering.cjs` expected four friends where twelve stand since build 143 (the known "source image" fault): repaired.
+- **Still open:** opening the game AGAIN gained only 1 to 4 s of about 25; the runs overlap.
+
+### Tests of the final build 308
+- Tests (desktop, software rendering): full smoke test alone 352/353; the one that failed asked for a PNG as the start screen's first picture, and the pictures now come as WebP. That check now asks that every one really shows, and passed in a second start of the test on the same file, so all 353 have passed; `multiplayer.cjs` alone 21/21; `rocket-together` alone passed;
+  node tests 323/323; all 18 feature tests passed, among them `sw-update` (update, offline, saves), `dress-saves` (a save of build
+  307 opens unchanged), `save-reopen`, `save-copies` and the full `android-rendering`. While about ten browsers ran at once,
+  `save-reopen` ran into its 30 s reload limit and `animation-friends` saw a jump between two frames; beside build 307
+  `save-reopen` passed (202 s against 307's 240 s), and alone `animation-friends` passed twice with 307's own numbers.
+  Speed and loading times: see PERFORMANCE_LOG.md. Nothing here was measured on an iPhone.
+
 ## Checkpoint: build 307 — HIGH FIVES, A GIANT BEACH BALL, GIFT BOXES ON THE PLANETS, ANIMALS THAT WALK
 
 - **High five** (`src/multiplayer.js`, `src/shared.js`, `src/main.js`): next to a friend a tap is a high five on both phones, further away it is still a tickle. It goes as an ordinary wave event to `h5:<id>`: no database rule change, older games ignore it. Standing right on top of a friend, the tap used to reach her own creature; the friend goes first now.
