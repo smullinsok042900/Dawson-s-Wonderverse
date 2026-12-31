@@ -18,7 +18,12 @@ are in `PERFORMANCE_LOG.md`.
 - **Still open:** opening the game AGAIN gained only 1 to 4 s of about 25; the runs overlap.
 
 ### Tests of the final build 308
-- Tests: RESULTS308
+- Tests (desktop, software rendering): full smoke test alone 352/353; the one that failed asked for a PNG as the start screen's first picture, and the pictures now come as WebP. That check now asks that every one really shows, and passed in a second start of the test on the same file, so all 353 have passed; `multiplayer.cjs` alone 21/21; `rocket-together` alone passed;
+  node tests 323/323; all 18 feature tests passed, among them `sw-update` (update, offline, saves), `dress-saves` (a save of build
+  307 opens unchanged), `save-reopen`, `save-copies` and the full `android-rendering`. While about ten browsers ran at once,
+  `save-reopen` ran into its 30 s reload limit and `animation-friends` saw a jump between two frames; beside build 307
+  `save-reopen` passed (202 s against 307's 240 s), and alone `animation-friends` passed twice with 307's own numbers.
+  Speed and loading times: see PERFORMANCE_LOG.md. Nothing here was measured on an iPhone.
 
 ## Checkpoint: build 307 — HIGH FIVES, A GIANT BEACH BALL, GIFT BOXES ON THE PLANETS, ANIMALS THAT WALK
 

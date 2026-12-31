@@ -4,6 +4,15 @@ Rule: the game must never get slower. Measure before and after every change on i
 **Desktop numbers come from a software-rendered browser and are NOT iPhone numbers.** Only the in-game report from the
 real iPhone (⚙️ → Performance Test → Copy Test Results) counts as an iPhone measurement.
 
+## Build 308, a faster first opening (desktop, software rendering; not iPhone numbers)
+- Opening until she can walk, 9 Mbit/s, 85 ms, processor slowed 4 times, tapping Play as soon as it works (both orders):
+  first visit 55.9 and 48.8 s -> 28.3 and 29.4 s; repeat visit mean 28.1 -> 23.7 s, but the runs overlap and against build 306
+  the gain was only about 1 s: count on 1 s. Sent on a first visit: 11.9 -> 6.35 MB.
+- After Play: longest freeze 1550 and 1533 -> 467 and 417 ms. First trip to all 20 places: longest frame 1183 -> 383 ms.
+- Playing, `tests/perf/compare.cjs` against build 307, 2 runs per place, one in each order: toy -3.2 %, bubble -0.3 %, pluto -1.9 %, artplaza +0.8 %, seaside +1.1 %, trail -0.4 %. No place is slower.
+- compare.cjs now sets both builds to picture quality level 1. Until build 307 each was measured on whatever level its own start had
+  left it on (2 against 3 was seen), so older numbers may be off by that; frame times from here on are higher than in older entries.
+
 ## Build 307, high fives, beach ball, gift boxes, rides for small hands (desktop, software rendering; `tests/perf/compare.cjs`; not iPhone numbers)
 - Against build 306, 2 runs per place, one in each order (hills 6 runs, three in each order): cove +1.8 %, farm +2.0 %, seaside -3.5 %, saturn -4.8 %, hills +1.6 %.
 - The first two hills runs said +7.8 %, more than the noise, so it was measured four more times: +1.6 % over all six;
